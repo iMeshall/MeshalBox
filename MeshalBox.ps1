@@ -1998,6 +1998,8 @@ $Palettes = [ordered]@{
     red     = @{ En = 'Black & Red';   Ar = 'أسود وأحمر';    W = '#0B0708'; Hi = '#FF7A7A'; AccentDark = '#F43F5E'; AccentLight = '#DC2626' }
     emerald = @{ En = 'Emerald';       Ar = 'زمردي';         W = '#06100C'; Hi = '#6EE7B7'; AccentDark = '#34D399'; AccentLight = '#059669' }
     amber   = @{ En = 'Amber';         Ar = 'كهرماني';       W = '#0F0B05'; Hi = '#FCD34D'; AccentDark = '#FBBF24'; AccentLight = '#D97706' }
+    rose    = @{ En = 'Rose Pink';     Ar = 'وردي';          W = '#120A0F'; Hi = '#F9A8D4'; AccentDark = '#F472B6'; AccentLight = '#DB2777' }
+    sunset  = @{ En = 'Sunset Orange'; Ar = 'برتقالي غروب';  W = '#110A05'; Hi = '#FDBA74'; AccentDark = '#FB923C'; AccentLight = '#EA580C' }
 }
 
 function Get-Mix {
