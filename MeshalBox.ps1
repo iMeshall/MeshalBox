@@ -4790,7 +4790,13 @@ $btnModeLight.Add_Click({ Set-Theme 'light'; Save-Settings; Set-ViewMode $script
 
 $lstCats.Add_SelectionChanged({
         $sel = $script:lstCats.SelectedItem
-        if ($sel) { $script:Cat = $sel.Key; Refresh-Grid }
+        if ($sel) {
+            $script:Cat = $sel.Key
+            Refresh-Grid
+            # every category opens at its beginning, not where the previous one was scrolled to
+            try { $script:svApps.ScrollToTop() } catch { }
+            try { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { $script:svApps.ScrollToTop() } catch { } }, [System.Windows.Threading.DispatcherPriority]::Loaded) } catch { }
+        }
     })
 
 $txtSearch.Add_TextChanged({
