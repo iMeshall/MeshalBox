@@ -1684,7 +1684,7 @@ try {
           </StackPanel>
           <Grid Grid.Column="1" Margin="34,0" VerticalAlignment="Center" MaxWidth="560">
             <TextBox x:Name="txtSearch" Style="{StaticResource SearchBox}" VerticalContentAlignment="Center" TextWrapping="NoWrap" AcceptsReturn="False"/>
-            <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource TextMuted}"
+            <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource TextPrimary}"
                        IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="15,0,0,0"/>
             <TextBlock x:Name="txtPlaceholder" IsHitTestVisible="False" Foreground="{DynamicResource TextMuted}" FontSize="14"
                        VerticalAlignment="Center" Margin="44,0,16,0"/>
