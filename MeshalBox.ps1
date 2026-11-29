@@ -1957,6 +1957,8 @@ try {
         </StackPanel>
       </Border>
     </Grid>
+    <!-- Theme switch: a picture of the old look sits here; a growing circle cuts a hole in it that shows the new look -->
+    <Image x:Name="imgThemeFade" Grid.RowSpan="3" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" Panel.ZIndex="999"/>
   </Grid>
 </Window>
 '@
@@ -1968,7 +1970,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'bdPreview', 'emptyPanel', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose') {
+foreach ($n in 'bdPreview', 'emptyPanel', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -2212,10 +2214,11 @@ function Set-ThemeColor {
 }
 
 function Set-Theme {
-    param([ValidateSet('dark', 'light')][string]$Name, [switch]$Animate)
+    param([ValidateSet('dark', 'light')][string]$Name, [switch]$Animate, [switch]$Reveal)
     $script:Theme = $Name
     $pal = Get-ThemeTable $Name $script:Palette
-    $anim = [bool]$Animate
+    $anim = [bool]$Animate          # brushes glide to the new colours
+    $dwmAnim = ([bool]$Animate) -or ([bool]$Reveal)   # title bar glides in both modes
     foreach ($k in @($pal.Keys)) {
         $val = $pal[$k]
         $cur = $window.Resources[$k]
@@ -2251,7 +2254,7 @@ function Set-Theme {
 
     try {
         if ($script:Hwnd) {
-            if ($anim -and $null -ne $script:DwmCur) { Start-DwmFade ($Name -eq 'dark') ([string]$pal.BgWindow) ([string]$pal.Line) }
+            if ($dwmAnim -and $null -ne $script:DwmCur) { Start-DwmFade ($Name -eq 'dark') ([string]$pal.BgWindow) ([string]$pal.Line) }
             else {
                 $script:DwmTimer.Stop(); $script:DwmFade = $null
                 [MeshalDwm]::Apply($script:Hwnd, ($Name -eq 'dark'), [string]$pal.BgWindow, [string]$pal.Line)
@@ -2260,6 +2263,88 @@ function Set-Theme {
         }
     } catch { }
     Update-ThemeButton
+}
+
+# ---- Circular reveal (like the page theme switch in the video) -------------------------
+# 'reveal' = a growing circle from the clicked button shows the new theme; 'fade' = every colour glides to the new one.
+$script:ThemeAnimStyle = 'reveal'
+$script:ThemeRevealMs = 420
+$script:ThemeRevState = @{ Id = 0 }
+
+function Invoke-ThemeChange {
+    param([string]$Name, $Origin)
+    $fade = $script:imgThemeFade
+    $root = $window.Content
+    $state = $script:ThemeRevState
+    $ok = $false
+    if ($script:ThemeAnimStyle -eq 'reveal' -and $null -ne $fade -and $null -ne $root -and $root.ActualWidth -gt 0 -and $root.ActualHeight -gt 0) {
+        try {
+            $w = [double]$root.ActualWidth; $h = [double]$root.ActualHeight
+            # centre of the circle = centre of the clicked button (top-right corner if unknown)
+            $cx = $w - 40.0; $cy = 40.0
+            if ($Origin -is [System.Windows.UIElement] -and $Origin.IsVisible) {
+                $pt = $Origin.TranslatePoint((New-Object System.Windows.Point(($Origin.ActualWidth / 2.0), ($Origin.ActualHeight / 2.0))), $root)
+                $cx = $pt.X; $cy = $pt.Y
+            }
+            # radius that reaches the farthest corner
+            $R = 0.0
+            foreach ($corner in @(@(0.0, 0.0), @($w, 0.0), @(0.0, $h), @($w, $h))) {
+                $d = [Math]::Sqrt([Math]::Pow($corner[0] - $cx, 2) + [Math]::Pow($corner[1] - $cy, 2))
+                if ($d -gt $R) { $R = $d }
+            }
+            $R = $R + 2.0
+
+            $fade.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+            $dpi = [System.Windows.Media.VisualTreeHelper]::GetDpi($root)
+            $pw = [int][Math]::Ceiling($w * $dpi.DpiScaleX)
+            $ph = [int][Math]::Ceiling($h * $dpi.DpiScaleY)
+            $rtb = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($pw, $ph, $dpi.PixelsPerInchX, $dpi.PixelsPerInchY, [System.Windows.Media.PixelFormats]::Pbgra32)
+            $rtb.Render($root)
+            $rtb.Freeze()
+
+            # picture of the old look, with a circular hole (radius 0 now) through which the new look shows
+            $ell = New-Object System.Windows.Media.EllipseGeometry
+            $ell.Center = New-Object System.Windows.Point($cx, $cy)
+            $ell.RadiusX = 0.0; $ell.RadiusY = 0.0
+            $rect = New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0.0, 0.0, $w, $h)))
+            $cg = New-Object System.Windows.Media.CombinedGeometry([System.Windows.Media.GeometryCombineMode]::Exclude, $rect, $ell)
+            $fade.Source = $rtb
+            $fade.Clip = $cg
+            $fade.Opacity = 1.0
+            $fade.Visibility = 'Visible'
+            $ok = $true
+        }
+        catch { $ok = $false; try { $fade.Visibility = 'Collapsed' } catch { } }
+    }
+
+    if ($ok) { Set-Theme $Name -Reveal } else { Set-Theme $Name -Animate }
+
+    if ($ok) {
+        try {
+            # NOTE: a closure (GetNewClosure) cannot see $script: variables, so everything it needs is captured in local variables.
+            $state.Id = [int]$state.Id + 1
+            $id = $state.Id
+            $dur = New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds($script:ThemeRevealMs))
+            $ease = New-Object System.Windows.Media.Animation.CubicEase
+            $ease.EasingMode = 'EaseOut'
+            $ax = [System.Windows.Media.Animation.DoubleAnimation]::new(0.0, $R, $dur)
+            $ax.EasingFunction = $ease
+            $ay = [System.Windows.Media.Animation.DoubleAnimation]::new(0.0, $R, $dur)
+            $ay.EasingFunction = $ease
+            $ax.Add_Completed({
+                    try { if ($state.Id -eq $id) { $fade.Visibility = 'Collapsed'; $fade.Source = $null; $fade.Clip = $null } } catch { }
+                }.GetNewClosure())
+            # start once the new look has been laid out and drawn, so the first frames are not eaten by that work
+            $start = {
+                try {
+                    $ell.BeginAnimation([System.Windows.Media.EllipseGeometry]::RadiusXProperty, $ax)
+                    $ell.BeginAnimation([System.Windows.Media.EllipseGeometry]::RadiusYProperty, $ay)
+                } catch { try { $fade.Visibility = 'Collapsed' } catch { } }
+            }.GetNewClosure()
+            [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Loaded, [Action]$start)
+        }
+        catch { try { $fade.Visibility = 'Collapsed' } catch { } }
+    }
 }
 
 # ---- Plurals ("1 app", "3 apps", Arabic dual / few / many) -----------------------------
@@ -4951,7 +5036,7 @@ function Update-ThemePanel {
 $script:PalClick = {
     param($s, $e)
     $script:Palette = [string]$s.DataContext
-    Set-Theme $script:Theme -Animate
+    Invoke-ThemeChange $script:Theme $s
     Save-Settings
     Update-ThemePanel
 }
@@ -5001,8 +5086,8 @@ $themeLayer.Add_MouseDown({
         param($s, $e)
         if ($e.OriginalSource -eq $script:themeLayer) { Close-ThemePanel }
     })
-$btnModeDark.Add_Click({ Set-Theme 'dark' -Animate; Save-Settings; Update-ThemePanel })
-$btnModeLight.Add_Click({ Set-Theme 'light' -Animate; Save-Settings; Update-ThemePanel })
+$btnModeDark.Add_Click({ param($s, $e) Invoke-ThemeChange 'dark' $s; Save-Settings; Update-ThemePanel })
+$btnModeLight.Add_Click({ param($s, $e) Invoke-ThemeChange 'light' $s; Save-Settings; Update-ThemePanel })
 
 $lstCats.Add_SelectionChanged({
         $sel = $script:lstCats.SelectedItem
