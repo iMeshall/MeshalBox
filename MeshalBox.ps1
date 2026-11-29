@@ -1287,11 +1287,11 @@ try {
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
-            <Border x:Name="bd" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource SearchEdge}" BorderThickness="1" CornerRadius="10" Padding="0,10,0,10" SnapsToDevicePixels="True">
+            <Border x:Name="bd" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource TextPrimary}" BorderThickness="1" CornerRadius="10" Padding="0,10,0,10" SnapsToDevicePixels="True" UseLayoutRounding="True">
               <ScrollViewer x:Name="PART_ContentHost"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource InputBorderHover}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/></Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="bd" Property="Background" Value="{DynamicResource InputBgFocus}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2053,14 +2053,6 @@ function Get-ThemeTable {
     return $t
 }
 
-function Get-BlendColor {
-    param($From, $To, [double]$T)
-    $r = [byte][Math]::Round($From.R + ($To.R - $From.R) * $T)
-    $g = [byte][Math]::Round($From.G + ($To.G - $From.G) * $T)
-    $bl = [byte][Math]::Round($From.B + ($To.B - $From.B) * $T)
-    return [System.Windows.Media.Color]::FromRgb($r, $g, $bl)
-}
-
 function New-ThemeBrush {
     param([string]$Key, $Value)
     if ($Value -is [array]) {
@@ -2096,20 +2088,6 @@ function Set-Theme {
         [System.Windows.Media.Brush]$brush = New-ThemeBrush $k $pal[$k]
         $window.Resources[$k] = $brush
     }
-
-    # Search box edge: bright (text colour) on the top-right and bottom-left corners, fading smoothly into the normal edge colour in between.
-    # A real gradient border (vector) - sharp at any DPI, unlike an opacity mask.
-    $cBright = [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString([string]$pal.TextPrimary)
-    $cEdge   = [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString([string]$pal.Edge)
-    $se = New-Object System.Windows.Media.LinearGradientBrush
-    $se.StartPoint = New-Object System.Windows.Point(1, 0)
-    $se.EndPoint   = New-Object System.Windows.Point(0, 1)
-    foreach ($st in @(@(0.00, 1.00), @(0.04, 0.90), @(0.08, 0.72), @(0.12, 0.50), @(0.16, 0.28), @(0.20, 0.10), @(0.24, 0.00))) {
-        [void]$se.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-BlendColor $cEdge $cBright $st[1]), $st[0])))
-        [void]$se.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-BlendColor $cEdge $cBright $st[1]), (1.0 - $st[0]))))
-    }
-    $se.Freeze()
-    $window.Resources['SearchEdge'] = [System.Windows.Media.Brush]$se
 
     # category icon colours (plain strings bound in the list, so they are set per theme)
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
