@@ -1108,6 +1108,12 @@ function Save-Settings {
     try { $v = $script:ViewMode; if (-not $v) { $v = $script:SavedView }; @{ lang = $script:Lang; theme = $script:Theme; palette = $script:Palette; view = $v } | ConvertTo-Json | Set-Content -Path $SettingsFile -Encoding UTF8 } catch { }
 }
 
+# Saving settings writes a file; for theme clicks it is postponed (and merged) so it never delays the animation.
+$script:SaveTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:SaveTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+$script:SaveTimer.Add_Tick({ $script:SaveTimer.Stop(); Save-Settings })
+function Request-SaveSettings { $script:SaveTimer.Stop(); $script:SaveTimer.Start() }
+
 $script:Lang = 'en'
 if ($Language -ne 'auto') {
     $script:Lang = $Language
@@ -2102,6 +2108,16 @@ function Get-ThemeTable {
     return $t
 }
 
+# The table for a (mode, palette) pair never changes, so it is built once and reused (also filled in ahead of time while the app is idle).
+$script:ThemeTableCache = @{}
+function Get-ThemeTableCached {
+    param([string]$Mode, [string]$Key)
+    $ck = "$Mode|$Key"
+    $t = $script:ThemeTableCache[$ck]
+    if ($null -eq $t) { $t = Get-ThemeTable $Mode $Key; $script:ThemeTableCache[$ck] = $t }
+    return $t
+}
+
 function New-ThemeBrush {
     param([string]$Key, $Value)
     if ($Value -is [array]) {
@@ -2216,7 +2232,7 @@ function Set-ThemeColor {
 function Set-Theme {
     param([ValidateSet('dark', 'light')][string]$Name, [switch]$Animate, [switch]$Reveal)
     $script:Theme = $Name
-    $pal = Get-ThemeTable $Name $script:Palette
+    $pal = Get-ThemeTableCached $Name $script:Palette
     $anim = [bool]$Animate          # brushes glide to the new colours
     $dwmAnim = ([bool]$Animate) -or ([bool]$Reveal)   # title bar glides in both modes
     foreach ($k in @($pal.Keys)) {
@@ -2346,6 +2362,38 @@ function Invoke-ThemeChange {
         catch { try { $fade.Visibility = 'Collapsed' } catch { } }
     }
 }
+
+# ---- Warm-up (idle, right after the window is shown): theme tables for every mode/palette + one tiny snapshot/animation,
+# so the first theme clicks do not pay for building and loading them.
+$script:WarmQueue = New-Object System.Collections.Queue
+$script:WarmStep = 0
+$script:WarmTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:WarmTimer.Interval = [TimeSpan]::FromMilliseconds(90)
+$script:WarmTimer.Add_Tick({
+        try {
+            if ($script:WarmStep -eq 0) {
+                $script:WarmStep = 1
+                $bx = New-Object System.Windows.Controls.Border
+                $bx.Width = 8; $bx.Height = 8
+                $bx.Background = [System.Windows.Media.Brushes]::Black
+                $bx.Measure((New-Object System.Windows.Size(8, 8))); $bx.Arrange((New-Object System.Windows.Rect(0, 0, 8, 8)))
+                $wr = New-Object System.Windows.Media.Imaging.RenderTargetBitmap(8, 8, 96, 96, [System.Windows.Media.PixelFormats]::Pbgra32)
+                $wr.Render($bx)
+                $we = New-Object System.Windows.Media.EllipseGeometry
+                $wg = New-Object System.Windows.Media.CombinedGeometry([System.Windows.Media.GeometryCombineMode]::Exclude, (New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, 8, 8)))), $we)
+                [void][System.Windows.Media.Animation.DoubleAnimation]::new(0.0, 1.0, (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(10))))
+                foreach ($m in 'dark', 'light') { foreach ($k in $Palettes.Keys) { $script:WarmQueue.Enqueue(@($m, [string]$k)) } }
+                return
+            }
+            if ($script:WarmQueue.Count -gt 0) { $it = $script:WarmQueue.Dequeue(); [void](Get-ThemeTableCached $it[0] $it[1]) }
+            else { $script:WarmTimer.Stop() }
+        }
+        catch { $script:WarmTimer.Stop() }
+    })
+$window.Add_ContentRendered({ $script:WarmTimer.Start() })
+# a postponed settings save must not be lost when the window is closed right after a click
+$window.Add_Closed({ if ($script:SaveTimer.IsEnabled) { $script:SaveTimer.Stop(); Save-Settings } })
+
 
 # ---- Plurals ("1 app", "3 apps", Arabic dual / few / many) -----------------------------
 function Format-Apps {
@@ -5035,9 +5083,12 @@ function Update-ThemePanel {
 
 $script:PalClick = {
     param($s, $e)
-    $script:Palette = [string]$s.DataContext
-    Invoke-ThemeChange $script:Theme $s
-    Save-Settings
+    $newPal = [string]$s.DataContext
+    if ($newPal -ne $script:Palette) {
+        $script:Palette = $newPal
+        Invoke-ThemeChange $script:Theme $s
+        Request-SaveSettings
+    }
     Update-ThemePanel
 }
 
@@ -5086,8 +5137,8 @@ $themeLayer.Add_MouseDown({
         param($s, $e)
         if ($e.OriginalSource -eq $script:themeLayer) { Close-ThemePanel }
     })
-$btnModeDark.Add_Click({ param($s, $e) Invoke-ThemeChange 'dark' $s; Save-Settings; Update-ThemePanel })
-$btnModeLight.Add_Click({ param($s, $e) Invoke-ThemeChange 'light' $s; Save-Settings; Update-ThemePanel })
+$btnModeDark.Add_Click({ param($s, $e) if ($script:Theme -ne 'dark') { Invoke-ThemeChange 'dark' $s; Request-SaveSettings }; Update-ThemePanel })
+$btnModeLight.Add_Click({ param($s, $e) if ($script:Theme -ne 'light') { Invoke-ThemeChange 'light' $s; Request-SaveSettings }; Update-ThemePanel })
 
 $lstCats.Add_SelectionChanged({
         $sel = $script:lstCats.SelectedItem
