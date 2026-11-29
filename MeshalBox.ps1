@@ -2427,6 +2427,7 @@ function Refresh-Grid {
         $list.Add($a)
     }
     $script:CurrentList = $list
+    $script:PendingScroll = $null
     $script:GridTimer.Stop()
     $script:GridItems.Clear()
     $script:GridPos = 0
@@ -4731,21 +4732,52 @@ $icApps.ItemsSource = $script:GridItems
 $window.Resources['CardW'] = [double]290
 $script:LastCardW = 0.0
 $script:ViewMode = 'grid'
+# ---- Light-weight swap -----------------------------------------------------------------
+# Changing the language, theme or view with ~500 cards alive makes WPF update all of them at once (the window freezes).
+# So the cards are taken out first, the change is made on an empty list (instant), and the cards stream back
+# in small batches (first screen immediately) - the same way the list is filled when a category opens.
+function Restore-PendingScroll {
+    if ($null -eq $script:PendingScroll) { return }
+    $off = [double]$script:PendingScroll
+    $script:PendingScroll = $null
+    try {
+        if ($off -gt 0 -and $script:svApps.VerticalOffset -lt 1) { $script:svApps.UpdateLayout(); $script:svApps.ScrollToVerticalOffset($off) }
+    } catch { }
+}
+
+function Invoke-ListSwap {
+    param([scriptblock]$Change, [switch]$ToTop)
+    $off = 0.0
+    try { $off = [double]$script:svApps.VerticalOffset } catch { }
+    $script:GridTimer.Stop()
+    $script:GridItems.Clear()
+    try {
+        & $Change
+    }
+    finally {
+        $script:GridPos = 0
+        if ($ToTop) { $script:PendingScroll = $null; try { $script:svApps.ScrollToTop() } catch { } } else { $script:PendingScroll = $off }
+        Add-GridBatch 36
+        if ($script:GridPos -lt $script:CurrentList.Count) { $script:GridTimer.Start() } else { Restore-PendingScroll }
+    }
+}
+
+function Update-ViewButtons {
+    $on = $window.Resources['CatSelected']
+    if ($script:ViewMode -eq 'grid') { $script:btnViewGrid.Background = $on; $script:btnViewList.Background = [System.Windows.Media.Brushes]::Transparent }
+    else { $script:btnViewList.Background = $on; $script:btnViewGrid.Background = [System.Windows.Media.Brushes]::Transparent }
+}
+
 function Set-ViewMode {
     param([ValidateSet('grid', 'list')][string]$Mode)
     $script:ViewMode = $Mode
-    $on  = $window.Resources['CatSelected']
-    if ($Mode -eq 'grid') {
-        $script:icApps.ItemTemplate = [System.Windows.DataTemplate]$window.Resources['tplGrid']
-        $script:btnViewGrid.Background = $on; $script:btnViewList.Background = [System.Windows.Media.Brushes]::Transparent
+    Invoke-ListSwap -ToTop {
+        if ($script:ViewMode -eq 'grid') { $script:icApps.ItemTemplate = [System.Windows.DataTemplate]$window.Resources['tplGrid'] }
+        else { $script:icApps.ItemTemplate = [System.Windows.DataTemplate]$window.Resources['tplList'] }
+        Update-ViewButtons
+        $script:LastCardW = 0.0
+        Update-CardWidth
     }
-    else {
-        $script:icApps.ItemTemplate = [System.Windows.DataTemplate]$window.Resources['tplList']
-        $script:btnViewList.Background = $on; $script:btnViewGrid.Background = [System.Windows.Media.Brushes]::Transparent
-    }
-    $script:LastCardW = 0.0
-    Update-CardWidth
-    try { $script:svApps.ScrollToTop() } catch { }
 }
 function Update-CardWidth {
     $avail = $svApps.ViewportWidth
@@ -4765,7 +4797,7 @@ $script:GridTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:GridTimer.Interval = [TimeSpan]::FromMilliseconds(16)
 $script:GridTimer.Add_Tick({
         Add-GridBatch 30
-        if ($script:GridPos -ge $script:CurrentList.Count) { $script:GridTimer.Stop() }
+        if ($script:GridPos -ge $script:CurrentList.Count) { $script:GridTimer.Stop(); Restore-PendingScroll }
     })
 $script:SearchTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:SearchTimer.Interval = [TimeSpan]::FromMilliseconds(180)
@@ -4773,7 +4805,7 @@ $script:SearchTimer.Add_Tick({ $script:SearchTimer.Stop(); Refresh-Grid })
 
 $btnLang.Add_Click({
         if ($script:Lang -eq 'en') { $script:Lang = 'ar' } else { $script:Lang = 'en' }
-        Apply-Language
+        Invoke-ListSwap { Apply-Language }
         $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]
         $script:txtCatCount.Text = (Format-Apps $script:CurrentList.Count)
     })
@@ -4788,9 +4820,9 @@ function Update-ThemePanel {
 $script:PalClick = {
     param($s, $e)
     $script:Palette = [string]$s.DataContext
-    Set-Theme $script:Theme
+    Invoke-ListSwap { Set-Theme $script:Theme }
+    Update-ViewButtons
     Save-Settings
-    Set-ViewMode $script:ViewMode
     Update-ThemePanel
 }
 
@@ -4839,8 +4871,8 @@ $themeLayer.Add_MouseDown({
         param($s, $e)
         if ($e.OriginalSource -eq $script:themeLayer) { Close-ThemePanel }
     })
-$btnModeDark.Add_Click({ Set-Theme 'dark'; Save-Settings; Set-ViewMode $script:ViewMode; Update-ThemePanel })
-$btnModeLight.Add_Click({ Set-Theme 'light'; Save-Settings; Set-ViewMode $script:ViewMode; Update-ThemePanel })
+$btnModeDark.Add_Click({ Invoke-ListSwap { Set-Theme 'dark' }; Update-ViewButtons; Save-Settings; Update-ThemePanel })
+$btnModeLight.Add_Click({ Invoke-ListSwap { Set-Theme 'light' }; Update-ViewButtons; Save-Settings; Update-ThemePanel })
 
 $lstCats.Add_SelectionChanged({
         $sel = $script:lstCats.SelectedItem
