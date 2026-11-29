@@ -1291,9 +1291,11 @@ try {
               <Border x:Name="bd" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="10" Padding="0,10,0,10">
                 <ScrollViewer x:Name="PART_ContentHost"/>
               </Border>
-              <!-- Corner accents: short bright lines on the top-right and bottom-left corners only -->
+              <!-- Corner accents: short bright lines on all four corners -->
               <Border x:Name="hlTR" Width="34" Height="18" HorizontalAlignment="Right" VerticalAlignment="Top" BorderBrush="{DynamicResource TextPrimary}" BorderThickness="0,2,2,0" CornerRadius="0,10,0,0" IsHitTestVisible="False"/>
               <Border x:Name="hlBL" Width="34" Height="18" HorizontalAlignment="Left" VerticalAlignment="Bottom" BorderBrush="{DynamicResource TextPrimary}" BorderThickness="2,0,0,2" CornerRadius="0,0,0,10" IsHitTestVisible="False"/>
+              <Border x:Name="hlTL" Width="34" Height="18" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="{DynamicResource TextPrimary}" BorderThickness="2,2,0,0" CornerRadius="10,0,0,0" IsHitTestVisible="False"/>
+              <Border x:Name="hlBR" Width="34" Height="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" BorderBrush="{DynamicResource TextPrimary}" BorderThickness="0,0,2,2" CornerRadius="0,0,10,0" IsHitTestVisible="False"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource InputBorderHover}"/></Trigger>
