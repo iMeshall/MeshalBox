@@ -4748,9 +4748,11 @@ function Restore-PendingScroll {
 }
 
 function Invoke-ListSwap {
-    param([scriptblock]$Change, [switch]$ToTop)
-    $off = 0.0
-    try { $off = [double]$script:svApps.VerticalOffset } catch { }
+    # -DeferStream: build only what is on screen now and leave the rest to the caller ($script:SwapMore says whether more is waiting),
+    # so nothing heavy runs while an animation is playing.
+    param([scriptblock]$Change, [switch]$ToTop, [switch]$DeferStream)
+    $off = 0.0; $vh = 0.0; $ext = 0.0
+    try { $off = [double]$script:svApps.VerticalOffset; $vh = [double]$script:svApps.ViewportHeight; $ext = [double]$script:svApps.ExtentHeight } catch { }
     $script:GridTimer.Stop()
     $script:GridItems.Clear()
     try {
@@ -4758,9 +4760,20 @@ function Invoke-ListSwap {
     }
     finally {
         $script:GridPos = 0
+        $first = 36
+        if ($DeferStream -and (-not $ToTop) -and $off -gt 0 -and $ext -gt 0 -and $script:CurrentList.Count -gt 0) {
+            # scrolled down: build enough cards to cover the part the person is looking at
+            $first = [Math]::Max(36, [int][Math]::Ceiling((($off + $vh) / $ext) * $script:CurrentList.Count) + 12)
+        }
         if ($ToTop) { $script:PendingScroll = $null; try { $script:svApps.ScrollToTop() } catch { } } else { $script:PendingScroll = $off }
-        Add-GridBatch 36
-        if ($script:GridPos -lt $script:CurrentList.Count) { $script:GridTimer.Start() } else { Restore-PendingScroll }
+        Add-GridBatch $first
+        $script:SwapMore = ($script:GridPos -lt $script:CurrentList.Count)
+        if ($DeferStream) {
+            Restore-PendingScroll
+        }
+        else {
+            if ($script:SwapMore) { $script:GridTimer.Start() } else { Restore-PendingScroll }
+        }
     }
 }
 
@@ -4790,7 +4803,9 @@ function Invoke-ThemeSwitch {
         }
     } catch { $snap = $false }
 
-    try { Invoke-ListSwap $Change }
+    $gt = $script:GridTimer
+    $more = $false
+    try { Invoke-ListSwap $Change -DeferStream; $more = [bool]$script:SwapMore }
     finally {
         if ($snap) {
             try {
@@ -4805,17 +4820,17 @@ function Invoke-ThemeSwitch {
                 $ease.EasingMode = 'EaseInOut'
                 $anim.EasingFunction = $ease
                 $anim.Add_Completed({
-                        try { if ($state.Id -eq $id) { $fade.Visibility = 'Collapsed'; $fade.Source = $null } } catch { }
+                        try { if ($state.Id -eq $id) { $fade.Visibility = 'Collapsed'; $fade.Source = $null; if ($more) { $gt.Start() } } } catch { }
                     }.GetNewClosure())
                 # start after the new look has been laid out and drawn, so the fade is not shortened by the work above
                 $start = {
-                    try { $fade.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $anim) } catch { try { $fade.Visibility = 'Collapsed' } catch { } }
+                    try { $fade.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $anim) } catch { try { $fade.Visibility = 'Collapsed'; if ($more) { $gt.Start() } } catch { } }
                 }.GetNewClosure()
                 [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Loaded, [Action]$start)
             }
-            catch { try { $fade.Visibility = 'Collapsed' } catch { } }
+            catch { try { $fade.Visibility = 'Collapsed' } catch { }; if ($more) { $gt.Start() } }
         }
-        else { $fade.Visibility = 'Collapsed' }
+        else { $fade.Visibility = 'Collapsed'; if ($more) { $gt.Start() } }
     }
 }
 
