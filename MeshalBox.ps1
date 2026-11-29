@@ -1048,7 +1048,16 @@ foreach ($e in $catalog.apps) {
     $a.Color = $palette[$sum % $palette.Count]
     # Logo source: icon name from the catalog, else the app's website, else (no website) a guess from the app name
     $a.IconHost = $a.Domain
-    if ($e.icon) { $a.IconSlug = [string]$e.icon; $a.IconExplicit = $true; $a.IconKey = 'icon-' + $a.IconSlug }
+    if ($e.icon) {
+        $a.IconSlug = [string]$e.icon; $a.IconExplicit = $true
+        if ($a.IconSlug -match '^https?://') {
+            # direct link to a logo image: the cache key is made from the link itself (last 60 characters, letters and digits only)
+            $lk = ($a.IconSlug -replace '^https?://', '') -replace '[^a-zA-Z0-9]', '_'
+            if ($lk.Length -gt 60) { $lk = $lk.Substring($lk.Length - 60) }
+            $a.IconKey = 'icon-url-' + $lk
+        }
+        else { $a.IconKey = 'icon-' + $a.IconSlug }
+    }
     else {
         if ($a.Source -ne 'msstore') { if ((-not $a.Domain) -or ($domCount[$a.Domain] -eq 1)) { $a.IconSlug = Get-IconSlug $a.NameEn } }
         if ($a.Domain) { $a.IconKey = $a.Domain }
@@ -3116,7 +3125,8 @@ function Start-IconDownloads {
             if ($hostName.Split('.').Count -eq 2) { $hosts.Add('www.' + $hostName) }
         }
         $slugUrls = @()
-        if ($slug) {
+        if ($slug -and ($slug -match '^https?://')) { $slugUrls = @($slug) }
+        elseif ($slug) {
             $slugUrls = @(
                 "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/$slug.png",
                 "https://cdn.jsdelivr.net/gh/selfhst/icons/png/$slug.png",
