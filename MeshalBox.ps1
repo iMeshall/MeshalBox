@@ -4759,6 +4759,31 @@ function Finish-Install {
     }
 }
 
+# True when a leftover item is already gone (an earlier item of the same clean-up can take it with it, e.g. a parent registry key).
+function Test-LeftoverGone {
+    param($it)
+    try {
+        switch ([string]$it.Kind) {
+            'Folder'   { return (-not (Test-Path -LiteralPath $it.Target)) }
+            'Registry' { return (-not (Test-Path -LiteralPath ('Registry::' + [string]$it.Target))) }
+            'Startup'  {
+                if (-not (Test-Path -LiteralPath ('Registry::' + [string]$it.Target))) { return $true }
+                return ($null -eq (Get-ItemProperty -LiteralPath ('Registry::' + [string]$it.Target) -Name ([string]$it.Extra) -ErrorAction SilentlyContinue))
+            }
+            'Task'     { return ($null -eq (Get-ScheduledTask -TaskName ([string]$it.Extra) -TaskPath ([string]$it.Target) -ErrorAction SilentlyContinue)) }
+        }
+    } catch { }
+    return $false
+}
+
+# reg.exe writes its errors to stderr; with $ErrorActionPreference = 'Stop' PowerShell turns that into an exception, so it is handled here.
+function Export-RegBackup {
+    param([string]$Key, [string]$File)
+    $ErrorActionPreference = 'Continue'
+    try { $null = & reg.exe export $Key $File /y 2>&1 } catch { }
+    return (Test-Path -LiteralPath $File)
+}
+
 function Remove-Leftovers {
     param($Items)
     $t = $script:T
@@ -4779,31 +4804,47 @@ function Remove-Leftovers {
                     $ok++
                 }
                 'Registry' {
-                    $regN++; [void](New-Item -ItemType Directory -Path $backup -Force); $usedBackup = $true
-                    $file = Join-Path $backup ('{0}-{1}-{2}.reg' -f $safeApp, $stamp, $regN)
-                    $null = & reg.exe export ([string]$it.Target) $file /y 2>&1
-                    if (-not (Test-Path -LiteralPath $file)) { throw 'the registry backup could not be written, so the key was not deleted' }
-                    Remove-Item -LiteralPath ('Registry::' + [string]$it.Target) -Recurse -Force -ErrorAction Stop
-                    $ok++
+                    if (Test-LeftoverGone $it) { $ok++ }      # already gone - nothing left to remove
+                    else {
+                        $regN++; [void](New-Item -ItemType Directory -Path $backup -Force); $usedBackup = $true
+                        $file = Join-Path $backup ('{0}-{1}-{2}.reg' -f $safeApp, $stamp, $regN)
+                        if (-not (Export-RegBackup ([string]$it.Target) $file)) {
+                            if (Test-LeftoverGone $it) { $ok++; continue }
+                            throw 'the registry backup could not be written, so the key was not deleted'
+                        }
+                        Remove-Item -LiteralPath ('Registry::' + [string]$it.Target) -Recurse -Force -ErrorAction Stop
+                        $ok++
+                    }
                 }
                 'Startup' {
-                    $regN++; [void](New-Item -ItemType Directory -Path $backup -Force); $usedBackup = $true
-                    $file = Join-Path $backup ('{0}-startup-{1}-{2}.reg' -f $safeApp, $stamp, $regN)
-                    $null = & reg.exe export ([string]$it.Target) $file /y 2>&1
-                    if (-not (Test-Path -LiteralPath $file)) { throw 'the registry backup could not be written, so the entry was not deleted' }
-                    Remove-ItemProperty -LiteralPath ('Registry::' + [string]$it.Target) -Name ([string]$it.Extra) -ErrorAction Stop
-                    $ok++
+                    if (Test-LeftoverGone $it) { $ok++ }
+                    else {
+                        $regN++; [void](New-Item -ItemType Directory -Path $backup -Force); $usedBackup = $true
+                        $file = Join-Path $backup ('{0}-startup-{1}-{2}.reg' -f $safeApp, $stamp, $regN)
+                        if (-not (Export-RegBackup ([string]$it.Target) $file)) {
+                            if (Test-LeftoverGone $it) { $ok++; continue }
+                            throw 'the registry backup could not be written, so the entry was not deleted'
+                        }
+                        Remove-ItemProperty -LiteralPath ('Registry::' + [string]$it.Target) -Name ([string]$it.Extra) -ErrorAction Stop
+                        $ok++
+                    }
                 }
                 'Task' {
+                  if (Test-LeftoverGone $it) { $ok++ }
+                  else {
                     [void](New-Item -ItemType Directory -Path $backup -Force); $usedBackup = $true
                     $xml = Join-Path $backup ('{0}-task-{1}-{2}.xml' -f $safeApp, $stamp, ([string]$it.Extra -replace '[^A-Za-z0-9._-]', '_'))
                     try { Export-ScheduledTask -TaskName ([string]$it.Extra) -TaskPath ([string]$it.Target) | Out-File -LiteralPath $xml -Encoding utf8 } catch { }
                     Unregister-ScheduledTask -TaskName ([string]$it.Extra) -TaskPath ([string]$it.Target) -Confirm:$false -ErrorAction Stop
                     $ok++
+                  }
                 }
             }
         }
-        catch { $fail++; Write-Log ('{0}: {1}' -f $it.Display, $_.Exception.Message) }
+        catch {
+            if (Test-LeftoverGone $it) { $ok++ }      # it disappeared while we were working on it: that is what we wanted
+            else { $fail++; Write-Log ('{0}: {1}' -f $it.Display, $_.Exception.Message) }
+        }
     }
     $window.Cursor = $null
     $msg = ($t.leftDone -f $ok, $fail)
