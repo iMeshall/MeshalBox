@@ -550,6 +550,18 @@ public static class MeshalDwm
         return ToColorRef(Convert.ToInt32(h.Substring(0, 2), 16), Convert.ToInt32(h.Substring(2, 2), 16), Convert.ToInt32(h.Substring(4, 2), 16));
     }
 
+    // sets only the title bar + border colours (used to fade them smoothly while the theme changes)
+    public static void SetColors(IntPtr hwnd, string captionHex, string borderHex)
+    {
+        try
+        {
+            int caption = HexRef(captionHex), border = HexRef(borderHex);
+            DwmSetWindowAttribute(hwnd, 35, ref caption, 4);
+            DwmSetWindowAttribute(hwnd, 34, ref border, 4);
+        }
+        catch { }
+    }
+
     // same as above, but the title bar + window border follow the colour palette
     public static void Apply(IntPtr hwnd, bool dark, string captionHex, string borderHex)
     {
@@ -2112,6 +2124,20 @@ function Update-ThemeButton {
     [System.Windows.Automation.AutomationProperties]::SetName($script:btnTheme, [string]$script:btnTheme.ToolTip)
 }
 
+# Length of the theme change animation (milliseconds) - the brushes AND the title bar use it, so they move together.
+$script:ThemeFadeMs = 280
+$script:ThemeEase = New-Object System.Windows.Media.Animation.CubicEase
+$script:ThemeEase.EasingMode = 'EaseInOut'
+$script:ThemeEase.Freeze()
+$script:ThemeDuration = New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds($script:ThemeFadeMs))
+$script:ColorCache = @{}
+function Get-ThemeColorObj {
+    param([string]$Hex)
+    $c = $script:ColorCache[$Hex]
+    if ($null -eq $c) { $c = [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString($Hex); $script:ColorCache[$Hex] = $c }
+    return [System.Windows.Media.Color]$c
+}
+
 # Changes the colour of an existing brush colour property. With -Animate the colour glides to the new value (runs on the render thread,
 # no layout work, so it stays smooth); the base value is set first, so when the animation ends nothing is left holding it.
 function Set-BrushColor {
@@ -2120,23 +2146,61 @@ function Set-BrushColor {
     $Target.BeginAnimation($Prop, $null)
     $Target.SetValue($Prop, $To)
     if ($Animate -and (-not $from.Equals($To))) {
-        $a = New-Object System.Windows.Media.Animation.ColorAnimation
-        $a.From = $from
-        $a.To = $To
-        $a.Duration = New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(380))
-        $ease = New-Object System.Windows.Media.Animation.CubicEase
-        $ease.EasingMode = 'EaseInOut'
-        $a.EasingFunction = $ease
+        $a = [System.Windows.Media.Animation.ColorAnimation]::new($from, $To, $script:ThemeDuration)
+        $a.EasingFunction = $script:ThemeEase
         $a.FillBehavior = [System.Windows.Media.Animation.FillBehavior]::Stop
         $Target.BeginAnimation($Prop, $a)
     }
 }
 
+# ---- Title bar + window border fade (Windows draws them, so they are stepped by a timer in step with the animation) ----
+$script:DwmCur = $null           # the colours the title bar shows right now
+$script:DwmFade = $null
+function Start-DwmFade {
+    param([bool]$Dark, [string]$CaptionHex, [string]$BorderHex)
+    $cur = $script:DwmCur
+    if ($null -eq $cur) { $cur = @{ Cap = (Get-ThemeColorObj $CaptionHex); Bor = (Get-ThemeColorObj $BorderHex) } }
+    $script:DwmFade = @{
+        FromCap = $cur.Cap; FromBor = $cur.Bor
+        ToCap = (Get-ThemeColorObj $CaptionHex); ToBor = (Get-ThemeColorObj $BorderHex)
+        CapHex = $CaptionHex; BorHex = $BorderHex; Dark = $Dark; DarkDone = $false
+        Sw = [System.Diagnostics.Stopwatch]::StartNew()
+    }
+    $script:DwmTimer.Start()
+}
+function Step-DwmFade {
+    $f = $script:DwmFade
+    if ($null -eq $f) { $script:DwmTimer.Stop(); return }
+    $t = [Math]::Min(1.0, $f.Sw.Elapsed.TotalMilliseconds / [double]$script:ThemeFadeMs)
+    if ($t -lt 0.5) { $e = 4.0 * $t * $t * $t } else { $e = 1.0 - [Math]::Pow(-2.0 * $t + 2.0, 3) / 2.0 }
+    $mix = {
+        param($a, $b2)
+        [System.Windows.Media.Color]::FromRgb([byte][Math]::Round($a.R + ($b2.R - $a.R) * $e), [byte][Math]::Round($a.G + ($b2.G - $a.G) * $e), [byte][Math]::Round($a.B + ($b2.B - $a.B) * $e))
+    }
+    $cap = & $mix $f.FromCap $f.ToCap
+    $bor = & $mix $f.FromBor $f.ToBor
+    $script:DwmCur = @{ Cap = $cap; Bor = $bor }
+    $capHex = '#{0:X2}{1:X2}{2:X2}' -f $cap.R, $cap.G, $cap.B
+    $borHex = '#{0:X2}{1:X2}{2:X2}' -f $bor.R, $bor.G, $bor.B
+    try {
+        if ($t -ge 0.5 -and -not $f.DarkDone) { $f.DarkDone = $true; [MeshalDwm]::Apply($script:Hwnd, $f.Dark, $capHex, $borHex) }   # also switches the dark/light title text
+        else { [MeshalDwm]::SetColors($script:Hwnd, $capHex, $borHex) }
+    } catch { }
+    if ($t -ge 1.0) {
+        $script:DwmTimer.Stop()
+        $script:DwmCur = @{ Cap = $f.ToCap; Bor = $f.ToBor }
+        $script:DwmFade = $null
+    }
+}
+$script:DwmTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:DwmTimer.Interval = [TimeSpan]::FromMilliseconds(16)
+$script:DwmTimer.Add_Tick({ Step-DwmFade })
+
 # Applies one theme colour. The brush object that the whole UI already points at is edited in place - swapping the brush in the
 # resource dictionary would make WPF look up and re-apply it on every element of every card (that was the freeze).
 function Set-ThemeColor {
     param([string]$Key, [string]$Hex, [bool]$Animate)
-    $to = [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString($Hex)
+    $to = Get-ThemeColorObj $Hex
     $cur = $window.Resources[$Key]
     if ($cur -is [System.Windows.Media.SolidColorBrush] -and (-not $cur.IsFrozen)) {
         Set-BrushColor $cur ([System.Windows.Media.SolidColorBrush]::ColorProperty) $to $Animate
@@ -2158,7 +2222,7 @@ function Set-Theme {
         if ($val -is [array]) {
             if (($cur -is [System.Windows.Media.LinearGradientBrush]) -and (-not $cur.IsFrozen) -and $cur.GradientStops.Count -eq 2) {
                 for ($i = 0; $i -lt 2; $i++) {
-                    $gc = [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString([string]$val[$i])
+                    $gc = Get-ThemeColorObj ([string]$val[$i])
                     Set-BrushColor $cur.GradientStops[$i] ([System.Windows.Media.GradientStop]::ColorProperty) $gc $anim
                 }
             }
@@ -2185,7 +2249,16 @@ function Set-Theme {
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
     foreach ($key in $CategoryOrder) { if ($script:CatMap.ContainsKey($key)) { $script:CatMap[$key].Color = $cc[$key] } }
 
-    try { if ($script:Hwnd) { [MeshalDwm]::Apply($script:Hwnd, ($Name -eq 'dark'), [string]$pal.BgWindow, [string]$pal.Line) } } catch { }
+    try {
+        if ($script:Hwnd) {
+            if ($anim -and $null -ne $script:DwmCur) { Start-DwmFade ($Name -eq 'dark') ([string]$pal.BgWindow) ([string]$pal.Line) }
+            else {
+                $script:DwmTimer.Stop(); $script:DwmFade = $null
+                [MeshalDwm]::Apply($script:Hwnd, ($Name -eq 'dark'), [string]$pal.BgWindow, [string]$pal.Line)
+                $script:DwmCur = @{ Cap = (Get-ThemeColorObj ([string]$pal.BgWindow)); Bor = (Get-ThemeColorObj ([string]$pal.Line)) }
+            }
+        }
+    } catch { }
     Update-ThemeButton
 }
 
