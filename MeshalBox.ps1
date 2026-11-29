@@ -2002,7 +2002,7 @@ $Palettes = [ordered]@{
     red     = @{ En = 'Black & Red';   Ar = 'أسود وأحمر';    W = '#0B0708'; Hi = '#FF7A7A'; AccentDark = '#F43F5E'; AccentLight = '#DC2626' }
     emerald = @{ En = 'Emerald';       Ar = 'زمردي';         W = '#06100C'; Hi = '#6EE7B7'; AccentDark = '#34D399'; AccentLight = '#059669' }
     gold    = @{ En = 'Royal Gold';    Ar = 'ذهبي ملكي';     W = '#0C0A05'; Hi = '#E6C875'; AccentDark = '#D4AF37'; AccentLight = '#A16207' }
-    mocha   = @{ En = 'Mocha';         Ar = 'موكا';          W = '#0F0B09'; Hi = '#D6B79B'; AccentDark = '#D4A373'; AccentLight = '#92400E' }
+    mocha   = @{ En = 'Mocha';         Ar = 'موكا';          W = '#140B08'; Hi = '#B8765A'; AccentDark = '#C98B6B'; AccentLight = '#8C4A38'; Tint = 1.5 }
     teal    = @{ En = 'Ocean Teal';    Ar = 'تركوازي';       W = '#05100F'; Hi = '#5EEAD4'; AccentDark = '#2DD4BF'; AccentLight = '#0D9488' }
 }
 
@@ -2034,16 +2034,17 @@ function Get-ThemeTable {
         $acc = $p.AccentDark
         if (-not $p.Keep) {
             $W = $p.W; $H = $p.Hi
+            $tn = 1.0; if ($p.Tint) { $tn = [double]$p.Tint }      # tint strength: quiet palettes (Mocha) use more so the colour is clearly visible
             $t.BgWindow = $W
-            $t.BgPanel = Get-Mix $W $H 0.035;   $t.Line = Get-Mix $W $H 0.10
-            $c1 = Get-Mix $W $H 0.035;         $t.HeaderBg = @($c1, $c1)
-            $c2 = Get-Mix $W $H 0.06;          $t.CardBg = @($c2, $c2)
-            $t.BtnBg = $c2;                    $t.BtnBorder = Get-Mix $W $H 0.15;   $t.HoverBorder = Get-Mix $W $H 0.28
-            $t.InputBg = Get-Mix $W $H 0.045;  $t.InputBgFocus = $c2;               $t.InputBorderHover = Get-Mix $W $H 0.20
-            $t.Edge = Get-Mix $W $H 0.11
-            $t.CatHover = Get-Mix $W $H 0.06;  $t.CatSelected = Get-Mix $W $H 0.13; $t.CardChecked = Get-Mix $W $H 0.075
-            $t.BadgeBg = Get-Mix $W $H 0.11;   $t.BadgeBg2 = Get-Mix $W $H 0.09
-            $t.ThumbBg = Get-Mix $W $H 0.16;   $t.ThumbHover = Get-Mix $W $H 0.28
+            $t.BgPanel = Get-Mix $W $H (0.035 * $tn);   $t.Line = Get-Mix $W $H (0.10 * $tn)
+            $c1 = Get-Mix $W $H (0.035 * $tn);         $t.HeaderBg = @($c1, $c1)
+            $c2 = Get-Mix $W $H (0.06 * $tn);          $t.CardBg = @($c2, $c2)
+            $t.BtnBg = $c2;                    $t.BtnBorder = Get-Mix $W $H (0.15 * $tn);   $t.HoverBorder = Get-Mix $W $H (0.28 * $tn)
+            $t.InputBg = Get-Mix $W $H (0.045 * $tn);  $t.InputBgFocus = $c2;               $t.InputBorderHover = Get-Mix $W $H (0.20 * $tn)
+            $t.Edge = Get-Mix $W $H (0.11 * $tn)
+            $t.CatHover = Get-Mix $W $H (0.06 * $tn);  $t.CatSelected = Get-Mix $W $H (0.13 * $tn); $t.CardChecked = Get-Mix $W $H (0.075 * $tn)
+            $t.BadgeBg = Get-Mix $W $H (0.11 * $tn);   $t.BadgeBg2 = Get-Mix $W $H (0.09 * $tn)
+            $t.ThumbBg = Get-Mix $W $H (0.16 * $tn);   $t.ThumbHover = Get-Mix $W $H (0.28 * $tn)
             $t.LogBg = Get-Mix $W '#000000' 0.45
         }
     }
