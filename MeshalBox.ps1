@@ -1287,11 +1287,11 @@ try {
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
-            <Border x:Name="bd" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="10" Padding="0,10,0,10">
+            <Border x:Name="bd" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource TextPrimary}" BorderThickness="1" CornerRadius="10" Padding="0,10,0,10">
               <ScrollViewer x:Name="PART_ContentHost"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource InputBorderHover}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/></Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="bd" Property="Background" Value="{DynamicResource InputBgFocus}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
