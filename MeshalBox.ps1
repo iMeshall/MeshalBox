@@ -1287,11 +1287,24 @@ try {
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
-            <Border x:Name="bd" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource TextPrimary}" BorderThickness="1" CornerRadius="10" Padding="0,10,0,10">
-              <ScrollViewer x:Name="PART_ContentHost"/>
-            </Border>
+            <Grid>
+              <Border x:Name="bd" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="10" Padding="0,10,0,10">
+                <ScrollViewer x:Name="PART_ContentHost"/>
+              </Border>
+              <!-- White highlight only on the top-right and bottom-left corners (fades out toward the middle) -->
+              <Border x:Name="hl" BorderBrush="{DynamicResource TextPrimary}" BorderThickness="1" CornerRadius="10" IsHitTestVisible="False">
+                <Border.OpacityMask>
+                  <LinearGradientBrush StartPoint="1,0" EndPoint="0,1">
+                    <GradientStop Color="#FF000000" Offset="0"/>
+                    <GradientStop Color="#00000000" Offset="0.3"/>
+                    <GradientStop Color="#00000000" Offset="0.7"/>
+                    <GradientStop Color="#FF000000" Offset="1"/>
+                  </LinearGradientBrush>
+                </Border.OpacityMask>
+              </Border>
+            </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource InputBorderHover}"/></Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="bd" Property="Background" Value="{DynamicResource InputBgFocus}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
