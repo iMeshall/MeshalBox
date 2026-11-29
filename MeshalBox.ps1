@@ -4149,6 +4149,77 @@ $worker = {
             }
         }
 
+        # ---- Fallback removal --------------------------------------------------------------------------------------------------
+        # Detection of "installed" is by name (Programs and Features / winget list), but winget removes by package id. When the program was
+        # installed from the Microsoft Store, by hand, or by another tool, winget answers "No installed package found" (0x8A150014).
+        # Then: 1) winget by exact name  2) Store (MSIX) package  3) the program's own uninstaller from Programs and Features.
+        function Remove-ByFallback($app, [bool]$tryName) {
+            $id = [string]$app.Id
+
+            # 1) winget, by exact name
+            if ($tryName) {
+                $safeName = ([string]$app.Name -replace '[^A-Za-z0-9 ._-]', '')
+                if ($safeName.Length -ge 3) {
+                    $sync.Queue.Enqueue("log|$id|winget does not know this package id - trying again by name...")
+                    $ucmd = 'winget uninstall --name "' + $safeName + '" --exact --silent --accept-source-agreements --disable-interactivity'
+                    $c = Run-Winget $ucmd $id 'install' $false
+                    if (@(0, 3010, -1978334967) -contains $c) { return 0 }
+                    if ($sync.Cancel) { return $c }
+                }
+            }
+
+            # 2) Microsoft Store (MSIX) package
+            try {
+                $tail = ''
+                $parts = @($id -split '\.')
+                if ($parts.Count -ge 2) { $tail = (($parts | Select-Object -Skip 1) -join '') }
+                if ($tail.Length -ge 6) {
+                    $pk = @(Get-AppxPackage -Name ('*' + $tail + '*') -ErrorAction SilentlyContinue)
+                    if ($pk.Count -gt 0) {
+                        $sync.Queue.Enqueue("log|$id|Found it as a Store package - removing it...")
+                        foreach ($pkg in $pk) { Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction Stop }
+                        return 0
+                    }
+                }
+            } catch { $sync.Queue.Enqueue("log|$id|Store package removal failed: $($_.Exception.Message)") }
+
+            # 3) the program's own uninstaller (Programs and Features)
+            try {
+                $entries = @(Get-ArpEntries $app)
+                $it = $null
+                foreach ($e in $entries) { if (([string]$e.QuietUninstallString) -or ([string]$e.UninstallString)) { $it = $e; break } }
+                if ($null -eq $it) { return $null }
+                $q = [string]$it.QuietUninstallString; $u = [string]$it.UninstallString
+                $cmd = $null
+                if ($q) { $cmd = $q }
+                elseif ($u -match '(?i)msiexec(\.exe)?\s+.*?(\{[0-9A-F-]{36}\})') { $cmd = 'msiexec.exe /x ' + $Matches[2] + ' /qn /norestart' }
+                elseif ($u -match '(?i)unins\d*\.exe') { $cmd = $u + ' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART' }   # Inno Setup
+                else { $cmd = $u }                                                                                      # unknown type: it may show its own window
+                $sync.Queue.Enqueue("log|$id|Using the program's own uninstaller ($([string]$it.DisplayName))...")
+                $psi = New-Object System.Diagnostics.ProcessStartInfo
+                $psi.FileName = $env:ComSpec
+                $psi.Arguments = '/d /s /c "' + $cmd + '"'
+                $psi.UseShellExecute = $false
+                $psi.CreateNoWindow = $true
+                $p = [System.Diagnostics.Process]::Start($psi)
+                $sync.Proc = $p
+                $sw = [System.Diagnostics.Stopwatch]::StartNew()
+                while (-not $p.WaitForExit(500)) {
+                    if ($sync.Cancel) { Stop-Tree $p.Id; return -1 }
+                    if ($sw.Elapsed.TotalMinutes -gt 20) { Stop-Tree $p.Id; return -1 }
+                }
+                $rc = [int]$p.ExitCode
+                # some uninstallers hand over to a second process and exit at once: wait until the entry is really gone
+                for ($i = 0; $i -lt 30; $i++) {
+                    if ($sync.Cancel) { break }
+                    if (@(Get-ArpEntries $app).Count -eq 0) { return 0 }
+                    Start-Sleep -Seconds 1
+                }
+                if (@(0, 3010) -contains $rc) { return 0 }
+                return $rc
+            } catch { $sync.Queue.Enqueue("log|$id|Uninstaller failed: $($_.Exception.Message)"); return -1 }
+        }
+
         function Send-Line([string]$lineMode, [string]$lineId, [string]$raw) {
             if ($lineMode -eq 'upgrade') { Send-UpgradeLine $raw } else { Send-WingetLine $lineId $raw }
         }
@@ -4348,6 +4419,12 @@ $worker = {
                 if (($code -eq -1978335107) -and -not $sync.Cancel) {
                     $sync.Queue.Enqueue("log|$($app.Id)|User-scope app - retrying the removal without administrator rights...")
                     $code = Run-Winget $ucmd $app.Id 'install' $true
+                }
+                # winget could not match the installed program to this package id (0x8A150014): try the other ways of removing it
+                if (($code -eq -1978335212) -and -not $sync.Cancel) {
+                    $fb = Remove-ByFallback $app (($app.Source -ne 'direct') -and ($app.Source -ne 'nvapp'))
+                    if ($null -ne $fb) { $code = [int]$fb }
+                    else { $sync.Queue.Enqueue("log|$($app.Id)|Nothing to remove was found (winget, Store packages and Programs and Features) - it may already be gone. Press F5 to re-scan.") }
                 }
                 if ($sync.Cancel -and (@(0, 3010, -1978334967) -notcontains $code)) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 if (@(0, 3010, -1978334967) -contains $code) {
