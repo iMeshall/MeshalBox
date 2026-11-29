@@ -1546,7 +1546,7 @@ try {
     <!-- Small view-switch button (grid / list) -->
     <Style x:Key="ViewBtn" TargetType="Button">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
-      <Setter Property="Foreground" Value="{DynamicResource TextSoft}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
       <Setter Property="FontSize" Value="15"/>
       <Setter Property="Cursor" Value="Hand"/>
