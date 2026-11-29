@@ -4767,11 +4767,12 @@ function Invoke-ListSwap {
 # ---- Theme switch with a smooth cross-fade ----------------------------------------------
 # A picture of the current window is laid on top, the theme is changed underneath, then the picture fades out.
 # (A bitmap fade runs on the GPU, so it stays smooth even while the cards are streaming back in.)
-$script:ThemeFadeId = 0
+$script:ThemeFadeState = @{ Id = 0 }
 function Invoke-ThemeSwitch {
     param([scriptblock]$Change)
     $fade = $script:imgThemeFade
     $root = $window.Content
+    $state = $script:ThemeFadeState
     $snap = $false
     try {
         $fade.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
@@ -4792,21 +4793,27 @@ function Invoke-ThemeSwitch {
     try { Invoke-ListSwap $Change }
     finally {
         if ($snap) {
-            $script:ThemeFadeId = [int]$script:ThemeFadeId + 1
-            $id = $script:ThemeFadeId
-            $anim = New-Object System.Windows.Media.Animation.DoubleAnimation
-            $anim.From = 1.0
-            $anim.To = 0.0
-            $anim.Duration = New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(420))
-            $ease = New-Object System.Windows.Media.Animation.CubicEase
-            $ease.EasingMode = 'EaseInOut'
-            $anim.EasingFunction = $ease
-            $anim.Add_Completed({
-                    if ($script:ThemeFadeId -eq $id) { $script:imgThemeFade.Visibility = 'Collapsed'; $script:imgThemeFade.Source = $null }
-                }.GetNewClosure())
-            # start after the new look has been laid out and drawn, so the fade is not shortened by the work above
-            $start = { $script:imgThemeFade.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $anim) }.GetNewClosure()
-            [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Loaded, [Action]$start)
+            try {
+                # NOTE: a closure (GetNewClosure) cannot see $script: variables, so everything it needs is captured in local variables.
+                $state.Id = [int]$state.Id + 1
+                $id = $state.Id
+                $anim = New-Object System.Windows.Media.Animation.DoubleAnimation
+                $anim.From = 1.0
+                $anim.To = 0.0
+                $anim.Duration = New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(420))
+                $ease = New-Object System.Windows.Media.Animation.CubicEase
+                $ease.EasingMode = 'EaseInOut'
+                $anim.EasingFunction = $ease
+                $anim.Add_Completed({
+                        try { if ($state.Id -eq $id) { $fade.Visibility = 'Collapsed'; $fade.Source = $null } } catch { }
+                    }.GetNewClosure())
+                # start after the new look has been laid out and drawn, so the fade is not shortened by the work above
+                $start = {
+                    try { $fade.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $anim) } catch { try { $fade.Visibility = 'Collapsed' } catch { } }
+                }.GetNewClosure()
+                [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Loaded, [Action]$start)
+            }
+            catch { try { $fade.Visibility = 'Collapsed' } catch { } }
         }
         else { $fade.Visibility = 'Collapsed' }
     }
