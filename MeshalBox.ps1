@@ -1945,6 +1945,8 @@ try {
         </StackPanel>
       </Border>
     </Grid>
+    <!-- Theme switch: a snapshot of the old look sits here and fades out (cross-fade) -->
+    <Image x:Name="imgThemeFade" Grid.RowSpan="3" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" Panel.ZIndex="999"/>
   </Grid>
 </Window>
 '@
@@ -1956,7 +1958,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'bdPreview', 'emptyPanel', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose') {
+foreach ($n in 'bdPreview', 'emptyPanel', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -4762,6 +4764,54 @@ function Invoke-ListSwap {
     }
 }
 
+# ---- Theme switch with a smooth cross-fade ----------------------------------------------
+# A picture of the current window is laid on top, the theme is changed underneath, then the picture fades out.
+# (A bitmap fade runs on the GPU, so it stays smooth even while the cards are streaming back in.)
+$script:ThemeFadeId = 0
+function Invoke-ThemeSwitch {
+    param([scriptblock]$Change)
+    $fade = $script:imgThemeFade
+    $root = $window.Content
+    $snap = $false
+    try {
+        $fade.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+        $dpi = [System.Windows.Media.VisualTreeHelper]::GetDpi($root)
+        $pw = [int][Math]::Ceiling($root.ActualWidth * $dpi.DpiScaleX)
+        $ph = [int][Math]::Ceiling($root.ActualHeight * $dpi.DpiScaleY)
+        if ($pw -gt 0 -and $ph -gt 0) {
+            $rtb = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($pw, $ph, $dpi.PixelsPerInchX, $dpi.PixelsPerInchY, [System.Windows.Media.PixelFormats]::Pbgra32)
+            $rtb.Render($root)
+            $rtb.Freeze()
+            $fade.Source = $rtb
+            $fade.Opacity = 1.0
+            $fade.Visibility = 'Visible'
+            $snap = $true
+        }
+    } catch { $snap = $false }
+
+    try { Invoke-ListSwap $Change }
+    finally {
+        if ($snap) {
+            $script:ThemeFadeId = [int]$script:ThemeFadeId + 1
+            $id = $script:ThemeFadeId
+            $anim = New-Object System.Windows.Media.Animation.DoubleAnimation
+            $anim.From = 1.0
+            $anim.To = 0.0
+            $anim.Duration = New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(420))
+            $ease = New-Object System.Windows.Media.Animation.CubicEase
+            $ease.EasingMode = 'EaseInOut'
+            $anim.EasingFunction = $ease
+            $anim.Add_Completed({
+                    if ($script:ThemeFadeId -eq $id) { $script:imgThemeFade.Visibility = 'Collapsed'; $script:imgThemeFade.Source = $null }
+                }.GetNewClosure())
+            # start after the new look has been laid out and drawn, so the fade is not shortened by the work above
+            $start = { $script:imgThemeFade.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $anim) }.GetNewClosure()
+            [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Loaded, [Action]$start)
+        }
+        else { $fade.Visibility = 'Collapsed' }
+    }
+}
+
 function Update-ViewButtons {
     $on = $window.Resources['CatSelected']
     if ($script:ViewMode -eq 'grid') { $script:btnViewGrid.Background = $on; $script:btnViewList.Background = [System.Windows.Media.Brushes]::Transparent }
@@ -4820,7 +4870,7 @@ function Update-ThemePanel {
 $script:PalClick = {
     param($s, $e)
     $script:Palette = [string]$s.DataContext
-    Invoke-ListSwap { Set-Theme $script:Theme }
+    Invoke-ThemeSwitch { Set-Theme $script:Theme }
     Update-ViewButtons
     Save-Settings
     Update-ThemePanel
@@ -4871,8 +4921,8 @@ $themeLayer.Add_MouseDown({
         param($s, $e)
         if ($e.OriginalSource -eq $script:themeLayer) { Close-ThemePanel }
     })
-$btnModeDark.Add_Click({ Invoke-ListSwap { Set-Theme 'dark' }; Update-ViewButtons; Save-Settings; Update-ThemePanel })
-$btnModeLight.Add_Click({ Invoke-ListSwap { Set-Theme 'light' }; Update-ViewButtons; Save-Settings; Update-ThemePanel })
+$btnModeDark.Add_Click({ Invoke-ThemeSwitch { Set-Theme 'dark' }; Update-ViewButtons; Save-Settings; Update-ThemePanel })
+$btnModeLight.Add_Click({ Invoke-ThemeSwitch { Set-Theme 'light' }; Update-ViewButtons; Save-Settings; Update-ThemePanel })
 
 $lstCats.Add_SelectionChanged({
         $sel = $script:lstCats.SelectedItem
