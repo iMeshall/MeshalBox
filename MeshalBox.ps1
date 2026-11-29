@@ -1291,17 +1291,9 @@ try {
               <Border x:Name="bd" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="10" Padding="0,10,0,10">
                 <ScrollViewer x:Name="PART_ContentHost"/>
               </Border>
-              <!-- White highlight only on the top-right and bottom-left corners (fades out toward the middle) -->
-              <Border x:Name="hl" BorderBrush="{DynamicResource TextPrimary}" BorderThickness="1" CornerRadius="10" IsHitTestVisible="False">
-                <Border.OpacityMask>
-                  <LinearGradientBrush StartPoint="1,0" EndPoint="0,1">
-                    <GradientStop Color="#FF000000" Offset="0"/>
-                    <GradientStop Color="#00000000" Offset="0.3"/>
-                    <GradientStop Color="#00000000" Offset="0.7"/>
-                    <GradientStop Color="#FF000000" Offset="1"/>
-                  </LinearGradientBrush>
-                </Border.OpacityMask>
-              </Border>
+              <!-- Corner accents: short bright lines on the top-right and bottom-left corners only -->
+              <Border x:Name="hlTR" Width="34" Height="18" HorizontalAlignment="Right" VerticalAlignment="Top" BorderBrush="{DynamicResource TextPrimary}" BorderThickness="0,2,2,0" CornerRadius="0,10,0,0" IsHitTestVisible="False"/>
+              <Border x:Name="hlBL" Width="34" Height="18" HorizontalAlignment="Left" VerticalAlignment="Bottom" BorderBrush="{DynamicResource TextPrimary}" BorderThickness="2,0,0,2" CornerRadius="0,0,0,10" IsHitTestVisible="False"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource InputBorderHover}"/></Trigger>
