@@ -1121,7 +1121,11 @@ $script:Palette = 'classic'     # default colour palette
 try {
     if (Test-Path $SettingsFile) {
         $savedPal = (Get-Content $SettingsFile -Raw | ConvertFrom-Json).palette
-        if ($savedPal) { $script:Palette = [string]$savedPal }   # validated in Get-ThemeTable
+        if ($savedPal) {
+            $script:Palette = [string]$savedPal   # validated in Get-ThemeTable
+            if ($script:Palette -eq 'mono') { $script:Palette = 'steel' }       # Mono was replaced by Steel
+            elseif ($script:Palette -eq 'amber') { $script:Palette = 'gold' }   # Amber was replaced by Royal Gold
+        }
     }
 } catch { }
 
@@ -1988,18 +1992,18 @@ $GradientDir = @{ HeaderBg = @(0, 0, 1, 0); CardBg = @(0, 0, 0, 1) }
 
 # ---- Colour palettes ("atmospheres"): they sit on top of the dark / light mode --------------
 # W = window background (dark mode), Hi = tint used to build every other surface from W,
-# AccentDark / AccentLight = highlight colour in dark / light mode. 'classic' is the default; 'mono' is the original grey look.
+# AccentDark / AccentLight = highlight colour in dark / light mode. 'classic' is the default.
 $Palettes = [ordered]@{
     classic = @{ En = 'Classic Black'; Ar = 'أسود كلاسيكي';  W = '#000000'; Hi = '#FFFFFF'; AccentDark = '#F4F4F5'; AccentLight = '#111114' }
-    mono    = @{ En = 'Mono';          Ar = 'أحادي';         Keep = $true; W = '#09090B'; Hi = '#FFFFFF'; AccentDark = '#F4F4F5'; AccentLight = '#111114' }
+    steel   = @{ En = 'Steel';         Ar = 'فولاذي';        W = '#0A0D10'; Hi = '#CBD5E1'; AccentDark = '#94A3B8'; AccentLight = '#475569' }
     frost   = @{ En = 'Dark Frost';    Ar = 'جليد داكن';     W = '#080D12'; Hi = '#7DD3FC'; AccentDark = '#38BDF8'; AccentLight = '#0284C7' }
     navy    = @{ En = 'Midnight Navy'; Ar = 'أزرق ليلي';     W = '#070B16'; Hi = '#7C9CFF'; AccentDark = '#5B8CFF'; AccentLight = '#2563EB' }
     violet  = @{ En = 'Cyber Violet';  Ar = 'بنفسجي سايبر';  W = '#0C0813'; Hi = '#B79CFF'; AccentDark = '#A78BFA'; AccentLight = '#7C3AED' }
     red     = @{ En = 'Black & Red';   Ar = 'أسود وأحمر';    W = '#0B0708'; Hi = '#FF7A7A'; AccentDark = '#F43F5E'; AccentLight = '#DC2626' }
     emerald = @{ En = 'Emerald';       Ar = 'زمردي';         W = '#06100C'; Hi = '#6EE7B7'; AccentDark = '#34D399'; AccentLight = '#059669' }
-    amber   = @{ En = 'Amber';         Ar = 'كهرماني';       W = '#0F0B05'; Hi = '#FCD34D'; AccentDark = '#FBBF24'; AccentLight = '#D97706' }
-    rose    = @{ En = 'Rose Pink';     Ar = 'وردي';          W = '#120A0F'; Hi = '#F9A8D4'; AccentDark = '#F472B6'; AccentLight = '#DB2777' }
-    sunset  = @{ En = 'Sunset Orange'; Ar = 'برتقالي غروب';  W = '#110A05'; Hi = '#FDBA74'; AccentDark = '#FB923C'; AccentLight = '#EA580C' }
+    gold    = @{ En = 'Royal Gold';    Ar = 'ذهبي ملكي';     W = '#0C0A05'; Hi = '#E6C875'; AccentDark = '#D4AF37'; AccentLight = '#A16207' }
+    mocha   = @{ En = 'Mocha';         Ar = 'موكا';          W = '#0F0B09'; Hi = '#D6B79B'; AccentDark = '#D4A373'; AccentLight = '#92400E' }
+    teal    = @{ En = 'Ocean Teal';    Ar = 'تركوازي';       W = '#05100F'; Hi = '#5EEAD4'; AccentDark = '#2DD4BF'; AccentLight = '#0D9488' }
 }
 
 function Get-Mix {
