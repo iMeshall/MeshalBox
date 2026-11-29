@@ -1945,8 +1945,6 @@ try {
         </StackPanel>
       </Border>
     </Grid>
-    <!-- Theme switch: a snapshot of the old look sits here and fades out (cross-fade) -->
-    <Image x:Name="imgThemeFade" Grid.RowSpan="3" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" Panel.ZIndex="999"/>
   </Grid>
 </Window>
 '@
@@ -1958,7 +1956,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'bdPreview', 'emptyPanel', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'bdPreview', 'emptyPanel', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -2101,13 +2099,11 @@ function New-ThemeBrush {
         $c2 = [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString($Value[1])
         [void]$g.GradientStops.Add((New-Object System.Windows.Media.GradientStop($c1, 0.0)))
         [void]$g.GradientStops.Add((New-Object System.Windows.Media.GradientStop($c2, 1.0)))
-        $g.Freeze()
-        return $g
+        return $g          # not frozen on purpose: Set-Theme edits these brushes in place
     }
     $c = [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString([string]$Value)
     $b = New-Object System.Windows.Media.SolidColorBrush($c)
-    $b.Freeze()
-    return $b
+    return $b          # not frozen on purpose: Set-Theme edits these brushes in place
 }
 
 function Update-ThemeButton {
@@ -2116,14 +2112,63 @@ function Update-ThemeButton {
     [System.Windows.Automation.AutomationProperties]::SetName($script:btnTheme, [string]$script:btnTheme.ToolTip)
 }
 
+# Changes the colour of an existing brush colour property. With -Animate the colour glides to the new value (runs on the render thread,
+# no layout work, so it stays smooth); the base value is set first, so when the animation ends nothing is left holding it.
+function Set-BrushColor {
+    param($Target, $Prop, [System.Windows.Media.Color]$To, [bool]$Animate)
+    $from = [System.Windows.Media.Color]$Target.GetValue($Prop)
+    $Target.BeginAnimation($Prop, $null)
+    $Target.SetValue($Prop, $To)
+    if ($Animate -and (-not $from.Equals($To))) {
+        $a = New-Object System.Windows.Media.Animation.ColorAnimation
+        $a.From = $from
+        $a.To = $To
+        $a.Duration = New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(380))
+        $ease = New-Object System.Windows.Media.Animation.CubicEase
+        $ease.EasingMode = 'EaseInOut'
+        $a.EasingFunction = $ease
+        $a.FillBehavior = [System.Windows.Media.Animation.FillBehavior]::Stop
+        $Target.BeginAnimation($Prop, $a)
+    }
+}
+
+# Applies one theme colour. The brush object that the whole UI already points at is edited in place - swapping the brush in the
+# resource dictionary would make WPF look up and re-apply it on every element of every card (that was the freeze).
+function Set-ThemeColor {
+    param([string]$Key, [string]$Hex, [bool]$Animate)
+    $to = [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString($Hex)
+    $cur = $window.Resources[$Key]
+    if ($cur -is [System.Windows.Media.SolidColorBrush] -and (-not $cur.IsFrozen)) {
+        Set-BrushColor $cur ([System.Windows.Media.SolidColorBrush]::ColorProperty) $to $Animate
+    }
+    else {
+        [System.Windows.Media.Brush]$nb = New-Object System.Windows.Media.SolidColorBrush($to)
+        $window.Resources[$Key] = $nb
+    }
+}
+
 function Set-Theme {
-    param([ValidateSet('dark', 'light')][string]$Name)
+    param([ValidateSet('dark', 'light')][string]$Name, [switch]$Animate)
     $script:Theme = $Name
     $pal = Get-ThemeTable $Name $script:Palette
+    $anim = [bool]$Animate
     foreach ($k in @($pal.Keys)) {
-        # explicit [Brush] cast: unwraps the PowerShell PSObject wrapper (WPF rejects a wrapped value for Foreground/Background)
-        [System.Windows.Media.Brush]$brush = New-ThemeBrush $k $pal[$k]
-        $window.Resources[$k] = $brush
+        $val = $pal[$k]
+        $cur = $window.Resources[$k]
+        if ($val -is [array]) {
+            if (($cur -is [System.Windows.Media.LinearGradientBrush]) -and (-not $cur.IsFrozen) -and $cur.GradientStops.Count -eq 2) {
+                for ($i = 0; $i -lt 2; $i++) {
+                    $gc = [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString([string]$val[$i])
+                    Set-BrushColor $cur.GradientStops[$i] ([System.Windows.Media.GradientStop]::ColorProperty) $gc $anim
+                }
+            }
+            else {
+                # explicit [Brush] cast: unwraps the PowerShell PSObject wrapper (WPF rejects a wrapped value for Foreground/Background)
+                [System.Windows.Media.Brush]$brush = New-ThemeBrush $k $val
+                $window.Resources[$k] = $brush
+            }
+        }
+        else { Set-ThemeColor $k ([string]$val) $anim }
     }
 
     # Search box border: a soft tone between the normal edge colour and the text colour (easy on the eyes).
@@ -2133,9 +2178,7 @@ function Set-Theme {
     foreach ($sb in @(@('SearchBorder', 0.38), @('SearchBorderHover', 0.62))) {
         $f = [double]$sb[1]
         $cc2 = [System.Windows.Media.Color]::FromRgb([byte][Math]::Round($cEdge.R + ($cText.R - $cEdge.R) * $f), [byte][Math]::Round($cEdge.G + ($cText.G - $cEdge.G) * $f), [byte][Math]::Round($cEdge.B + ($cText.B - $cEdge.B) * $f))
-        $sbr = New-Object System.Windows.Media.SolidColorBrush($cc2)
-        $sbr.Freeze()
-        $window.Resources[[string]$sb[0]] = [System.Windows.Media.Brush]$sbr
+        Set-ThemeColor ([string]$sb[0]) ('#{0:X2}{1:X2}{2:X2}' -f $cc2.R, $cc2.G, $cc2.B) $anim
     }
 
     # category icon colours (plain strings bound in the list, so they are set per theme)
@@ -4777,63 +4820,6 @@ function Invoke-ListSwap {
     }
 }
 
-# ---- Theme switch with a smooth cross-fade ----------------------------------------------
-# A picture of the current window is laid on top, the theme is changed underneath, then the picture fades out.
-# (A bitmap fade runs on the GPU, so it stays smooth even while the cards are streaming back in.)
-$script:ThemeFadeState = @{ Id = 0 }
-function Invoke-ThemeSwitch {
-    param([scriptblock]$Change)
-    $fade = $script:imgThemeFade
-    $root = $window.Content
-    $state = $script:ThemeFadeState
-    $snap = $false
-    try {
-        $fade.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
-        $dpi = [System.Windows.Media.VisualTreeHelper]::GetDpi($root)
-        $pw = [int][Math]::Ceiling($root.ActualWidth * $dpi.DpiScaleX)
-        $ph = [int][Math]::Ceiling($root.ActualHeight * $dpi.DpiScaleY)
-        if ($pw -gt 0 -and $ph -gt 0) {
-            $rtb = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($pw, $ph, $dpi.PixelsPerInchX, $dpi.PixelsPerInchY, [System.Windows.Media.PixelFormats]::Pbgra32)
-            $rtb.Render($root)
-            $rtb.Freeze()
-            $fade.Source = $rtb
-            $fade.Opacity = 1.0
-            $fade.Visibility = 'Visible'
-            $snap = $true
-        }
-    } catch { $snap = $false }
-
-    $gt = $script:GridTimer
-    $more = $false
-    try { Invoke-ListSwap $Change -DeferStream; $more = [bool]$script:SwapMore }
-    finally {
-        if ($snap) {
-            try {
-                # NOTE: a closure (GetNewClosure) cannot see $script: variables, so everything it needs is captured in local variables.
-                $state.Id = [int]$state.Id + 1
-                $id = $state.Id
-                $anim = New-Object System.Windows.Media.Animation.DoubleAnimation
-                $anim.From = 1.0
-                $anim.To = 0.0
-                $anim.Duration = New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(420))
-                $ease = New-Object System.Windows.Media.Animation.CubicEase
-                $ease.EasingMode = 'EaseInOut'
-                $anim.EasingFunction = $ease
-                $anim.Add_Completed({
-                        try { if ($state.Id -eq $id) { $fade.Visibility = 'Collapsed'; $fade.Source = $null; if ($more) { $gt.Start() } } } catch { }
-                    }.GetNewClosure())
-                # start after the new look has been laid out and drawn, so the fade is not shortened by the work above
-                $start = {
-                    try { $fade.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $anim) } catch { try { $fade.Visibility = 'Collapsed'; if ($more) { $gt.Start() } } catch { } }
-                }.GetNewClosure()
-                [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Loaded, [Action]$start)
-            }
-            catch { try { $fade.Visibility = 'Collapsed' } catch { }; if ($more) { $gt.Start() } }
-        }
-        else { $fade.Visibility = 'Collapsed'; if ($more) { $gt.Start() } }
-    }
-}
-
 function Update-ViewButtons {
     $on = $window.Resources['CatSelected']
     if ($script:ViewMode -eq 'grid') { $script:btnViewGrid.Background = $on; $script:btnViewList.Background = [System.Windows.Media.Brushes]::Transparent }
@@ -4892,8 +4878,7 @@ function Update-ThemePanel {
 $script:PalClick = {
     param($s, $e)
     $script:Palette = [string]$s.DataContext
-    Invoke-ThemeSwitch { Set-Theme $script:Theme }
-    Update-ViewButtons
+    Set-Theme $script:Theme -Animate
     Save-Settings
     Update-ThemePanel
 }
@@ -4943,8 +4928,8 @@ $themeLayer.Add_MouseDown({
         param($s, $e)
         if ($e.OriginalSource -eq $script:themeLayer) { Close-ThemePanel }
     })
-$btnModeDark.Add_Click({ Invoke-ThemeSwitch { Set-Theme 'dark' }; Update-ViewButtons; Save-Settings; Update-ThemePanel })
-$btnModeLight.Add_Click({ Invoke-ThemeSwitch { Set-Theme 'light' }; Update-ViewButtons; Save-Settings; Update-ThemePanel })
+$btnModeDark.Add_Click({ Set-Theme 'dark' -Animate; Save-Settings; Update-ThemePanel })
+$btnModeLight.Add_Click({ Set-Theme 'light' -Animate; Save-Settings; Update-ThemePanel })
 
 $lstCats.Add_SelectionChanged({
         $sel = $script:lstCats.SelectedItem
