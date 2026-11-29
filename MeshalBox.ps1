@@ -1287,11 +1287,11 @@ try {
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
-            <Border x:Name="bd" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource TextPrimary}" BorderThickness="1" CornerRadius="10" Padding="0,10,0,10" SnapsToDevicePixels="True" UseLayoutRounding="True">
+            <Border x:Name="bd" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource SearchBorder}" BorderThickness="1" CornerRadius="10" Padding="0,10,0,10" SnapsToDevicePixels="True" UseLayoutRounding="True">
               <ScrollViewer x:Name="PART_ContentHost"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource SearchBorderHover}"/></Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="bd" Property="Background" Value="{DynamicResource InputBgFocus}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2087,6 +2087,18 @@ function Set-Theme {
         # explicit [Brush] cast: unwraps the PowerShell PSObject wrapper (WPF rejects a wrapped value for Foreground/Background)
         [System.Windows.Media.Brush]$brush = New-ThemeBrush $k $pal[$k]
         $window.Resources[$k] = $brush
+    }
+
+    # Search box border: a soft tone between the normal edge colour and the text colour (easy on the eyes).
+    # Raise/lower the two numbers (0 = edge colour, 1 = full text colour) to make it dimmer or brighter.
+    $cEdge = [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString([string]$pal.Edge)
+    $cText = [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString([string]$pal.TextPrimary)
+    foreach ($sb in @(@('SearchBorder', 0.38), @('SearchBorderHover', 0.62))) {
+        $f = [double]$sb[1]
+        $cc2 = [System.Windows.Media.Color]::FromRgb([byte][Math]::Round($cEdge.R + ($cText.R - $cEdge.R) * $f), [byte][Math]::Round($cEdge.G + ($cText.G - $cEdge.G) * $f), [byte][Math]::Round($cEdge.B + ($cText.B - $cEdge.B) * $f))
+        $sbr = New-Object System.Windows.Media.SolidColorBrush($cc2)
+        $sbr.Freeze()
+        $window.Resources[[string]$sb[0]] = [System.Windows.Media.Brush]$sbr
     }
 
     # category icon colours (plain strings bound in the list, so they are set per theme)
