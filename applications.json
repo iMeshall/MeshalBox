@@ -4868,13 +4868,15 @@
       "descAr": "أدِر وضبط ميكروفونات وأجهزة RØDE."
     },
     {
-      "id": "GoXLR-on-Linux.GoXLR-Utility",
-      "en": "GoXLR Utility",
-      "ar": "GoXLR Utility",
+      "id": "https://www.tchelicon.com/en/products/0803-AAA",
+      "en": "GoXLR App",
+      "ar": "تطبيق GoXLR",
       "category": "Peripherals",
-      "domain": "tc-helicon.com",
-      "desc": "Unofficial app to control TC-Helicon GoXLR and GoXLR Mini: mixer, routing, sampler and voice effects.",
-      "descAr": "برنامج غير رسمي للتحكم بأجهزة TC-Helicon GoXLR وGoXLR Mini: الميكسر والتوجيه والسامبلر وتأثيرات الصوت."
+      "domain": "tchelicon.com",
+      "icon": "https://cdn.jsdelivr.net/gh/Zoullx/chocolatey-packages/icons/goxlr.png",
+      "source": "web",
+      "desc": "Opens TC-Helicon's official GoXLR page: download the official GoXLR App and driver from its Downloads tab (Windows).",
+      "descAr": "يفتح صفحة GoXLR الرسمية من TC-Helicon: حمّل تطبيق GoXLR الرسمي والدرايفر من تبويب Downloads (ويندوز)."
     },
     {
       "id": "FocusriteAudioEngineeringLtd.FocusriteControl2",
