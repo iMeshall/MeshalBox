@@ -344,15 +344,6 @@
       "descAr": "برنامج مجاني مفتوح المصدر لتسجيل الشاشة والبث المباشر."
     },
     {
-      "id": "Spotify.Spotify",
-      "en": "Spotify",
-      "ar": "سبوتيفاي",
-      "category": "Media",
-      "domain": "spotify.com",
-      "desc": "Music and podcast streaming with millions of songs and personalized playlists.",
-      "descAr": "بث موسيقى وبودكاست بملايين الأغاني وقوائم تشغيل مخصصة لك."
-    },
-    {
       "id": "Audacity.Audacity",
       "en": "Audacity",
       "ar": "أوداسيتي",
@@ -405,24 +396,6 @@
       "domain": "ffmpeg.org",
       "desc": "The command-line toolkit that converts, records, and processes video and audio.",
       "descAr": "أداة سطر أوامر لتحويل وتسجيل ومعالجة الفيديو والصوت."
-    },
-    {
-      "id": "Apple.iTunes",
-      "en": "iTunes",
-      "ar": "آي تيونز",
-      "category": "Media",
-      "domain": "apple.com",
-      "desc": "Apple's media player and store for music, podcasts, and iPhone backups.",
-      "descAr": "مشغّل ومتجر آبل للموسيقى والبودكاست وإدارة النسخ الاحتياطية لأجهزة آيفون وآيباد."
-    },
-    {
-      "id": "PeterPawlowski.foobar2000",
-      "en": "foobar2000",
-      "ar": "فوبار 2000",
-      "category": "Media",
-      "domain": "foobar2000.org",
-      "desc": "A lightweight, highly customizable audio player loved by audio enthusiasts.",
-      "descAr": "مشغّل صوت خفيف وقابل للتخصيص بدرجة عالية، محبوب لدى عشاق الصوت."
     },
     {
       "id": "Microsoft.VisualStudioCode",
@@ -1366,15 +1339,6 @@
       "source": "msstore",
       "desc": "The official WhatsApp app for messaging and calling on your PC.",
       "descAr": "تطبيق واتساب الرسمي للمراسلة والاتصال على حاسوبك."
-    },
-    {
-      "id": "AIMP.AIMP",
-      "en": "AIMP",
-      "ar": "مشغّل AIMP",
-      "category": "Media",
-      "domain": "aimp.ru",
-      "desc": "A lightweight, feature-rich audio player with an equalizer and playlists.",
-      "descAr": "مشغّل صوت خفيف وغني بالميزات مع معادل وقوائم تشغيل."
     },
     {
       "id": "File-New-Project.EarTrumpet",
@@ -3219,15 +3183,6 @@
       "descAr": "مازج صوت افتراضي لتوجيه ودمج الميكروفون والألعاب والموسيقى."
     },
     {
-      "id": "TIDALMusicAS.TIDAL",
-      "en": "TIDAL",
-      "ar": "تايدال",
-      "category": "Media",
-      "domain": "tidal.com",
-      "desc": "Music streaming with lossless and hi-res audio.",
-      "descAr": "بث موسيقى بجودة صوت عالية بدون فقدان."
-    },
-    {
       "id": "Stremio.Stremio",
       "en": "Stremio",
       "ar": "ستريميو",
@@ -4249,15 +4204,6 @@
       "descAr": "مدير فهارس يربط Sonarr وRadarr وبقية الأدوات."
     },
     {
-      "id": "TeamLidarr.Lidarr",
-      "en": "Lidarr",
-      "ar": "ليدار",
-      "category": "Selfhosted",
-      "domain": "lidarr.audio",
-      "desc": "Automatically find and organize your music library.",
-      "descAr": "يبحث عن مكتبة موسيقاك وينظّمها تلقائيًا."
-    },
-    {
       "id": "Tautulli.Tautulli",
       "en": "Tautulli",
       "ar": "توتولي",
@@ -4265,15 +4211,6 @@
       "domain": "tautulli.com",
       "desc": "Monitor and get stats for your Plex Media Server.",
       "descAr": "راقب خادم Plex واحصل على إحصائيات استخدامه."
-    },
-    {
-      "id": "Navidrome.Navidrome",
-      "en": "Navidrome",
-      "ar": "نافيدروم",
-      "category": "Selfhosted",
-      "domain": "navidrome.org",
-      "desc": "Self-hosted music streaming server for your own collection.",
-      "descAr": "خادم بث موسيقى منزلي لمجموعتك الخاصة."
     },
     {
       "id": "AdGuard.AdGuardHome",
