@@ -1400,7 +1400,7 @@ try {
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <Border x:Name="card" Background="{DynamicResource CardBg}" Width="{DynamicResource CardW}" Height="170" Margin="6" CornerRadius="14"
+            <Border x:Name="card" Background="{DynamicResource CardBg}" Width="{DynamicResource CardW}" MinHeight="170" Margin="6" CornerRadius="14"
                     BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="16,14,14,12">
               <Grid>
                 <Grid.RowDefinitions>
@@ -1445,8 +1445,7 @@ try {
                            Margin="0,12,0,0" TextTrimming="CharacterEllipsis"/>
                 <!-- Description lives inside the card (no hover tooltip) -->
                 <TextBlock Grid.Row="2" Text="{Binding Tip}" Foreground="{DynamicResource TextSec2}" FontSize="12.5" LineHeight="17"
-                           LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                           MaxHeight="34" Margin="0,4,0,0"/>
+                           LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 <Grid Grid.Row="4" Margin="0,6,0,0">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -1621,8 +1620,8 @@ try {
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <Border x:Name="card" Background="{DynamicResource CardBg}" Width="{DynamicResource CardW}" Height="68" Margin="6,3" CornerRadius="12"
-                    BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="14,0,16,0">
+            <Border x:Name="card" Background="{DynamicResource CardBg}" Width="{DynamicResource CardW}" MinHeight="68" Margin="6,3" CornerRadius="12"
+                    BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="14,8,16,8">
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto"/>
@@ -1652,7 +1651,7 @@ try {
                 </Grid>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
                   <TextBlock Text="{Binding DisplayName}" Foreground="{DynamicResource TextPrimary}" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="{Binding Tip}" Foreground="{DynamicResource TextSec2}" FontSize="12.5" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                  <TextBlock Text="{Binding Tip}" Foreground="{DynamicResource TextSec2}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
                 </StackPanel>
                 <TextBlock Grid.Column="2" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 <TextBlock Grid.Column="3" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center"/>
