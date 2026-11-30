@@ -4868,15 +4868,18 @@
       "descAr": "أدِر وضبط ميكروفونات وأجهزة RØDE."
     },
     {
-      "id": "https://www.tchelicon.com/en/products/0803-AAA",
-      "en": "GoXLR App",
+      "id": "TCHelicon.GoXLR",
+      "en": "GoXLR",
       "ar": "تطبيق GoXLR",
       "category": "Peripherals",
       "domain": "tchelicon.com",
       "icon": "https://cdn.jsdelivr.net/gh/Zoullx/chocolatey-packages/icons/goxlr.png",
-      "source": "web",
-      "desc": "Opens TC-Helicon's official GoXLR page: download the official GoXLR App and driver from its Downloads tab (Windows).",
-      "descAr": "يفتح صفحة GoXLR الرسمية من TC-Helicon: حمّل تطبيق GoXLR الرسمي والدرايفر من تبويب Downloads (ويندوز)."
+      "iconOnly": true,
+      "source": "direct",
+      "url": "https://cdn-media.empowertribe.com/5f99e537a5336e4588da1840ea7f7688/GoXLR%20App%20V1.6.4.014%20Installer(Signed).zip",
+      "dir": "GoXLR",
+      "desc": "The official GoXLR App from TC-Helicon for the GoXLR and GoXLR Mini: downloads the official installer automatically and starts it.",
+      "descAr": "تطبيق GoXLR الرسمي من TC-Helicon لأجهزة GoXLR وGoXLR Mini: يُحمَّل المثبّت الرسمي تلقائيًا ويبدأ تثبيته."
     },
     {
       "id": "FocusriteAudioEngineeringLtd.FocusriteControl2",
