@@ -1702,21 +1702,60 @@ try {
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-            <!-- Animated logo: gentle floating loop, grows slightly on hover -->
-            <Image x:Name="imgLogo" Width="48" Height="48" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality" Cursor="Hand" RenderTransformOrigin="0.5,0.5">
-              <Image.RenderTransform>
+            <!-- Animated logo: a box that opens and lets apps float out; gentle floating loop, grows slightly on hover -->
+            <Border x:Name="imgLogo" Width="48" Height="48" Margin="0,0,14,0" CornerRadius="12" Background="#000000" BorderBrush="#2A2A2E" BorderThickness="1" Cursor="Hand" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="False">
+              <Border.RenderTransform>
                 <TransformGroup>
                   <ScaleTransform ScaleX="1" ScaleY="1"/>
                   <TranslateTransform X="0" Y="0"/>
                 </TransformGroup>
-              </Image.RenderTransform>
-              <Image.Triggers>
+              </Border.RenderTransform>
+              <Canvas Width="46" Height="46" ClipToBounds="True">
+                <Rectangle x:Name="popA" Canvas.Left="13" Canvas.Top="21" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource Accent}" Opacity="0"/>
+                <Rectangle x:Name="popB" Canvas.Left="20" Canvas.Top="21" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="#F4F4F5" Opacity="0"/>
+                <Rectangle x:Name="popC" Canvas.Left="27" Canvas.Top="21" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource Accent}" Opacity="0"/>
+                <Rectangle Canvas.Left="9" Canvas.Top="27" Width="28" Height="14" RadiusX="3" RadiusY="3" Fill="#F4F4F5"/>
+                <Rectangle Canvas.Left="8" Canvas.Top="21" Width="30" Height="5" RadiusX="2.5" RadiusY="2.5" Fill="{DynamicResource Accent}" RenderTransformOrigin="0,1">
+                  <Rectangle.RenderTransform><RotateTransform x:Name="lidRot" Angle="0"/></Rectangle.RenderTransform>
+                </Rectangle>
+              </Canvas>
+              <Border.Triggers>
                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                   <BeginStoryboard>
                     <Storyboard RepeatBehavior="Forever" AutoReverse="True">
                       <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" From="1.5" To="-3" Duration="0:0:1.3">
                         <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
                       </DoubleAnimation>
+                    </Storyboard>
+                  </BeginStoryboard>
+                  <BeginStoryboard>
+                    <Storyboard RepeatBehavior="Forever">
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="lidRot" Storyboard.TargetProperty="Angle">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:0.36" Value="0"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:0.84" Value="-26"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:1.68" Value="-26"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:2.16" Value="0"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0"/>
+                      </DoubleAnimationUsingKeyFrames>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popA" Storyboard.TargetProperty="Opacity">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:0.6" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.0" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:1.9" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0"/>
+                      </DoubleAnimationUsingKeyFrames>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popA" Storyboard.TargetProperty="(Canvas.Top)">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="21"/><LinearDoubleKeyFrame KeyTime="0:0:0.6" Value="21"/><LinearDoubleKeyFrame KeyTime="0:0:1.9" Value="4"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="4"/>
+                      </DoubleAnimationUsingKeyFrames>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popB" Storyboard.TargetProperty="Opacity">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:0.8" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.2" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:2.1" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0"/>
+                      </DoubleAnimationUsingKeyFrames>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popB" Storyboard.TargetProperty="(Canvas.Top)">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="21"/><LinearDoubleKeyFrame KeyTime="0:0:0.8" Value="21"/><LinearDoubleKeyFrame KeyTime="0:0:2.1" Value="4"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="4"/>
+                      </DoubleAnimationUsingKeyFrames>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popC" Storyboard.TargetProperty="Opacity">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.4" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:2.3" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0"/>
+                      </DoubleAnimationUsingKeyFrames>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popC" Storyboard.TargetProperty="(Canvas.Top)">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="21"/><LinearDoubleKeyFrame KeyTime="0:0:1.0" Value="21"/><LinearDoubleKeyFrame KeyTime="0:0:2.3" Value="4"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="4"/>
+                      </DoubleAnimationUsingKeyFrames>
                     </Storyboard>
                   </BeginStoryboard>
                 </EventTrigger>
@@ -1736,11 +1775,38 @@ try {
                     </Storyboard>
                   </BeginStoryboard>
                 </EventTrigger>
-              </Image.Triggers>
-            </Image>
+              </Border.Triggers>
+            </Border>
             <StackPanel VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal">
-                <TextBlock x:Name="txtTitle" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                <Grid VerticalAlignment="Center">
+                  <TextBlock x:Name="txtTitle" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Opacity="0.72" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="txtTitleShine" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock.OpacityMask>
+                      <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <LinearGradientBrush.RelativeTransform><TranslateTransform x:Name="shineT" X="-1.3"/></LinearGradientBrush.RelativeTransform>
+                        <GradientStop Color="#00000000" Offset="0"/>
+                        <GradientStop Color="#00000000" Offset="0.36"/>
+                        <GradientStop Color="#FF000000" Offset="0.5"/>
+                        <GradientStop Color="#00000000" Offset="0.64"/>
+                        <GradientStop Color="#00000000" Offset="1"/>
+                      </LinearGradientBrush>
+                    </TextBlock.OpacityMask>
+                    <TextBlock.Triggers>
+                      <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard>
+                          <Storyboard RepeatBehavior="Forever">
+                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="shineT" Storyboard.TargetProperty="X">
+                              <LinearDoubleKeyFrame KeyTime="0:0:0" Value="-1.3"/>
+                              <LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="1.3"/>
+                              <LinearDoubleKeyFrame KeyTime="0:0:6" Value="1.3"/>
+                            </DoubleAnimationUsingKeyFrames>
+                          </Storyboard>
+                        </BeginStoryboard>
+                      </EventTrigger>
+                    </TextBlock.Triggers>
+                  </TextBlock>
+                </Grid>
                 <Border x:Name="bdPreview" CornerRadius="11" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="9,1,9,2" Margin="10,1,0,0" VerticalAlignment="Center">
                   <TextBlock x:Name="txtPreview" FontSize="11.5" Foreground="{DynamicResource TextSoft}"/>
                 </Border>
@@ -1985,7 +2051,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'bdPreview', 'emptyPanel', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'txtTitleShine', 'bdPreview', 'emptyPanel', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -1999,8 +2065,7 @@ try {
     $logoStream = New-Object System.IO.MemoryStream(, $logoBytes)
     $logoBmp = New-Object System.Windows.Media.Imaging.BitmapImage
     $logoBmp.BeginInit(); $logoBmp.CacheOption = 'OnLoad'; $logoBmp.StreamSource = $logoStream; $logoBmp.EndInit(); $logoBmp.Freeze()
-    $script:imgLogo.Source = $logoBmp
-    $window.Icon = $logoBmp
+    $window.Icon = $logoBmp      # the title-bar icon keeps the download picture; the header logo is drawn in XAML (animated box)
 }
 catch { }
 
@@ -2777,6 +2842,7 @@ function Apply-Language {
     if ($script:Lang -eq 'ar') { $window.FlowDirection = 'RightToLeft' } else { $window.FlowDirection = 'LeftToRight' }
     $window.Title             = $t.title
     $script:txtTitle.Text     = $t.title
+    $script:txtTitleShine.Text = $t.title
     $script:txtSubtitle.Text  = $t.subtitle
     $script:txtPlaceholder.Text = $t.search
     $script:btnLang.Content   = $t.langBtn
