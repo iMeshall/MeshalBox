@@ -1727,7 +1727,15 @@ try {
                 <Canvas>
                   <Canvas.RenderTransform><TranslateTransform x:Name="boxT" Y="0"/></Canvas.RenderTransform>
                   <Rectangle Canvas.Left="9" Canvas.Top="27" Width="28" Height="14" RadiusX="3" RadiusY="3" Fill="#F4F4F5"/>
-                  <Path x:Name="boxTick" Data="M 17.5,34 L 21.5,37.5 L 29,30.5" Stroke="#000000" StrokeThickness="2.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" StrokeLineJoin="Round" StrokeDashArray="6 6" StrokeDashOffset="6" Opacity="0"/>
+                  <!-- check mark = two bars that grow (transforms only, so it stays light while the theme changes) -->
+                  <Canvas x:Name="boxTick" Opacity="0">
+                    <Rectangle Canvas.Left="16.1" Canvas.Top="32.6" Width="8.12" Height="2.8" RadiusX="1.4" RadiusY="1.4" Fill="#000000">
+                      <Rectangle.RenderTransform><TransformGroup><ScaleTransform x:Name="tickA" ScaleX="0" CenterX="1.4" CenterY="1.4"/><RotateTransform Angle="41.19" CenterX="1.4" CenterY="1.4"/></TransformGroup></Rectangle.RenderTransform>
+                    </Rectangle>
+                    <Rectangle Canvas.Left="20.1" Canvas.Top="36.1" Width="13.06" Height="2.8" RadiusX="1.4" RadiusY="1.4" Fill="#000000">
+                      <Rectangle.RenderTransform><TransformGroup><ScaleTransform x:Name="tickB" ScaleX="0" CenterX="1.4" CenterY="1.4"/><RotateTransform Angle="-43.03" CenterX="1.4" CenterY="1.4"/></TransformGroup></Rectangle.RenderTransform>
+                    </Rectangle>
+                  </Canvas>
                   <Rectangle Canvas.Left="9" Canvas.Top="22" Width="14" Height="4" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource Accent}" RenderTransformOrigin="0,1">
                     <Rectangle.RenderTransform><RotateTransform x:Name="flapLRot" Angle="0"/></Rectangle.RenderTransform>
                   </Rectangle>
@@ -1767,8 +1775,11 @@ try {
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="boxT" Storyboard.TargetProperty="Y">
                         <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:2.048" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.176" Value="1.6" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.368" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.42,0 0.58,1"/>
                       </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="boxTick" Storyboard.TargetProperty="StrokeDashOffset">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="6"/><SplineDoubleKeyFrame KeyTime="0:0:2.176" Value="6" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.624" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.42,0 0.58,1"/>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="tickA" Storyboard.TargetProperty="ScaleX">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.176" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.33" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:3.2" Value="1"/>
+                      </DoubleAnimationUsingKeyFrames>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="tickB" Storyboard.TargetProperty="ScaleX">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.33" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:2.624" Value="1" KeySpline="0,0 0.58,1"/><LinearDoubleKeyFrame KeyTime="0:0:3.2" Value="1"/>
                       </DoubleAnimationUsingKeyFrames>
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="boxTick" Storyboard.TargetProperty="Opacity">
                         <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:2.176" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.24" Value="1" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.008" Value="1" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.42,0 0.58,1"/>
