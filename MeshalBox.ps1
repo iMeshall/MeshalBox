@@ -167,6 +167,7 @@ public class MeshalApp : INotifyPropertyChanged
     private string _tip;
     public string Tip { get { return _tip; } set { _tip = value; Raise("Tip"); } }
     public string Category { get; set; }
+    public string[] Also { get; set; }       // other category buttons this app also appears in (e.g. a Logitech suite: Mouse + Keyboard)
     private string _categoryName;
     public string CategoryName { get { return _categoryName; } set { _categoryName = value; Raise("CategoryName"); } }
     public string Domain { get; set; }
@@ -177,7 +178,6 @@ public class MeshalApp : INotifyPropertyChanged
     public string Asset { get; set; }        // 'portable' apps: regex that picks the right file of the latest release
     public string Exe { get; set; }          // 'portable' apps: main program file inside Dir
     public string[] Keep { get; set; }       // 'portable' apps: user-data folders that uninstall must keep
-    public string[] Devices { get; set; }    // Peripherals: device types this program serves (mouse, keyboard...) - one program can sit under several
     public object Extras { get; set; }       // emulators: desktop folder with what the program needs (README, official firmware...)
     public bool Cli { get; set; }            // command-line tool: no desktop shortcut (it would only flash a console window)
     public bool Lingers { get; set; }        // installer/uninstaller keeps running after it is done (e.g. Riot Client) -> finish by checking the real state
@@ -640,9 +640,9 @@ $Strings = @{
         cat_Utilities = 'Utilities'; cat_Security = 'Security'; cat_Productivity = 'Productivity'
         cat_Design = 'Design'; cat_Cloud = 'Cloud'; cat_Runtimes = 'Runtimes'
         cat_ProTools = 'Pro Tools'; cat_Microsoft = 'Microsoft'; cat_Selfhosted = 'Self-hosted'; cat_Store = 'Store Apps'
-        cat_Peripherals = 'Peripherals'; cat_Installed = 'Installed'; cat_Emulators = 'Emulators'
-        dev_all = 'All'; dev_mouse = 'Mouse'; dev_keyboard = 'Keyboard'; dev_headset = 'Headset'; dev_controller = 'Controller'
-        dev_sound = 'Sound'; dev_stream = 'Stream & Camera'; dev_lighting = 'Lighting'; dev_pc = 'PC Parts'; dev_other = 'Other'
+        cat_Mouse = 'Mouse'; cat_Keyboard = 'Keyboard'; cat_Lighting = 'Lighting'; cat_Audio = 'Audio'
+        cat_Controllers = 'Controllers'; cat_Streaming = 'Streaming & Capture'; cat_PCParts = 'PC Hardware'; cat_OtherDevices = 'Other Devices'
+        cat_Installed = 'Installed'; cat_Emulators = 'Emulators'
         upgradeAll    = [string][char]0x21BB + '  Upgrade all'
         uninstallBtn  = 'Uninstall'
         st_uninstalling = [string][char]0x2715 + ' Removing...'
@@ -817,9 +817,9 @@ $Strings = @{
         cat_Utilities = 'الأدوات'; cat_Security = 'الأمان'; cat_Productivity = 'الإنتاجية'
         cat_Design = 'التصميم'; cat_Cloud = 'السحابة'; cat_Runtimes = 'المكتبات'
         cat_ProTools = 'أدوات احترافية'; cat_Microsoft = 'مايكروسوفت'; cat_Selfhosted = 'استضافة ذاتية'; cat_Store = 'تطبيقات المتجر'
-        cat_Peripherals = 'الملحقات'; cat_Installed = 'المثبّتة'; cat_Emulators = 'المحاكيات'
-        dev_all = 'الكل'; dev_mouse = 'ماوس'; dev_keyboard = 'كيبورد'; dev_headset = 'سماعات'; dev_controller = 'أذرع التحكم'
-        dev_sound = 'الصوتيات'; dev_stream = 'البث والكاميرا'; dev_lighting = 'الإضاءة'; dev_pc = 'مكونات الجهاز'; dev_other = 'أخرى'
+        cat_Mouse = 'الماوس'; cat_Keyboard = 'الكيبورد'; cat_Lighting = 'الإضاءة'; cat_Audio = 'الصوتيات'
+        cat_Controllers = 'أذرع الألعاب'; cat_Streaming = 'البث والتصوير'; cat_PCParts = 'مكونات الجهاز'; cat_OtherDevices = 'أجهزة أخرى'
+        cat_Installed = 'المثبّتة'; cat_Emulators = 'المحاكيات'
         upgradeAll    = [string][char]0x21BB + '  تحديث الكل'
         uninstallBtn  = 'إزالة'
         st_uninstalling = [string][char]0x2715 + ' جارٍ الإزالة...'
@@ -947,14 +947,15 @@ $Strings = @{
 #    { "id": "Publisher.App", "en": "Name", "ar": "الاسم", "category": "Utilities", "domain": "site.com" }
 #    (add  "source": "msstore"  for Store apps).  Find ids with:  winget search <name>
 # ----------------------------------------------------------------------------
-$CategoryOrder = @('All', 'Selected', 'Installed', 'Browsers', 'Gaming', 'Emulators', 'Peripherals', 'Communication', 'Media', 'Development',
+$CategoryOrder = @('All', 'Selected', 'Installed', 'Browsers', 'Gaming', 'Emulators', 'Mouse', 'Keyboard', 'Lighting', 'Audio', 'Controllers', 'Streaming', 'PCParts', 'OtherDevices', 'Communication', 'Media', 'Development',
                    'Utilities', 'Security', 'Productivity', 'Design', 'Cloud', 'Runtimes',
                    'ProTools', 'Microsoft', 'Selfhosted', 'Store')
 $CategoryGlyph = @{
     # Monochrome Segoe Fluent / MDL2 icon glyphs (same colour as the text, no coloured emoji)
     All = [string][char]0xE8A9; Selected = [string][char]0xE73E; Installed = [string][char]0xE7B8
     Browsers = [string][char]0xE774; Gaming = [string][char]0xE7FC; Emulators = [string][char]0xE7F4
-    Peripherals = [string][char]0xE765
+    Mouse = [string][char]0xE962; Keyboard = [string][char]0xE765; Lighting = [string][char]0xE706; Audio = [string][char]0xE7F6
+    Controllers = [string][char]0xE7FC; Streaming = [string][char]0xE722; PCParts = [string][char]0xE770; OtherDevices = [string][char]0xE702
     Communication = [string][char]0xE8F2; Media = [string][char]0xE714
     Development = [string][char]0xE943; Utilities = [string][char]0xE90F
     Security = [string][char]0xEA18; Productivity = [string][char]0xE8A5
@@ -966,7 +967,9 @@ $CategoryGlyph = @{
 
 # Bright colours so the (monochrome) emoji glyphs are clearly visible on the dark background
 $CategoryColor = @{
-    All = '#E5E7EB'; Selected = '#4ADE80'; Installed = '#A78BFA'; Browsers = '#60A5FA'; Gaming = '#C084FC'; Emulators = '#818CF8'; Peripherals = '#F9A8D4'
+    All = '#E5E7EB'; Selected = '#4ADE80'; Installed = '#A78BFA'; Browsers = '#60A5FA'; Gaming = '#C084FC'; Emulators = '#818CF8'
+    Mouse = '#F9A8D4'; Keyboard = '#C4B5FD'; Lighting = '#FDE047'; Audio = '#5EEAD4'
+    Controllers = '#D8B4FE'; Streaming = '#FDBA74'; PCParts = '#94A3B8'; OtherDevices = '#A5B4FC'
     Communication = '#34D399'; Media = '#F472B6'; Development = '#38BDF8'; Utilities = '#FBBF24'
     Security = '#F87171'; Productivity = '#A3E635'; Design = '#FB923C'; Cloud = '#7DD3FC'
     Runtimes = '#CBD5E1'
@@ -975,17 +978,14 @@ $CategoryColor = @{
 
 # Darker versions of the same colours so the icons stay readable on the light background
 $CategoryColorLight = @{
-    All = '#6B7280'; Selected = '#16A34A'; Installed = '#7C3AED'; Browsers = '#2563EB'; Gaming = '#9333EA'; Emulators = '#4F46E5'; Peripherals = '#DB2777'
+    All = '#6B7280'; Selected = '#16A34A'; Installed = '#7C3AED'; Browsers = '#2563EB'; Gaming = '#9333EA'; Emulators = '#4F46E5'
+    Mouse = '#DB2777'; Keyboard = '#7C3AED'; Lighting = '#CA8A04'; Audio = '#0D9488'
+    Controllers = '#9333EA'; Streaming = '#EA580C'; PCParts = '#475569'; OtherDevices = '#4F46E5'
     Communication = '#059669'; Media = '#BE185D'; Development = '#0284C7'; Utilities = '#D97706'
     Security = '#DC2626'; Productivity = '#65A30D'; Design = '#EA580C'; Cloud = '#0891B2'
     Runtimes = '#64748B'
     ProTools = '#E11D48'; Microsoft = '#1D4ED8'; Selfhosted = '#15803D'; Store = '#CA8A04'
 }
-
-# Device filter buttons shown above the Peripherals list. A program lists its device types in applications.json
-# ("devices": ["mouse", "keyboard"]) and appears under every button it belongs to (still ONE card, ONE selection).
-# Add a new button: add its key here and dev_<key> in both language tables below.
-$DeviceOrder = @('all', 'mouse', 'keyboard', 'headset', 'controller', 'sound', 'stream', 'lighting', 'pc', 'other')
 
 $script:Apps = New-Object System.Collections.Generic.List[MeshalApp]
 $script:ById = @{}
@@ -1039,6 +1039,7 @@ foreach ($e in $catalog.apps) {
     $a.Id = [string]$e.id; $a.NameEn = [string]$e.en
     $a.NameAr = if ($e.ar) { [string]$e.ar } else { [string]$e.en }
     $a.Category = [string]$e.category; $a.Domain = [string]$e.domain
+    if ($e.also) { $a.Also = [string[]]@($e.also | ForEach-Object { [string]$_ } | Where-Object { $CategoryOrder -contains $_ }) }
     $a.DescEn = if ($e.desc) { [string]$e.desc } else { '' }
     $a.DescAr = if ($e.descAr) { [string]$e.descAr } else { $a.DescEn }
     $a.Source = if ($e.source) { [string]$e.source } else { '' }
@@ -1052,11 +1053,6 @@ foreach ($e in $catalog.apps) {
     if ($e.exe) { $a.Exe = [string]$e.exe }
     if ($e.keep) { $a.Keep = [string[]]@($e.keep | ForEach-Object { [string]$_ }) }
     if ($e.extras -and $e.extras.folder) { $a.Extras = $e.extras }
-    if ($e.devices) {
-        # device types for the Peripherals buttons; unknown names are ignored, repeated names are merged
-        $dv = @($e.devices | ForEach-Object { ([string]$_).Trim().ToLowerInvariant() } | Where-Object { $_ -and ($_ -ne 'all') -and ($DeviceOrder -contains $_) } | Select-Object -Unique)
-        if ($dv.Count -gt 0) { $a.Devices = [string[]]$dv }
-    }
     if ($TileOverride.ContainsKey($a.Id)) { $a.TileForce = $TileOverride[$a.Id] }
     if (([string]$e.tile -eq 'black') -or ([string]$e.tile -eq 'white')) { $a.TileForce = [string]$e.tile }   # catalog override for a logo that looks wrong
     $a.Initial = $a.NameEn.Substring(0, 1).ToUpper()
@@ -1609,34 +1605,6 @@ try {
       </Setter>
     </Style>
 
-    <!-- Device filter chip (Peripherals): Tag="on" marks the chosen one -->
-    <Style x:Key="DevChip" TargetType="Button">
-      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-      <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Margin" Value="0,0,8,8"/>
-      <Setter Property="FontSize" Value="13"/>
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="16" Padding="14,6"
-                    BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/></Trigger>
-              <Trigger Property="Tag" Value="on">
-                <Setter TargetName="b" Property="Background" Value="{DynamicResource CatSelected}"/>
-                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-              </Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.75"/></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
     <!-- Status text colours (shared by the list rows) -->
     <Style x:Key="StatusText" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource TextSec2}"/>
@@ -1951,7 +1919,6 @@ try {
       <Grid Grid.Column="1" Margin="18,16,6,0">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/>
-          <RowDefinition Height="Auto"/>
           <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid Grid.Row="0" Margin="6,0,12,10">
@@ -1976,15 +1943,14 @@ try {
             <Button x:Name="btnClear" Style="{StaticResource Btn}" Margin="0"/>
           </StackPanel>
         </Grid>
-        <WrapPanel x:Name="pnlDev" Grid.Row="1" Margin="6,0,12,2" Visibility="Collapsed"/>
-        <ScrollViewer x:Name="svApps" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="svApps" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <ItemsControl x:Name="icApps" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>
         </ScrollViewer>
-        <StackPanel x:Name="emptyPanel" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Visibility="Collapsed">
+        <StackPanel x:Name="emptyPanel" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Visibility="Collapsed">
           <TextBlock x:Name="txtEmptyIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="34" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
           <TextBlock x:Name="txtEmpty" Margin="0,14,0,0" Foreground="{DynamicResource TextPrimary}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap"/>
           <TextBlock x:Name="txtEmptyHint" Margin="0,6,0,0" Foreground="{DynamicResource TextSec2}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap"/>
@@ -2124,7 +2090,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'txtTitleShine', 'bdPreview', 'emptyPanel', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade', 'pnlDev') {
+foreach ($n in 'txtTitleShine', 'bdPreview', 'emptyPanel', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -2153,9 +2119,6 @@ catch { }
 $script:SelItems = New-Object 'System.Collections.ObjectModel.ObservableCollection[MeshalApp]'
 $script:icSel.ItemsSource = $script:SelItems
 $script:Cat     = 'All'
-$script:Dev     = 'all'          # Peripherals device button that is on
-$script:DevChips = @{}
-$script:DevCount = @{}
 $script:Busy    = $false
 $script:Sync    = $null
 $script:CatMap  = @{}
@@ -2793,7 +2756,7 @@ function Update-EmptyText {
     $icon = [string][char]0xE721; $msg = $t.noResults; $hint = ''; $act = ''; $tag = ''
     if ($q.Length -gt 0) {
         $msg = $t.emptyNoMatch -f $q
-        if ($script:Cat -ne 'All') { $hint = $t.emptyInCat -f (Get-CatTitle); $act = $t.actSearchAll; $tag = 'allapps' }
+        if ($script:Cat -ne 'All') { $hint = $t.emptyInCat -f [string]$t["cat_$($script:Cat)"]; $act = $t.actSearchAll; $tag = 'allapps' }
         else { $hint = $t.emptyTip; $act = $t.clearSearch; $tag = 'clearsearch' }
     }
     elseif ($script:Cat -eq 'Selected') {
@@ -2819,14 +2782,10 @@ function Refresh-Grid {
     $ic = [StringComparison]::OrdinalIgnoreCase
     $list = New-Object 'System.Collections.Generic.List[MeshalApp]'
     $catTotal = 0                                      # apps in this category before the search filter is applied
-    $dev = $script:Dev
-    $devOn = ($cat -eq 'Peripherals') -and ($dev -ne 'all')     # a device button (Mouse, Keyboard...) is on
-    Update-DeviceBar
     foreach ($a in $script:Apps) {
         if ($cat -eq 'Selected') { if (-not $a.IsSelected) { continue } }
         elseif ($cat -eq 'Installed') { if (-not $script:InstalledIds.ContainsKey($a.Id)) { continue } }
-        elseif ($cat -ne 'All' -and $a.Category -ne $cat) { continue }
-        if ($devOn -and -not ($a.Devices -and ($a.Devices -contains $dev))) { continue }
+        elseif ($cat -ne 'All' -and $a.Category -ne $cat -and ($a.Also -notcontains $cat)) { continue }
         $catTotal++
         if ($hasQ -and -not (($a.NameEn.IndexOf($q, $ic) -ge 0) -or ($a.NameAr.IndexOf($q, $ic) -ge 0) -or ($a.Id.IndexOf($q, $ic) -ge 0))) { continue }
         $list.Add($a)
@@ -2838,7 +2797,7 @@ function Refresh-Grid {
     $script:GridPos = 0
     Add-GridBatch 36                                   # first screen appears immediately
     if ($script:GridPos -lt $list.Count) { $script:GridTimer.Start() }   # the rest streams in without freezing the UI
-    $script:txtCatTitle.Text = Get-CatTitle
+    $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]
     if ($hasQ) {
         # a search is active: show "1 of 14" so a filtered list is never mistaken for the whole category
         if ($script:Lang -eq 'ar') { $script:txtCatCount.Text = ('{0} من {1}' -f $list.Count, $catTotal) }
@@ -2893,61 +2852,6 @@ function Update-Selection {
     elseif ((-not $mixed) -and $script:MixedShown) { $script:MixedShown = $false; Hide-Notice }
 }
 
-# Title of the current list: the category, plus the device button when Peripherals is filtered (e.g. "Peripherals · Mouse")
-function Get-CatTitle {
-    $title = [string]$script:T["cat_$($script:Cat)"]
-    if (($script:Cat -eq 'Peripherals') -and ($script:Dev -ne 'all')) { $title += ' · ' + [string]$script:T["dev_$($script:Dev)"] }
-    return $title
-}
-
-# Builds the device buttons once (All, Mouse, Keyboard...), with the number of programs behind each one.
-# A button with no program is hidden. The row only shows while the Peripherals category is open.
-function Initialize-DeviceChips {
-    if ($script:DevChips.Count -gt 0) { return }
-    foreach ($key in $DeviceOrder) {
-        if ($key -eq 'all') { $n = @($script:Apps | Where-Object { $_.Category -eq 'Peripherals' }).Count }
-        else { $n = @($script:Apps | Where-Object { ($_.Category -eq 'Peripherals') -and $_.Devices -and ($_.Devices -contains $key) }).Count }
-        $script:DevCount[$key] = $n
-        $btn = New-Object System.Windows.Controls.Button
-        $btn.Style = [System.Windows.Style]$window.Resources['DevChip']
-        $sp = New-Object System.Windows.Controls.StackPanel
-        $sp.Orientation = 'Horizontal'
-        $tbName = New-Object System.Windows.Controls.TextBlock
-        $tbCount = New-Object System.Windows.Controls.TextBlock
-        $tbCount.Margin = '7,0,0,0'
-        $tbCount.FontSize = 12
-        $tbCount.Text = [string]$n
-        $tbCount.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted')
-        [void]$sp.Children.Add($tbName)
-        [void]$sp.Children.Add($tbCount)
-        $btn.Content = $sp
-        if (($key -ne 'all') -and ($n -eq 0)) { $btn.Visibility = 'Collapsed' }
-        $btn.Uid = $key          # the click handler (one for the whole row) reads the device key from here
-        [void]$script:pnlDev.Children.Add($btn)
-        $script:DevChips[$key] = @{ Btn = $btn; Name = $tbName }
-    }
-}
-
-# Language, highlighted button and visibility of the device row
-function Update-DeviceBar {
-    Initialize-DeviceChips
-    foreach ($key in $DeviceOrder) {
-        $c = $script:DevChips[$key]
-        $c.Name.Text = [string]$script:T["dev_$key"]
-        if ($key -eq $script:Dev) { $c.Btn.Tag = [string]'on' } else { $c.Btn.Tag = $null }
-        [System.Windows.Automation.AutomationProperties]::SetName($c.Btn, [string]$script:T["dev_$key"])
-    }
-    if ($script:Cat -eq 'Peripherals') { $script:pnlDev.Visibility = 'Visible' } else { $script:pnlDev.Visibility = 'Collapsed' }
-}
-
-function Set-DevFilter {
-    param([string]$Key)
-    if ($script:Dev -eq $Key) { return }
-    $script:Dev = $Key
-    Refresh-Grid
-    try { $script:svApps.ScrollToTop() } catch { }
-}
-
 function Initialize-Categories {
     $items = New-Object System.Collections.ObjectModel.ObservableCollection[MeshalCat]
     foreach ($key in $CategoryOrder) {
@@ -2957,7 +2861,7 @@ function Initialize-Categories {
         $c.Color = $CategoryColor[$key]
         if ($key -eq 'All') { $c.Count = $script:Apps.Count }
         elseif ($key -eq 'Selected') { $c.Count = 0 }
-        else { $c.Count = @($script:Apps | Where-Object { $_.Category -eq $key }).Count }
+        else { $c.Count = @($script:Apps | Where-Object { ($_.Category -eq $key) -or ($_.Also -contains $key) }).Count }
         $script:CatMap[$key] = $c
         $items.Add($c)
     }
@@ -3028,7 +2932,6 @@ function Apply-Language {
         if ($a.StatusKey) { $a.Status = $t[$a.StatusKey] }
     }
     foreach ($key in $CategoryOrder) { $script:CatMap[$key].Name = $t["cat_$key"] }
-    Update-DeviceBar
 
     Update-Selection
     Save-Settings
@@ -5605,7 +5508,6 @@ $btnModeLight.Add_Click({ param($s, $e) if ($script:Theme -ne 'light') { Invoke-
 $lstCats.Add_SelectionChanged({
         $sel = $script:lstCats.SelectedItem
         if ($sel) {
-            if ($script:Cat -ne $sel.Key) { $script:Dev = 'all' }
             $script:Cat = $sel.Key
             Refresh-Grid
             # every category opens at its beginning, not where the previous one was scrolled to
@@ -5638,14 +5540,6 @@ $pbar.Add_ValueChanged({
 
 $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
     [System.Windows.RoutedEventHandler]{ Update-Selection })
-
-# Peripherals device buttons (All, Mouse, Keyboard...)
-$pnlDev.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
-    [System.Windows.RoutedEventHandler]{
-        param($s, $e)
-        $b = $e.OriginalSource -as [System.Windows.Controls.Button]
-        if ($b -and $b.Uid) { Set-DevFilter ([string]$b.Uid) }
-    })
 
 $btnSelectVisible.Add_Click({
         foreach ($i in $script:CurrentList) { $i.IsSelected = $true }
