@@ -2384,15 +2384,13 @@ function Set-Theme {
 }
 
 # ---- Circular reveal (like the page theme switch in the video) -------------------------
-# 'instant' = switch at once (lightest: no window snapshot, no animation work while ~500 cards are on screen);
 # 'reveal' = a growing circle from the clicked button shows the new theme; 'fade' = every colour glides to the new one.
-$script:ThemeAnimStyle = 'instant'
+$script:ThemeAnimStyle = 'reveal'
 $script:ThemeRevealMs = 420
 $script:ThemeRevState = @{ Id = 0 }
 
 function Invoke-ThemeChange {
     param([string]$Name, $Origin)
-    if ($script:ThemeAnimStyle -eq 'instant') { Set-Theme $Name; return }
     $fade = $script:imgThemeFade
     $root = $window.Content
     $state = $script:ThemeRevState
