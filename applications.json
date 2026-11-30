@@ -2738,7 +2738,7 @@
       "en": "Razer Synapse 4",
       "ar": "رايزر سيناپس 4",
       "category": "Peripherals",
-      "devices": ["mouse", "keyboard", "headset", "lighting"],
+      "devices": ["mouse", "keyboard", "headset"],
       "domain": "razer.com",
       "desc": "Razer's software to configure Razer mice, keyboards, and lighting.",
       "descAr": "برنامج Razer لضبط فأرات ولوحات مفاتيح وإضاءة Razer."
@@ -2768,7 +2768,7 @@
       "en": "SteelSeries GG",
       "ar": "ستيل سيريز GG",
       "category": "Peripherals",
-      "devices": ["mouse", "keyboard", "headset", "sound"],
+      "devices": ["sound", "headset"],
       "domain": "steelseries.com",
       "desc": "SteelSeries software for gear settings, Sonar audio, and Moments clips.",
       "descAr": "برنامج SteelSeries لإعدادات الأجهزة وصوت Sonar ومقاطع Moments."
@@ -2788,7 +2788,7 @@
       "en": "HyperX NGENUITY",
       "ar": "هايبر إكس NGENUITY",
       "category": "Peripherals",
-      "devices": ["mouse", "keyboard", "headset"],
+      "devices": ["sound", "headset"],
       "domain": "hyperx.com",
       "source": "msstore",
       "desc": "HyperX software for keyboards, mice, and headsets (NGENUITY Legacy, installed from the Microsoft Store).",
@@ -3977,7 +3977,7 @@
       "en": "Razer Synapse 3",
       "ar": "رايزر سينابس 3",
       "category": "Peripherals",
-      "devices": ["mouse", "keyboard", "headset", "lighting"],
+      "devices": ["mouse", "keyboard", "headset"],
       "domain": "razer.com",
       "desc": "Configure Razer mice, keyboards and headsets (for devices not on Synapse 4).",
       "descAr": "اضبط ماوسات ولوحات وسماعات Razer (للأجهزة التي لا تدعمها Synapse 4)."
@@ -3987,7 +3987,7 @@
       "en": "Razer Support",
       "ar": "دعم Razer",
       "category": "Peripherals",
-      "devices": ["mouse", "keyboard", "headset", "controller", "stream"],
+      "devices": ["mouse", "keyboard", "headset"],
       "domain": "razer.com",
       "source": "web",
       "desc": "Opens Razer's official support site: firmware updaters, drivers and manuals for each Razer device.",
@@ -4058,7 +4058,7 @@
       "en": "Logitech Gaming Software",
       "ar": "برنامج لوجيتك للألعاب",
       "category": "Peripherals",
-      "devices": ["mouse", "keyboard", "headset"],
+      "devices": ["mouse", "keyboard"],
       "domain": "logitechg.com",
       "desc": "Settings and macros for older Logitech G gaming devices.",
       "descAr": "إعدادات وماكرو لأجهزة Logitech G القديمة."
