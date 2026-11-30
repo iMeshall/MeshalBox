@@ -1703,7 +1703,7 @@ try {
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
             <!-- Animated logo: a box that opens and lets apps float out; grows slightly on hover -->
-            <Border x:Name="imgLogo" Width="48" Height="48" Margin="0,0,14,0" CornerRadius="12" Background="#000000" BorderBrush="#2A2A2E" BorderThickness="1" Cursor="Hand" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="False">
+            <Border x:Name="imgLogo" Width="48" Height="48" Margin="0,0,14,0" CornerRadius="12" Background="#000000" BorderBrush="#2A2A2E" BorderThickness="1" Cursor="Hand" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="False" UseLayoutRounding="False">
               <Border.RenderTransform>
                 <TransformGroup>
                   <ScaleTransform ScaleX="1" ScaleY="1"/>
@@ -1711,9 +1711,15 @@ try {
                 </TransformGroup>
               </Border.RenderTransform>
               <Canvas Width="46" Height="46" ClipToBounds="True">
-                <Rectangle x:Name="popA" Canvas.Left="13" Canvas.Top="21" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource Accent}" Opacity="0"/>
-                <Rectangle x:Name="popB" Canvas.Left="20" Canvas.Top="21" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="#F4F4F5" Opacity="0"/>
-                <Rectangle x:Name="popC" Canvas.Left="27" Canvas.Top="21" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource Accent}" Opacity="0"/>
+                <Rectangle x:Name="popA" Canvas.Left="13" Canvas.Top="21" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource Accent}" Opacity="0">
+                  <Rectangle.RenderTransform><TranslateTransform x:Name="popAT" Y="0"/></Rectangle.RenderTransform>
+                </Rectangle>
+                <Rectangle x:Name="popB" Canvas.Left="20" Canvas.Top="21" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="#F4F4F5" Opacity="0">
+                  <Rectangle.RenderTransform><TranslateTransform x:Name="popBT" Y="0"/></Rectangle.RenderTransform>
+                </Rectangle>
+                <Rectangle x:Name="popC" Canvas.Left="27" Canvas.Top="21" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource Accent}" Opacity="0">
+                  <Rectangle.RenderTransform><TranslateTransform x:Name="popCT" Y="0"/></Rectangle.RenderTransform>
+                </Rectangle>
                 <Rectangle Canvas.Left="9" Canvas.Top="27" Width="28" Height="14" RadiusX="3" RadiusY="3" Fill="#F4F4F5"/>
                 <Rectangle Canvas.Left="8" Canvas.Top="21" Width="30" Height="5" RadiusX="2.5" RadiusY="2.5" Fill="{DynamicResource Accent}" RenderTransformOrigin="0,1">
                   <Rectangle.RenderTransform><RotateTransform x:Name="lidRot" Angle="0"/></Rectangle.RenderTransform>
@@ -1722,7 +1728,7 @@ try {
               <Border.Triggers>
                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                   <BeginStoryboard>
-                    <Storyboard RepeatBehavior="Forever">
+                    <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="60">
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="lidRot" Storyboard.TargetProperty="Angle">
                         <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
                         <LinearDoubleKeyFrame KeyTime="0:0:0.36" Value="0"/>
@@ -1734,20 +1740,20 @@ try {
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popA" Storyboard.TargetProperty="Opacity">
                         <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:0.6" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.0" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:1.9" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0"/>
                       </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popA" Storyboard.TargetProperty="(Canvas.Top)">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="21"/><LinearDoubleKeyFrame KeyTime="0:0:0.6" Value="21"/><LinearDoubleKeyFrame KeyTime="0:0:1.9" Value="4"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="4"/>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popAT" Storyboard.TargetProperty="Y">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:0.6" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.9" Value="-17"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="-17"/>
                       </DoubleAnimationUsingKeyFrames>
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popB" Storyboard.TargetProperty="Opacity">
                         <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:0.8" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.2" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:2.1" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0"/>
                       </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popB" Storyboard.TargetProperty="(Canvas.Top)">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="21"/><LinearDoubleKeyFrame KeyTime="0:0:0.8" Value="21"/><LinearDoubleKeyFrame KeyTime="0:0:2.1" Value="4"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="4"/>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popBT" Storyboard.TargetProperty="Y">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:0.8" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.1" Value="-17"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="-17"/>
                       </DoubleAnimationUsingKeyFrames>
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popC" Storyboard.TargetProperty="Opacity">
                         <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.4" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:2.3" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0"/>
                       </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popC" Storyboard.TargetProperty="(Canvas.Top)">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="21"/><LinearDoubleKeyFrame KeyTime="0:0:1.0" Value="21"/><LinearDoubleKeyFrame KeyTime="0:0:2.3" Value="4"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="4"/>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popCT" Storyboard.TargetProperty="Y">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.3" Value="-17"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="-17"/>
                       </DoubleAnimationUsingKeyFrames>
                     </Storyboard>
                   </BeginStoryboard>
@@ -1788,7 +1794,7 @@ try {
                     <TextBlock.Triggers>
                       <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                         <BeginStoryboard>
-                          <Storyboard RepeatBehavior="Forever">
+                          <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="60">
                             <DoubleAnimationUsingKeyFrames Storyboard.TargetName="shineT" Storyboard.TargetProperty="X">
                               <LinearDoubleKeyFrame KeyTime="0:0:0" Value="-1.3"/>
                               <LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="1.3"/>
