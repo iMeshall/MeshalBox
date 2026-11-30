@@ -3652,10 +3652,68 @@ $worker = {
             }
             return $false
         }
-        # ---- after an uninstall: remove the app's desktop shortcuts that now point to nothing -------------------
-        # A shortcut is removed when its name matches the app AND (its target no longer exists, or it has no file target such as a
-        # Store-app shortcut and its name is exactly the app's name). A shortcut whose program still exists is never touched.
-        function Remove-DesktopShortcuts($app) {
+        # ---- after an uninstall: remove the app's desktop shortcuts --------------------------------------------
+        # Three ways a shortcut is recognised as belonging to the removed app:
+        #  a) its name matches the app and its target no longer exists (or it has no file target, like a Store-app shortcut);
+        #  b) BEFORE the uninstall it pointed inside the app's install folder (Get-DesktopLnkSnapshot) and now points to nothing;
+        #  c) Riot games: the shortcut launches that game through the Riot Client (--launch-product=...), and the generic
+        #     "Riot Client" shortcut goes too once no Riot game is left. (The Riot Client program itself stays on disk,
+        #     so a plain "target missing" test never catches these.)
+        # A shortcut whose program still exists is never touched, except the Riot cases of (c).
+        function Get-RiotProduct($app) {
+            $i = [string]$app.Id
+            if ($i -match '^RiotGames\.Valorant') { return 'valorant' }
+            if ($i -match '^RiotGames\.LeagueOfLegends') { return 'league_of_legends' }
+            if ($i -match '^RiotGames\.LegendsOfRuneterra') { return 'bacon' }
+            return ''
+        }
+        function Test-RiotGamesRemain($app) {
+            try {
+                $prod = Get-RiotProduct $app
+                $selfRx = ''
+                if ($prod -eq 'valorant') { $selfRx = '(?i)^valorant' } elseif ($prod -eq 'league_of_legends') { $selfRx = '(?i)^league of legends' }
+                $meta = Join-Path $env:ProgramData 'Riot Games\Metadata'
+                if (Test-Path -LiteralPath $meta) {
+                    foreach ($d in @(Get-ChildItem -LiteralPath $meta -Directory -ErrorAction SilentlyContinue)) {
+                        if ($d.Name -like 'Riot Client*') { continue }
+                        if ($prod -and ($d.Name -like ($prod + '.*'))) { continue }          # the game that was just removed
+                        if (@(Get-ChildItem -LiteralPath $d.FullName -Force -ErrorAction SilentlyContinue).Count -gt 0) { return $true }
+                    }
+                }
+                foreach ($rk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
+                    foreach ($it in @(Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue)) {
+                        $dn = [string]$it.DisplayName
+                        if (-not $dn) { continue }
+                        if ($selfRx -and ($dn -match $selfRx)) { continue }
+                        if ($dn -match '(?i)^(valorant|league of legends|legends of runeterra|2xko)\b') { return $true }
+                    }
+                }
+            } catch { }
+            return $false
+        }
+        # run BEFORE the uninstall: remember the desktop shortcuts that point into the app's folders (or launch the Riot game)
+        function Get-DesktopLnkSnapshot($app, $dirs) {
+            $snap = @{}
+            try {
+                $prod = Get-RiotProduct $app
+                $dl = @($dirs | Where-Object { $_ -and ([string]$_).Length -gt 3 })
+                if (($dl.Count -eq 0) -and (-not $prod)) { return $snap }
+                $ws = New-Object -ComObject WScript.Shell
+                foreach ($folder in @($desktop, $publicDesktop)) {
+                    if ((-not $folder) -or (-not (Test-Path -LiteralPath $folder))) { continue }
+                    foreach ($f in @(Get-ChildItem -LiteralPath $folder -Filter '*.lnk' -ErrorAction SilentlyContinue)) {
+                        $t = ''; $a = ''
+                        try { $sc = $ws.CreateShortcut($f.FullName); $t = [string]$sc.TargetPath; $a = [string]$sc.Arguments } catch { continue }
+                        if ($prod -and ($t -like '*RiotClientServices.exe') -and ($a -match ('--launch-product=' + [regex]::Escape($prod) + '(\s|$)'))) { $snap[$f.FullName] = 'always'; continue }
+                        foreach ($d in $dl) {
+                            if ($t -and $t.StartsWith(([string]$d).TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) { $snap[$f.FullName] = 'missing'; break }
+                        }
+                    }
+                }
+            } catch { }
+            return $snap
+        }
+        function Remove-DesktopShortcuts($app, $snap = $null) {
             $removed = @()
             try {
                 $names = @()
@@ -3664,25 +3722,78 @@ $worker = {
                     $parts = @(([string]$app.Id) -split '\.')
                     if ($parts.Count -gt 1) { $k2 = Get-Norm (($parts[1..($parts.Count - 1)]) -join ''); if ($k2.Length -ge 3) { $names += $k2 } }
                 }
-                if ($names.Count -eq 0) { return @() }
                 $ws = New-Object -ComObject WScript.Shell
-                foreach ($folder in @($desktop, $publicDesktop)) {
-                    if ((-not $folder) -or (-not (Test-Path -LiteralPath $folder))) { continue }
-                    foreach ($f in @(Get-ChildItem -LiteralPath $folder -Filter '*.lnk' -ErrorAction SilentlyContinue)) {
-                        if (-not (Test-NameHit $f.FullName $names $true)) { continue }
-                        $target = ''
-                        try { $target = [string]$ws.CreateShortcut($f.FullName).TargetPath } catch { }
-                        $targetExists = $false
-                        if ($target) { try { $targetExists = Test-Path -LiteralPath $target } catch { } }
-                        if ($targetExists) { continue }                                   # the program is still there: leave it alone
-                        $exact = ($names -contains (Get-Norm ([System.IO.Path]::GetFileNameWithoutExtension($f.Name))))
-                        if (($target -and (-not $targetExists)) -or ((-not $target) -and $exact)) {
-                            try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $removed += $f.BaseName } catch { }
+                # a) by name, target gone
+                if ($names.Count -gt 0) {
+                    foreach ($folder in @($desktop, $publicDesktop)) {
+                        if ((-not $folder) -or (-not (Test-Path -LiteralPath $folder))) { continue }
+                        foreach ($f in @(Get-ChildItem -LiteralPath $folder -Filter '*.lnk' -ErrorAction SilentlyContinue)) {
+                            if (-not (Test-NameHit $f.FullName $names $true)) { continue }
+                            $target = ''
+                            try { $target = [string]$ws.CreateShortcut($f.FullName).TargetPath } catch { }
+                            $targetExists = $false
+                            if ($target) { try { $targetExists = Test-Path -LiteralPath $target } catch { } }
+                            if ($targetExists) { continue }                                   # the program is still there: leave it alone
+                            $exact = ($names -contains (Get-Norm ([System.IO.Path]::GetFileNameWithoutExtension($f.Name))))
+                            if (($target -and (-not $targetExists)) -or ((-not $target) -and $exact)) {
+                                try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $removed += $f.BaseName } catch { }
+                            }
+                        }
+                    }
+                }
+                # b) shortcuts that pointed into the app's folders before the uninstall
+                if ($snap) {
+                    foreach ($pth in @($snap.Keys)) {
+                        if (-not (Test-Path -LiteralPath $pth)) { continue }
+                        $mode = [string]$snap[$pth]
+                        $isGone = $false
+                        if ($mode -eq 'always') { $isGone = $true }
+                        else {
+                            $t = ''; try { $t = [string]$ws.CreateShortcut($pth).TargetPath } catch { }
+                            if ($t) { try { if (-not (Test-Path -LiteralPath $t)) { $isGone = $true } } catch { } }
+                        }
+                        if ($isGone) { try { Remove-Item -LiteralPath $pth -Force -ErrorAction Stop; $removed += [System.IO.Path]::GetFileNameWithoutExtension($pth) } catch { } }
+                    }
+                }
+                # c) Riot Client: no Riot game left -> its shortcuts (they start the launcher for nothing) go too
+                if (([string]$app.Id) -match '^RiotGames\.' -and (-not (Test-RiotGamesRemain $app))) {
+                    foreach ($folder in @($desktop, $publicDesktop)) {
+                        if ((-not $folder) -or (-not (Test-Path -LiteralPath $folder))) { continue }
+                        foreach ($f in @(Get-ChildItem -LiteralPath $folder -Filter '*.lnk' -ErrorAction SilentlyContinue)) {
+                            $t = ''; try { $t = [string]$ws.CreateShortcut($f.FullName).TargetPath } catch { }
+                            if (($t -like '*RiotClientServices.exe') -or ($f.BaseName -eq 'Riot Client')) {
+                                try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $removed += $f.BaseName } catch { }
+                            }
                         }
                     }
                 }
             } catch { }
             return $removed
+        }
+        # ---- after an emulator is uninstalled: take the desktop folder with its BIOS / firmware / README with it ---------
+        # Goes to the Recycle Bin (a dumped BIOS is hard to get again); only the folder this program created, directly on the desktop.
+        function Remove-EmulatorExtras($app) {
+            try {
+                $ex = $app.Extras
+                if (-not $ex) { return $null }
+                $folderName = (([string]$ex.folder) -replace '[\\/:*?"<>|]', '').Trim()
+                if ((-not $folderName) -or (-not $desktop)) { return $null }
+                $dir = Join-Path $desktop $folderName
+                if (-not (Test-Path -LiteralPath $dir -PathType Container)) { return $null }
+                $item = Get-Item -LiteralPath $dir -Force
+                if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { return $null }      # a link: never touch what it points to
+                if ((Split-Path -Parent $item.FullName).TrimEnd('\') -ne ([string]$desktop).TrimEnd('\')) { return $null }
+                $how = 'Recycle Bin'
+                try {
+                    Add-Type -AssemblyName Microsoft.VisualBasic
+                    [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($dir, 'OnlyErrorDialogs', 'SendToRecycleBin')
+                } catch {
+                    $how = 'deleted'
+                    Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction Stop
+                }
+                if (Test-Path -LiteralPath $dir) { return $null }
+                return @($folderName, $how)
+            } catch { return $null }
         }
 
         # ---- deep clean (Revo-style): remember what the program owns BEFORE the uninstall, look for what it left AFTER ---------
@@ -4470,8 +4581,20 @@ $worker = {
             if ($mode -eq 'uninstall') {
                 if ($app.Source -eq 'portable') {
                     $sync.Queue.Enqueue("start|$($app.Id)|")
+                    $snapP = @{}
+                    try { $snapP = Get-DesktopLnkSnapshot $app @((Get-PortableDir $app)) } catch { }
                     $code = -1
                     try { $code = [int](Remove-PortableApp $app) } catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)"); $code = -1 }
+                    if ($code -eq 0) {
+                        try {
+                            $goneP = @(Remove-DesktopShortcuts $app $snapP)
+                            if ($goneP.Count -gt 0) { $sync.Queue.Enqueue("log|$($app.Id)|Removed the desktop shortcut: $($goneP -join ', ')") }
+                        } catch { }
+                        try {
+                            $rx = Remove-EmulatorExtras $app
+                            if ($rx) { $sync.Queue.Enqueue("log|$($app.Id)|Removed the desktop folder '$($rx[0])' ($($rx[1])).") }
+                        } catch { }
+                    }
                     $sync.Queue.Enqueue("done|$($app.Id)|$code")
                     continue
                 }
@@ -4487,7 +4610,10 @@ $worker = {
                     if ($app.Source -eq 'msstore') { $ucmd += ' --source msstore' }
                 }
                 $fp = $null
-                if ($sync.Deep) { try { $fp = Get-AppFootprint $app } catch { } }              # deep clean: note what the program owns before it is gone
+                $snap = @{}
+                $fpLite = $null
+                try { $fpLite = Get-AppFootprint $app; $snap = Get-DesktopLnkSnapshot $app @($fpLite.Dirs) } catch { }   # which desktop shortcuts belong to it
+                if ($sync.Deep) { $fp = $fpLite }                                               # deep clean: note what the program owns before it is gone
                 $wId = ''; if ($app.Lingers) { $wId = $app.Id }
                 $code = Run-Winget $ucmd $app.Id 'install' $false $wId 'absent' ([string]$app.Name)
                 # user-scope package + elevated session -> winget refuses (0x8A15007D-style error); retry without admin rights
@@ -4506,8 +4632,13 @@ $worker = {
                     # the program is gone: take its leftover desktop shortcut with it
                     try {
                         Start-Sleep -Milliseconds 800
-                        $gone = @(Remove-DesktopShortcuts $app)
+                        $gone = @(Remove-DesktopShortcuts $app $snap)
                         if ($gone.Count -gt 0) { $sync.Queue.Enqueue("log|$($app.Id)|Removed the desktop shortcut: $($gone -join ', ')") }
+                    } catch { }
+                    # emulators: the BIOS / firmware folder on the desktop is of no use without the emulator
+                    try {
+                        $rx = Remove-EmulatorExtras $app
+                        if ($rx) { $sync.Queue.Enqueue("log|$($app.Id)|Removed the desktop folder '$($rx[0])' ($($rx[1])).") }
                     } catch { }
                     if ($sync.Deep -and $fp) {
                         try {
