@@ -1904,7 +1904,7 @@
       "en": "OpenRGB",
       "ar": "أوبن آر جي بي",
       "category": "Peripherals",
-      "devices": ["lighting", "mouse", "keyboard"],
+      "devices": ["lighting"],
       "domain": "openrgb.org",
       "desc": "Controls RGB lighting from many brands in one app, with no bloat.",
       "descAr": "يتحكم بإضاءة RGB لعلامات كثيرة في تطبيق واحد وبدون زوائد."
@@ -1986,7 +1986,7 @@
       "en": "SignalRGB",
       "ar": "سيجنال آر جي بي",
       "category": "Peripherals",
-      "devices": ["lighting", "mouse", "keyboard"],
+      "devices": ["lighting"],
       "domain": "signalrgb.com",
       "desc": "Sync RGB lighting across devices and brands with effects.",
       "descAr": "يزامن إضاءة RGB بين الأجهزة والعلامات مع مؤثرات."
@@ -3967,7 +3967,7 @@
       "en": "ASUS Armoury Crate",
       "ar": "أسوس أرموري كريت",
       "category": "Peripherals",
-      "devices": ["pc", "lighting", "mouse", "keyboard", "headset"],
+      "devices": ["pc", "lighting"],
       "domain": "asus.com",
       "desc": "Manage ASUS ROG hardware, RGB lighting and performance modes.",
       "descAr": "إدارة عتاد ASUS ROG والإضاءة وأوضاع الأداء."
