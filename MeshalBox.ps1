@@ -1702,7 +1702,7 @@ try {
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-            <!-- Animated logo: a box that opens and lets apps float out; gentle floating loop, grows slightly on hover -->
+            <!-- Animated logo: a box that opens and lets apps float out; grows slightly on hover -->
             <Border x:Name="imgLogo" Width="48" Height="48" Margin="0,0,14,0" CornerRadius="12" Background="#000000" BorderBrush="#2A2A2E" BorderThickness="1" Cursor="Hand" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="False">
               <Border.RenderTransform>
                 <TransformGroup>
@@ -1721,13 +1721,6 @@ try {
               </Canvas>
               <Border.Triggers>
                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                  <BeginStoryboard>
-                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                      <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" From="1.5" To="-3" Duration="0:0:1.3">
-                        <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
-                      </DoubleAnimation>
-                    </Storyboard>
-                  </BeginStoryboard>
                   <BeginStoryboard>
                     <Storyboard RepeatBehavior="Forever">
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="lidRot" Storyboard.TargetProperty="Angle">
