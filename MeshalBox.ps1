@@ -1797,8 +1797,8 @@ try {
                           <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="60">
                             <DoubleAnimationUsingKeyFrames Storyboard.TargetName="shineT" Storyboard.TargetProperty="X">
                               <LinearDoubleKeyFrame KeyTime="0:0:0" Value="-1.3"/>
-                              <LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="1.3"/>
-                              <LinearDoubleKeyFrame KeyTime="0:0:6" Value="1.3"/>
+                              <LinearDoubleKeyFrame KeyTime="0:0:1.5" Value="1.3"/>
+                              <LinearDoubleKeyFrame KeyTime="0:0:4" Value="1.3"/>
                             </DoubleAnimationUsingKeyFrames>
                           </Storyboard>
                         </BeginStoryboard>
