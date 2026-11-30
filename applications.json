@@ -1904,7 +1904,6 @@
       "en": "OpenRGB",
       "ar": "أوبن آر جي بي",
       "category": "Peripherals",
-      "sub": "Lighting",
       "domain": "openrgb.org",
       "desc": "Controls RGB lighting from many brands in one app, with no bloat.",
       "descAr": "يتحكم بإضاءة RGB لعلامات كثيرة في تطبيق واحد وبدون زوائد."
@@ -1986,7 +1985,6 @@
       "en": "SignalRGB",
       "ar": "سيجنال آر جي بي",
       "category": "Peripherals",
-      "sub": "Lighting",
       "domain": "signalrgb.com",
       "desc": "Sync RGB lighting across devices and brands with effects.",
       "descAr": "يزامن إضاءة RGB بين الأجهزة والعلامات مع مؤثرات."
@@ -2738,8 +2736,6 @@
       "en": "Razer Synapse 4",
       "ar": "رايزر سيناپس 4",
       "category": "Peripherals",
-      "sub": "Mouse",
-      "also": ["Keyboard", "Lighting"],
       "domain": "razer.com",
       "desc": "Razer's software to configure Razer mice, keyboards, and lighting.",
       "descAr": "برنامج Razer لضبط فأرات ولوحات مفاتيح وإضاءة Razer."
@@ -2749,8 +2745,6 @@
       "en": "Logitech G HUB",
       "ar": "لوجيتك G HUB",
       "category": "Peripherals",
-      "sub": "Mouse",
-      "also": ["Keyboard", "Audio", "Lighting"],
       "domain": "logitechg.com",
       "desc": "Logitech G's software for gaming mice, keyboards, headsets, and lighting.",
       "descAr": "برنامج Logitech G لفأرات ولوحات مفاتيح وسماعات وإضاءة الألعاب."
@@ -2760,8 +2754,6 @@
       "en": "Logitech Options+",
       "ar": "لوجيتك أوبشنز+",
       "category": "Peripherals",
-      "sub": "Mouse",
-      "also": ["Keyboard"],
       "domain": "logitech.com",
       "desc": "Customizes Logitech mice and keyboards: buttons, gestures, and settings.",
       "descAr": "يخصص فأرات ولوحات مفاتيح Logitech: الأزرار والإيماءات والإعدادات."
@@ -2771,8 +2763,6 @@
       "en": "SteelSeries GG",
       "ar": "ستيل سيريز GG",
       "category": "Peripherals",
-      "sub": "Mouse",
-      "also": ["Keyboard", "Audio"],
       "domain": "steelseries.com",
       "desc": "SteelSeries software for gear settings, Sonar audio, and Moments clips.",
       "descAr": "برنامج SteelSeries لإعدادات الأجهزة وصوت Sonar ومقاطع Moments."
@@ -2782,7 +2772,6 @@
       "en": "Corsair iCUE",
       "ar": "كورسير iCUE",
       "category": "Peripherals",
-      "sub": "Lighting",
       "domain": "corsair.com",
       "desc": "Controls Corsair RGB lighting, fans, and peripherals.",
       "descAr": "يتحكم بإضاءة RGB ومراوح وملحقات Corsair."
@@ -2792,8 +2781,6 @@
       "en": "HyperX NGENUITY",
       "ar": "هايبر إكس NGENUITY",
       "category": "Peripherals",
-      "sub": "Keyboard",
-      "also": ["Mouse", "Audio"],
       "domain": "hyperx.com",
       "source": "msstore",
       "desc": "HyperX software for keyboards, mice, and headsets (NGENUITY Legacy, installed from the Microsoft Store).",
@@ -2804,8 +2791,6 @@
       "en": "Glorious CORE",
       "ar": "جلوريوس CORE",
       "category": "Peripherals",
-      "sub": "Mouse",
-      "also": ["Keyboard"],
       "domain": "gloriousgaming.com",
       "source": "direct",
       "url": "https://gloriouscore.nyc3.digitaloceanspaces.com/CORE2/app/GloriousCORE_2.1.23_Setup.zip",
@@ -2818,7 +2803,6 @@
       "en": "Wootility",
       "ar": "ووتيليتي",
       "category": "Peripherals",
-      "sub": "Keyboard",
       "domain": "wooting.io",
       "source": "web",
       "desc": "Wootility configures Wooting analog keyboards. (Opens the web app.)",
@@ -2829,7 +2813,6 @@
       "en": "VIA",
       "ar": "في آي إيه (VIA)",
       "category": "Peripherals",
-      "sub": "Keyboard",
       "domain": "usevia.app",
       "source": "web",
       "desc": "VIA is a web tool to remap compatible keyboards. (Opens the web app.)",
@@ -2840,7 +2823,6 @@
       "en": "QMK Toolbox",
       "ar": "أداة QMK",
       "category": "Peripherals",
-      "sub": "Keyboard",
       "domain": "qmk.fm",
       "desc": "A tool to flash firmware onto QMK keyboards.",
       "descAr": "أداة لتحميل البرنامج الثابت على لوحات مفاتيح QMK."
@@ -2850,7 +2832,6 @@
       "en": "Vial",
       "ar": "فايال",
       "category": "Peripherals",
-      "sub": "Keyboard",
       "domain": "get.vial.today",
       "desc": "Configure and remap your keyboard live, without flashing.",
       "descAr": "اضبط لوحة المفاتيح وأعد تعيين مفاتيحها مباشرة دون تفليش."
@@ -2860,7 +2841,6 @@
       "en": "Elgato Stream Deck",
       "ar": "إلجاتو ستريم ديك",
       "category": "Peripherals",
-      "sub": "Streaming",
       "domain": "elgato.com",
       "desc": "Software for the Elgato Stream Deck to set up buttons, macros, and actions.",
       "descAr": "برنامج Elgato Stream Deck لإعداد الأزرار والماكرو والإجراءات."
@@ -2870,7 +2850,6 @@
       "en": "Elgato Wave Link",
       "ar": "إلجاتو ويف لينك",
       "category": "Peripherals",
-      "sub": "Audio",
       "domain": "elgato.com",
       "desc": "Elgato's audio mixer to route and mix microphones and apps.",
       "descAr": "مازج صوت Elgato لتوجيه ودمج الميكروفونات والتطبيقات."
@@ -2880,7 +2859,6 @@
       "en": "Elgato Camera Hub",
       "ar": "إلجاتو كاميرا هب",
       "category": "Peripherals",
-      "sub": "Streaming",
       "domain": "elgato.com",
       "desc": "Controls Elgato cameras and other webcams with advanced settings.",
       "descAr": "يتحكم بكاميرات Elgato وكاميرات الويب بإعدادات متقدمة."
@@ -2890,8 +2868,6 @@
       "en": "NZXT CAM",
       "ar": "إن زد إكس تي CAM",
       "category": "Peripherals",
-      "sub": "PCParts",
-      "also": ["Lighting"],
       "domain": "nzxt.com",
       "desc": "NZXT software to monitor PC temperatures and control cooling and lighting.",
       "descAr": "برنامج NZXT لمراقبة حرارة الجهاز والتحكم بالتبريد والإضاءة."
@@ -2901,7 +2877,6 @@
       "en": "Turtle Beach Audio Hub",
       "ar": "تيرتل بيتش أوديو هب",
       "category": "Peripherals",
-      "sub": "Audio",
       "domain": "turtlebeach.com",
       "desc": "Turtle Beach software for headset sound and microphone settings.",
       "descAr": "برنامج Turtle Beach لإعدادات صوت السماعة والميكروفون."
@@ -2911,8 +2886,6 @@
       "en": "ROCCAT Swarm",
       "ar": "روكات سوارم",
       "category": "Peripherals",
-      "sub": "Mouse",
-      "also": ["Keyboard", "Audio"],
       "domain": "roccat.com",
       "desc": "ROCCAT Swarm configures ROCCAT mice, keyboards, and headsets.",
       "descAr": "ROCCAT Swarm يضبط فأرات ولوحات مفاتيح وسماعات ROCCAT."
@@ -2922,8 +2895,6 @@
       "en": "Lian Li L-Connect 3",
       "ar": "لي لي L-Connect 3",
       "category": "Peripherals",
-      "sub": "Lighting",
-      "also": ["PCParts"],
       "domain": "lian-li.com",
       "desc": "Controls Lian Li fans and RGB lighting.",
       "descAr": "يتحكم بمراوح وإضاءة RGB من Lian Li."
@@ -2933,7 +2904,6 @@
       "en": "Wacom Tablet Driver",
       "ar": "تعريف واكوم",
       "category": "Peripherals",
-      "sub": "OtherDevices",
       "domain": "wacom.com",
       "desc": "The driver and settings for Wacom pen tablets.",
       "descAr": "تعريف وإعدادات أجهزة القلم Wacom."
@@ -2943,7 +2913,6 @@
       "en": "X-Mouse Button Control",
       "ar": "التحكم بأزرار الماوس",
       "category": "Peripherals",
-      "sub": "Mouse",
       "domain": "highrez.co.uk",
       "desc": "Remap mouse buttons per application.",
       "descAr": "أعد تعيين أزرار الماوس لكل تطبيق."
@@ -3966,7 +3935,6 @@
       "en": "MSI Center",
       "ar": "إم إس آي سنتر",
       "category": "Peripherals",
-      "sub": "PCParts",
       "domain": "msi.com",
       "desc": "Control center for MSI laptops, boards and graphics cards.",
       "descAr": "مركز تحكم للابتوبات ولوحات وكروت MSI."
@@ -3976,8 +3944,6 @@
       "en": "ASUS Armoury Crate",
       "ar": "أسوس أرموري كريت",
       "category": "Peripherals",
-      "sub": "PCParts",
-      "also": ["Lighting"],
       "domain": "asus.com",
       "desc": "Manage ASUS ROG hardware, RGB lighting and performance modes.",
       "descAr": "إدارة عتاد ASUS ROG والإضاءة وأوضاع الأداء."
@@ -3987,8 +3953,6 @@
       "en": "Razer Synapse 3",
       "ar": "رايزر سينابس 3",
       "category": "Peripherals",
-      "sub": "Mouse",
-      "also": ["Keyboard", "Audio"],
       "domain": "razer.com",
       "desc": "Configure Razer mice, keyboards and headsets (for devices not on Synapse 4).",
       "descAr": "اضبط ماوسات ولوحات وسماعات Razer (للأجهزة التي لا تدعمها Synapse 4)."
@@ -3998,7 +3962,6 @@
       "en": "Elgato Control Center",
       "ar": "إلغاتو كنترول سنتر",
       "category": "Peripherals",
-      "sub": "Lighting",
       "domain": "elgato.com",
       "desc": "Control Elgato Key Lights and lighting accessories.",
       "descAr": "تحكم بإضاءة Elgato Key Light وملحقات الإضاءة."
@@ -4008,7 +3971,6 @@
       "en": "Elgato 4K Capture Utility",
       "ar": "إلغاتو 4K كابتشر",
       "category": "Peripherals",
-      "sub": "Streaming",
       "domain": "elgato.com",
       "desc": "Capture and stream from Elgato 4K capture cards.",
       "descAr": "التقط وبُثّ من كروت التقاط Elgato 4K."
@@ -4018,7 +3980,6 @@
       "en": "Intel Driver & Support Assistant",
       "ar": "مساعد إنتل للتعريفات",
       "category": "Peripherals",
-      "sub": "PCParts",
       "domain": "intel.com",
       "desc": "Detects and updates your Intel drivers automatically.",
       "descAr": "يكتشف تعريفات إنتل ويحدّثها تلقائيًا."
@@ -4028,7 +3989,6 @@
       "en": "Lenovo Legion Toolkit",
       "ar": "أداة Lenovo Legion",
       "category": "Peripherals",
-      "sub": "PCParts",
       "domain": "lenovo.com",
       "desc": "Lightweight replacement for Lenovo Vantage on Legion laptops.",
       "descAr": "بديل خفيف لـ Lenovo Vantage على لابتوبات Legion."
@@ -4038,7 +3998,6 @@
       "en": "Crucial Storage Executive",
       "ar": "كروشال ستوريج",
       "category": "Peripherals",
-      "sub": "PCParts",
       "domain": "crucial.com",
       "desc": "Monitor and update Crucial SSDs.",
       "descAr": "راقب أقراص Crucial SSD وحدّثها."
@@ -4048,7 +4007,6 @@
       "en": "Kingston SSD Manager",
       "ar": "كينغستون SSD",
       "category": "Peripherals",
-      "sub": "PCParts",
       "domain": "kingston.com",
       "desc": "Check health and update firmware of Kingston SSDs.",
       "descAr": "افحص صحة أقراص Kingston SSD وحدّث برامجها الثابتة."
@@ -4058,8 +4016,6 @@
       "en": "Logitech Gaming Software",
       "ar": "برنامج لوجيتك للألعاب",
       "category": "Peripherals",
-      "sub": "Mouse",
-      "also": ["Keyboard"],
       "domain": "logitechg.com",
       "desc": "Settings and macros for older Logitech G gaming devices.",
       "descAr": "إعدادات وماكرو لأجهزة Logitech G القديمة."
@@ -4069,7 +4025,6 @@
       "en": "NVIDIA Control Panel",
       "ar": "لوحة تحكم إنفيديا",
       "category": "Peripherals",
-      "sub": "PCParts",
       "domain": "nvidia.com",
       "source": "msstore",
       "desc": "Manage NVIDIA graphics settings, display and 3D options.",
@@ -4761,7 +4716,6 @@
       "en": "GameSir Nexus",
       "ar": "جيم سير نيكسوس",
       "category": "Peripherals",
-      "sub": "Controllers",
       "domain": "gamesir.com",
       "source": "msstore",
       "desc": "Customize GameSir Xbox-licensed controllers (G7, G7 SE, G7 HE, T7, Kaleid...): button mapping, sticks, triggers, vibration and firmware updates.",
@@ -4772,7 +4726,6 @@
       "en": "GameSir Connect",
       "ar": "جيم سير كونكت",
       "category": "Peripherals",
-      "sub": "Controllers",
       "domain": "gamesir.com",
       "desc": "Companion app for supported GameSir controllers: button mapping, sticks and firmware updates.",
       "descAr": "تطبيق مرافق لأذرع GameSir المدعومة: تعيين الأزرار والعصي وتحديث البرنامج الثابت."
@@ -4782,7 +4735,6 @@
       "en": "8BitDo Ultimate Software V2",
       "ar": "برنامج 8BitDo Ultimate V2",
       "category": "Peripherals",
-      "sub": "Controllers",
       "domain": "8bitdo.com",
       "desc": "Remap buttons, tune sticks and triggers and update the firmware of supported 8BitDo controllers.",
       "descAr": "أعد تعيين الأزرار وضبط العصي والمحفزات وحدّث البرنامج الثابت لأذرع 8BitDo المدعومة."
@@ -4792,7 +4744,6 @@
       "en": "Flydigi Space Station",
       "ar": "فلايديجي سبيس ستيشن",
       "category": "Peripherals",
-      "sub": "Controllers",
       "domain": "flydigi.com",
       "desc": "Companion software for Flydigi Vader 3/4, Apex 3/4 and Direwolf 2 controllers.",
       "descAr": "برنامج مرافق لأذرع Flydigi: Vader 3/4 وApex 3/4 وDirewolf 2."
@@ -4802,7 +4753,6 @@
       "en": "PlayStation Accessories",
       "ar": "ملحقات بلايستيشن",
       "category": "Peripherals",
-      "sub": "Controllers",
       "domain": "playstation.com",
       "desc": "Battery level, firmware and settings for DualSense and DualSense Edge controllers.",
       "descAr": "مستوى البطارية والبرنامج الثابت وإعدادات ذراعي DualSense وDualSense Edge."
@@ -4812,7 +4762,6 @@
       "en": "JoyToKey",
       "ar": "جوي تو كي",
       "category": "Peripherals",
-      "sub": "Controllers",
       "domain": "joytokey.net",
       "desc": "Make a game controller work as keyboard and mouse in games that do not support it.",
       "descAr": "اجعل ذراع الألعاب يعمل كلوحة مفاتيح وماوس في الألعاب التي لا تدعمه."
@@ -4822,7 +4771,6 @@
       "en": "AntiMicroX",
       "ar": "أنتي مايكروإكس",
       "category": "Peripherals",
-      "sub": "Controllers",
       "domain": "github.com",
       "desc": "Map gamepad buttons to keyboard, mouse and macros.",
       "descAr": "اربط أزرار ذراع الألعاب بلوحة المفاتيح والماوس والماكرو."
@@ -4832,7 +4780,6 @@
       "en": "AKKO Cloud Driver",
       "ar": "أكو كلاود درايفر",
       "category": "Peripherals",
-      "sub": "Keyboard",
       "domain": "akkogear.com",
       "desc": "Customize lighting, macros and update the firmware of AKKO keyboards.",
       "descAr": "خصّص الإضاءة والماكرو وحدّث البرنامج الثابت للوحات مفاتيح AKKO."
@@ -4842,8 +4789,6 @@
       "en": "CHERRY KEYS",
       "ar": "تشيري كيز",
       "category": "Peripherals",
-      "sub": "Keyboard",
-      "also": ["Mouse"],
       "domain": "cherry.de",
       "desc": "Remap the keys of CHERRY keyboards, mice and combos.",
       "descAr": "أعد تعيين مفاتيح لوحات مفاتيح وماوسات CHERRY."
@@ -4853,8 +4798,6 @@
       "en": "MCHOSE HUB",
       "ar": "ام تشوز HUB",
       "category": "Peripherals",
-      "sub": "Mouse",
-      "also": ["Keyboard"],
       "domain": "maicong.cn",
       "desc": "MCHOSE's own HUB software to configure its keyboards and mice.",
       "descAr": "برنامج MCHOSE HUB لضبط لوحات مفاتيح وماوسات MCHOSE."
@@ -4864,8 +4807,6 @@
       "en": "VGN HUB",
       "ar": "VGN HUB",
       "category": "Peripherals",
-      "sub": "Mouse",
-      "also": ["Keyboard"],
       "domain": "vgnlab.com.cn",
       "desc": "Device management software for VGN gaming mice and keyboards.",
       "descAr": "برنامج إدارة أجهزة VGN (ماوسات ولوحات مفاتيح الألعاب)."
@@ -4875,8 +4816,6 @@
       "en": "ATTACK SHARK Driver",
       "ar": "درايفر ATTACK SHARK",
       "category": "Peripherals",
-      "sub": "Mouse",
-      "also": ["Keyboard"],
       "domain": "attackshark.com",
       "source": "web",
       "desc": "Opens ATTACK SHARK's official driver page: pick your mouse or keyboard model (many models use a browser-based driver, so there is no single installer).",
@@ -4887,8 +4826,6 @@
       "en": "AJAZZ Driver",
       "ar": "درايفر AJAZZ",
       "category": "Peripherals",
-      "sub": "Keyboard",
-      "also": ["Mouse"],
       "domain": "a-jazz.com",
       "source": "web",
       "desc": "Opens AJAZZ's official website: pick your keyboard, mouse or Stream Dock model and download its driver.",
@@ -4899,7 +4836,6 @@
       "en": "ASUS GPU Tweak III",
       "ar": "ASUS GPU Tweak III",
       "category": "Peripherals",
-      "sub": "PCParts",
       "domain": "asus.com",
       "desc": "Tune, monitor and overclock ASUS graphics cards.",
       "descAr": "اضبط وراقب ورفع تردد كروت الشاشة من ASUS."
@@ -4909,7 +4845,6 @@
       "en": "GIGABYTE RGB Fusion",
       "ar": "جيجابايت RGB Fusion",
       "category": "Peripherals",
-      "sub": "Lighting",
       "domain": "gigabyte.com",
       "desc": "Control the RGB lighting of GIGABYTE motherboards, graphics cards and devices.",
       "descAr": "تحكم بإضاءة RGB للوحات الأم وكروت الشاشة والأجهزة من GIGABYTE."
@@ -4919,7 +4854,6 @@
       "en": "EPOS Connect",
       "ar": "EPOS Connect",
       "category": "Peripherals",
-      "sub": "Audio",
       "domain": "eposaudio.com",
       "desc": "Firmware updates and personal settings for EPOS audio devices.",
       "descAr": "تحديثات البرنامج الثابت والإعدادات الشخصية لأجهزة EPOS الصوتية."
@@ -4929,7 +4863,6 @@
       "en": "RØDE Central",
       "ar": "RØDE Central",
       "category": "Peripherals",
-      "sub": "Audio",
       "domain": "rode.com",
       "desc": "Manage and configure RØDE microphones and devices.",
       "descAr": "أدِر وضبط ميكروفونات وأجهزة RØDE."
@@ -4939,8 +4872,6 @@
       "en": "GoXLR",
       "ar": "تطبيق GoXLR",
       "category": "Peripherals",
-      "sub": "Audio",
-      "also": ["Streaming"],
       "domain": "tchelicon.com",
       "icon": "https://cdn.jsdelivr.net/gh/Zoullx/chocolatey-packages/icons/goxlr.png",
       "iconOnly": true,
@@ -4955,7 +4886,6 @@
       "en": "Focusrite Control 2",
       "ar": "Focusrite Control 2",
       "category": "Peripherals",
-      "sub": "Audio",
       "domain": "focusrite.com",
       "desc": "Control app for Focusrite Scarlett audio interfaces: firmware updates and mixer.",
       "descAr": "تطبيق التحكم بواجهات صوت Focusrite Scarlett: تحديث البرنامج الثابت والمازج."
@@ -4965,7 +4895,6 @@
       "en": "Elgato Game Capture HD60 S",
       "ar": "Elgato Game Capture HD60 S",
       "category": "Peripherals",
-      "sub": "Streaming",
       "domain": "elgato.com",
       "desc": "Driver for the Elgato Game Capture HD60 S capture card.",
       "descAr": "تعريف كرت التقاط Elgato Game Capture HD60 S."
@@ -4975,7 +4904,6 @@
       "en": "Insta360 Link Controller",
       "ar": "Insta360 Link Controller",
       "category": "Peripherals",
-      "sub": "Streaming",
       "domain": "insta360.com",
       "desc": "Control Insta360 Link webcams: image tuning, tracking and whiteboard mode.",
       "descAr": "تحكم بكاميرات Insta360 Link: ضبط الصورة والتتبع ووضع السبورة."
@@ -4985,7 +4913,6 @@
       "en": "Meta Quest Link (Oculus)",
       "ar": "Meta Quest Link (Oculus)",
       "category": "Peripherals",
-      "sub": "OtherDevices",
       "domain": "meta.com",
       "desc": "Install the Meta Quest PC software to use your headset for PC VR with a cable or Air Link.",
       "descAr": "ثبّت برنامج Meta Quest للكمبيوتر لتستخدم النظارة مع ألعاب الواقع الافتراضي عبر كابل أو Air Link."
