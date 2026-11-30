@@ -1057,6 +1057,8 @@ foreach ($e in $catalog.apps) {
             $a.IconKey = 'icon-url-' + $lk
         }
         else { $a.IconKey = 'icon-' + $a.IconSlug }
+        # "iconOnly": the logo named in the catalog is the app's own logo - do not fall back to the company website's icon
+        if ($e.iconOnly -eq $true) { $a.IconHost = '' }
     }
     else {
         if ($a.Source -ne 'msstore') { if ((-not $a.Domain) -or ($domCount[$a.Domain] -eq 1)) { $a.IconSlug = Get-IconSlug $a.NameEn } }
@@ -4858,7 +4860,7 @@ $scanWorker = {
                             if ($n.StartsWith($k)) {
                                 # "AppName 1.2.3", "AppName Launcher", "AppName Desktop" ...
                                 $rest = $n.Substring($k.Length)
-                                if ($rest -match '^(\d+|(launcher|desktop|client|setup)\d*|(\d+bit)?(x64|x86|arm64)?)$') { $hit = $true; break }
+                                if ($rest -match '^(\d+|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?)$') { $hit = $true; break }
                             }
                         }
                         if ($hit) { break }
