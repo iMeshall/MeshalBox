@@ -1705,7 +1705,7 @@ try {
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-            <!-- Animated logo: apps drop into an open box, it closes and a check mark appears; grows slightly on hover -->
+            <!-- Animated logo: a box that opens and lets apps float out; grows slightly on hover -->
             <Border x:Name="imgLogo" Width="48" Height="48" Margin="0,0,14,0" CornerRadius="12" Background="#000000" BorderBrush="#2A2A2E" BorderThickness="1" Cursor="Hand" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="False" UseLayoutRounding="False">
               <Border.RenderTransform>
                 <TransformGroup>
@@ -1713,76 +1713,50 @@ try {
                   <TranslateTransform X="0" Y="0"/>
                 </TransformGroup>
               </Border.RenderTransform>
-              <!-- FlowDirection is fixed so the check mark is not mirrored in the Arabic (right-to-left) layout -->
-              <Canvas Width="46" Height="46" ClipToBounds="True" FlowDirection="LeftToRight">
-                <Rectangle x:Name="popA" Canvas.Left="14" Canvas.Top="0" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource Accent}" Opacity="0">
-                  <Rectangle.RenderTransform><TranslateTransform x:Name="popAT" Y="-4"/></Rectangle.RenderTransform>
+              <Canvas Width="46" Height="46" ClipToBounds="True">
+                <Rectangle x:Name="popA" Canvas.Left="13" Canvas.Top="21" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource Accent}" Opacity="0">
+                  <Rectangle.RenderTransform><TranslateTransform x:Name="popAT" Y="0"/></Rectangle.RenderTransform>
                 </Rectangle>
-                <Rectangle x:Name="popB" Canvas.Left="21" Canvas.Top="0" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="#F4F4F5" Opacity="0">
-                  <Rectangle.RenderTransform><TranslateTransform x:Name="popBT" Y="-4"/></Rectangle.RenderTransform>
+                <Rectangle x:Name="popB" Canvas.Left="20" Canvas.Top="21" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="#F4F4F5" Opacity="0">
+                  <Rectangle.RenderTransform><TranslateTransform x:Name="popBT" Y="0"/></Rectangle.RenderTransform>
                 </Rectangle>
-                <Rectangle x:Name="popC" Canvas.Left="28" Canvas.Top="0" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource Accent}" Opacity="0">
-                  <Rectangle.RenderTransform><TranslateTransform x:Name="popCT" Y="-4"/></Rectangle.RenderTransform>
+                <Rectangle x:Name="popC" Canvas.Left="27" Canvas.Top="21" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource Accent}" Opacity="0">
+                  <Rectangle.RenderTransform><TranslateTransform x:Name="popCT" Y="0"/></Rectangle.RenderTransform>
                 </Rectangle>
-                <Canvas>
-                  <Canvas.RenderTransform><TranslateTransform x:Name="boxT" Y="0"/></Canvas.RenderTransform>
-                  <Rectangle Canvas.Left="9" Canvas.Top="27" Width="28" Height="14" RadiusX="3" RadiusY="3" Fill="#F4F4F5"/>
-                  <!-- check mark = two bars that grow (transforms only, so it stays light while the theme changes) -->
-                  <Canvas x:Name="boxTick" Opacity="0">
-                    <Rectangle Canvas.Left="16.1" Canvas.Top="32.6" Width="8.12" Height="2.8" RadiusX="1.4" RadiusY="1.4" Fill="#000000">
-                      <Rectangle.RenderTransform><TransformGroup><ScaleTransform x:Name="tickA" ScaleX="0" CenterX="1.4" CenterY="1.4"/><RotateTransform Angle="41.19" CenterX="1.4" CenterY="1.4"/></TransformGroup></Rectangle.RenderTransform>
-                    </Rectangle>
-                    <Rectangle Canvas.Left="20.1" Canvas.Top="36.1" Width="13.06" Height="2.8" RadiusX="1.4" RadiusY="1.4" Fill="#000000">
-                      <Rectangle.RenderTransform><TransformGroup><ScaleTransform x:Name="tickB" ScaleX="0" CenterX="1.4" CenterY="1.4"/><RotateTransform Angle="-43.03" CenterX="1.4" CenterY="1.4"/></TransformGroup></Rectangle.RenderTransform>
-                    </Rectangle>
-                  </Canvas>
-                  <Rectangle Canvas.Left="9" Canvas.Top="22" Width="14" Height="4" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource Accent}" RenderTransformOrigin="0,1">
-                    <Rectangle.RenderTransform><RotateTransform x:Name="flapLRot" Angle="0"/></Rectangle.RenderTransform>
-                  </Rectangle>
-                  <Rectangle Canvas.Left="23" Canvas.Top="22" Width="14" Height="4" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource Accent}" RenderTransformOrigin="1,1">
-                    <Rectangle.RenderTransform><RotateTransform x:Name="flapRRot" Angle="0"/></Rectangle.RenderTransform>
-                  </Rectangle>
-                </Canvas>
+                <Rectangle Canvas.Left="9" Canvas.Top="27" Width="28" Height="14" RadiusX="3" RadiusY="3" Fill="#F4F4F5"/>
+                <Rectangle Canvas.Left="8" Canvas.Top="21" Width="30" Height="5" RadiusX="2.5" RadiusY="2.5" Fill="{DynamicResource Accent}" RenderTransformOrigin="0,1">
+                  <Rectangle.RenderTransform><RotateTransform x:Name="lidRot" Angle="0"/></Rectangle.RenderTransform>
+                </Rectangle>
               </Canvas>
               <Border.Triggers>
                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                   <BeginStoryboard>
                     <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="60">
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="flapLRot" Storyboard.TargetProperty="Angle">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:0.32" Value="-108" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:1.728" Value="-108" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.112" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.208" Value="-9" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.304" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.42,0 0.58,1"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="flapRRot" Storyboard.TargetProperty="Angle">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:0.32" Value="108" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:1.728" Value="108" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.112" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.208" Value="9" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.304" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.42,0 0.58,1"/>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="lidRot" Storyboard.TargetProperty="Angle">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:0.36" Value="0"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:0.84" Value="-26"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:1.68" Value="-26"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:2.16" Value="0"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0"/>
                       </DoubleAnimationUsingKeyFrames>
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popA" Storyboard.TargetProperty="Opacity">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:0.320" Value="0" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:0.512" Value="1" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.280" Value="1" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.312" Value="0" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.45,0 0.9,0.6"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:0.6" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.0" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:1.9" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0"/>
                       </DoubleAnimationUsingKeyFrames>
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popAT" Storyboard.TargetProperty="Y">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="-4"/><SplineDoubleKeyFrame KeyTime="0:0:0.320" Value="-4" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.280" Value="28" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="28" KeySpline="0.45,0 0.9,0.6"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:0.6" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.9" Value="-17"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="-17"/>
                       </DoubleAnimationUsingKeyFrames>
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popB" Storyboard.TargetProperty="Opacity">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:0.600" Value="0" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:0.792" Value="1" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.560" Value="1" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.592" Value="0" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.45,0 0.9,0.6"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:0.8" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.2" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:2.1" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0"/>
                       </DoubleAnimationUsingKeyFrames>
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popBT" Storyboard.TargetProperty="Y">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="-4"/><SplineDoubleKeyFrame KeyTime="0:0:0.600" Value="-4" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.560" Value="28" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="28" KeySpline="0.45,0 0.9,0.6"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:0.8" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.1" Value="-17"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="-17"/>
                       </DoubleAnimationUsingKeyFrames>
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popC" Storyboard.TargetProperty="Opacity">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:0.880" Value="0" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.072" Value="1" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.840" Value="1" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.872" Value="0" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.45,0 0.9,0.6"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.4" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:2.3" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0"/>
                       </DoubleAnimationUsingKeyFrames>
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popCT" Storyboard.TargetProperty="Y">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="-4"/><SplineDoubleKeyFrame KeyTime="0:0:0.880" Value="-4" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.840" Value="28" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="28" KeySpline="0.45,0 0.9,0.6"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="boxT" Storyboard.TargetProperty="Y">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:2.048" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.176" Value="1.6" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.368" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.42,0 0.58,1"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="tickA" Storyboard.TargetProperty="ScaleX">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.176" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.33" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:3.2" Value="1"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="tickB" Storyboard.TargetProperty="ScaleX">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.33" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:2.624" Value="1" KeySpline="0,0 0.58,1"/><LinearDoubleKeyFrame KeyTime="0:0:3.2" Value="1"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="boxTick" Storyboard.TargetProperty="Opacity">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:2.176" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.24" Value="1" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.008" Value="1" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.42,0 0.58,1"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.3" Value="-17"/><LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="-17"/>
                       </DoubleAnimationUsingKeyFrames>
                     </Storyboard>
                   </BeginStoryboard>
