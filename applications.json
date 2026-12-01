@@ -2813,6 +2813,7 @@
       "detect": {"kw": ["Wooting"], "vid": ["31E3"]},
       "domain": "wooting.io",
       "source": "web",
+      "webtool": true,
       "desc": "Wootility configures Wooting analog keyboards. (Opens the web app.)",
       "descAr": "Wootility يضبط لوحات مفاتيح Wooting التناظرية. (يفتح تطبيق الويب.)"
     },
@@ -2823,6 +2824,7 @@
       "category": "Peripherals",
       "domain": "usevia.app",
       "source": "web",
+      "webtool": true,
       "desc": "VIA is a web tool to remap compatible keyboards. (Opens the web app.)",
       "descAr": "VIA أداة ويب لإعادة تعيين وتخصيص لوحات المفاتيح المتوافقة. (يفتح تطبيق الويب.)"
     },
@@ -4853,6 +4855,18 @@
       "source": "web",
       "desc": "Opens AJAZZ's official website: pick your keyboard, mouse or Stream Dock model and download its driver.",
       "descAr": "يفتح موقع AJAZZ الرسمي: اختر موديل لوحة المفاتيح أو الماوس أو Stream Dock ونزّل تعريفه."
+    },
+    {
+      "id": "https://ajazz.driveall.cn/#/",
+      "en": "AJAZZ Web Driver",
+      "ar": "درايفر AJAZZ (ويب)",
+      "category": "Peripherals",
+      "detect": {"kw": ["AK820"]},
+      "domain": "a-jazz.com",
+      "source": "web",
+      "webtool": true,
+      "desc": "Web configurator for AJAZZ keyboards such as the AK820 series: remap keys, lighting and macros in the browser, no software to install. (Opens the web app.)",
+      "descAr": "أداة ويب لضبط كيبوردات AJAZZ مثل سلسلة AK820: إعادة تعيين الأزرار والإضاءة والماكرو من المتصفح بدون تثبيت برنامج. (يفتح تطبيق الويب.)"
     },
     {
       "id": "Asus.GpuTweak3.Stable",
