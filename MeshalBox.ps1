@@ -167,6 +167,8 @@ public class MeshalApp : INotifyPropertyChanged
     private string _tip;
     public string Tip { get { return _tip; } set { _tip = value; Raise("Tip"); } }
     public string Category { get; set; }
+    public string[] DetectKw { get; set; }   // MyPeripherals: words in a device name / maker that make this program show up
+    public string[] DetectVid { get; set; }  // MyPeripherals: USB vendor ids (4 hex digits) that do the same
     private string _categoryName;
     public string CategoryName { get { return _categoryName; } set { _categoryName = value; Raise("CategoryName"); } }
     public string Domain { get; set; }
@@ -640,6 +642,12 @@ $Strings = @{
         cat_Design = 'Design'; cat_Cloud = 'Cloud'; cat_Runtimes = 'Runtimes'
         cat_ProTools = 'Pro Tools'; cat_Microsoft = 'Microsoft'; cat_Selfhosted = 'Self-hosted'; cat_Store = 'Store Apps'
         cat_Peripherals = 'Peripherals'; cat_Installed = 'Installed'; cat_Emulators = 'Emulators'
+        cat_MyPeripherals = 'MyPeripherals'
+        emptyDev      = 'No supported devices detected'
+        emptyDevHint  = 'Connect a mouse, keyboard, headset or controller from a supported brand, then rescan.'
+        emptyDevScan  = 'Checking connected devices...'
+        devScanDone   = 'Matched {0} program(s) to your connected devices.'
+        detectedLbl   = 'Detected'
         upgradeAll    = [string][char]0x21BB + '  Upgrade all'
         uninstallBtn  = 'Uninstall'
         st_uninstalling = [string][char]0x2715 + ' Removing...'
@@ -815,6 +823,12 @@ $Strings = @{
         cat_Design = 'التصميم'; cat_Cloud = 'السحابة'; cat_Runtimes = 'المكتبات'
         cat_ProTools = 'أدوات احترافية'; cat_Microsoft = 'مايكروسوفت'; cat_Selfhosted = 'استضافة ذاتية'; cat_Store = 'تطبيقات المتجر'
         cat_Peripherals = 'الملحقات'; cat_Installed = 'المثبّتة'; cat_Emulators = 'المحاكيات'
+        cat_MyPeripherals = 'أجهزتي'
+        emptyDev      = 'لم يتم التعرّف على أجهزة مدعومة'
+        emptyDevHint  = 'وصّل ماوس أو كيبورد أو سماعة أو ذراع ألعاب من شركة مدعومة، ثم أعد الفحص.'
+        emptyDevScan  = 'جارٍ فحص الأجهزة الموصولة...'
+        devScanDone   = 'تمت مطابقة {0} برنامج مع أجهزتك الموصولة.'
+        detectedLbl   = 'تم اكتشاف'
         upgradeAll    = [string][char]0x21BB + '  تحديث الكل'
         uninstallBtn  = 'إزالة'
         st_uninstalling = [string][char]0x2715 + ' جارٍ الإزالة...'
@@ -942,14 +956,14 @@ $Strings = @{
 #    { "id": "Publisher.App", "en": "Name", "ar": "الاسم", "category": "Utilities", "domain": "site.com" }
 #    (add  "source": "msstore"  for Store apps).  Find ids with:  winget search <name>
 # ----------------------------------------------------------------------------
-$CategoryOrder = @('All', 'Selected', 'Installed', 'Browsers', 'Gaming', 'Emulators', 'Peripherals', 'Communication', 'Media', 'Development',
+$CategoryOrder = @('All', 'Selected', 'Installed', 'Browsers', 'Gaming', 'Emulators', 'Peripherals', 'MyPeripherals', 'Communication', 'Media', 'Development',
                    'Utilities', 'Security', 'Productivity', 'Design', 'Cloud', 'Runtimes',
                    'ProTools', 'Microsoft', 'Selfhosted', 'Store')
 $CategoryGlyph = @{
     # Monochrome Segoe Fluent / MDL2 icon glyphs (same colour as the text, no coloured emoji)
     All = [string][char]0xE8A9; Selected = [string][char]0xE73E; Installed = [string][char]0xE7B8
     Browsers = [string][char]0xE774; Gaming = [string][char]0xE7FC; Emulators = [string][char]0xE7F4
-    Peripherals = [string][char]0xE765
+    Peripherals = [string][char]0xE765; MyPeripherals = [string][char]0xE772
     Communication = [string][char]0xE8F2; Media = [string][char]0xE714
     Development = [string][char]0xE943; Utilities = [string][char]0xE90F
     Security = [string][char]0xEA18; Productivity = [string][char]0xE8A5
@@ -961,7 +975,7 @@ $CategoryGlyph = @{
 
 # Bright colours so the (monochrome) emoji glyphs are clearly visible on the dark background
 $CategoryColor = @{
-    All = '#E5E7EB'; Selected = '#4ADE80'; Installed = '#A78BFA'; Browsers = '#60A5FA'; Gaming = '#C084FC'; Emulators = '#818CF8'; Peripherals = '#F9A8D4'
+    All = '#E5E7EB'; Selected = '#4ADE80'; Installed = '#A78BFA'; Browsers = '#60A5FA'; Gaming = '#C084FC'; Emulators = '#818CF8'; Peripherals = '#F9A8D4'; MyPeripherals = '#F0ABFC'
     Communication = '#34D399'; Media = '#F472B6'; Development = '#38BDF8'; Utilities = '#FBBF24'
     Security = '#F87171'; Productivity = '#A3E635'; Design = '#FB923C'; Cloud = '#7DD3FC'
     Runtimes = '#CBD5E1'
@@ -970,7 +984,7 @@ $CategoryColor = @{
 
 # Darker versions of the same colours so the icons stay readable on the light background
 $CategoryColorLight = @{
-    All = '#6B7280'; Selected = '#16A34A'; Installed = '#7C3AED'; Browsers = '#2563EB'; Gaming = '#9333EA'; Emulators = '#4F46E5'; Peripherals = '#DB2777'
+    All = '#6B7280'; Selected = '#16A34A'; Installed = '#7C3AED'; Browsers = '#2563EB'; Gaming = '#9333EA'; Emulators = '#4F46E5'; Peripherals = '#DB2777'; MyPeripherals = '#C026D3'
     Communication = '#059669'; Media = '#BE185D'; Development = '#0284C7'; Utilities = '#D97706'
     Security = '#DC2626'; Productivity = '#65A30D'; Design = '#EA580C'; Cloud = '#0891B2'
     Runtimes = '#64748B'
@@ -1035,6 +1049,10 @@ foreach ($e in $catalog.apps) {
     if ($e.pkg) { $a.Pkg = [string]$e.pkg }
     if ($e.lingers -eq $true) { $a.Lingers = $true }
     if ($e.cli -eq $true) { $a.Cli = $true }
+    if ($e.detect) {
+        if ($e.detect.kw)  { $a.DetectKw  = [string[]]@($e.detect.kw  | ForEach-Object { [string]$_ }) }
+        if ($e.detect.vid) { $a.DetectVid = [string[]]@($e.detect.vid | ForEach-Object { ([string]$_).ToUpper() }) }
+    }
     if ($e.url) { $a.Url = [string]$e.url }
     if ($e.dir) { $a.Dir = [string]$e.dir }
     if ($e.repo) { $a.Repo = [string]$e.repo }
@@ -2111,6 +2129,8 @@ $script:Cat     = 'All'
 $script:Busy    = $false
 $script:Sync    = $null
 $script:CatMap  = @{}
+$script:DetectedIds = @{}   # MyPeripherals: program id -> name of the device that matched
+$script:DevBusy = $false
 
 # ----------------------------------------------------------------------------
 # Themes  (dark = the original look, light = new).  Every colour used by the XAML is a
@@ -2755,6 +2775,10 @@ function Update-EmptyText {
         if ($script:ScanBusy) { $icon = [string][char]0xE895; $msg = $t.emptyScan; $hint = $t.emptyScanHint }
         else { $icon = [string][char]0xE7B8; $msg = $t.emptyInst; $hint = $t.emptyInstHint; $act = $t.actRescan; $tag = 'rescan' }
     }
+    elseif ($script:Cat -eq 'MyPeripherals') {
+        if ($script:DevBusy) { $icon = [string][char]0xE895; $msg = $t.emptyDevScan }
+        else { $icon = [string][char]0xE772; $msg = $t.emptyDev; $hint = $t.emptyDevHint; $act = $t.actRescan; $tag = 'rescan' }
+    }
     $script:txtEmptyIcon.Text = $icon
     $script:txtEmpty.Text = $msg
     $script:txtEmptyHint.Text = $hint
@@ -2774,6 +2798,7 @@ function Refresh-Grid {
     foreach ($a in $script:Apps) {
         if ($cat -eq 'Selected') { if (-not $a.IsSelected) { continue } }
         elseif ($cat -eq 'Installed') { if (-not $script:InstalledIds.ContainsKey($a.Id)) { continue } }
+        elseif ($cat -eq 'MyPeripherals') { if (-not $script:DetectedIds.ContainsKey($a.Id)) { continue } }
         elseif ($cat -ne 'All' -and $a.Category -ne $cat) { continue }
         $catTotal++
         if ($hasQ -and -not (($a.NameEn.IndexOf($q, $ic) -ge 0) -or ($a.NameAr.IndexOf($q, $ic) -ge 0) -or ($a.Id.IndexOf($q, $ic) -ge 0))) { continue }
@@ -2918,6 +2943,7 @@ function Apply-Language {
         if ($script:Lang -eq 'ar') { $a.DisplayName = $a.NameAr; $a.Tip = $a.DescAr } else { $a.DisplayName = $a.NameEn; $a.Tip = $a.DescEn }
         $a.CategoryName = [string]$t["cat_$($a.Category)"]
         if (-not $a.Tip) { $a.Tip = $a.DisplayName + '  (' + $a.Id + ')' }
+        if ($script:DetectedIds.ContainsKey($a.Id)) { Set-AppTip $a }
         if ($a.StatusKey) { $a.Status = $t[$a.StatusKey] }
     }
     foreach ($key in $CategoryOrder) { $script:CatMap[$key].Name = $t["cat_$key"] }
@@ -4930,6 +4956,7 @@ function Start-InstalledScan {
     $script:ScanPs = $ps
     $script:ScanRs = $rs
     $script:ScanTimer.Start()
+    try { Start-DeviceScan } catch { Write-DebugLog ('Start-DeviceScan: ' + $_.Exception.Message) }
 }
 
 function Finish-InstalledScan {
@@ -4950,6 +4977,131 @@ function Finish-InstalledScan {
     $script:btnRefresh.IsEnabled = (-not $script:Busy)
     if ((-not $script:Busy) -and ($script:txtProgress.Text -eq $script:T.scanStart)) { $script:txtProgress.Text = $script:T.ready }
     if ($script:Cat -eq 'Installed') { Refresh-Grid }
+}
+
+# ----------------------------------------------------------------------------
+# MyPeripherals: match the devices plugged into this PC to catalog programs.
+# Read-only (Get-PnpDevice), no admin needed, nothing leaves the PC.
+# Devices are grouped by USB VID:PID (one physical device = many Windows entries);
+# generic names such as "HID-compliant mouse" are ignored, the rest is matched
+# against each app's "detect" rule from applications.json (kw = name words, vid = vendor id).
+# ----------------------------------------------------------------------------
+$devWorker = {
+    param($result)
+    $groups = @{}
+    try {
+        $generic = '^(HID-compliant|HID Keyboard|USB Input Device|USB Composite Device|USB Audio Device|USB Mass Storage|\(Standard|\(Generic|Standard |Generic |Microsoft$|Unknown)'
+        foreach ($d in @(Get-PnpDevice -PresentOnly -ErrorAction Stop)) {
+            $iid = [string]$d.InstanceId
+            # USB:  VID_1532&PID_00BF     Bluetooth:  VID&0002046d_PID&b023  (the leading 0002 is the id source)
+            if ($iid -match 'VID[_&](?:[0-9A-Fa-f]{4})?([0-9A-Fa-f]{4})(?=[&\\_]|$)') { $v = $Matches[1].ToUpper() } else { continue }
+            if ($iid -match 'PID[_&](?:[0-9A-Fa-f]{4})?([0-9A-Fa-f]{4})(?=[&\\_]|$)') { $p = $Matches[1].ToUpper() } else { continue }
+            $key = $v + ':' + $p
+            if (-not $groups.ContainsKey($key)) {
+                $groups[$key] = @{
+                    Vid = $v; ProdId = $p
+                    Friendly = (New-Object System.Collections.Generic.List[string])
+                    Maker    = (New-Object System.Collections.Generic.List[string])
+                    Classes  = (New-Object System.Collections.Generic.List[string])
+                }
+            }
+            $g = $groups[$key]
+            $fn = [string]$d.FriendlyName; $mf = [string]$d.Manufacturer; $cl = [string]$d.Class
+            if ($fn -and ($fn -notmatch $generic) -and (-not $g.Friendly.Contains($fn))) { $g.Friendly.Add($fn) }
+            if ($mf -and ($mf -notmatch $generic) -and (-not $g.Maker.Contains($mf))) { $g.Maker.Add($mf) }
+            if ($cl -and (-not $g.Classes.Contains($cl))) { $g.Classes.Add($cl) }
+        }
+    }
+    catch { }
+    finally {
+        $out = New-Object System.Collections.Generic.List[object]
+        foreach ($g in $groups.Values) {
+            $label = ''
+            if ($g.Friendly.Count -gt 0) { $label = $g.Friendly[0] } elseif ($g.Maker.Count -gt 0) { $label = $g.Maker[0] }
+            $out.Add([pscustomobject]@{
+                Vid = $g.Vid; ProdId = $g.ProdId; Name = $label
+                Text = ((@($g.Friendly) + @($g.Maker)) -join ' | ')
+                Classes = ($g.Classes -join ',')
+            })
+        }
+        $result.Devices = $out.ToArray()
+        $result.Done = $true
+    }
+}
+
+function Update-DetectedCount {
+    if ($script:CatMap.ContainsKey('MyPeripherals')) { $script:CatMap['MyPeripherals'].Count = $script:DetectedIds.Count }
+}
+
+function Set-AppTip {
+    param($a)
+    if ($script:Lang -eq 'ar') { $base = $a.DescAr } else { $base = $a.DescEn }
+    if (-not $base) { $base = $a.DisplayName + '  (' + $a.Id + ')' }
+    if ($script:DetectedIds.ContainsKey($a.Id)) {
+        $base = $base + "`n" + [string][char]0x2714 + ' ' + $script:T.detectedLbl + ': ' + $script:DetectedIds[$a.Id]
+    }
+    $a.Tip = $base
+}
+
+function Start-DeviceScan {
+    if ($script:DevBusy) { return }
+    $script:DevBusy = $true
+    if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
+    $script:DevResult = [hashtable]::Synchronized(@{ Done = $false; Devices = @() })
+    $rs = [runspacefactory]::CreateRunspace()
+    $rs.ApartmentState = 'MTA'
+    $rs.Open()
+    $ps = [powershell]::Create()
+    $ps.Runspace = $rs
+    [void]$ps.AddScript($devWorker).AddArgument($script:DevResult)
+    $script:DevHandle = $ps.BeginInvoke()
+    $script:DevPs = $ps
+    $script:DevRs = $rs
+    $script:DevTimer.Start()
+}
+
+function Finish-DeviceScan {
+    $script:DevTimer.Stop()
+    $devs = @($script:DevResult.Devices)
+    $found = @{}
+    $used = @{}
+    foreach ($a in $script:Apps) {
+        if ((-not $a.DetectKw) -and (-not $a.DetectVid)) { continue }
+        $hits = New-Object System.Collections.Generic.List[string]
+        foreach ($d in $devs) {
+            $ok = $false
+            if ($a.DetectVid -and ($a.DetectVid -contains [string]$d.Vid)) { $ok = $true }
+            if ((-not $ok) -and $a.DetectKw) {
+                foreach ($k in $a.DetectKw) {
+                    if (([string]$d.Text).IndexOf($k, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $ok = $true; break }
+                }
+            }
+            if ($ok) {
+                $used[($d.Vid + ':' + $d.ProdId)] = $true
+                $label = [string]$d.Name
+                if (-not $label) { $label = 'VID_' + $d.Vid }
+                if (-not $hits.Contains($label)) { $hits.Add($label) }
+            }
+        }
+        if ($hits.Count -gt 0) { $found[$a.Id] = ($hits -join ', ') }
+    }
+    $script:DetectedIds = $found
+    foreach ($a in $script:Apps) { if ($found.ContainsKey($a.Id) -or ($a.DetectKw) -or ($a.DetectVid)) { Set-AppTip $a } }
+    # everything Windows reported is saved next to the settings, so an unrecognised device can be added to the catalog later
+    try {
+        $lines = New-Object System.Collections.Generic.List[string]
+        foreach ($d in @($devs | Sort-Object Vid, ProdId)) {
+            if ($used.ContainsKey(($d.Vid + ':' + $d.ProdId))) { $m = 'matched' } else { $m = 'no match' }
+            $lines.Add(('VID_{0} PID_{1} | {2} | {3} | {4}' -f $d.Vid, $d.ProdId, $m, $d.Text, $d.Classes))
+        }
+        Set-Content -Path (Join-Path $script:SettingsDir 'devices.txt') -Value @($lines) -Encoding UTF8
+    } catch { }
+    Update-DetectedCount
+    Write-Log ($script:T.devScanDone -f $found.Count)
+    try { $script:DevPs.EndInvoke($script:DevHandle) } catch { }
+    try { $script:DevPs.Dispose(); $script:DevRs.Dispose() } catch { }
+    $script:DevBusy = $false
+    if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
 }
 
 function Finish-Install {
@@ -5326,6 +5478,9 @@ $script:ResetTimer.Add_Tick({
 $script:ScanTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:ScanTimer.Interval = [TimeSpan]::FromMilliseconds(500)
 $script:ScanTimer.Add_Tick({ if ($script:ScanResult.Done) { Finish-InstalledScan } })
+$script:DevTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:DevTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+$script:DevTimer.Add_Tick({ if ($script:DevResult.Done) { Finish-DeviceScan } })
 
 # Grid state: cards are added in small batches; search waits 180 ms after the last key press.
 $script:GridItems   = New-Object 'System.Collections.ObjectModel.ObservableCollection[MeshalApp]'
