@@ -169,6 +169,7 @@ public class MeshalApp : INotifyPropertyChanged
     public string Category { get; set; }
     public string[] DetectKw { get; set; }   // MyPeripherals: words in a device name / maker that make this program show up
     public string[] DetectVid { get; set; }  // MyPeripherals: USB vendor ids (4 hex digits) that do the same
+    public bool WebTool { get; set; }        // web-based configurator (VIA, AJAZZ web driver...): opening it is the whole job, nothing to install
     public bool IsDevice { get; set; }       // MyPeripherals: temporary card for a connected device that no catalog program matches
     private string _categoryName;
     public string CategoryName { get { return _categoryName; } set { _categoryName = value; Raise("CategoryName"); } }
@@ -676,6 +677,8 @@ $Strings = @{
         st_failed     = [string][char]0x2716 + ' Failed'
         st_cancelled  = [string][char]0x25A0 + ' Cancelled'
         st_manual     = [string][char]0x2197 + ' Download page opened'
+        st_webtool    = [string][char]0x2197 + ' Web app opened'
+        webToolLog    = 'Web configurator opened: {0}'
         noSel         = 'Please select at least one app.'
         confirmTitle  = 'Confirm installation'
         confirmMsg    = '{0} app(s) will be installed. Continue?'
@@ -857,6 +860,8 @@ $Strings = @{
         st_failed     = [string][char]0x2716 + ' فشل'
         st_cancelled  = [string][char]0x25A0 + ' أُلغي'
         st_manual     = [string][char]0x2197 + ' فُتحت صفحة التحميل'
+        st_webtool    = [string][char]0x2197 + ' فُتح تطبيق الويب'
+        webToolLog    = 'تم فتح أداة الضبط عبر الويب: {0}'
         noSel         = 'اختر برنامجًا واحدًا على الأقل.'
         confirmTitle  = 'تأكيد التثبيت'
         confirmMsg    = 'سيتم تثبيت {0} برنامج. هل تريد المتابعة؟'
@@ -1050,6 +1055,7 @@ foreach ($e in $catalog.apps) {
     if ($e.pkg) { $a.Pkg = [string]$e.pkg }
     if ($e.lingers -eq $true) { $a.Lingers = $true }
     if ($e.cli -eq $true) { $a.Cli = $true }
+    if ($e.webtool -eq $true) { $a.WebTool = $true }
     if ($e.detect) {
         if ($e.detect.kw)  { $a.DetectKw  = [string[]]@($e.detect.kw  | ForEach-Object { [string]$_ }) }
         if ($e.detect.vid) { $a.DetectVid = [string[]]@($e.detect.vid | ForEach-Object { ([string]$_).ToUpper() }) }
@@ -5363,10 +5369,10 @@ function Process-Queue {
                 Write-Log ('>> ' + $item.NameEn + '  (' + $id + ')')
             }
             'manual' {
-                Set-Status $item 'st_manual'
+                if ($item -and $item.WebTool) { Set-Status $item 'st_webtool' } else { Set-Status $item 'st_manual' }
                 $r.manual++; $r.done++
                 $script:AppActive = $false; $script:AppFrac = 0.0; Update-Bar
-                Write-Log ($script:T.manualLog -f $id)
+                if ($item -and $item.WebTool) { Write-Log ($script:T.webToolLog -f $id) } else { Write-Log ($script:T.manualLog -f $id) }
                 Clear-Finished $item
             }
             'prog' {
