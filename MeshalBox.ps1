@@ -169,6 +169,7 @@ public class MeshalApp : INotifyPropertyChanged
     public string Category { get; set; }
     public string[] DetectKw { get; set; }   // MyPeripherals: words in a device name / maker that make this program show up
     public string[] DetectVid { get; set; }  // MyPeripherals: USB vendor ids (4 hex digits) that do the same
+    public bool IsDevice { get; set; }       // MyPeripherals: temporary card for a connected device that no catalog program matches
     private string _categoryName;
     public string CategoryName { get { return _categoryName; } set { _categoryName = value; Raise("CategoryName"); } }
     public string Domain { get; set; }
@@ -2796,9 +2797,10 @@ function Refresh-Grid {
     $list = New-Object 'System.Collections.Generic.List[MeshalApp]'
     $catTotal = 0                                      # apps in this category before the search filter is applied
     foreach ($a in $script:Apps) {
+        if ($a.IsDevice -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected')) { continue }
         if ($cat -eq 'Selected') { if (-not $a.IsSelected) { continue } }
         elseif ($cat -eq 'Installed') { if (-not $script:InstalledIds.ContainsKey($a.Id)) { continue } }
-        elseif ($cat -eq 'MyPeripherals') { if (-not $script:DetectedIds.ContainsKey($a.Id)) { continue } }
+        elseif ($cat -eq 'MyPeripherals') { if ((-not $a.IsDevice) -and (-not $script:DetectedIds.ContainsKey($a.Id))) { continue } }
         elseif ($cat -ne 'All' -and $a.Category -ne $cat) { continue }
         $catTotal++
         if ($hasQ -and -not (($a.NameEn.IndexOf($q, $ic) -ge 0) -or ($a.NameAr.IndexOf($q, $ic) -ge 0) -or ($a.Id.IndexOf($q, $ic) -ge 0))) { continue }
@@ -2873,7 +2875,7 @@ function Initialize-Categories {
         $c.Key = $key
         $c.Glyph = [string]$CategoryGlyph[$key]
         $c.Color = $CategoryColor[$key]
-        if ($key -eq 'All') { $c.Count = $script:Apps.Count }
+        if ($key -eq 'All') { $c.Count = @($script:Apps | Where-Object { -not $_.IsDevice }).Count }
         elseif ($key -eq 'Selected') { $c.Count = 0 }
         else { $c.Count = @($script:Apps | Where-Object { $_.Category -eq $key }).Count }
         $script:CatMap[$key] = $c
@@ -5003,6 +5005,8 @@ $devWorker = {
                     Friendly = (New-Object System.Collections.Generic.List[string])
                     Maker    = (New-Object System.Collections.Generic.List[string])
                     Classes  = (New-Object System.Collections.Generic.List[string])
+                    Product  = ''
+                    UsbId    = ''
                 }
             }
             $g = $groups[$key]
@@ -5010,6 +5014,17 @@ $devWorker = {
             if ($fn -and ($fn -notmatch $generic) -and (-not $g.Friendly.Contains($fn))) { $g.Friendly.Add($fn) }
             if ($mf -and ($mf -notmatch $generic) -and (-not $g.Maker.Contains($mf))) { $g.Maker.Add($mf) }
             if ($cl -and (-not $g.Classes.Contains($cl))) { $g.Classes.Add($cl) }
+            # the USB parent (not one of its interfaces) is the one that carries the device's own product string
+            if (($iid -match '^USB\\VID_') -and ($iid -notmatch '&MI_') -and (-not $g.UsbId)) { $g.UsbId = $iid }
+        }
+        # Layer 1: the product string inside the USB descriptor (often the real model name even when Windows shows "HID Keyboard Device")
+        foreach ($g in $groups.Values) {
+            if (-not $g.UsbId) { continue }
+            try {
+                $bp = Get-PnpDeviceProperty -InstanceId $g.UsbId -KeyName 'DEVPKEY_Device_BusReportedDeviceDesc' -ErrorAction Stop
+                $s = ([string]$bp.Data).Trim()
+                if ($s -and ($s -notmatch $generic)) { $g.Product = $s }
+            } catch { }
         }
     }
     catch { }
@@ -5017,10 +5032,13 @@ $devWorker = {
         $out = New-Object System.Collections.Generic.List[object]
         foreach ($g in $groups.Values) {
             $label = ''
-            if ($g.Friendly.Count -gt 0) { $label = $g.Friendly[0] } elseif ($g.Maker.Count -gt 0) { $label = $g.Maker[0] }
+            if ($g.Friendly.Count -gt 0) { $label = $g.Friendly[0] } elseif ($g.Product) { $label = $g.Product } elseif ($g.Maker.Count -gt 0) { $label = $g.Maker[0] }
+            $all = New-Object System.Collections.Generic.List[string]
+            foreach ($x in @($g.Friendly) + @($g.Product) + @($g.Maker)) { if ($x -and (-not $all.Contains([string]$x))) { $all.Add([string]$x) } }
             $out.Add([pscustomobject]@{
                 Vid = $g.Vid; ProdId = $g.ProdId; Name = $label
-                Text = ((@($g.Friendly) + @($g.Maker)) -join ' | ')
+                Text = ($all -join ' | ')
+                Product = $g.Product
                 Classes = ($g.Classes -join ',')
             })
         }
@@ -5030,7 +5048,43 @@ $devWorker = {
 }
 
 function Update-DetectedCount {
-    if ($script:CatMap.ContainsKey('MyPeripherals')) { $script:CatMap['MyPeripherals'].Count = $script:DetectedIds.Count }
+    if ($script:CatMap.ContainsKey('MyPeripherals')) {
+        $script:CatMap['MyPeripherals'].Count = $script:DetectedIds.Count + @($script:Apps | Where-Object { $_.IsDevice }).Count
+    }
+}
+
+function Set-DeviceCardText {
+    param($a)
+    if ($script:Lang -eq 'ar') { $a.DisplayName = $a.NameAr; $a.Tip = $a.DescAr } else { $a.DisplayName = $a.NameEn; $a.Tip = $a.DescEn }
+    $a.CategoryName = [string]$script:T['cat_MyPeripherals']
+}
+
+# Temporary catalog entry for a connected device that matched no program: a "web" card whose link is a ready-made search
+# for the device's official software (opened like any other web entry). Nothing is installed or sent anywhere.
+function New-DeviceCard {
+    param($d, [string]$Kind)
+    $kinds = @{ kbd = @('Keyboard', 'كيبورد'); mouse = @('Mouse', 'ماوس'); pad = @('Game controller', 'ذراع ألعاب'); audio = @('Audio device', 'جهاز صوت'); cam = @('Camera', 'كاميرا') }
+    $kn = $kinds[$Kind]
+    $ids = 'VID_' + $d.Vid + ' PID_' + $d.ProdId
+    if ($d.Name) { $en = [string]$d.Name; $ar = [string]$d.Name; $q = $d.Name + ' driver software' }
+    else {
+        $en = 'Unknown ' + $kn[0].ToLower() + ' (' + $d.Vid + ':' + $d.ProdId + ')'
+        $ar = $kn[1] + ' غير معروف (' + $d.Vid + ':' + $d.ProdId + ')'
+        $q = $ids + ' ' + $kn[0].ToLower() + ' driver software'
+    }
+    $a = New-Object MeshalApp
+    $a.Id = 'https://www.google.com/search?q=' + [uri]::EscapeDataString($q)
+    if ($script:ById.ContainsKey($a.Id)) { return }
+    $a.NameEn = $en; $a.NameAr = $ar
+    $a.Category = 'MyPeripherals'; $a.Source = 'web'; $a.IsDevice = $true
+    $a.DescEn = 'Not in the catalog yet. Opening this searches the web for its official software.'
+    $a.DescAr = 'غير موجود في الكتالوج بعد. فتح هذه البطاقة يبحث في الويب عن برنامجه الرسمي.'
+    $a.Initial = '?'
+    $sum = 0; foreach ($ch in $a.Id.ToCharArray()) { $sum += [int]$ch }
+    $a.Color = $palette[$sum % $palette.Count]
+    Set-DeviceCardText $a
+    $script:Apps.Add($a)
+    $script:ById[$a.Id] = $a
 }
 
 function Set-AppTip {
@@ -5087,12 +5141,30 @@ function Finish-DeviceScan {
     }
     $script:DetectedIds = $found
     foreach ($a in $script:Apps) { if ($found.ContainsKey($a.Id) -or ($a.DetectKw) -or ($a.DetectVid)) { Set-AppTip $a } }
+    # Layer 2: replace last scan's "unknown device" cards with the current ones
+    for ($i = $script:Apps.Count - 1; $i -ge 0; $i--) {
+        if ($script:Apps[$i].IsDevice) { [void]$script:ById.Remove($script:Apps[$i].Id); $script:Apps.RemoveAt($i) }
+    }
+    foreach ($d in $devs) {
+        if ($used.ContainsKey(($d.Vid + ':' + $d.ProdId))) { continue }
+        if ($d.Vid -eq '045E') { continue }                       # Microsoft's own devices
+        $cls = @(([string]$d.Classes) -split ',')
+        $kind = ''
+        if ($cls -contains 'Keyboard') { $kind = 'kbd' }
+        elseif ($cls -contains 'Mouse') { $kind = 'mouse' }
+        elseif ($cls -contains 'XboxComposite') { $kind = 'pad' }
+        elseif ($cls -contains 'MEDIA') { $kind = 'audio' }
+        elseif (($cls -contains 'Camera') -or ($cls -contains 'Image')) { $kind = 'cam' }
+        if (-not $kind) { continue }                              # lighting controllers, hubs, dongles... are not shown
+        try { New-DeviceCard $d $kind } catch { Write-DebugLog ('New-DeviceCard: ' + $_.Exception.Message) }
+    }
+    Update-Selection
     # everything Windows reported is saved next to the settings, so an unrecognised device can be added to the catalog later
     try {
         $lines = New-Object System.Collections.Generic.List[string]
         foreach ($d in @($devs | Sort-Object Vid, ProdId)) {
             if ($used.ContainsKey(($d.Vid + ':' + $d.ProdId))) { $m = 'matched' } else { $m = 'no match' }
-            $lines.Add(('VID_{0} PID_{1} | {2} | {3} | {4}' -f $d.Vid, $d.ProdId, $m, $d.Text, $d.Classes))
+            $lines.Add(('VID_{0} PID_{1} | {2} | {3} | product: {4} | {5}' -f $d.Vid, $d.ProdId, $m, $d.Text, $d.Product, $d.Classes))
         }
         Set-Content -Path (Join-Path $script:SettingsDir 'devices.txt') -Value @($lines) -Encoding UTF8
     } catch { }
