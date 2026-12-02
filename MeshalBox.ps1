@@ -176,6 +176,10 @@ public class MeshalApp : INotifyPropertyChanged
     public string[] InstNames { get; set; }  // extra program names (as written in Programs and Features / Start Menu) that prove it is installed
     public string[] InstPaths { get; set; }  // files or folders (env variables and * allowed; %MYDOCUMENTS% = Documents) that prove it is installed
     public bool IsDevice { get; set; }       // MyPeripherals: temporary card for a connected device that no catalog program matches
+    public object VendorRef { get; set; }    // vendor card: the entry of vendors.json it came from
+    public bool IsVendor { get; set; }       // temporary card for an official maker driver found in vendors.json
+    public bool IsWinget { get; set; }       // temporary card for a package found by the WinGet search (not in applications.json)
+    public string WgVersion { get; set; }    // WinGet card: version shown in the card text
     private string _categoryName;
     public string CategoryName { get { return _categoryName; } set { _categoryName = value; Raise("CategoryName"); } }
     public string Domain { get; set; }
@@ -497,6 +501,51 @@ public static class MeshalImg
     }
 }
 
+public static class MeshalWgSearch
+{
+    // Ranks the WinGet index for a typed text: exact name, name starts with, word starts with, name contains, id contains, all words present.
+    public static int[] Find(string[] names, string[] ids, string q, int max)
+    {
+        if (names == null || ids == null || string.IsNullOrEmpty(q)) return new int[0];
+        string[] words = q.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        System.Collections.Generic.List<long> hits = new System.Collections.Generic.List<long>();
+        for (int i = 0; i < names.Length; i++)
+        {
+            int s = Score(names[i], ids[i], q, words);
+            if (s >= 0) hits.Add(((long)s << 32) + (long)(uint)i);
+        }
+        hits.Sort();
+        int cnt = Math.Min(max, hits.Count);
+        int[] r = new int[cnt];
+        for (int k = 0; k < cnt; k++) r[k] = (int)(hits[k] & 0xFFFFFFFFL);
+        return r;
+    }
+
+    private static int Score(string n, string d, string q, string[] words)
+    {
+        StringComparison ic = StringComparison.OrdinalIgnoreCase;
+        int len = Math.Min(n.Length, 999);
+        if (string.Equals(n, q, ic)) return len;
+        if (n.StartsWith(q, ic)) return 1000 + len;
+        int p = n.IndexOf(q, ic);
+        if (p >= 0)
+        {
+            bool wordStart = (p == 0) || !char.IsLetterOrDigit(n[p - 1]);
+            return (wordStart ? 2000 : 3000) + len;
+        }
+        if (d.IndexOf(q, ic) >= 0) return 4000 + len;
+        if (words.Length > 1)
+        {
+            for (int w = 0; w < words.Length; w++)
+            {
+                if (n.IndexOf(words[w], ic) < 0 && d.IndexOf(words[w], ic) < 0) return -1;
+            }
+            return 5000 + len;
+        }
+        return -1;
+    }
+}
+
 public class MeshalWebClient : System.Net.WebClient
 {
     protected override System.Net.WebRequest GetWebRequest(Uri address)
@@ -766,6 +815,22 @@ $Strings = @{
         aboutOpen     = 'Open GitHub page'
         shortcutRows  = @('Ctrl+K / Ctrl+F|Search apps', 'Esc|Clear the search, or close a menu', 'F5|Rescan this PC', 'Ctrl+S|Export selection', 'Ctrl+O|Import selection', 'Tab|Jump between sidebar, apps and actions', 'Arrow keys|Move between apps', 'Space|Select or unselect the focused app')
         emptyNoMatch  = 'No apps match "{0}"'
+        wgMore        = 'More from WinGet'
+        vdDescDl      = 'Official driver for {0} ({1} file, direct from the maker). Downloads it and opens its folder - unpack it and run the setup inside.'
+        vdDescWeb     = 'Official web tool for {0}: opens in the browser, nothing to install.'
+        vdKeyboard    = 'keyboard'; vdMouse = 'mouse'; vdHeadset = 'headset'; vdOther = 'device'
+        vdSaved       = [string][char]0x2193 + ' Downloaded - folder opened'
+        vdLog         = 'Driver saved to: {0}'
+        vdFailLog     = 'Could not download the driver file - the maker page was opened instead: {0}'
+        wgCat         = 'WinGet'
+        wgDesc        = 'From WinGet - {0}'
+        wgDescVer     = 'From WinGet - {0} - version {1}'
+        wgCount       = '{0} of {1} apps + {2} from WinGet'
+        wgSearching   = 'Searching WinGet for "{0}"...'
+        wgBuilding    = 'Preparing the WinGet search list (first run only, about a minute)...'
+        wgNone        = 'Not in the catalog, and WinGet has nothing with this name either.'
+        wgFail        = 'Could not search WinGet right now. Check your internet connection and try again.'
+        wgTrFail      = 'Could not translate some WinGet descriptions right now; they stay in English.'
         emptyInCat    = 'Searching only in {0}.'
         emptyTip      = 'Check the spelling or try a shorter name.'
         actSearchAll  = 'Search all apps'
@@ -953,6 +1018,22 @@ $Strings = @{
         aboutOpen     = 'فتح صفحة GitHub'
         shortcutRows  = @('Ctrl+K / Ctrl+F|بحث عن برنامج', 'Esc|مسح البحث أو إغلاق قائمة', 'F5|إعادة فحص الجهاز', 'Ctrl+S|تصدير التحديد', 'Ctrl+O|استيراد التحديد', 'Tab|الانتقال بين القائمة الجانبية والبرامج والأزرار', 'مفاتيح الأسهم|التنقل بين البرامج', 'Space|تحديد البرنامج المُركَّز عليه أو إلغاء تحديده')
         emptyNoMatch  = 'لا توجد برامج تطابق "{0}"'
+        wgMore        = 'المزيد من WinGet'
+        vdDescDl      = 'التعريف الرسمي لـ {0} (ملف {1}، مباشرة من الشركة). يُنزَّل ويُفتح مجلده - فكّ الضغط وشغّل المثبّت بداخله.'
+        vdDescWeb     = 'الأداة الرسمية على الويب لـ {0}: تُفتح في المتصفح بلا تثبيت.'
+        vdKeyboard    = 'لوحة مفاتيح'; vdMouse = 'ماوس'; vdHeadset = 'سماعة'; vdOther = 'جهاز'
+        vdSaved       = [string][char]0x2193 + ' تم التنزيل وفُتح المجلد'
+        vdLog         = 'تم حفظ التعريف في: {0}'
+        vdFailLog     = 'تعذّر تنزيل ملف التعريف - فُتحت صفحة الشركة بدلًا منه: {0}'
+        wgCat         = 'WinGet'
+        wgDesc        = 'من WinGet - {0}'
+        wgDescVer     = 'من WinGet - {0} - الإصدار {1}'
+        wgCount       = '{0} من {1} + {2} من WinGet'
+        wgSearching   = 'جارٍ البحث في WinGet عن "{0}"...'
+        wgBuilding    = 'جارٍ تجهيز قائمة بحث WinGet (في أول تشغيل فقط، حوالي دقيقة)...'
+        wgNone        = 'غير موجود في الكتالوج، ولا يوجد في WinGet برنامج بهذا الاسم أيضًا.'
+        wgFail        = 'تعذّر البحث في WinGet الآن. تأكد من اتصال الإنترنت وحاول مرة أخرى.'
+        wgTrFail      = 'تعذّرت ترجمة بعض أوصاف WinGet الآن، وتبقى بالإنجليزية.'
         emptyInCat    = 'البحث داخل «{0}» فقط.'
         emptyTip      = 'تحقق من الإملاء أو جرّب اسمًا أقصر.'
         actSearchAll  = 'ابحث في كل البرامج'
@@ -2021,11 +2102,14 @@ try {
           <TextBlock x:Name="scanStatus" Margin="0,10,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
         </StackPanel>
         <ScrollViewer x:Name="svApps" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-          <ItemsControl x:Name="icApps" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-          </ItemsControl>
+          <StackPanel>
+            <ItemsControl x:Name="icApps" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <Button x:Name="btnMoreWg" Style="{StaticResource Btn}" Margin="0,6,0,24" HorizontalAlignment="Center" Visibility="Collapsed"/>
+          </StackPanel>
         </ScrollViewer>
         <StackPanel x:Name="emptyPanel" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Visibility="Collapsed">
           <TextBlock x:Name="txtEmptyIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="34" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
@@ -2167,7 +2251,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -2846,8 +2930,17 @@ function Update-EmptyText {
     $icon = [string][char]0xE721; $msg = $t.noResults; $hint = ''; $act = ''; $tag = ''
     if ($q.Length -gt 0) {
         $msg = $t.emptyNoMatch -f $q
-        if ($script:Cat -ne 'All') { $hint = $t.emptyInCat -f [string]$t["cat_$($script:Cat)"]; $act = $t.actSearchAll; $tag = 'allapps' }
-        else { $hint = $t.emptyTip; $act = $t.clearSearch; $tag = 'clearsearch' }
+        $wgCat = ($script:Cat -eq 'All')
+        if ($wgCat -and (Test-WgBusy)) {
+            # WinGet is still being asked: say so instead of "nothing found"
+            $icon = [string][char]0xE895
+            if ($script:WgLive -and (-not $script:WgLive.Done)) { $msg = $t.wgSearching -f $q } else { $msg = $t.wgBuilding }
+        }
+        else {
+            if ($wgCat -and ($q.Length -ge 2)) { $hint = $t.wgNone } else { $hint = $t.emptyTip }
+            if ($script:Cat -ne 'All') { $hint = $t.emptyInCat -f [string]$t["cat_$($script:Cat)"]; $act = $t.actSearchAll; $tag = 'allapps' }
+            else { $act = $t.clearSearch; $tag = 'clearsearch' }
+        }
     }
     elseif ($script:Cat -eq 'Selected') {
         $icon = [string][char]0xE73E; $msg = $t.emptySel2; $hint = $t.emptySelHint; $act = $t.actBrowse; $tag = 'allapps'
@@ -2878,6 +2971,723 @@ function Update-CatCountBadge {
     else { $script:bdCatCount.Visibility = 'Visible' }
 }
 
+# ----------------------------------------------------------------------------
+# Universal search: the curated catalog plus every package WinGet knows about.
+# A local index (winget_index.tsv, rebuilt in the background when older than 24 h) makes the search instant;
+# when the index is not ready yet a live "winget search" runs instead. WinGet results are temporary cards
+# (IsWinget) that install through the normal install engine. Nothing here touches applications.json.
+# ----------------------------------------------------------------------------
+$script:WgIndexFile  = Join-Path $script:SettingsDir 'winget_index.tsv'
+$script:WgIds        = $null          # parallel arrays: package id / display name / version
+$script:WgNames      = $null
+$script:WgVers       = $null
+$script:WgState      = 'none'         # none | building | ready | failed
+$script:WgSync       = $null
+$script:WgCards      = @{}            # lower-case id -> MeshalApp (kept, so a selected card never changes under the user)
+$script:WgDedupe     = $null          # ids / names of the curated catalog (WinGet results that match are hidden)
+$script:WgLive       = $null          # live search state
+$script:WgLiveQ      = $null
+$script:WgLiveRows   = $null
+$script:WgLivePending = $null
+$script:WgLiveErr    = ''
+$script:WgIconDirty  = $false
+$script:WgExpandedQ  = $null          # the search text for which the user pressed "More from WinGet"
+$script:WgIdRx       = '^[A-Za-z0-9][A-Za-z0-9.\-_+]*$'
+
+# Shared by the background runspaces: runs winget with a time limit and parses the table it prints.
+$script:WgCommonText = @'
+function Invoke-Wg([string]$WingetPath, [string]$WgArgs, [int]$TimeoutSec) {
+    $res = [pscustomobject]@{ Lines = @(); Exit = -1; Err = ''; TimedOut = $false }
+    $p = $null
+    try {
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $WingetPath
+        $psi.Arguments = $WgArgs
+        $psi.UseShellExecute = $false
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+        $psi.CreateNoWindow = $true
+        $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+        $p = [System.Diagnostics.Process]::Start($psi)
+        $tOut = $p.StandardOutput.ReadToEndAsync()
+        $tErr = $p.StandardError.ReadToEndAsync()
+        if (-not $p.WaitForExit($TimeoutSec * 1000)) {
+            try { & taskkill /PID $p.Id /T /F 2>&1 | Out-Null } catch { }
+            $res.TimedOut = $true
+            return $res
+        }
+        [void]$tOut.Wait(5000)
+        [void]$tErr.Wait(2000)
+        $res.Exit = $p.ExitCode
+        $res.Lines = @(([string]$tOut.Result) -split '[\r\n]+')
+        try { $res.Err = [string]$tErr.Result } catch { }
+    }
+    catch { $res.Err = $_.Exception.Message }
+    finally { if ($p) { try { $p.Dispose() } catch { } } }
+    return $res
+}
+
+# winget prints: [spinner junk] / header line / ------ / one row per package (Name  Id  Version  [Match]  [Source]).
+# The columns are cut by the header positions; a row whose columns do not line up (wide characters shift them)
+# is read from its words instead, so a few odd rows never break the whole list.
+function Parse-WgTable([string[]]$Lines) {
+    $out = New-Object 'System.Collections.Generic.List[object]'
+    $idRx = '^[A-Za-z0-9][A-Za-z0-9.\-_+]*$'
+    $sep = -1
+    for ($i = 1; $i -lt $Lines.Count; $i++) { if ($Lines[$i] -match '^-{8,}\s*$') { $sep = $i; break } }
+    if ($sep -lt 1) { return ,$out }
+    $cols = @([regex]::Matches($Lines[$sep - 1], '\S+(?: \S+)*') | ForEach-Object { $_.Index })
+    $idPos = -1; $vPos = -1
+    if ($cols.Count -ge 3) { $idPos = [int]$cols[1]; $vPos = [int]$cols[2] }
+    for ($i = $sep + 1; $i -lt $Lines.Count; $i++) {
+        $ln = $Lines[$i]
+        if ([string]::IsNullOrWhiteSpace($ln)) { continue }
+        $id = $null; $name = ''; $ver = ''
+        if (($idPos -gt 0) -and ($ln.Length -gt $vPos)) {
+            $cid = $ln.Substring($idPos, $vPos - $idPos).Trim()
+            if (($cid -match $idRx) -and ($ln[$idPos - 1] -eq ' ')) {
+                $id = $cid
+                $name = $ln.Substring(0, $idPos).Trim()
+                $ver = (($ln.Substring($vPos).Trim()) -split '\s+')[0]
+            }
+        }
+        if (-not $id) {
+            $t = @($ln.Trim() -split '\s+')
+            for ($j = $t.Count - 2; $j -ge 1; $j--) {
+                if (($t[$j] -match $idRx) -and $t[$j].Contains('.') -and ($t[$j] -notmatch '^[vV]?\d+(\.\d+)+')) {
+                    $id = $t[$j]; $name = ($t[0..($j - 1)] -join ' '); $ver = $t[$j + 1]
+                    break
+                }
+            }
+        }
+        if ($id -and $name) { $out.Add([pscustomobject]@{ Id = $id; Name = $name; Ver = [string]$ver }) }
+    }
+    return ,$out
+}
+
+# "winget show" output -> description + website. Works with any display language: labels are only used when they are English,
+# otherwise the description is the longest indented text block and the website is the first normal link.
+function Parse-WgShow([string[]]$Lines) {
+    $desc = ''; $site = ''
+    $bad = 'licen|privacy|support|terms|eula|release|download|issue|\.exe|\.msi|\.zip'
+    for ($i = 0; $i -lt $Lines.Count; $i++) {
+        $ln = $Lines[$i]
+        if (-not $site) {
+            if ($ln -match '^\S[^:]{0,40}:\s*(https?://\S+)\s*$') {
+                $u = $Matches[1]
+                if ($u -notmatch $bad) { $site = $u }
+            }
+        }
+    }
+    # a Homepage line (English) beats the first link
+    foreach ($ln in $Lines) { if ($ln -match '^Homepage\s*:\s*(https?://\S+)\s*$') { $site = $Matches[1]; break } }
+    $best = ''
+    for ($i = 0; $i -lt $Lines.Count; $i++) {
+        $ln = $Lines[$i]
+        if ($ln -notmatch '^(\S[^:]{0,40}):\s*(.*)$') { continue }
+        $key = $Matches[1]; $first = $Matches[2].Trim()
+        $parts = New-Object 'System.Collections.Generic.List[string]'
+        if ($first -and ($first -notmatch '^https?://\S+$')) { $parts.Add($first) }
+        $j = $i + 1; $isKv = $false
+        while ($j -lt $Lines.Count -and $Lines[$j] -match '^\s{2,}\S') {
+            if (($parts.Count -eq 0) -and ($Lines[$j] -match '^\s+\S[^:]{0,30}:\s')) { $isKv = $true; break }
+            $parts.Add($Lines[$j].Trim()); $j++
+        }
+        if ($isKv -or $parts.Count -eq 0) { continue }
+        $txt = ($parts -join ' ')
+        if ($key -match '^(Description|Short Description)$') { $best = $txt; break }
+        if (($key -notmatch '^(Tags|Installer|Agreements|Documentation|Dependencies)') -and ($txt.Length -gt $best.Length) -and ($txt.Length -gt 40)) { $best = $txt }
+    }
+    $desc = $best
+    return [pscustomobject]@{ Desc = $desc; Site = $site }
+}
+'@
+
+# Background job 1: build the full index (one query for everything; if winget returns too little, a-z / 0-9 queries are merged)
+$script:WgBuildScript = {
+    param($sync, $wingetPath, $common, $file)
+    . ([scriptblock]::Create($common))
+    try {
+        $rows = New-Object 'System.Collections.Generic.Dictionary[string,object]' ([StringComparer]::OrdinalIgnoreCase)
+        $r = Invoke-Wg $wingetPath 'search --source winget --accept-source-agreements' 300
+        if (($r.Exit -ne 0) -and ($r.Exit -ne -1978335212) -and (-not $r.TimedOut)) {
+            # sources may need a refresh (first run / expired): update once and try again
+            [void](Invoke-Wg $wingetPath 'source update --name winget' 120)
+            $r = Invoke-Wg $wingetPath 'search --source winget --accept-source-agreements' 300
+        }
+        foreach ($x in (Parse-WgTable $r.Lines)) { if (-not $rows.ContainsKey($x.Id)) { $rows[$x.Id] = $x } }
+        $sync.Log = ('index query 1: exit={0} timedOut={1} lines={2} rows={3}' -f $r.Exit, $r.TimedOut, $r.Lines.Count, $rows.Count)
+        if ($rows.Count -lt 1000) {
+            foreach ($c in @(97..122 + 48..57)) {
+                $q = [string][char]$c
+                $r2 = Invoke-Wg $wingetPath ('search "' + $q + '" --source winget --accept-source-agreements') 120
+                foreach ($x in (Parse-WgTable $r2.Lines)) { if (-not $rows.ContainsKey($x.Id)) { $rows[$x.Id] = $x } }
+            }
+            $sync.Log += (' | after a-z/0-9 queries: rows=' + $rows.Count)
+        }
+        if ($rows.Count -eq 0) { $sync.Err = 'no rows parsed (exit ' + $r.Exit + ')' }
+        else {
+            $sb = New-Object System.Text.StringBuilder
+            [void]$sb.Append('#mbwg1' + "`t" + [DateTime]::UtcNow.Ticks + "`n")
+            foreach ($x in $rows.Values) {
+                [void]$sb.Append(($x.Id -replace "[\t\r\n]", ' ') + "`t" + ($x.Name -replace "[\t\r\n]", ' ') + "`t" + ($x.Ver -replace "[\t\r\n]", ' ') + "`n")
+            }
+            $tmp = $file + '.tmp'
+            [System.IO.File]::WriteAllText($tmp, $sb.ToString(), (New-Object System.Text.UTF8Encoding($false)))
+            if (Test-Path $file) { Remove-Item $file -Force }
+            Move-Item $tmp $file -Force
+            $sync.Count = $rows.Count
+        }
+    }
+    catch { $sync.Err = $_.Exception.Message }
+    $sync.Done = $true
+}
+
+# Background job 2: one live search (used while the index is not ready)
+$script:WgLiveScript = {
+    param($sync, $wingetPath, $common, $query)
+    . ([scriptblock]::Create($common))
+    try {
+        $q = ($query -replace '["\r\n]', ' ').Trim()
+        $r = Invoke-Wg $wingetPath ('search "' + $q + '" --source winget --accept-source-agreements') 45
+        if (($r.Exit -ne 0) -and ($r.Exit -ne -1978335212) -and (-not $r.TimedOut)) {
+            [void](Invoke-Wg $wingetPath 'source update --name winget' 90)
+            $r = Invoke-Wg $wingetPath ('search "' + $q + '" --source winget --accept-source-agreements') 45
+        }
+        $parsed = Parse-WgTable $r.Lines
+        $sync.Rows = $parsed.ToArray()
+        if ($r.TimedOut) { $sync.Err = 'timeout' }
+        elseif (($r.Exit -ne 0) -and ($r.Exit -ne -1978335212) -and ($sync.Rows.Count -eq 0)) { $sync.Err = ('exit ' + $r.Exit + ' ' + $r.Err) }
+    }
+    catch { $sync.Err = $_.Exception.Message }
+    $sync.Done = $true
+}
+
+
+# Background job 3: description + website of WinGet results (4 workers share one queue; ids the user no longer sees are skipped)
+$script:WgMetaScript = {
+    param($sync, $wingetPath, $common)
+    . ([scriptblock]::Create($common))
+    $id = $null
+    while ($sync.Queue.TryDequeue([ref]$id)) {
+        if (-not $sync.Wanted.ContainsKey($id)) { continue }
+        try {
+            $r = Invoke-Wg $wingetPath ('show --id ' + $id + ' --exact --source winget --accept-source-agreements') 40
+            if ($r.TimedOut -or ($r.Lines.Count -lt 2)) { continue }
+            $m = Parse-WgShow $r.Lines
+            $site = ''
+            if ($m.Site) {
+                try {
+                    $u = [uri]$m.Site
+                    $h = $u.Host.ToLowerInvariant() -replace '^www\.', ''
+                    if ($h -eq 'github.com') {
+                        # open-source tool on GitHub: the owner's avatar is its logo
+                        $own = ($u.AbsolutePath.Trim('/') -split '/')[0]
+                        if ($own -match '^[A-Za-z0-9][A-Za-z0-9-]*$') { $site = 'gh:' + $own }
+                    }
+                    elseif ($h -and $h -notmatch '(^|\.)(gitlab\.com|sourceforge\.net|microsoft\.com|apps\.microsoft\.com)$') { $site = $h }
+                } catch { }
+            }
+            $sync.Out.Enqueue([pscustomobject]@{ Id = $id; Desc = [string]$m.Desc; Site = $site; Url = [string]$m.Site })
+        }
+        catch { }
+    }
+}
+$script:WgMeta       = @{}            # lower-case id -> @{ Desc; Site } (also saved in winget_meta.tsv)
+$script:WgMetaFile   = Join-Path $script:SettingsDir 'winget_meta2.tsv'
+$script:WgMetaSync   = [hashtable]::Synchronized(@{ Wanted = @{}; Queue = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'); Out = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]') })
+$script:WgMetaJobs   = New-Object System.Collections.ArrayList
+$script:WgMetaAsked  = @{}
+
+function Load-WgMeta {
+    try {
+        if (-not (Test-Path $script:WgMetaFile)) { return }
+        foreach ($ln in [System.IO.File]::ReadAllLines($script:WgMetaFile, [System.Text.Encoding]::UTF8)) {
+            $p = $ln.Split("`t")
+            if ($p.Count -ge 3) { $ar = ''; if ($p.Count -ge 4) { $ar = $p[3] }; $script:WgMeta[$p[0].ToLowerInvariant()] = @{ Site = $p[1]; Desc = $p[2]; Ar = $ar } }
+        }
+    } catch { Write-DebugLog ('Load-WgMeta: ' + $_.Exception.Message) }
+}
+
+# fills a card with what is known about it (text + website for the logo)
+function Apply-WgMeta {
+    param($a)
+    $m = $script:WgMeta[$a.Id.ToLowerInvariant()]
+    if (-not $m) { return }
+    Set-WgCardText $a
+    if ($m.Site -and (-not $a.HasIcon) -and ($a.IconKey -notlike 'icon-url-*') -and ($a.IconHost -ne $m.Site)) {
+        if ($m.Site.StartsWith('gh:')) {
+            $url = 'https://github.com/' + $m.Site.Substring(3) + '.png?size=128'
+            $lk = ($url -replace '^https?://', '') -replace '[^a-zA-Z0-9]', '_'
+            if ($lk.Length -gt 60) { $lk = $lk.Substring($lk.Length - 60) }
+            $a.IconHost = ''; $a.IconSlug = $url; $a.IconExplicit = $true; $a.IconKey = 'icon-url-' + $lk
+        }
+        else { $a.IconHost = $m.Site; $a.IconKey = $m.Site }
+        if ($null -ne $script:IconTodo) { $script:IconTodo.Add($a) }
+        $script:WgIconDirty = $true
+    }
+    if ($script:Lang -eq 'ar') { Request-WgTranslate @($a) }
+}
+
+function Request-WgMeta {
+    param($Cards)
+    $wanted = @{}
+    foreach ($a in $Cards) { $wanted[$a.Id] = $true }
+    $script:WgMetaSync.Wanted = $wanted
+    $path = Get-WingetPath
+    foreach ($a in $Cards) {
+        $k = $a.Id.ToLowerInvariant()
+        if ($script:WgMeta.ContainsKey($k)) { continue }
+        if ($script:WgMetaAsked.ContainsKey($k)) { continue }
+        $script:WgMetaAsked[$k] = $true
+        $script:WgMetaSync.Queue.Enqueue($a.Id)
+    }
+    if (-not $path) { return }
+    # up to 4 workers; finished ones are cleaned up first
+    for ($i = $script:WgMetaJobs.Count - 1; $i -ge 0; $i--) {
+        $j = $script:WgMetaJobs[$i]
+        if ($j.Handle.IsCompleted) { try { $j.Ps.EndInvoke($j.Handle) } catch { }; try { $j.Ps.Dispose(); $j.Rs.Close(); $j.Rs.Dispose() } catch { }; $script:WgMetaJobs.RemoveAt($i) }
+    }
+    while (($script:WgMetaJobs.Count -lt 4) -and (-not $script:WgMetaSync.Queue.IsEmpty)) {
+        $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
+        $ps = [powershell]::Create(); $ps.Runspace = $rs
+        [void]$ps.AddScript($script:WgMetaScript).AddArgument($script:WgMetaSync).AddArgument($path).AddArgument($script:WgCommonText)
+        [void]$script:WgMetaJobs.Add(@{ Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke() })
+    }
+    $script:WgMetaTimer.Start()
+}
+
+$script:WgMetaTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:WgMetaTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+$script:WgMetaTimer.Add_Tick({
+        $item = $null; $n = 0; $lines = New-Object 'System.Collections.Generic.List[string]'
+        while ($script:WgMetaSync.Out.TryDequeue([ref]$item)) {
+            $n++
+            $d = ($item.Desc -replace '[\t\r\n]+', ' ').Trim()
+            if ($d.Length -gt 230) { $d = $d.Substring(0, 227).TrimEnd() + '...' }
+            $k = $item.Id.ToLowerInvariant()
+            $script:WgMeta[$k] = @{ Site = $item.Site; Desc = $d; Ar = '' }
+            $lines.Add($item.Id + "`t" + $item.Site + "`t" + $d + "`t")
+            if ($script:WgCards.ContainsKey($k)) { Apply-WgMeta $script:WgCards[$k] }
+        }
+        if ($lines.Count -gt 0) { try { [System.IO.File]::AppendAllText($script:WgMetaFile, (($lines -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false))) } catch { } }
+        $busy = (-not $script:WgMetaSync.Queue.IsEmpty) -or (@($script:WgMetaJobs | Where-Object { -not $_.Handle.IsCompleted }).Count -gt 0)
+        if ((-not $busy) -and ($script:WgMetaSync.Out.IsEmpty)) { $script:WgMetaTimer.Stop() }
+    })
+
+
+# Arabic UI: the English descriptions from WinGet are translated in the background (public text only) and cached.
+$script:WgTrScript = {
+    param($sync)
+    $id = $null
+    $first = $true
+    while ($sync.Queue.TryDequeue([ref]$id)) {
+        $txt = [string]$sync.Text[$id]
+        if (-not $txt) { continue }
+        if (-not $first) { Start-Sleep -Milliseconds 450 }      # a steady pace: the free services answer 429 (too many requests) to bursts
+        $first = $false
+        $ar = ''; $errs = @()
+        try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]'Tls12,Tls13' } catch { try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { } }
+        # 1) Google translate web endpoint: [[["translated part","source part",...],...],...]
+        try {
+            $wc = New-Object System.Net.WebClient
+            $wc.Encoding = [System.Text.Encoding]::UTF8
+            $wc.Headers.Add('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36')
+            $gurl = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=' + [uri]::EscapeDataString($txt)
+            try { $json = $wc.DownloadString($gurl) }
+            catch { Start-Sleep -Seconds 3; $json = $wc.DownloadString($gurl) }     # one retry after a pause (429)
+            $sb = New-Object System.Text.StringBuilder
+            foreach ($m in [regex]::Matches($json, '\["((?:[^"\\]|\\.)*)","((?:[^"\\]|\\.)*)"')) {
+                try { [void]$sb.Append([string](('"' + $m.Groups[1].Value + '"') | ConvertFrom-Json)) } catch { [void]$sb.Append($m.Groups[1].Value) }
+            }
+            $ar = $sb.ToString().Trim()
+            if (-not $ar) { $errs += ('google: empty reply ' + $json.Substring(0, [math]::Min(100, $json.Length))) }
+        }
+        catch { $errs += ('google: ' + $_.Exception.Message) }
+        # 2) fallback: MyMemory (free, short texts)
+        if (-not $ar) {
+            try {
+                $wc2 = New-Object System.Net.WebClient
+                $wc2.Encoding = [System.Text.Encoding]::UTF8
+                $wc2.Headers.Add('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
+                $q2 = $txt; if ($q2.Length -gt 450) { $q2 = $q2.Substring(0, 450) }
+                $j2 = $wc2.DownloadString('https://api.mymemory.translated.net/get?langpair=en|ar&q=' + [uri]::EscapeDataString($q2))
+                $o2 = $j2 | ConvertFrom-Json
+                $ar = ([string]$o2.responseData.translatedText).Trim()
+                if (-not $ar) { $errs += 'mymemory: empty reply' }
+            }
+            catch { $errs += ('mymemory: ' + $_.Exception.Message) }
+        }
+        if ($ar) { $sync.Out.Enqueue([pscustomobject]@{ Id = $id; Ar = $ar }) }
+        else { $sync.Err = ($errs -join ' | ') }
+    }
+}
+$script:WgTrSync  = [hashtable]::Synchronized(@{ Err = ''; Text = [hashtable]::Synchronized(@{}); Queue = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'); Out = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]') })
+$script:WgTrJobs  = New-Object System.Collections.ArrayList
+$script:WgTrAsked = @{}
+
+function Request-WgTranslate {
+    param($Cards)
+    foreach ($a in $Cards) {
+        $k = $a.Id.ToLowerInvariant()
+        $m = $script:WgMeta[$k]
+        if ((-not $m) -or (-not $m.Desc) -or $m.Ar) { continue }
+        if ($m.Desc -match '[؀-ۿ]') { continue }
+        if ($script:WgTrAsked.ContainsKey($k)) { continue }
+        $script:WgTrAsked[$k] = $true
+        $script:WgTrSync.Text[$a.Id] = $m.Desc
+        $script:WgTrSync.Queue.Enqueue($a.Id)
+    }
+    for ($i = $script:WgTrJobs.Count - 1; $i -ge 0; $i--) {
+        $j = $script:WgTrJobs[$i]
+        if ($j.Handle.IsCompleted) { try { $j.Ps.EndInvoke($j.Handle) } catch { }; try { $j.Ps.Dispose(); $j.Rs.Close(); $j.Rs.Dispose() } catch { }; $script:WgTrJobs.RemoveAt($i) }
+    }
+    while (($script:WgTrJobs.Count -lt 1) -and (-not $script:WgTrSync.Queue.IsEmpty)) {
+        $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
+        $ps = [powershell]::Create(); $ps.Runspace = $rs
+        [void]$ps.AddScript($script:WgTrScript).AddArgument($script:WgTrSync)
+        [void]$script:WgTrJobs.Add(@{ Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke() })
+    }
+    $script:WgTrTimer.Start()
+}
+
+$script:WgTrTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:WgTrTimer.Interval = [TimeSpan]::FromMilliseconds(600)
+$script:WgTrTimer.Add_Tick({
+        $item = $null; $lines = New-Object 'System.Collections.Generic.List[string]'
+        while ($script:WgTrSync.Out.TryDequeue([ref]$item)) {
+            $k = $item.Id.ToLowerInvariant()
+            $m = $script:WgMeta[$k]
+            if (-not $m) { continue }
+            $m.Ar = ($item.Ar -replace '[\t\r\n]+', ' ').Trim()
+            $lines.Add($item.Id + "`t" + $m.Site + "`t" + $m.Desc + "`t" + $m.Ar)
+            if ($script:WgCards.ContainsKey($k)) { Set-WgCardText $script:WgCards[$k] }
+        }
+        if ($lines.Count -gt 0) { try { [System.IO.File]::AppendAllText($script:WgMetaFile, (($lines -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false))) } catch { } }
+        $busy = (-not $script:WgTrSync.Queue.IsEmpty) -or (@($script:WgTrJobs | Where-Object { -not $_.Handle.IsCompleted }).Count -gt 0)
+        if ((-not $busy) -and $script:WgTrSync.Out.IsEmpty) {
+            $script:WgTrTimer.Stop()
+            if ($script:WgTrSync.Err) {
+                Write-DebugLog ('WinGet translation: ' + $script:WgTrSync.Err); $script:WgTrSync.Err = ''
+                if (-not $script:WgTrWarned) { $script:WgTrWarned = $true; Show-Notice -Kind info -Text $script:T.wgTrFail }
+            }
+        }
+    })
+
+function Get-WingetPath {
+    $wg = Get-Command winget -ErrorAction SilentlyContinue
+    if ($wg -and $wg.Source) { return [string]$wg.Source }
+    return ''
+}
+
+function Load-WgIndex {
+    try {
+        if (-not (Test-Path $script:WgIndexFile)) { return $false }
+        $lines = [System.IO.File]::ReadAllLines($script:WgIndexFile, [System.Text.Encoding]::UTF8)
+        if (($lines.Count -lt 2) -or (-not $lines[0].StartsWith('#mbwg1'))) { return $false }
+        $ids = New-Object 'System.Collections.Generic.List[string]'
+        $names = New-Object 'System.Collections.Generic.List[string]'
+        $vers = New-Object 'System.Collections.Generic.List[string]'
+        for ($i = 1; $i -lt $lines.Count; $i++) {
+            $p = $lines[$i].Split("`t")
+            if ($p.Count -lt 2) { continue }
+            if ($p[0] -notmatch $script:WgIdRx) { continue }
+            $ids.Add($p[0]); $names.Add($p[1])
+            if ($p.Count -gt 2) { $vers.Add($p[2]) } else { $vers.Add('') }
+        }
+        if ($ids.Count -eq 0) { return $false }
+        $script:WgIds = $ids.ToArray(); $script:WgNames = $names.ToArray(); $script:WgVers = $vers.ToArray()
+        $script:WgState = 'ready'
+        Write-DebugLog ('WinGet index loaded: {0} packages' -f $ids.Count)
+        return $true
+    }
+    catch { Write-DebugLog ('Load-WgIndex: ' + $_.Exception.Message); return $false }
+}
+
+function Start-WgIndexBuild {
+    if ($script:WgState -eq 'building') { return }
+    $path = Get-WingetPath
+    if (-not $path) { if (-not $script:WgIds) { $script:WgState = 'failed' }; return }
+    $script:WgState = 'building'
+    $script:WgSync = [hashtable]::Synchronized(@{ Done = $false; Err = ''; Log = ''; Count = 0 })
+    $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
+    $ps = [powershell]::Create(); $ps.Runspace = $rs
+    [void]$ps.AddScript($script:WgBuildScript).AddArgument($script:WgSync).AddArgument($path).AddArgument($script:WgCommonText).AddArgument($script:WgIndexFile)
+    $script:WgBuildPs = $ps; $script:WgBuildRs = $rs
+    $script:WgBuildHandle = $ps.BeginInvoke()
+    $script:WgBuildTimer.Start()
+    Write-DebugLog 'WinGet index: build started'
+}
+
+function Finish-WgIndexBuild {
+    $s = $script:WgSync
+    try { $script:WgBuildPs.EndInvoke($script:WgBuildHandle) } catch { }
+    try { $script:WgBuildPs.Dispose(); $script:WgBuildRs.Close(); $script:WgBuildRs.Dispose() } catch { }
+    Write-DebugLog ('WinGet index: ' + $s.Log + $(if ($s.Err) { ' | error: ' + $s.Err } else { '' }))
+    if ((-not $s.Err) -and (Load-WgIndex)) { }
+    elseif (-not $script:WgIds) { $script:WgState = 'failed' }
+    else { $script:WgState = 'ready' }       # an older index is still usable
+    if ($script:txtSearch.Text.Trim().Length -gt 0) { Refresh-Grid }
+}
+
+$script:WgBuildTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:WgBuildTimer.Interval = [TimeSpan]::FromMilliseconds(700)
+$script:WgBuildTimer.Add_Tick({
+        if ($script:WgSync -and $script:WgSync.Done) { $script:WgBuildTimer.Stop(); Finish-WgIndexBuild }
+    })
+
+# the index is loaded at start (instant); it is rebuilt in the background when missing or older than a day
+function Initialize-WgIndex {
+    Load-WgMeta
+    Load-Vendors
+    $have = Load-WgIndex
+    $stale = $true
+    try { if ($have -and ((Get-Item $script:WgIndexFile).LastWriteTime -gt (Get-Date).AddHours(-24))) { $stale = $false } } catch { }
+    if ($stale) { Start-WgIndexBuild }
+}
+
+function Normalize-WgKey([string]$s) { return ([regex]::Replace($s.ToLowerInvariant(), '[^a-z0-9]', '')) }
+function Normalize-WgId([string]$s) { return ([regex]::Replace($s.ToLowerInvariant(), '\.(x86|x64|arm64)$', '')) }
+
+# ids and names already in the curated catalog: a WinGet result that matches one of them is not shown twice
+function Get-WgDedupe {
+    if ($null -eq $script:WgDedupe) {
+        $d = @{}
+        foreach ($a in $script:Apps) {
+            if ($a.IsWinget -or $a.IsDevice -or $a.IsVendor) { continue }
+            $d['i:' + (Normalize-WgId $a.Id)] = $true
+            $k = Normalize-WgKey $a.NameEn; if ($k) { $d['n:' + $k] = $true }
+        }
+        $script:WgDedupe = $d
+    }
+    return $script:WgDedupe
+}
+
+function Set-WgCardText {
+    param($a)
+    $a.CategoryName = [string]$script:T.wgCat
+    $ver = [string]$a.WgVersion
+    if ($ver -and ($ver -ne 'Unknown')) { $tip = ($script:T.wgDescVer -f $a.Id, $ver) } else { $tip = ($script:T.wgDesc -f $a.Id) }
+    $m = $script:WgMeta[$a.Id.ToLowerInvariant()]
+    if ($m -and $m.Desc) { $tip = $m.Desc; if (($script:Lang -eq 'ar') -and $m.Ar) { $tip = $m.Ar } }
+    $a.DescEn = $tip; $a.DescAr = $tip
+    $a.DisplayName = $a.NameEn
+    $a.Tip = $tip
+}
+
+function Update-WgCardTexts {
+    foreach ($a in $script:Apps) { if ($a.IsWinget) { Set-WgCardText $a } elseif ($a.IsVendor) { Set-VendorCardText $a } }
+    if ($script:Lang -eq 'ar') {
+        $vis = @($script:CurrentList | Where-Object { $_.IsWinget })
+        if ($vis.Count -gt 0) { Request-WgTranslate $vis }
+    }
+}
+
+function Get-WgCard {
+    param([string]$Id, [string]$Name, [string]$Ver)
+    $k = $Id.ToLowerInvariant()
+    if ($script:WgCards.ContainsKey($k)) { return $script:WgCards[$k] }
+    if ($Id -notmatch $script:WgIdRx) { return $null }                 # ids go into a command line: only winget-style ids
+    if ($script:ById.ContainsKey($Id)) { return $null }
+    $a = New-Object MeshalApp
+    $a.Id = $Id
+    $a.NameEn = $Name; $a.NameAr = $Name
+    $a.Category = 'WinGet'; $a.Source = ''; $a.IsWinget = $true
+    $a.WgVersion = $Ver
+    $ch = $Name.Substring(0, 1).ToUpper(); if ($ch -notmatch '[A-Z0-9]') { $ch = '?' }
+    $a.Initial = $ch
+    $sum = 0; foreach ($c in $Id.ToCharArray()) { $sum += [int]$c }
+    $a.Color = $palette[$sum % $palette.Count]
+    # logo: a guess from the app name in the open icon sets; the coloured letter stays when nothing is found
+    $slug = Get-IconSlug $Name
+    if ($slug) { $a.IconSlug = $slug; $a.IconKey = 'icon-' + $slug }
+    Set-WgCardText $a
+    $script:Apps.Add($a)
+    $script:ById[$Id] = $a
+    $script:WgCards[$k] = $a
+    if ($null -ne $script:IconTodo -and $a.IconKey) { $script:IconTodo.Add($a) }
+    $script:WgIconDirty = $true
+    Apply-WgMeta $a
+    return $a
+}
+
+function Start-WgLive {
+    param([string]$Q)
+    if ($script:WgLive -and (-not $script:WgLive.Done)) { $script:WgLivePending = $Q; return }
+    if ($script:WgLiveQ -eq $Q) { return }
+    $path = Get-WingetPath
+    if (-not $path) { return }
+    $script:WgLiveQ = $Q; $script:WgLiveRows = $null; $script:WgLiveErr = ''; $script:WgLivePending = $null
+    $script:WgLive = [hashtable]::Synchronized(@{ Done = $false; Err = ''; Rows = @() })
+    $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
+    $ps = [powershell]::Create(); $ps.Runspace = $rs
+    [void]$ps.AddScript($script:WgLiveScript).AddArgument($script:WgLive).AddArgument($path).AddArgument($script:WgCommonText).AddArgument($Q)
+    $script:WgLivePs = $ps; $script:WgLiveRs = $rs
+    $script:WgLiveHandle = $ps.BeginInvoke()
+    $script:WgLiveTimer.Start()
+}
+
+$script:WgLiveTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:WgLiveTimer.Interval = [TimeSpan]::FromMilliseconds(300)
+$script:WgLiveTimer.Add_Tick({
+        if (-not ($script:WgLive -and $script:WgLive.Done)) { return }
+        $script:WgLiveTimer.Stop()
+        try { $script:WgLivePs.EndInvoke($script:WgLiveHandle) } catch { }
+        try { $script:WgLivePs.Dispose(); $script:WgLiveRs.Close(); $script:WgLiveRs.Dispose() } catch { }
+        $script:WgLiveRows = @($script:WgLive.Rows)
+        $script:WgLiveErr = [string]$script:WgLive.Err
+        if ($script:WgLiveErr) {
+            Write-DebugLog ('WinGet live search "' + $script:WgLiveQ + '": ' + $script:WgLiveErr)
+            Show-Notice -Kind warn -Text $script:T.wgFail
+        }
+        $cur = $script:txtSearch.Text.Trim()
+        if ($script:WgLivePending -and ($script:WgLivePending -eq $cur)) { Refresh-Grid; Start-WgLive $cur }
+        elseif ($cur -eq $script:WgLiveQ) { Refresh-Grid }
+    })
+
+# Cards of new results get their logos in the background (cached ones appear immediately)
+$script:WgIconTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:WgIconTimer.Interval = [TimeSpan]::FromMilliseconds(1200)
+$script:WgIconTimer.Add_Tick({
+        if (-not $script:WgIconDirty) { return }
+        if ($script:IconTimer -and $script:IconTimer.IsEnabled) { return }    # the downloader is busy: try again next tick
+        $script:WgIconDirty = $false
+        try { [void](Load-CachedIcons); Start-IconDownloads } catch { Write-DebugLog ('WinGet logos: ' + $_.Exception.Message) }
+    })
+$script:WgIconTimer.Start()
+
+# WinGet results for the typed text, without the programs the catalog already has
+function Get-WgResults {
+    param([string]$Q)
+    $res = New-Object 'System.Collections.Generic.List[MeshalApp]'
+    if ($Q.Length -lt 2) { return ,$res }
+    $dd = Get-WgDedupe
+    $seen = @{}
+    $rows = New-Object 'System.Collections.Generic.List[object]'
+    if ($script:WgIds) {
+        $hits = [MeshalWgSearch]::Find($script:WgNames, $script:WgIds, $Q, 80)
+        foreach ($i in $hits) { $rows.Add([pscustomobject]@{ Id = $script:WgIds[$i]; Name = $script:WgNames[$i]; Ver = $script:WgVers[$i] }) }
+    }
+    if ($script:WgLiveRows -and ($script:WgLiveQ -eq $Q)) { foreach ($x in $script:WgLiveRows) { $rows.Add($x) } }
+    foreach ($x in $rows) {
+        if ($res.Count -ge 24) { break }
+        $ki = 'i:' + (Normalize-WgId $x.Id)
+        $kn = 'n:' + (Normalize-WgKey $x.Name)
+        if ($dd.ContainsKey($ki) -or $dd.ContainsKey($kn) -or $seen.ContainsKey($ki) -or $seen.ContainsKey($kn)) { continue }
+        $seen[$ki] = $true; $seen[$kn] = $true
+        $c = Get-WgCard $x.Id $x.Name $x.Ver
+        if ($c) { $res.Add($c) }
+    }
+    if ($res.Count -gt 0) { try { Request-WgMeta $res } catch { Write-DebugLog ('Request-WgMeta: ' + $_.Exception.Message) } }
+    # no usable index yet (or it knows too little): ask winget directly, the answer arrives a moment later
+    if (($Q.Length -ge 3) -and ($res.Count -lt 3) -and ((-not $script:WgIds) -or ($script:WgIds.Count -lt 3000))) { Start-WgLive $Q }
+    if ($res.Count -gt 0) { [void](Load-CachedIcons) }
+    return ,$res
+}
+
+function Test-WgBusy { return [bool](($script:WgState -eq 'building' -and -not $script:WgIds) -or ($script:WgLive -and (-not $script:WgLive.Done))) }
+
+# ----------------------------------------------------------------------------
+# Official vendor drivers (vendors.json): makers with many models (ATTACK SHARK, AJAZZ ...) are listed there
+# instead of in the catalog. Every link in the file was copied from the maker's own site - a link is never built
+# from a model name. A model matches by its name (spaces / dashes / case ignored); nothing matches by guessing.
+# ----------------------------------------------------------------------------
+$script:VendorModels = New-Object 'System.Collections.Generic.List[object]'
+$script:VendorCards  = @{}
+
+function Load-Vendors {
+    try {
+        $dir = $PSScriptRoot
+        if ($AppsFile) { $dir = Split-Path -Parent $AppsFile }
+        if (-not $dir) { $dir = (Get-Location).Path }
+        $p = Join-Path $dir 'vendors.json'
+        if (-not (Test-Path -LiteralPath $p)) { Write-DebugLog 'vendors.json: not found (vendor drivers disabled)'; return }
+        $j = Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json
+        $ok = 0; $bad = 0
+        foreach ($v in @($j.vendors)) {
+            $hosts = @(@($v.hosts) + @($v.webHosts) | ForEach-Object { ([string]$_).ToLowerInvariant() })
+            $vkeys = @((Normalize-WgKey ([string]$v.name)))
+            foreach ($m in @($v.models)) {
+                $url = [string]$m.url; $web = [string]$m.web; $good = $false; $h = ''
+                try {
+                    if ($url -and ($url -match '^https://[A-Za-z0-9.\-]+/[A-Za-z0-9_./%+\-]+\.(zip|rar|7z|exe)$')) { $h = ([uri]$url).Host.ToLowerInvariant(); $good = ($hosts -contains $h) }
+                    elseif ($web -and ($web -match '^https://[A-Za-z0-9.\-]+(/[^\s"&|<>^]*)?$')) { $h = ([uri]$web).Host.ToLowerInvariant(); $good = ($hosts -contains $h) }
+                } catch { $good = $false }
+                if ((-not $good) -or (-not [string]$m.name)) { $bad++; continue }
+                $maker = [string]$m.maker; if (-not $maker) { $maker = [string]$v.name }
+                $keys = New-Object 'System.Collections.Generic.List[string]'
+                $keys.Add((Normalize-WgKey ([string]$m.name)))
+                foreach ($a in @($m.alt)) { if ($a) { $keys.Add((Normalize-WgKey ([string]$a))) } }
+                $vk = @($vkeys + (Normalize-WgKey $maker) | Select-Object -Unique)
+                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Domain = [string]$v.domain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk })
+                $ok++
+            }
+        }
+        Write-DebugLog ('vendors.json: {0} models loaded, {1} skipped' -f $ok, $bad)
+    }
+    catch { Write-DebugLog ('Load-Vendors: ' + $_.Exception.Message) }
+}
+
+function Set-VendorCardText {
+    param($a)
+    $a.CategoryName = [string]$script:T.cat_Peripherals
+    $m = $a.VendorRef
+    $kind = [string]$script:T.vdOther
+    switch ($m.Kind) { 'keyboard' { $kind = [string]$script:T.vdKeyboard } 'mouse' { $kind = [string]$script:T.vdMouse } 'headset' { $kind = [string]$script:T.vdHeadset } }
+    $what = ('{0} {1}' -f $m.Maker, $m.Name)
+    if ($m.Web) { $tip = ($script:T.vdDescWeb -f ($what + ' ' + $kind)) }
+    else { $tip = ($script:T.vdDescDl -f ($what + ' ' + $kind), ([System.IO.Path]::GetExtension($m.Url).TrimStart('.').ToUpper())) }
+    $a.DescEn = $tip; $a.DescAr = $tip; $a.Tip = $tip
+    $a.DisplayName = $what
+}
+
+function Get-VendorCard {
+    param($m)
+    $id = $m.Url; if ($m.Web) { $id = $m.Web }
+    if ($script:VendorCards.ContainsKey($id)) { return $script:VendorCards[$id] }
+    $a = New-Object MeshalApp
+    $a.Id = $id
+    $a.NameEn = ('{0} {1}' -f $m.Maker, $m.Name); $a.NameAr = $a.NameEn
+    $a.Category = 'Peripherals'; $a.IsVendor = $true; $a.VendorRef = $m
+    if ($m.Web) { $a.Source = 'web'; $a.WebTool = $true } else { $a.Source = 'vendor'; $a.Url = $m.Url }
+    $a.Domain = $m.Domain
+    if ($m.Domain) { $a.IconHost = $m.Domain; $a.IconKey = $m.Domain }
+    $ch = $m.Maker.Substring(0, 1).ToUpper(); if ($ch -notmatch '[A-Z0-9]') { $ch = '?' }
+    $a.Initial = $ch
+    $sum = 0; foreach ($c in $id.ToCharArray()) { $sum += [int]$c }
+    $a.Color = $palette[$sum % $palette.Count]
+    Set-VendorCardText $a
+    $script:Apps.Add($a)
+    $script:ById[$id] = $a
+    $script:VendorCards[$id] = $a
+    if ($null -ne $script:IconTodo -and $a.IconKey) { $script:IconTodo.Add($a) }
+    $script:WgIconDirty = $true
+    return $a
+}
+
+# models that match the typed text: the model itself ("r86" -> R86 HE) or "<maker> <model>" ("attack shark r86")
+function Get-VendorResults {
+    param([string]$Q)
+    $res = New-Object 'System.Collections.Generic.List[MeshalApp]'
+    if ($script:VendorModels.Count -eq 0) { return ,$res }
+    $qn = Normalize-WgKey $Q
+    if ($qn.Length -lt 2) { return ,$res }
+    foreach ($m in $script:VendorModels) {
+        if ($res.Count -ge 12) { break }
+        $cands = @($qn)
+        foreach ($vk in $m.VKeys) { if ($vk -and $qn.StartsWith($vk) -and ($qn.Length -gt $vk.Length)) { $cands += $qn.Substring($vk.Length) } }
+        $hit = $false
+        foreach ($c in $cands) {
+            if ($c.Length -lt 2) { continue }
+            foreach ($k in $m.Keys) { if (($k -eq $c) -or $k.StartsWith($c)) { $hit = $true; break } }
+            if ($hit) { break }
+        }
+        if ($hit) { $res.Add((Get-VendorCard $m)) }
+    }
+    if ($res.Count -gt 0) { [void](Load-CachedIcons) }
+    return ,$res
+}
+
 function Refresh-Grid {
     $q = $script:txtSearch.Text.Trim()
     $cat = $script:Cat
@@ -2887,6 +3697,7 @@ function Refresh-Grid {
     $catTotal = 0                                      # apps in this category before the search filter is applied
     foreach ($a in $script:Apps) {
         if ($a.IsDevice -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected')) { continue }
+        if (($a.IsWinget -or $a.IsVendor) -and (-not (($cat -eq 'Selected') -and $a.IsSelected))) { continue }   # these cards only come from the searches below
         if ($cat -eq 'Selected') { if (-not $a.IsSelected) { continue } }
         elseif ($cat -eq 'Installed') { if (-not $script:InstalledIds.ContainsKey($a.Id)) { continue } }
         elseif ($cat -eq 'MyPeripherals') { if ((-not $a.IsDevice) -and (-not $script:DetectedIds.ContainsKey($a.Id))) { continue } }
@@ -2894,6 +3705,21 @@ function Refresh-Grid {
         $catTotal++
         if ($hasQ -and -not (($a.NameEn.IndexOf($q, $ic) -ge 0) -or ($a.NameAr.IndexOf($q, $ic) -ge 0) -or ($a.Id.IndexOf($q, $ic) -ge 0))) { continue }
         $list.Add($a)
+    }
+    # Universal search: whatever WinGet knows is listed after the catalog results, in every normal category
+    # The catalog comes first: when it already has the app, WinGet results wait behind the "More from WinGet" button;
+    # when the catalog has nothing for this text, WinGet results are shown at once.
+    $vdN = 0
+    if ($hasQ -and (($cat -eq 'All') -or ($cat -eq 'Peripherals'))) {
+        try { $vdRes = Get-VendorResults $q; foreach ($c in $vdRes) { $list.Add($c) }; $vdN = $vdRes.Count; $catTotal += $vdN }
+        catch { Write-DebugLog ('Get-VendorResults: ' + $_.Exception.Message) }
+    }
+    $wgN = 0
+    $wantWg = $hasQ -and ($q.Length -ge 2) -and ($cat -eq 'All')       # WinGet results exist only in "All apps"
+    $offerMore = $wantWg -and ($list.Count -gt 0) -and ($script:WgExpandedQ -ne $q)
+    if ($wantWg -and (-not $offerMore)) {
+        try { $wgRes = Get-WgResults $q; foreach ($c in $wgRes) { $list.Add($c) }; $wgN = $wgRes.Count }
+        catch { Write-DebugLog ('Get-WgResults: ' + $_.Exception.Message) }
     }
     $script:CurrentList = $list
     $script:PendingScroll = $null
@@ -2905,7 +3731,8 @@ function Refresh-Grid {
     $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]
     if ($hasQ) {
         # a search is active: show "1 of 14" so a filtered list is never mistaken for the whole category
-        if ($script:Lang -eq 'ar') { $script:txtCatCount.Text = ('{0} من {1}' -f $list.Count, $catTotal) }
+        if ($wgN -gt 0) { $script:txtCatCount.Text = ($script:T.wgCount -f ($list.Count - $wgN), $catTotal, $wgN) }
+        elseif ($script:Lang -eq 'ar') { $script:txtCatCount.Text = ('{0} من {1}' -f $list.Count, $catTotal) }
         else { $script:txtCatCount.Text = ('{0} of {1} apps' -f $list.Count, $catTotal) }
     }
     elseif ($cat -eq 'MyPeripherals') { $script:txtCatCount.Text = ($script:T.devSummary -f $script:DevFound, $list.Count) }
@@ -2915,6 +3742,8 @@ function Refresh-Grid {
     # while the scan is running the scanning panel is the feedback, so the "nothing found" message waits for the end
     if (($list.Count -eq 0) -and (-not (($cat -eq 'MyPeripherals') -and $script:DevBusy))) { $script:emptyPanel.Visibility = 'Visible' } else { $script:emptyPanel.Visibility = 'Collapsed' }
     Update-DevScanUi
+    $script:btnMoreWg.Content = $script:T.wgMore
+    if ($offerMore) { $script:btnMoreWg.Visibility = 'Visible' } else { $script:btnMoreWg.Visibility = 'Collapsed' }
 }
 
 function Update-InstalledCount {
@@ -2968,7 +3797,7 @@ function Initialize-Categories {
         $c.Key = $key
         $c.Glyph = [string]$CategoryGlyph[$key]
         $c.Color = $CategoryColor[$key]
-        if ($key -eq 'All') { $c.Count = @($script:Apps | Where-Object { -not $_.IsDevice }).Count }
+        if ($key -eq 'All') { $c.Count = @($script:Apps | Where-Object { (-not $_.IsDevice) -and (-not $_.IsWinget) -and (-not $_.IsVendor) }).Count }
         elseif ($key -eq 'Selected') { $c.Count = 0 }
         else { $c.Count = @($script:Apps | Where-Object { $_.Category -eq $key }).Count }
         if ($key -eq 'MyPeripherals') { $c.Count = 0 }
@@ -4750,7 +5579,7 @@ $worker = {
                     $sync.Queue.Enqueue("done|$($app.Id)|$code")
                     continue
                 }
-                if ($app.Source -eq 'web') { $sync.Queue.Enqueue("log|$($app.Id)|Cannot remove automatically - uninstall it from Windows Settings."); $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
+                if (($app.Source -eq 'web') -or ($app.Source -eq 'vendor')) { $sync.Queue.Enqueue("log|$($app.Id)|Cannot remove automatically - uninstall it from Windows Settings."); $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 $sync.Queue.Enqueue("start|$($app.Id)|")
                 if ($app.Source -eq 'nvapp') { $ucmd = 'winget uninstall --name "NVIDIA app" --silent --accept-source-agreements --disable-interactivity' }
                 elseif ($app.Source -eq 'direct') {
@@ -4871,6 +5700,67 @@ $worker = {
                     try { Add-EmulatorExtras $app } catch { }
                 }
                 $sync.Queue.Enqueue("done|$($app.Id)|$code")
+                continue
+            }
+            if ($app.Source -eq 'vendor') {
+                # official maker driver: the archive is saved in Downloads\MeshalBox Drivers and its folder is opened (nothing is run automatically)
+                $sync.Queue.Enqueue("start|$($app.Id)|")
+                $saved = $null
+                try {
+                    try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+                    $vdir = Join-Path (Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads') 'MeshalBox Drivers'
+                    [void](New-Item -ItemType Directory -Path $vdir -Force)
+                    $vfile = ([System.IO.Path]::GetFileName(([uri]$app.Url).AbsolutePath) -replace '[^A-Za-z0-9._ -]', '_')
+                    $vdest = Join-Path $vdir $vfile
+                    $vpart = $vdest + '.part'
+                    $sync.Queue.Enqueue("log|$($app.Id)|Downloading: $($app.Url)")
+                    $req = [Net.HttpWebRequest]::Create($app.Url)
+                    $req.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
+                    $req.Timeout = 30000; $req.ReadWriteTimeout = 30000
+                    $resp = $req.GetResponse(); $total = $resp.ContentLength
+                    $inS = $resp.GetResponseStream(); $outS = [System.IO.File]::Create($vpart)
+                    try {
+                        $buf = New-Object byte[] 81920; $got = 0; $last = 0.0
+                        while (($n = $inS.Read($buf, 0, $buf.Length)) -gt 0) {
+                            if ($sync.Cancel) { throw 'cancelled' }
+                            $outS.Write($buf, 0, $n); $got += $n
+                            if ($total -gt 0) {
+                                $fr = $got / $total
+                                if (($fr - $last) -ge 0.01) { $last = $fr; $sync.Queue.Enqueue("prog|$($app.Id)|" + ([double]$fr).ToString([Globalization.CultureInfo]::InvariantCulture)) }
+                            }
+                        }
+                    } finally { $outS.Close(); $inS.Close(); $resp.Close() }
+                    # it must really be an archive / program and not an error page
+                    $okFile = $false
+                    $fs = [System.IO.File]::OpenRead($vpart)
+                    try {
+                        $hd = New-Object byte[] 4; $nr = $fs.Read($hd, 0, 4)
+                        if (($nr -ge 4) -and ($fs.Length -gt 1KB)) {
+                            if ($vfile -match '\.zip$') { $okFile = (($hd[0] -eq 0x50) -and ($hd[1] -eq 0x4B)) }
+                            elseif ($vfile -match '\.rar$') { $okFile = (($hd[0] -eq 0x52) -and ($hd[1] -eq 0x61) -and ($hd[2] -eq 0x72) -and ($hd[3] -eq 0x21)) }
+                            elseif ($vfile -match '\.7z$') { $okFile = (($hd[0] -eq 0x37) -and ($hd[1] -eq 0x7A)) }
+                            else { $okFile = (($hd[0] -eq 0x4D) -and ($hd[1] -eq 0x5A)) }
+                        }
+                    } finally { $fs.Close() }
+                    if (-not $okFile) { throw 'the downloaded file is not a valid archive/program' }
+                    Move-Item -LiteralPath $vpart -Destination $vdest -Force
+                    $saved = $vdest
+                }
+                catch {
+                    if ($vpart) { Remove-Item -LiteralPath $vpart -Force -ErrorAction SilentlyContinue }
+                    if (-not $sync.Cancel) { $sync.Queue.Enqueue("log|$($app.Id)|Driver download failed: $($_.Exception.Message)") }
+                }
+                if ($sync.Cancel -and (-not $saved)) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
+                if ($saved) {
+                    $sync.Queue.Enqueue("prog|$($app.Id)|1")
+                    try { Start-Process explorer.exe -ArgumentList ('/select,"' + $saved + '"') } catch { }
+                    $sync.Queue.Enqueue("manual|$($app.Id)|$saved")
+                }
+                else {
+                    # no direct file: the maker's official page is the fallback
+                    try { if ($app.Domain) { Start-Process ('https://' + $app.Domain + '/') } } catch { }
+                    $sync.Queue.Enqueue("manual|$($app.Id)|")
+                }
                 continue
             }
             if ($app.Source -eq 'web') {
@@ -5659,7 +6549,11 @@ function Process-Queue {
                 if ($item -and $item.WebTool) { Set-Status $item 'st_webtool' } else { Set-Status $item 'st_manual' }
                 $r.manual++; $r.done++
                 $script:AppActive = $false; $script:AppFrac = 0.0; Update-Bar
-                if ($item -and $item.WebTool) { Write-Log ($script:T.webToolLog -f $id) } else { Write-Log ($script:T.manualLog -f $id) }
+                if ($item -and $item.IsVendor -and (-not $item.WebTool)) {
+                    if ($txt) { $item.Status = [string]$script:T.vdSaved; Write-Log ($script:T.vdLog -f $txt) }
+                    else { Write-Log ($script:T.vdFailLog -f $item.NameEn) }
+                }
+                elseif ($item -and $item.WebTool) { Write-Log ($script:T.webToolLog -f $id) } else { Write-Log ($script:T.manualLog -f $id) }
                 Clear-Finished $item
             }
             'prog' {
@@ -5943,7 +6837,7 @@ $script:SearchTimer.Add_Tick({ $script:SearchTimer.Stop(); Refresh-Grid })
 
 $btnLang.Add_Click({
         if ($script:Lang -eq 'en') { $script:Lang = 'ar' } else { $script:Lang = 'en' }
-        Invoke-ListSwap { Apply-Language }
+        Invoke-ListSwap { Apply-Language; Update-WgCardTexts }
         $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]
         if ($script:Cat -eq 'MyPeripherals') { $script:txtCatCount.Text = ($script:T.devSummary -f $script:DevFound, $script:CurrentList.Count) }
         else { $script:txtCatCount.Text = (Format-Apps $script:CurrentList.Count) }
@@ -6021,6 +6915,7 @@ $lstCats.Add_SelectionChanged({
         $sel = $script:lstCats.SelectedItem
         if ($sel) {
             $script:Cat = $sel.Key
+            $script:WgExpandedQ = $null        # leaving a category folds WinGet results back behind the button
             if (($script:Cat -eq 'MyPeripherals') -and $script:DevFirstOpen) { $script:DevFirstOpen = $false; Start-DeviceScan -Show }
             Refresh-Grid
             # every category opens at its beginning, not where the previous one was scrolled to
@@ -6032,6 +6927,7 @@ $lstCats.Add_SelectionChanged({
 $txtSearch.Add_TextChanged({
         if ($script:txtSearch.Text.Length -gt 0) { $script:txtPlaceholder.Visibility = 'Collapsed' } else { $script:txtPlaceholder.Visibility = 'Visible' }
         if ($script:txtSearch.Text.Length -gt 0) { $script:btnClearSearch.Visibility = 'Visible'; $script:bdKbd.Visibility = 'Collapsed' } else { $script:btnClearSearch.Visibility = 'Collapsed'; $script:bdKbd.Visibility = 'Visible' }
+        $script:WgExpandedQ = $null            # any change of the search text (also clearing it) folds WinGet results back behind the button
         $script:SearchTimer.Stop(); $script:SearchTimer.Start()
     })
 
@@ -6108,6 +7004,15 @@ $btnNoticeClose.Add_Click({ Hide-Notice })
 $btnNoticeAction.Add_Click({ $a = $script:NoticeAction; Hide-Notice; if ($a) { & $a } })
 $bdNotice.Add_MouseEnter({ $script:NoticeTimer.Stop() })
 $bdNotice.Add_MouseLeave({ if (($script:bdNotice.Visibility -eq 'Visible') -and $script:NoticeAuto) { $script:NoticeTimer.Stop(); $script:NoticeTimer.Start() } })
+$btnMoreWg.Add_Click({
+        $q = $script:txtSearch.Text.Trim()
+        if (-not $q) { return }
+        $script:WgExpandedQ = $q
+        $off = $script:svApps.VerticalOffset
+        Refresh-Grid
+        # stay where the user was: the new cards appear below the catalog results
+        try { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { $script:svApps.ScrollToVerticalOffset($off) } catch { } }, [System.Windows.Threading.DispatcherPriority]::Loaded) } catch { }
+    })
 $btnEmpty.Add_Click({
         switch ([string]$script:btnEmpty.Tag) {
             'clearsearch' { $script:txtSearch.Clear(); [void]$script:txtSearch.Focus() }
@@ -6452,6 +7357,7 @@ try {
             [void](Load-CachedIcons)
             Start-IconDownloads
             Start-InstalledScan
+            try { Initialize-WgIndex } catch { Write-DebugLog ('Initialize-WgIndex: ' + $_.Exception.Message) }
             $wg = Get-Command winget -ErrorAction SilentlyContinue
             if ($wg) { Write-Log ($script:T.wingetOk -f $wg.Source) } else { Write-Log $script:T.noWinget }
             if (-not $script:IsAdminNow) { Write-Log $script:T.adminWarn }
