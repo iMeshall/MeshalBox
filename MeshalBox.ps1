@@ -523,7 +523,11 @@ public class MeshalCat : INotifyPropertyChanged
     public string Name { get { return _name; } set { _name = value; Raise("Name"); } }
 
     private int _count;
-    public int Count { get { return _count; } set { _count = value; Raise("Count"); } }
+    private bool _showCount = true;
+    public int Count { get { return _count; } set { _count = value; Raise("Count"); Raise("CountText"); } }
+    // false = no number is written beside the category (Device Detection, until its scan has finished)
+    public bool ShowCount { get { return _showCount; } set { _showCount = value; Raise("ShowCount"); Raise("CountText"); } }
+    public string CountText { get { return _showCount ? _count.ToString() : ""; } }
 }
 
 public class MeshalRow
@@ -1937,7 +1941,7 @@ try {
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="16" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Left"/>
                 <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Column="2" Text="{Binding Count}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
+                <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
               </Grid>
             </DataTemplate>
           </ListBox.ItemTemplate>
@@ -1957,7 +1961,7 @@ try {
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock x:Name="txtCatTitle" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-            <Border CornerRadius="10" Background="{DynamicResource BadgeBg2}" Padding="10,2" Margin="12,2,0,0" VerticalAlignment="Center">
+            <Border x:Name="bdCatCount" CornerRadius="10" Background="{DynamicResource BadgeBg2}" Padding="10,2" Margin="12,2,0,0" VerticalAlignment="Center">
               <TextBlock x:Name="txtCatCount" Foreground="{DynamicResource TextSec2}" FontSize="12"/>
             </Border>
           </StackPanel>
@@ -1972,18 +1976,44 @@ try {
             <Button x:Name="btnClear" Style="{StaticResource Btn}" Margin="0"/>
           </StackPanel>
         </Grid>
-        <Border x:Name="scanPanel" Grid.Row="1" Visibility="Collapsed" Margin="6,0,12,12" Padding="18,16,18,14" CornerRadius="14"
-                BorderBrush="{DynamicResource Edge}" BorderThickness="1">
-          <StackPanel HorizontalAlignment="Center" Width="360">
-            <TextBlock x:Name="scanIcon" Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="28" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5"/>
-            <TextBlock x:Name="scanTitle" Margin="0,10,0,0" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
-            <TextBlock x:Name="scanSub" Margin="0,3,0,0" FontSize="12" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center"/>
-            <Border Margin="0,12,0,0" Height="4" CornerRadius="2" Background="{DynamicResource BadgeBg2}" ClipToBounds="True">
-              <Border x:Name="scanBar" Width="120" Height="4" CornerRadius="2" Background="{DynamicResource Accent}" HorizontalAlignment="Left"/>
+        <StackPanel x:Name="scanPanel" Grid.Row="2" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Width="360" IsHitTestVisible="False">
+          <Grid Width="156" Height="156" HorizontalAlignment="Center">
+            <Ellipse Width="156" Height="156" Stroke="{DynamicResource Edge}" StrokeThickness="1"/>
+            <Ellipse Width="104" Height="104" Stroke="{DynamicResource Edge}" StrokeThickness="1" StrokeDashArray="2,4"/>
+            <Ellipse x:Name="scanRing1" Width="156" Height="156" Stroke="{DynamicResource Accent}" StrokeThickness="1.5" Opacity="0" RenderTransformOrigin="0.5,0.5">
+              <Ellipse.RenderTransform><ScaleTransform x:Name="scanRing1S" ScaleX="0.4" ScaleY="0.4"/></Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse x:Name="scanRing2" Width="156" Height="156" Stroke="{DynamicResource Accent}" StrokeThickness="1.5" Opacity="0" RenderTransformOrigin="0.5,0.5">
+              <Ellipse.RenderTransform><ScaleTransform x:Name="scanRing2S" ScaleX="0.4" ScaleY="0.4"/></Ellipse.RenderTransform>
+            </Ellipse>
+            <Canvas Width="156" Height="156">
+              <Canvas.RenderTransform><RotateTransform x:Name="scanSweepRot" CenterX="78" CenterY="78"/></Canvas.RenderTransform>
+              <Path Data="M78,78 L78,0 A78,78 0 0 1 145.55,39 Z" Fill="{DynamicResource Accent}">
+                <Path.OpacityMask>
+                  <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                    <GradientStop Color="#00000000" Offset="0"/>
+                    <GradientStop Color="#A0000000" Offset="1"/>
+                  </LinearGradientBrush>
+                </Path.OpacityMask>
+              </Path>
+              <Line X1="78" Y1="78" X2="145.55" Y2="39" Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Canvas>
+            <Canvas Width="156" Height="156">
+              <Ellipse x:Name="scanBlipA" Width="8" Height="8" Canvas.Left="121" Canvas.Top="91" Fill="{DynamicResource Accent}" Opacity="0"/>
+              <Ellipse x:Name="scanBlipB" Width="8" Height="8" Canvas.Left="55.7" Canvas.Top="100.2" Fill="{DynamicResource Accent}" Opacity="0"/>
+              <Ellipse x:Name="scanBlipC" Width="8" Height="8" Canvas.Left="23.8" Canvas.Top="45" Fill="{DynamicResource Accent}" Opacity="0"/>
+            </Canvas>
+            <Border Width="60" Height="60" CornerRadius="30" Background="{DynamicResource BadgeBg2}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
+              <TextBlock x:Name="scanIcon" Text="&#xE772;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="26" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"/>
             </Border>
-            <TextBlock x:Name="scanStatus" Margin="0,8,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
-          </StackPanel>
-        </Border>
+          </Grid>
+          <TextBlock x:Name="scanTitle" Margin="0,22,0,0" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+          <TextBlock x:Name="scanSub" Margin="0,4,0,0" FontSize="12.5" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center"/>
+          <Border Margin="0,16,0,0" Width="220" Height="4" CornerRadius="2" Background="{DynamicResource BadgeBg2}" ClipToBounds="True" HorizontalAlignment="Center">
+            <Border x:Name="scanBar" Width="80" Height="4" CornerRadius="2" Background="{DynamicResource Accent}" HorizontalAlignment="Left"/>
+          </Border>
+          <TextBlock x:Name="scanStatus" Margin="0,10,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
+        </StackPanel>
         <ScrollViewer x:Name="svApps" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <ItemsControl x:Name="icApps" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
             <ItemsControl.ItemsPanel>
@@ -2131,7 +2161,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -2165,6 +2195,7 @@ $script:Sync    = $null
 $script:CatMap  = @{}
 $script:DetectedIds = @{}   # MyPeripherals: program id -> name of the device that matched
 $script:DevBusy = $false
+$script:DevScanned = $false   # true once a device scan has finished: only then is a number written beside Device Detection
 $script:DevFound = 0          # devices that produced a program or a card in this scan
 $script:DevIdx = 0
 $script:DevShow = $false      # the scanning panel only appears when a scan takes longer than a moment
@@ -2832,6 +2863,15 @@ function Update-EmptyText {
     $script:btnEmpty.Visibility = $(if ($act) { 'Visible' } else { 'Collapsed' })
 }
 
+# Device Detection: nothing is written about how many devices / programs there are until the scan has finished
+function Update-CatCountBadge {
+    if (($script:Cat -eq 'MyPeripherals') -and ($script:DevBusy -or (-not $script:DevScanned))) {
+        $script:txtCatCount.Text = ''
+        $script:bdCatCount.Visibility = 'Collapsed'
+    }
+    else { $script:bdCatCount.Visibility = 'Visible' }
+}
+
 function Refresh-Grid {
     $q = $script:txtSearch.Text.Trim()
     $cat = $script:Cat
@@ -2864,6 +2904,7 @@ function Refresh-Grid {
     }
     elseif ($cat -eq 'MyPeripherals') { $script:txtCatCount.Text = ($script:T.devSummary -f $script:DevFound, $list.Count) }
     else { $script:txtCatCount.Text = (Format-Apps $list.Count) }
+    Update-CatCountBadge
     Update-EmptyText
     # while the scan is running the scanning panel is the feedback, so the "nothing found" message waits for the end
     if (($list.Count -eq 0) -and (-not (($cat -eq 'MyPeripherals') -and $script:DevBusy))) { $script:emptyPanel.Visibility = 'Visible' } else { $script:emptyPanel.Visibility = 'Collapsed' }
@@ -2924,6 +2965,7 @@ function Initialize-Categories {
         if ($key -eq 'All') { $c.Count = @($script:Apps | Where-Object { -not $_.IsDevice }).Count }
         elseif ($key -eq 'Selected') { $c.Count = 0 }
         else { $c.Count = @($script:Apps | Where-Object { $_.Category -eq $key }).Count }
+        if ($key -eq 'MyPeripherals') { $c.ShowCount = [bool]$script:DevScanned }
         $script:CatMap[$key] = $c
         $items.Add($c)
     }
@@ -5206,6 +5248,63 @@ function Update-DevScanUi {
     try { Update-DevScanUiCore } catch { Write-DebugLog ('Update-DevScanUi: ' + $_.Exception.Message) }
 }
 
+# Radar animation of the Device Detection scan: a sweeping beam, two pulse rings and three blips that light up as the beam passes.
+function New-ScanKeyAnim {
+    param([object[]]$Points, [double]$Seconds)
+    $a = New-Object System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames
+    $a.Duration = New-Object System.Windows.Duration ([TimeSpan]::FromSeconds($Seconds))
+    $a.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+    foreach ($pt in $Points) {
+        $kt = [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromSeconds([double]$pt[0]))
+        [void]$a.KeyFrames.Add((New-Object System.Windows.Media.Animation.LinearDoubleKeyFrame -ArgumentList ([double]$pt[1]), $kt))
+    }
+    return $a
+}
+
+function Start-ScanRadar {
+    $T = [TimeSpan]::FromMilliseconds(2400)
+    $rot = New-Object System.Windows.Media.Animation.DoubleAnimation
+    $rot.From = 0.0; $rot.To = 360.0
+    $rot.Duration = New-Object System.Windows.Duration $T
+    $rot.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+    $script:scanSweepRot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $rot)
+    $i = 0
+    foreach ($pair in @(@($script:scanRing1, $script:scanRing1S), @($script:scanRing2, $script:scanRing2S))) {
+        $sc = New-Object System.Windows.Media.Animation.DoubleAnimation
+        $sc.From = 0.4; $sc.To = 1.0
+        $sc.Duration = New-Object System.Windows.Duration $T
+        $sc.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+        $sc.BeginTime = [TimeSpan]::FromMilliseconds(1200 * $i)
+        $ease = New-Object System.Windows.Media.Animation.CubicEase
+        $ease.EasingMode = 'EaseOut'
+        $sc.EasingFunction = $ease
+        $op = New-Object System.Windows.Media.Animation.DoubleAnimation
+        $op.From = 0.55; $op.To = 0.0
+        $op.Duration = New-Object System.Windows.Duration $T
+        $op.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+        $op.BeginTime = [TimeSpan]::FromMilliseconds(1200 * $i)
+        $pair[1].BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $sc)
+        $pair[1].BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $sc)
+        $pair[0].BeginAnimation([System.Windows.UIElement]::OpacityProperty, $op)
+        $i++
+    }
+    # a blip lights up when the beam reaches it (the beam turns 150 degrees per second)
+    $script:scanBlipA.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-ScanKeyAnim @(@(0,0), @(0.33,0), @(0.43,1), @(1.25,0), @(2.4,0)) 2.4))
+    $script:scanBlipB.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-ScanKeyAnim @(@(0,0), @(1.03,0), @(1.13,1), @(1.95,0), @(2.4,0)) 2.4))
+    $script:scanBlipC.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-ScanKeyAnim @(@(0,0), @(1.6,0), @(1.7,1), @(2.4,0)) 2.4))
+}
+
+function Stop-ScanRadar {
+    $script:scanSweepRot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $null)
+    foreach ($tr in @($script:scanRing1S, $script:scanRing2S)) {
+        $tr.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $null)
+        $tr.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $null)
+    }
+    foreach ($el in @($script:scanRing1, $script:scanRing2, $script:scanBlipA, $script:scanBlipB, $script:scanBlipC)) {
+        $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+    }
+}
+
 function Update-DevScanUiCore {
     $t = $script:T
     $script:scanTitle.Text = [string]$t.scanTitle
@@ -5227,8 +5326,8 @@ function Update-DevScanUiCore {
         $fade.Duration = New-Object System.Windows.Duration ([TimeSpan]::FromMilliseconds(220))
         $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fade)
         $sweep = New-Object System.Windows.Media.Animation.DoubleAnimation
-        $sweep.From = -120.0; $sweep.To = 360.0
-        $sweep.Duration = New-Object System.Windows.Duration ([TimeSpan]::FromMilliseconds(1100))
+        $sweep.From = -80.0; $sweep.To = 220.0
+        $sweep.Duration = New-Object System.Windows.Duration ([TimeSpan]::FromMilliseconds(1300))
         $sweep.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
         $ease = New-Object System.Windows.Media.Animation.QuadraticEase
         $ease.EasingMode = 'EaseInOut'
@@ -5241,6 +5340,10 @@ function Update-DevScanUiCore {
         $pulse.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
         $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $pulse)
         $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $pulse)
+        Start-ScanRadar
+        # the results wait behind the radar and appear together when the scan is over
+        $script:svApps.Opacity = 0.0
+        $script:svApps.IsHitTestVisible = $false
     }
     elseif ((-not $want) -and $isOn) {
         if ($script:scanTT) {
@@ -5248,8 +5351,11 @@ function Update-DevScanUiCore {
             $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $null)
             $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $null)
         }
+        Stop-ScanRadar
         $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
         $script:scanPanel.Visibility = 'Collapsed'
+        $script:svApps.Opacity = 1.0
+        $script:svApps.IsHitTestVisible = $true
     }
 }
 
@@ -5261,6 +5367,7 @@ function Start-DeviceScan {
         return
     }
     $script:DevBusy = $true
+    if ($script:CatMap.ContainsKey('MyPeripherals')) { $script:CatMap['MyPeripherals'].ShowCount = $false }
     $script:DevShow = ($Show.IsPresent -or ($script:Cat -eq 'MyPeripherals'))
     $script:DevT0 = [DateTime]::UtcNow
     $script:DevIdx = 0
@@ -5329,6 +5436,8 @@ function Finish-DeviceScan {
     try { $script:DevPs.EndInvoke($script:DevHandle) } catch { }
     try { $script:DevPs.Dispose(); $script:DevRs.Dispose() } catch { }
     $script:DevBusy = $false
+    $script:DevScanned = $true
+    if ($script:CatMap.ContainsKey('MyPeripherals')) { $script:CatMap['MyPeripherals'].ShowCount = $true }
     Update-DevScanUi
     if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
 }
@@ -5811,6 +5920,7 @@ $btnLang.Add_Click({
         $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]
         if ($script:Cat -eq 'MyPeripherals') { $script:txtCatCount.Text = ($script:T.devSummary -f $script:DevFound, $script:CurrentList.Count) }
         else { $script:txtCatCount.Text = (Format-Apps $script:CurrentList.Count) }
+        Update-CatCountBadge
         Update-DevScanUi
     })
 
