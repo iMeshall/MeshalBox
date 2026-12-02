@@ -2170,6 +2170,8 @@ $script:DevIdx = 0
 $script:DevShow = $false      # the scanning panel only appears when a scan takes longer than a moment
 $script:DevT0 = [DateTime]::UtcNow
 $script:DevLines = $null
+$script:DevFirstOpen = $true   # the first time the section is opened, the scan runs in front of the user (with the animation)
+$script:DevShownAt = [DateTime]::UtcNow
 $script:DevResult = $null
 $script:scanTT = $null
 $script:scanST = $null
@@ -5201,6 +5203,10 @@ function Add-DeviceResult {
 
 # The scanning panel above the results: appears only if the scan lasts longer than a moment (a fast scan shows no loading screen at all).
 function Update-DevScanUi {
+    try { Update-DevScanUiCore } catch { Write-DebugLog ('Update-DevScanUi: ' + $_.Exception.Message) }
+}
+
+function Update-DevScanUiCore {
     $t = $script:T
     $script:scanTitle.Text = [string]$t.scanTitle
     $script:scanSub.Text = [string]$t.scanSub
@@ -5215,6 +5221,7 @@ function Update-DevScanUi {
             $script:scanIcon.RenderTransform = $script:scanST
         }
         $script:scanPanel.Visibility = 'Visible'
+        $script:DevShownAt = [DateTime]::UtcNow
         $fade = New-Object System.Windows.Media.Animation.DoubleAnimation
         $fade.From = 0.0; $fade.To = 1.0
         $fade.Duration = New-Object System.Windows.Duration ([TimeSpan]::FromMilliseconds(220))
@@ -5247,9 +5254,14 @@ function Update-DevScanUi {
 }
 
 function Start-DeviceScan {
-    if ($script:DevBusy) { return }
+    param([switch]$Show)
+    if ($script:DevBusy) {
+        # a scan is already running (e.g. the quiet one at start-up): just let the person see it
+        if ($Show) { $script:DevShow = $true; Update-DevScanUi }
+        return
+    }
     $script:DevBusy = $true
-    $script:DevShow = $false
+    $script:DevShow = ($Show.IsPresent -or ($script:Cat -eq 'MyPeripherals'))
     $script:DevT0 = [DateTime]::UtcNow
     $script:DevIdx = 0
     $script:DevFound = 0
@@ -5294,7 +5306,10 @@ function Step-DeviceScan {
             $script:DevShow = $true
             Update-DevScanUi
         }
-        if ($r.Done -and ($script:DevIdx -ge $r.Items.Count)) { Finish-DeviceScan }
+        if ($r.Done -and ($script:DevIdx -ge $r.Items.Count)) {
+            $panelOn = ($script:scanPanel.Visibility -eq 'Visible')
+            if ((-not $panelOn) -or ((([DateTime]::UtcNow - $script:DevShownAt).TotalMilliseconds) -ge 900)) { Finish-DeviceScan }
+        }
     }
     catch {
         Write-DebugLog ('Step-DeviceScan: ' + $_.Exception.Message)
@@ -5869,6 +5884,7 @@ $lstCats.Add_SelectionChanged({
         $sel = $script:lstCats.SelectedItem
         if ($sel) {
             $script:Cat = $sel.Key
+            if (($script:Cat -eq 'MyPeripherals') -and $script:DevFirstOpen) { $script:DevFirstOpen = $false; Start-DeviceScan -Show }
             Refresh-Grid
             # every category opens at its beginning, not where the previous one was scrolled to
             try { $script:svApps.ScrollToTop() } catch { }
