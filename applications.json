@@ -2746,7 +2746,7 @@
       "en": "Logitech G HUB",
       "ar": "لوجيتك G HUB",
       "category": "Peripherals",
-      "detect": {"kw": ["Logitech"]},
+      "detect": {"kw": ["Logitech"], "group": "logitech", "models": ["\\bG ?\\d{2,3}[A-Z]?\\b", "\\bG ?PRO\\b", "SUPERLIGHT", "POWERPLAY", "LIGHTSPEED", "\\bG ?CLOUD\\b"], "priority": 1},
       "domain": "logitechg.com",
       "desc": "Logitech G's software for gaming mice, keyboards, headsets, and lighting.",
       "descAr": "برنامج Logitech G لفأرات ولوحات مفاتيح وسماعات وإضاءة الألعاب."
@@ -2756,7 +2756,7 @@
       "en": "Logitech Options+",
       "ar": "لوجيتك أوبشنز+",
       "category": "Peripherals",
-      "detect": {"kw": ["Logitech"]},
+      "detect": {"kw": ["Logitech"], "group": "logitech", "models": ["\\bMX\\b", "\\bERGO\\b", "\\bLIFT\\b", "\\bPEBBLE\\b", "\\bPOP\\b", "\\bSIGNATURE\\b", "\\bCRAFT\\b", "\\bWAVE\\b", "\\bCASA\\b"], "priority": 2},
       "domain": "logitech.com",
       "desc": "Customizes Logitech mice and keyboards: buttons, gestures, and settings.",
       "descAr": "يخصص فأرات ولوحات مفاتيح Logitech: الأزرار والإيماءات والإعدادات."
@@ -2888,7 +2888,7 @@
       "en": "Turtle Beach Audio Hub",
       "ar": "تيرتل بيتش أوديو هب",
       "category": "Peripherals",
-      "detect": {"kw": ["Turtle Beach"]},
+      "detect": {"kw": ["Turtle Beach"], "group": "turtlebeach", "priority": 1},
       "domain": "turtlebeach.com",
       "desc": "Turtle Beach software for headset sound and microphone settings.",
       "descAr": "برنامج Turtle Beach لإعدادات صوت السماعة والميكروفون."
@@ -2898,7 +2898,7 @@
       "en": "ROCCAT Swarm",
       "ar": "روكات سوارم",
       "category": "Peripherals",
-      "detect": {"kw": ["ROCCAT"]},
+      "detect": {"kw": ["ROCCAT"], "group": "turtlebeach", "models": ["ROCCAT"]},
       "domain": "roccat.com",
       "desc": "ROCCAT Swarm configures ROCCAT mice, keyboards, and headsets.",
       "descAr": "ROCCAT Swarm يضبط فأرات ولوحات مفاتيح وسماعات ROCCAT."
