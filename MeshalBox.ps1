@@ -170,6 +170,9 @@ public class MeshalApp : INotifyPropertyChanged
     public string[] DetectKw { get; set; }   // MyPeripherals: words in a device name / maker that make this program show up
     public string[] DetectVid { get; set; }  // MyPeripherals: USB vendor ids (4 hex digits) that do the same
     public bool WebTool { get; set; }        // web-based configurator (VIA, AJAZZ web driver...): opening it is the whole job, nothing to install
+    public string DetectGroup { get; set; }  // software family (e.g. "logitech"): programs of one family compete for a device, only the most relevant is shown
+    public string[] DetectModels { get; set; } // regex list: device names this program officially supports (a model match beats a maker-only match)
+    public int DetectPriority { get; set; }  // maker-only matches inside a family: the highest priority wins
     public bool IsDevice { get; set; }       // MyPeripherals: temporary card for a connected device that no catalog program matches
     private string _categoryName;
     public string CategoryName { get { return _categoryName; } set { _categoryName = value; Raise("CategoryName"); } }
@@ -644,12 +647,16 @@ $Strings = @{
         cat_Design = 'Design'; cat_Cloud = 'Cloud'; cat_Runtimes = 'Runtimes'
         cat_ProTools = 'Pro Tools'; cat_Microsoft = 'Microsoft'; cat_Selfhosted = 'Self-hosted'; cat_Store = 'Store Apps'
         cat_Peripherals = 'Peripherals'; cat_Installed = 'Installed'; cat_Emulators = 'Emulators'
-        cat_MyPeripherals = 'MyPeripherals'
+        cat_MyPeripherals = 'Device Detection'
         emptyDev      = 'No supported devices detected'
         emptyDevHint  = 'Connect a mouse, keyboard, headset or controller from a supported brand, then rescan.'
         emptyDevScan  = 'Checking connected devices...'
         devScanDone   = 'Matched {0} program(s) to your connected devices.'
         detectedLbl   = 'Detected'
+        scanTitle     = 'Scanning your devices'
+        scanSub       = 'Searching for compatible applications...'
+        scanStatus    = 'Detecting available software'
+        devSummary    = '{0} device(s) · {1} app(s)'
         upgradeAll    = [string][char]0x21BB + '  Upgrade all'
         uninstallBtn  = 'Uninstall'
         st_uninstalling = [string][char]0x2715 + ' Removing...'
@@ -827,12 +834,16 @@ $Strings = @{
         cat_Design = 'التصميم'; cat_Cloud = 'السحابة'; cat_Runtimes = 'المكتبات'
         cat_ProTools = 'أدوات احترافية'; cat_Microsoft = 'مايكروسوفت'; cat_Selfhosted = 'استضافة ذاتية'; cat_Store = 'تطبيقات المتجر'
         cat_Peripherals = 'الملحقات'; cat_Installed = 'المثبّتة'; cat_Emulators = 'المحاكيات'
-        cat_MyPeripherals = 'أجهزتي'
+        cat_MyPeripherals = 'كشف الأجهزة'
         emptyDev      = 'لم يتم التعرّف على أجهزة مدعومة'
         emptyDevHint  = 'وصّل ماوس أو كيبورد أو سماعة أو ذراع ألعاب من شركة مدعومة، ثم أعد الفحص.'
         emptyDevScan  = 'جارٍ فحص الأجهزة الموصولة...'
         devScanDone   = 'تمت مطابقة {0} برنامج مع أجهزتك الموصولة.'
         detectedLbl   = 'تم اكتشاف'
+        scanTitle     = 'جارٍ فحص أجهزتك'
+        scanSub       = 'جارٍ البحث عن التطبيقات المتوافقة...'
+        scanStatus    = 'جارٍ اكتشاف البرامج المتاحة'
+        devSummary    = '{0} جهاز · {1} برنامج'
         upgradeAll    = [string][char]0x21BB + '  تحديث الكل'
         uninstallBtn  = 'إزالة'
         st_uninstalling = [string][char]0x2715 + ' جارٍ الإزالة...'
@@ -962,7 +973,7 @@ $Strings = @{
 #    { "id": "Publisher.App", "en": "Name", "ar": "الاسم", "category": "Utilities", "domain": "site.com" }
 #    (add  "source": "msstore"  for Store apps).  Find ids with:  winget search <name>
 # ----------------------------------------------------------------------------
-$CategoryOrder = @('All', 'Selected', 'Installed', 'Browsers', 'Gaming', 'Emulators', 'Peripherals', 'MyPeripherals', 'Communication', 'Media', 'Development',
+$CategoryOrder = @('All', 'Selected', 'Installed', 'MyPeripherals', 'Browsers', 'Gaming', 'Emulators', 'Peripherals', 'Communication', 'Media', 'Development',
                    'Utilities', 'Security', 'Productivity', 'Design', 'Cloud', 'Runtimes',
                    'ProTools', 'Microsoft', 'Selfhosted', 'Store')
 $CategoryGlyph = @{
@@ -1059,6 +1070,9 @@ foreach ($e in $catalog.apps) {
     if ($e.detect) {
         if ($e.detect.kw)  { $a.DetectKw  = [string[]]@($e.detect.kw  | ForEach-Object { [string]$_ }) }
         if ($e.detect.vid) { $a.DetectVid = [string[]]@($e.detect.vid | ForEach-Object { ([string]$_).ToUpper() }) }
+        if ($e.detect.group) { $a.DetectGroup = [string]$e.detect.group }
+        if ($e.detect.models) { $a.DetectModels = [string[]]@($e.detect.models | ForEach-Object { [string]$_ }) }
+        if ($e.detect.priority) { $a.DetectPriority = [int]$e.detect.priority }
     }
     if ($e.url) { $a.Url = [string]$e.url }
     if ($e.dir) { $a.Dir = [string]$e.dir }
@@ -1933,6 +1947,7 @@ try {
       <Grid Grid.Column="1" Margin="18,16,6,0">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
           <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid Grid.Row="0" Margin="6,0,12,10">
@@ -1957,14 +1972,26 @@ try {
             <Button x:Name="btnClear" Style="{StaticResource Btn}" Margin="0"/>
           </StackPanel>
         </Grid>
-        <ScrollViewer x:Name="svApps" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Border x:Name="scanPanel" Grid.Row="1" Visibility="Collapsed" Margin="6,0,12,12" Padding="18,16,18,14" CornerRadius="14"
+                BorderBrush="{DynamicResource Edge}" BorderThickness="1">
+          <StackPanel HorizontalAlignment="Center" Width="360">
+            <TextBlock x:Name="scanIcon" Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="28" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5"/>
+            <TextBlock x:Name="scanTitle" Margin="0,10,0,0" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="scanSub" Margin="0,3,0,0" FontSize="12" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center"/>
+            <Border Margin="0,12,0,0" Height="4" CornerRadius="2" Background="{DynamicResource BadgeBg2}" ClipToBounds="True">
+              <Border x:Name="scanBar" Width="120" Height="4" CornerRadius="2" Background="{DynamicResource Accent}" HorizontalAlignment="Left"/>
+            </Border>
+            <TextBlock x:Name="scanStatus" Margin="0,8,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
+          </StackPanel>
+        </Border>
+        <ScrollViewer x:Name="svApps" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <ItemsControl x:Name="icApps" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>
         </ScrollViewer>
-        <StackPanel x:Name="emptyPanel" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Visibility="Collapsed">
+        <StackPanel x:Name="emptyPanel" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Visibility="Collapsed">
           <TextBlock x:Name="txtEmptyIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="34" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
           <TextBlock x:Name="txtEmpty" Margin="0,14,0,0" Foreground="{DynamicResource TextPrimary}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap"/>
           <TextBlock x:Name="txtEmptyHint" Margin="0,6,0,0" Foreground="{DynamicResource TextSec2}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap"/>
@@ -2104,7 +2131,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'txtTitleShine', 'bdPreview', 'emptyPanel', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -2138,6 +2165,14 @@ $script:Sync    = $null
 $script:CatMap  = @{}
 $script:DetectedIds = @{}   # MyPeripherals: program id -> name of the device that matched
 $script:DevBusy = $false
+$script:DevFound = 0          # devices that produced a program or a card in this scan
+$script:DevIdx = 0
+$script:DevShow = $false      # the scanning panel only appears when a scan takes longer than a moment
+$script:DevT0 = [DateTime]::UtcNow
+$script:DevLines = $null
+$script:DevResult = $null
+$script:scanTT = $null
+$script:scanST = $null
 
 # ----------------------------------------------------------------------------
 # Themes  (dark = the original look, light = new).  Every colour used by the XAML is a
@@ -2825,9 +2860,12 @@ function Refresh-Grid {
         if ($script:Lang -eq 'ar') { $script:txtCatCount.Text = ('{0} من {1}' -f $list.Count, $catTotal) }
         else { $script:txtCatCount.Text = ('{0} of {1} apps' -f $list.Count, $catTotal) }
     }
+    elseif ($cat -eq 'MyPeripherals') { $script:txtCatCount.Text = ($script:T.devSummary -f $script:DevFound, $list.Count) }
     else { $script:txtCatCount.Text = (Format-Apps $list.Count) }
     Update-EmptyText
-    if ($list.Count -eq 0) { $script:emptyPanel.Visibility = 'Visible' } else { $script:emptyPanel.Visibility = 'Collapsed' }
+    # while the scan is running the scanning panel is the feedback, so the "nothing found" message waits for the end
+    if (($list.Count -eq 0) -and (-not (($cat -eq 'MyPeripherals') -and $script:DevBusy))) { $script:emptyPanel.Visibility = 'Visible' } else { $script:emptyPanel.Visibility = 'Collapsed' }
+    Update-DevScanUi
 }
 
 function Update-InstalledCount {
@@ -5023,34 +5061,31 @@ $devWorker = {
             # the USB parent (not one of its interfaces) is the one that carries the device's own product string
             if (($iid -match '^USB\\VID_') -and ($iid -notmatch '&MI_') -and (-not $g.UsbId)) { $g.UsbId = $iid }
         }
-        # Layer 1: the product string inside the USB descriptor (often the real model name even when Windows shows "HID Keyboard Device")
-        foreach ($g in $groups.Values) {
-            if (-not $g.UsbId) { continue }
-            try {
-                $bp = Get-PnpDeviceProperty -InstanceId $g.UsbId -KeyName 'DEVPKEY_Device_BusReportedDeviceDesc' -ErrorAction Stop
-                $s = ([string]$bp.Data).Trim()
-                if ($s -and ($s -notmatch $generic)) { $g.Product = $s }
-            } catch { }
-        }
-    }
-    catch { }
-    finally {
-        $out = New-Object System.Collections.Generic.List[object]
-        foreach ($g in $groups.Values) {
+        $result.Total = $groups.Count
+        # publish one device at a time, so the window can show results while the scan is still running
+        foreach ($g in @($groups.Values)) {
+            if ($g.UsbId) {
+                # the product string inside the USB descriptor (often the real model name even when Windows shows "HID Keyboard Device")
+                try {
+                    $bp = Get-PnpDeviceProperty -InstanceId $g.UsbId -KeyName 'DEVPKEY_Device_BusReportedDeviceDesc' -ErrorAction Stop
+                    $s = ([string]$bp.Data).Trim()
+                    if ($s -and ($s -notmatch $generic)) { $g.Product = $s }
+                } catch { }
+            }
             $label = ''
             if ($g.Friendly.Count -gt 0) { $label = $g.Friendly[0] } elseif ($g.Product) { $label = $g.Product } elseif ($g.Maker.Count -gt 0) { $label = $g.Maker[0] }
             $all = New-Object System.Collections.Generic.List[string]
             foreach ($x in @($g.Friendly) + @($g.Product) + @($g.Maker)) { if ($x -and (-not $all.Contains([string]$x))) { $all.Add([string]$x) } }
-            $out.Add([pscustomobject]@{
+            [void]$result.Items.Add([pscustomobject]@{
                 Vid = $g.Vid; ProdId = $g.ProdId; Name = $label
                 Text = ($all -join ' | ')
                 Product = $g.Product
                 Classes = ($g.Classes -join ',')
             })
         }
-        $result.Devices = $out.ToArray()
-        $result.Done = $true
     }
+    catch { }
+    finally { $result.Done = $true }
 }
 
 function Update-DetectedCount {
@@ -5103,11 +5138,131 @@ function Set-AppTip {
     $a.Tip = $base
 }
 
+# One device at a time: find the programs that support it.
+# Programs of the same family (e.g. Logitech G HUB / Options+) compete for the device: a program that lists the device's model
+# beats one that only matches the maker; among maker-only matches the highest priority wins. Programs without a family are independent.
+function Add-DeviceResult {
+    param($d)
+    $text = [string]$d.Text
+    $cands = New-Object System.Collections.Generic.List[object]
+    foreach ($a in $script:Apps) {
+        if ((-not $a.DetectKw) -and (-not $a.DetectVid)) { continue }
+        $ok = $false
+        if ($a.DetectVid -and ($a.DetectVid -contains [string]$d.Vid)) { $ok = $true }
+        if ((-not $ok) -and $a.DetectKw) {
+            foreach ($k in $a.DetectKw) { if ($text.IndexOf($k, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $ok = $true; break } }
+        }
+        if (-not $ok) { continue }
+        $isSpec = $false
+        if ($a.DetectModels) {
+            foreach ($rx in $a.DetectModels) {
+                try { if ([regex]::IsMatch($text, $rx, 'IgnoreCase')) { $isSpec = $true; break } } catch { }
+            }
+        }
+        $cands.Add([pscustomobject]@{ App = $a; Spec = $isSpec })
+    }
+    $keep = New-Object System.Collections.Generic.List[object]
+    foreach ($c in $cands) { if (-not $c.App.DetectGroup) { $keep.Add($c) } }
+    $families = @($cands | Where-Object { $_.App.DetectGroup } | ForEach-Object { [string]$_.App.DetectGroup } | Select-Object -Unique)
+    foreach ($fam in $families) {
+        $members = @($cands | Where-Object { [string]$_.App.DetectGroup -eq $fam })
+        $specific = @($members | Where-Object { $_.Spec })
+        if ($specific.Count -gt 0) { foreach ($m in $specific) { $keep.Add($m) } }
+        else {
+            $top = ($members | ForEach-Object { [int]$_.App.DetectPriority } | Measure-Object -Maximum).Maximum
+            foreach ($m in $members) { if ([int]$m.App.DetectPriority -eq $top) { $keep.Add($m) } }
+        }
+    }
+    $label = [string]$d.Name
+    if (-not $label) { $label = 'VID_' + $d.Vid }
+    $matched = ($keep.Count -gt 0)
+    foreach ($c in $keep) {
+        $id = $c.App.Id
+        if (-not $script:DetectedIds.ContainsKey($id)) { $script:DetectedIds[$id] = $label }
+        elseif (($script:DetectedIds[$id] -split ', ') -notcontains $label) { $script:DetectedIds[$id] = $script:DetectedIds[$id] + ', ' + $label }
+        Set-AppTip $c.App
+    }
+    if ($matched) { $script:DevFound++ }
+    elseif ($d.Vid -ne '045E') {                                  # no program: a card that searches for it (Microsoft's own devices are skipped)
+        $cls = @(([string]$d.Classes) -split ',')
+        $kind = ''
+        if ($cls -contains 'Keyboard') { $kind = 'kbd' }
+        elseif ($cls -contains 'Mouse') { $kind = 'mouse' }
+        elseif ($cls -contains 'XboxComposite') { $kind = 'pad' }
+        elseif ($cls -contains 'MEDIA') { $kind = 'audio' }
+        elseif (($cls -contains 'Camera') -or ($cls -contains 'Image')) { $kind = 'cam' }
+        if ($kind) {                                              # lighting controllers, hubs, dongles... are not shown
+            try { New-DeviceCard $d $kind; $script:DevFound++ } catch { Write-DebugLog ('New-DeviceCard: ' + $_.Exception.Message) }
+        }
+    }
+    if ($matched) { $mk = 'matched' } else { $mk = 'no match' }
+    $script:DevLines.Add(('VID_{0} PID_{1} | {2} | {3} | product: {4} | {5}' -f $d.Vid, $d.ProdId, $mk, $d.Text, $d.Product, $d.Classes))
+}
+
+# The scanning panel above the results: appears only if the scan lasts longer than a moment (a fast scan shows no loading screen at all).
+function Update-DevScanUi {
+    $t = $script:T
+    $script:scanTitle.Text = [string]$t.scanTitle
+    $script:scanSub.Text = [string]$t.scanSub
+    $script:scanStatus.Text = [string]$t.scanStatus
+    $want = ($script:DevBusy -and $script:DevShow -and ($script:Cat -eq 'MyPeripherals'))
+    $isOn = ($script:scanPanel.Visibility -eq 'Visible')
+    if ($want -and (-not $isOn)) {
+        if (-not $script:scanTT) {
+            $script:scanTT = New-Object System.Windows.Media.TranslateTransform
+            $script:scanBar.RenderTransform = $script:scanTT
+            $script:scanST = New-Object System.Windows.Media.ScaleTransform
+            $script:scanIcon.RenderTransform = $script:scanST
+        }
+        $script:scanPanel.Visibility = 'Visible'
+        $fade = New-Object System.Windows.Media.Animation.DoubleAnimation
+        $fade.From = 0.0; $fade.To = 1.0
+        $fade.Duration = New-Object System.Windows.Duration ([TimeSpan]::FromMilliseconds(220))
+        $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fade)
+        $sweep = New-Object System.Windows.Media.Animation.DoubleAnimation
+        $sweep.From = -120.0; $sweep.To = 360.0
+        $sweep.Duration = New-Object System.Windows.Duration ([TimeSpan]::FromMilliseconds(1100))
+        $sweep.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+        $ease = New-Object System.Windows.Media.Animation.QuadraticEase
+        $ease.EasingMode = 'EaseInOut'
+        $sweep.EasingFunction = $ease
+        $script:scanTT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $sweep)
+        $pulse = New-Object System.Windows.Media.Animation.DoubleAnimation
+        $pulse.From = 1.0; $pulse.To = 1.14
+        $pulse.Duration = New-Object System.Windows.Duration ([TimeSpan]::FromMilliseconds(700))
+        $pulse.AutoReverse = $true
+        $pulse.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+        $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $pulse)
+        $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $pulse)
+    }
+    elseif ((-not $want) -and $isOn) {
+        if ($script:scanTT) {
+            $script:scanTT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $null)
+            $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $null)
+            $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $null)
+        }
+        $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+        $script:scanPanel.Visibility = 'Collapsed'
+    }
+}
+
 function Start-DeviceScan {
     if ($script:DevBusy) { return }
     $script:DevBusy = $true
-    if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
-    $script:DevResult = [hashtable]::Synchronized(@{ Done = $false; Devices = @() })
+    $script:DevShow = $false
+    $script:DevT0 = [DateTime]::UtcNow
+    $script:DevIdx = 0
+    $script:DevFound = 0
+    $script:DevLines = New-Object System.Collections.Generic.List[string]
+    # start from an empty result list: the devices appear again one by one as they are found
+    $script:DetectedIds = @{}
+    for ($i = $script:Apps.Count - 1; $i -ge 0; $i--) {
+        if ($script:Apps[$i].IsDevice) { [void]$script:ById.Remove($script:Apps[$i].Id); $script:Apps.RemoveAt($i) }
+    }
+    foreach ($a in $script:Apps) { if (($a.DetectKw) -or ($a.DetectVid)) { Set-AppTip $a } }
+    Update-DetectedCount
+    Update-Selection
+    $script:DevResult = [hashtable]::Synchronized(@{ Done = $false; Total = 0; Items = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) })
     $rs = [runspacefactory]::CreateRunspace()
     $rs.ApartmentState = 'MTA'
     $rs.Open()
@@ -5118,67 +5273,48 @@ function Start-DeviceScan {
     $script:DevPs = $ps
     $script:DevRs = $rs
     $script:DevTimer.Start()
+    if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
+}
+
+function Step-DeviceScan {
+    try {
+        $r = $script:DevResult
+        $n = $r.Items.Count
+        $fresh = $false
+        while ($script:DevIdx -lt $n) {
+            Add-DeviceResult $r.Items[$script:DevIdx]
+            $script:DevIdx++
+            $fresh = $true
+        }
+        if ($fresh) {
+            Update-DetectedCount
+            if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }       # results appear as soon as they are found
+        }
+        if ((-not $script:DevShow) -and (-not $r.Done) -and (([DateTime]::UtcNow - $script:DevT0).TotalMilliseconds -ge 400)) {
+            $script:DevShow = $true
+            Update-DevScanUi
+        }
+        if ($r.Done -and ($script:DevIdx -ge $r.Items.Count)) { Finish-DeviceScan }
+    }
+    catch {
+        Write-DebugLog ('Step-DeviceScan: ' + $_.Exception.Message)
+        $script:DevResult.Done = $true
+        $script:DevIdx = $script:DevResult.Items.Count
+        Finish-DeviceScan
+    }
 }
 
 function Finish-DeviceScan {
     $script:DevTimer.Stop()
-    $devs = @($script:DevResult.Devices)
-    $found = @{}
-    $used = @{}
-    foreach ($a in $script:Apps) {
-        if ((-not $a.DetectKw) -and (-not $a.DetectVid)) { continue }
-        $hits = New-Object System.Collections.Generic.List[string]
-        foreach ($d in $devs) {
-            $ok = $false
-            if ($a.DetectVid -and ($a.DetectVid -contains [string]$d.Vid)) { $ok = $true }
-            if ((-not $ok) -and $a.DetectKw) {
-                foreach ($k in $a.DetectKw) {
-                    if (([string]$d.Text).IndexOf($k, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $ok = $true; break }
-                }
-            }
-            if ($ok) {
-                $used[($d.Vid + ':' + $d.ProdId)] = $true
-                $label = [string]$d.Name
-                if (-not $label) { $label = 'VID_' + $d.Vid }
-                if (-not $hits.Contains($label)) { $hits.Add($label) }
-            }
-        }
-        if ($hits.Count -gt 0) { $found[$a.Id] = ($hits -join ', ') }
-    }
-    $script:DetectedIds = $found
-    foreach ($a in $script:Apps) { if ($found.ContainsKey($a.Id) -or ($a.DetectKw) -or ($a.DetectVid)) { Set-AppTip $a } }
-    # Layer 2: replace last scan's "unknown device" cards with the current ones
-    for ($i = $script:Apps.Count - 1; $i -ge 0; $i--) {
-        if ($script:Apps[$i].IsDevice) { [void]$script:ById.Remove($script:Apps[$i].Id); $script:Apps.RemoveAt($i) }
-    }
-    foreach ($d in $devs) {
-        if ($used.ContainsKey(($d.Vid + ':' + $d.ProdId))) { continue }
-        if ($d.Vid -eq '045E') { continue }                       # Microsoft's own devices
-        $cls = @(([string]$d.Classes) -split ',')
-        $kind = ''
-        if ($cls -contains 'Keyboard') { $kind = 'kbd' }
-        elseif ($cls -contains 'Mouse') { $kind = 'mouse' }
-        elseif ($cls -contains 'XboxComposite') { $kind = 'pad' }
-        elseif ($cls -contains 'MEDIA') { $kind = 'audio' }
-        elseif (($cls -contains 'Camera') -or ($cls -contains 'Image')) { $kind = 'cam' }
-        if (-not $kind) { continue }                              # lighting controllers, hubs, dongles... are not shown
-        try { New-DeviceCard $d $kind } catch { Write-DebugLog ('New-DeviceCard: ' + $_.Exception.Message) }
-    }
     Update-Selection
     # everything Windows reported is saved next to the settings, so an unrecognised device can be added to the catalog later
-    try {
-        $lines = New-Object System.Collections.Generic.List[string]
-        foreach ($d in @($devs | Sort-Object Vid, ProdId)) {
-            if ($used.ContainsKey(($d.Vid + ':' + $d.ProdId))) { $m = 'matched' } else { $m = 'no match' }
-            $lines.Add(('VID_{0} PID_{1} | {2} | {3} | product: {4} | {5}' -f $d.Vid, $d.ProdId, $m, $d.Text, $d.Product, $d.Classes))
-        }
-        Set-Content -Path (Join-Path $script:SettingsDir 'devices.txt') -Value @($lines) -Encoding UTF8
-    } catch { }
+    try { Set-Content -Path (Join-Path $script:SettingsDir 'devices.txt') -Value @($script:DevLines | Sort-Object) -Encoding UTF8 } catch { }
     Update-DetectedCount
-    Write-Log ($script:T.devScanDone -f $found.Count)
+    Write-Log ($script:T.devScanDone -f $script:DetectedIds.Count)
     try { $script:DevPs.EndInvoke($script:DevHandle) } catch { }
     try { $script:DevPs.Dispose(); $script:DevRs.Dispose() } catch { }
     $script:DevBusy = $false
+    Update-DevScanUi
     if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
 }
 
@@ -5557,8 +5693,8 @@ $script:ScanTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:ScanTimer.Interval = [TimeSpan]::FromMilliseconds(500)
 $script:ScanTimer.Add_Tick({ if ($script:ScanResult.Done) { Finish-InstalledScan } })
 $script:DevTimer = New-Object System.Windows.Threading.DispatcherTimer
-$script:DevTimer.Interval = [TimeSpan]::FromMilliseconds(500)
-$script:DevTimer.Add_Tick({ if ($script:DevResult.Done) { Finish-DeviceScan } })
+$script:DevTimer.Interval = [TimeSpan]::FromMilliseconds(200)
+$script:DevTimer.Add_Tick({ Step-DeviceScan })
 
 # Grid state: cards are added in small batches; search waits 180 ms after the last key press.
 $script:GridItems   = New-Object 'System.Collections.ObjectModel.ObservableCollection[MeshalApp]'
@@ -5658,7 +5794,9 @@ $btnLang.Add_Click({
         if ($script:Lang -eq 'en') { $script:Lang = 'ar' } else { $script:Lang = 'en' }
         Invoke-ListSwap { Apply-Language }
         $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]
-        $script:txtCatCount.Text = (Format-Apps $script:CurrentList.Count)
+        if ($script:Cat -eq 'MyPeripherals') { $script:txtCatCount.Text = ($script:T.devSummary -f $script:DevFound, $script:CurrentList.Count) }
+        else { $script:txtCatCount.Text = (Format-Apps $script:CurrentList.Count) }
+        Update-DevScanUi
     })
 
 # ---- Appearance panel: dark / light mode + colour palettes -------------------------------
