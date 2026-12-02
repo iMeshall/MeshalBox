@@ -2736,6 +2736,7 @@
       "en": "Razer Synapse 4",
       "ar": "رايزر سيناپس 4",
       "category": "Peripherals",
+      "installed": {"names": ["Razer Synapse 4"], "paths": ["%ProgramFiles(x86)%\\Razer\\RazerAppEngine", "%ProgramFiles%\\Razer\\RazerAppEngine"]},
       "detect": {"kw": ["Razer"]},
       "domain": "razer.com",
       "desc": "Razer's software to configure Razer mice, keyboards, and lighting.",
@@ -2982,6 +2983,7 @@
       "en": "PCSX2",
       "ar": "بي سي إس إكس 2",
       "category": "Emulators",
+      "installed": {"names": ["PCSX2"], "paths": ["%MYDOCUMENTS%\\PCSX2\\inis\\PCSX2*.ini", "%LOCALAPPDATA%\\Microsoft\\WinGet\\Packages\\PCSX2Team.PCSX2_*"]},
       "domain": "pcsx2.net",
       "extras": {
         "folder": "PCSX2 BIOS",
@@ -3967,6 +3969,7 @@
       "en": "Razer Synapse 3",
       "ar": "رايزر سينابس 3",
       "category": "Peripherals",
+      "installed": {"paths": ["%ProgramFiles(x86)%\\Razer\\Synapse3"]},
       "domain": "razer.com",
       "desc": "Configure Razer mice, keyboards and headsets (for devices not on Synapse 4).",
       "descAr": "اضبط ماوسات ولوحات وسماعات Razer (للأجهزة التي لا تدعمها Synapse 4)."
