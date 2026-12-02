@@ -5178,9 +5178,6 @@ function Set-AppTip {
     param($a)
     if ($script:Lang -eq 'ar') { $base = $a.DescAr } else { $base = $a.DescEn }
     if (-not $base) { $base = $a.DisplayName + '  (' + $a.Id + ')' }
-    if ($script:DetectedIds.ContainsKey($a.Id)) {
-        $base = $base + "`n" + [string][char]0x2714 + ' ' + $script:T.detectedLbl + ': ' + $script:DetectedIds[$a.Id]
-    }
     $a.Tip = $base
 }
 
