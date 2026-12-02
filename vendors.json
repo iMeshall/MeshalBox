@@ -1,0 +1,379 @@
+{
+ "version": 1,
+ "note": "Official driver sources. Every link below was copied from the maker's own website; none is built from a model name.",
+ "vendors": [
+  {
+   "id": "attackshark",
+   "name": "ATTACK SHARK",
+   "domain": "attackshark.com",
+   "page": "https://attackshark.com/pages/driver-download",
+   "hosts": [
+    "download.attackshark.pro"
+   ],
+   "webHosts": [
+    "usevia.app"
+   ],
+   "models": [
+    {
+     "name": "R86 HE",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/R86HE/ATTACKSHARKR86HE.zip"
+    },
+    {
+     "name": "R98 HE",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/R98HE/ATTACKSHARKR98HE.zip"
+    },
+    {
+     "name": "M36 HE",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/M36HE/ATTACKSHARKM36HE.zip"
+    },
+    {
+     "name": "X87 ULTRA",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X87ULTRA/ATTACKSHARKX87ULTRA.zip"
+    },
+    {
+     "name": "R68 HE",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/R68HE/ATTACKSHARKR68HE.zip"
+    },
+    {
+     "name": "R82 HE",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/R82HE/ATTACKSHARKR82HE.zip"
+    },
+    {
+     "name": "X68 HE",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X68HE/ATTACKSHARKX68HE.zip"
+    },
+    {
+     "name": "X820 ULTRA",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X820Ultra/ATTACKSHARKX820ULTRA.zip"
+    },
+    {
+     "name": "X85",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X85/ATTACKSHARKX85.zip"
+    },
+    {
+     "name": "AK820",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/AJAZZ/AK820WiredSingleLight/AK820.zip",
+     "maker": "AJAZZ",
+     "alt": [
+      "ak820wiredsinglelight"
+     ]
+    },
+    {
+     "name": "R85 HE",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/R85HE/ATTACKSHARKR85HE.zip"
+    },
+    {
+     "name": "X68 MAX",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X68MAX/ATTACKSHARKX68MAX.zip"
+    },
+    {
+     "name": "K86",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/K86/ATTACKSHARKK86.zip"
+    },
+    {
+     "name": "X85 PRO",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X85PRO/ATTACKSHARKX85PRO.zip"
+    },
+    {
+     "name": "K85",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/K85/ATTACKSHARKK85.zip"
+    },
+    {
+     "name": "X68 PRO HE",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X68PROHE/ATTACKSHARKX68PROHE.zip"
+    },
+    {
+     "name": "X82 PRO HE",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X82PROHE/ATTACKSHARKX82PROHE.zip"
+    },
+    {
+     "name": "X98 PRO",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X98PRO/ATTACKSHARKX98PRO.zip"
+    },
+    {
+     "name": "X66",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X66/ATTACKSHARKX66.zip"
+    },
+    {
+     "name": "AK820 PRO",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/AJAZZ/AK820PRO/AK820Pro.zip",
+     "maker": "AJAZZ"
+    },
+    {
+     "name": "X65 HE",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X65HE/ATTACKSHARKX65.zip",
+     "alt": [
+      "x65"
+     ]
+    },
+    {
+     "name": "M86",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/M86/ATTACKSHARKM86.zip"
+    },
+    {
+     "name": "X87",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X87/ATTACKSHARKX87.zip"
+    },
+    {
+     "name": "X75",
+     "kind": "keyboard",
+     "web": "https://usevia.app/"
+    },
+    {
+     "name": "X98",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X98/ATTACKSHARKX98.zip"
+    },
+    {
+     "name": "X86",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X86/ATTACKSHARKX86.zip"
+    },
+    {
+     "name": "AK832",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/AJAZZ/AK832WhiteLight/AK832.zip",
+     "maker": "AJAZZ",
+     "alt": [
+      "ak832whitelight"
+     ]
+    },
+    {
+     "name": "M71",
+     "kind": "keyboard",
+     "url": "https://download.attackshark.pro/XIMENG/M71/M71Software.zip",
+     "maker": "Ximeng"
+    },
+    {
+     "name": "F1",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/F1/ATTACKSHARKF1.zip"
+    },
+    {
+     "name": "R5 TURBO",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/R5Turbo/ATTACKSHARKR5TURBO.rar"
+    },
+    {
+     "name": "B2",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/B2/ATTACKSHARKMEGA-B2.rar",
+     "alt": [
+      "megab2"
+     ]
+    },
+    {
+     "name": "F1 AIR",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/F1Air/ATTACKSHARKF1Air.rar"
+    },
+    {
+     "name": "V2 AIR",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/V2AIR/ATTACKSHARKV2AIR.rar"
+    },
+    {
+     "name": "RS6 ULTRA",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/RS6/ATTACKSHARKRS6ULTRA.rar",
+     "alt": [
+      "rs6"
+     ]
+    },
+    {
+     "name": "X11 PRO V2",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X11PRO/ATTACKSHARKX11PROV2.zip",
+     "alt": [
+      "x11pro"
+     ]
+    },
+    {
+     "name": "RS3",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/RS3/ATTACKSHARKRS3.zip"
+    },
+    {
+     "name": "X11 ULTRA",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X11Ultra/ATTACKSHARKX11Ultra.zip"
+    },
+    {
+     "name": "X8 SERIES",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X8Series/ATTACKSHARKX8.zip",
+     "alt": [
+      "x8"
+     ]
+    },
+    {
+     "name": "X8 ULTIMATE",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X8ULTIMATE/ATTACKSHARKX8ULTIMATE.zip"
+    },
+    {
+     "name": "X8 ULTRA",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X8Ultra/ATTACKSHARKX8ULTRA.zip"
+    },
+    {
+     "name": "V8",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/V8/ATTACKSHARKV8.rar"
+    },
+    {
+     "name": "X3",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X3/ATTACKSHARKX3.zip"
+    },
+    {
+     "name": "X11",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X11/ATTACKSHARKX11.zip"
+    },
+    {
+     "name": "X6",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X6/ATTACKSHARKX6.zip"
+    },
+    {
+     "name": "R5 ULTRA",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/R5Ultra/ATTACKSHARKR5.zip",
+     "alt": [
+      "r5"
+     ]
+    },
+    {
+     "name": "R6",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/R6/ATTACKSHARKR6.zip"
+    },
+    {
+     "name": "V3",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/V3/ATTACKSHARKV3.zip"
+    },
+    {
+     "name": "V6",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/V6/ATTACKSHARKV6.zip"
+    },
+    {
+     "name": "V3 PRO",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/V3PRO/ATTACKSHARKV3PRO.zip"
+    },
+    {
+     "name": "R1",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/R1/ATTACKSHARKR1.zip"
+    },
+    {
+     "name": "G3 PRO",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/G3PRO/ATTACKSHARKG3PRO.zip"
+    },
+    {
+     "name": "V5",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/V5/ATTACKSHARKV5.zip"
+    },
+    {
+     "name": "X3 PRO",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X3PRO/ATTACKSHARKX3PRO.zip"
+    },
+    {
+     "name": "R3",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/R3/ATTACKSHARKR3.zip"
+    },
+    {
+     "name": "X3 MAX",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X3MAX/ATTACKSHARKX3MAX.zip"
+    },
+    {
+     "name": "X1",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X1/ATTACKSHARKX1.zip"
+    },
+    {
+     "name": "R2",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/R2/ATTACKSHARKR2.zip"
+    },
+    {
+     "name": "X11 SE",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X11SE/ATTACKSHARKX11SE.zip"
+    },
+    {
+     "name": "G3",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/G3/ATTACKSHARKG3.zip"
+    },
+    {
+     "name": "R11 ULTRA",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/R11ULTRA/ATTACKSHARKR11ULTRA.zip"
+    },
+    {
+     "name": "AJ159P",
+     "kind": "mouse",
+     "url": "https://download.attackshark.pro/AJAZZ/AJ159P/AJ159P.zip",
+     "maker": "AJAZZ"
+    },
+    {
+     "name": "X60",
+     "kind": "headset",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/X60/ATTACKSHARKX60.zip"
+    },
+    {
+     "name": "L50 PRO",
+     "kind": "headset",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/L50PRO/ATTACKSHARKL50PRO.zip"
+    },
+    {
+     "name": "L30 PRO",
+     "kind": "headset",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/L30PRO/AttackSharkL30PRO.zip"
+    },
+    {
+     "name": "G800",
+     "kind": "headset",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/G800/ATTACKSHARKG800.zip"
+    },
+    {
+     "name": "L90",
+     "kind": "headset",
+     "url": "https://download.attackshark.pro/ATTACKSHARK/L90/ATTACKSHARKL90.zip"
+    }
+   ]
+  }
+ ]
+}
