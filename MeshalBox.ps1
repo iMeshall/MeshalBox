@@ -173,6 +173,8 @@ public class MeshalApp : INotifyPropertyChanged
     public string DetectGroup { get; set; }  // software family (e.g. "logitech"): programs of one family compete for a device, only the most relevant is shown
     public string[] DetectModels { get; set; } // regex list: device names this program officially supports (a model match beats a maker-only match)
     public int DetectPriority { get; set; }  // maker-only matches inside a family: the highest priority wins
+    public string[] InstNames { get; set; }  // extra program names (as written in Programs and Features / Start Menu) that prove it is installed
+    public string[] InstPaths { get; set; }  // files or folders (env variables and * allowed; %MYDOCUMENTS% = Documents) that prove it is installed
     public bool IsDevice { get; set; }       // MyPeripherals: temporary card for a connected device that no catalog program matches
     private string _categoryName;
     public string CategoryName { get { return _categoryName; } set { _categoryName = value; Raise("CategoryName"); } }
@@ -1077,6 +1079,10 @@ foreach ($e in $catalog.apps) {
         if ($e.detect.group) { $a.DetectGroup = [string]$e.detect.group }
         if ($e.detect.models) { $a.DetectModels = [string[]]@($e.detect.models | ForEach-Object { [string]$_ }) }
         if ($e.detect.priority) { $a.DetectPriority = [int]$e.detect.priority }
+    }
+    if ($e.installed) {
+        if ($e.installed.names) { $a.InstNames = [string[]]@($e.installed.names | ForEach-Object { [string]$_ }) }
+        if ($e.installed.paths) { $a.InstPaths = [string[]]@($e.installed.paths | ForEach-Object { [string]$_ }) }
     }
     if ($e.url) { $a.Url = [string]$e.url }
     if ($e.dir) { $a.Dir = [string]$e.dir }
@@ -4971,6 +4977,18 @@ $scanWorker = {
                 }
             }
         }
+        # shortcuts on the Start Menu / Desktop: also cover programs that have no uninstall entry (portable copies)
+        try {
+            $lnkDirs = @((Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'), [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))
+            foreach ($ld in $lnkDirs) {
+                if ($ld -and (Test-Path -LiteralPath $ld)) {
+                    foreach ($f in @(Get-ChildItem -LiteralPath $ld -Filter *.lnk -Recurse -ErrorAction SilentlyContinue)) {
+                        $k2 = Norm ([IO.Path]::GetFileNameWithoutExtension($f.Name))
+                        if ($k2.Length -ge 3) { [void]$names.Add($k2) }
+                    }
+                }
+            }
+        } catch { }
         $result.Names = @($names | Sort-Object)
 
         foreach ($a in $apps) {
@@ -5011,6 +5029,17 @@ $scanWorker = {
                     }
                 }
             }
+            if ((-not $hit) -and $a.InstNames) {
+                foreach ($nn in $a.InstNames) { $k3 = Norm ([string]$nn); if ($k3.Length -ge 3 -and $names.Contains($k3)) { $hit = $true; break } }
+            }
+            if ((-not $hit) -and $a.InstPaths) {
+                foreach ($pp in $a.InstPaths) {
+                    try {
+                        $pp2 = [Environment]::ExpandEnvironmentVariables(([string]$pp).Replace('%MYDOCUMENTS%', [Environment]::GetFolderPath('MyDocuments')))
+                        if (Test-Path -Path $pp2) { $hit = $true; break }
+                    } catch { }
+                }
+            }
             if ($hit) { $found.Add($a.Id) }
         }
     }
@@ -5035,7 +5064,7 @@ function Start-InstalledScan {
     if (-not $script:Busy) { $script:txtProgress.Text = $script:T.scanStart }
     if ($script:Cat -eq 'Installed') { Refresh-Grid }
     $script:ScanResult = [hashtable]::Synchronized(@{ Done = $false; Ids = @() })
-    $list = @($script:Apps | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Dir = $_.Dir; Exe = $_.Exe } })
+    $list = @($script:Apps | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Dir = $_.Dir; Exe = $_.Exe; InstNames = $_.InstNames; InstPaths = $_.InstPaths } })
     $rs = [runspacefactory]::CreateRunspace()
     $rs.ApartmentState = 'MTA'
     $rs.Open()
