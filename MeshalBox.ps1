@@ -2965,7 +2965,7 @@ function Initialize-Categories {
         if ($key -eq 'All') { $c.Count = @($script:Apps | Where-Object { -not $_.IsDevice }).Count }
         elseif ($key -eq 'Selected') { $c.Count = 0 }
         else { $c.Count = @($script:Apps | Where-Object { $_.Category -eq $key }).Count }
-        if ($key -eq 'MyPeripherals') { $c.ShowCount = [bool]$script:DevScanned }
+        if ($key -eq 'MyPeripherals') { $c.Count = 0 }
         $script:CatMap[$key] = $c
         $items.Add($c)
     }
@@ -5134,7 +5134,9 @@ $devWorker = {
 
 function Update-DetectedCount {
     if ($script:CatMap.ContainsKey('MyPeripherals')) {
-        $script:CatMap['MyPeripherals'].Count = $script:DetectedIds.Count + @($script:Apps | Where-Object { $_.IsDevice }).Count
+        # 0 until the person has opened Device Detection and its scan has finished; the real number appears only then
+        if ($script:DevFirstOpen -or $script:DevBusy) { $script:CatMap['MyPeripherals'].Count = 0 }
+        else { $script:CatMap['MyPeripherals'].Count = $script:DetectedIds.Count + @($script:Apps | Where-Object { $_.IsDevice }).Count }
     }
 }
 
@@ -5367,7 +5369,6 @@ function Start-DeviceScan {
         return
     }
     $script:DevBusy = $true
-    if ($script:CatMap.ContainsKey('MyPeripherals')) { $script:CatMap['MyPeripherals'].ShowCount = $false }
     $script:DevShow = ($Show.IsPresent -or ($script:Cat -eq 'MyPeripherals'))
     $script:DevT0 = [DateTime]::UtcNow
     $script:DevIdx = 0
@@ -5437,7 +5438,7 @@ function Finish-DeviceScan {
     try { $script:DevPs.Dispose(); $script:DevRs.Dispose() } catch { }
     $script:DevBusy = $false
     $script:DevScanned = $true
-    if ($script:CatMap.ContainsKey('MyPeripherals')) { $script:CatMap['MyPeripherals'].ShowCount = $true }
+    Update-DetectedCount
     Update-DevScanUi
     if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
 }
