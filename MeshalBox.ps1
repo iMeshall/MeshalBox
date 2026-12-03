@@ -3706,7 +3706,7 @@ function Refresh-Grid {
     $catTotal = 0                                      # apps in this category before the search filter is applied
     foreach ($a in $script:Apps) {
         if ($a.IsDevice -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected')) { continue }
-        if (($a.IsWinget -or $a.IsVendor) -and (-not (($cat -eq 'Selected') -and $a.IsSelected))) { continue }   # these cards only come from the searches below
+        if (($a.IsWinget -or $a.IsVendor) -and (-not (($cat -eq 'Selected') -and $a.IsSelected)) -and (-not ($a.IsVendor -and ($cat -eq 'MyPeripherals') -and $script:DetectedIds.ContainsKey($a.Id)))) { continue }   # these cards only come from the searches below
         if ($cat -eq 'Selected') { if (-not $a.IsSelected) { continue } }
         elseif ($cat -eq 'Installed') { if (-not $script:InstalledIds.ContainsKey($a.Id)) { continue } }
         elseif ($cat -eq 'MyPeripherals') { if ((-not $a.IsDevice) -and (-not $script:DetectedIds.ContainsKey($a.Id))) { continue } }
