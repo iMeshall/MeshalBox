@@ -11,7 +11,7 @@ MeshalBox is a Windows application that lets you browse an organized catalog of 
 Open **PowerShell** and run:
 
 ```powershell
-irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps1 | iex
 ```
 
 This downloads the latest MeshalBox, then opens it with Administrator rights. Nothing else is installed on your PC, and you always get the newest version.
