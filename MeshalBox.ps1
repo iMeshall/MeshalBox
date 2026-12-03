@@ -6168,6 +6168,41 @@ function Set-AppTip {
     $a.Tip = $base
 }
 
+# A connected device whose name holds a model from vendors.json ("ATTACK SHARK R85HE"): that model's own driver card.
+# The maker must also be recognised (its name is in the device text, or the catalog already matched the maker), so "X3" alone never matches.
+function Get-DeviceVendorModel {
+    param($d, $keep)
+    if ($script:VendorModels.Count -eq 0) { return $null }
+    $text = (@([string]$d.Text, [string]$d.Name, [string]$d.Product) -join ' ').ToLowerInvariant()
+    $tok = @([regex]::Matches($text, '[a-z0-9]+') | ForEach-Object { $_.Value })
+    if ($tok.Count -eq 0) { return $null }
+    $compact = ($tok -join '')
+    $best = $null; $bestLen = 0
+    foreach ($m in $script:VendorModels) {
+        $maker = $false
+        foreach ($vk in $m.VKeys) { if ($vk -and $compact.Contains($vk)) { $maker = $true; break } }
+        if (-not $maker) { foreach ($c in $keep) { if ($m.Domain -and ([string]$c.App.Domain -eq $m.Domain)) { $maker = $true; break } } }
+        if (-not $maker) { continue }
+        foreach ($k in $m.Keys) {
+            if ((-not $k) -or ($k.Length -lt 2) -or ($k.Length -le $bestLen)) { continue }
+            $hit = $false
+            for ($i = 0; ($i -lt $tok.Count) -and (-not $hit); $i++) {
+                $j = ''
+                for ($n = 0; ($n -lt 3) -and (($i + $n) -lt $tok.Count); $n++) {
+                    $j += $tok[$i + $n]
+                    if ($j -eq $k) { $hit = $true; break }
+                    if ($j.Length -gt $k.Length + 12) { break }
+                }
+                if ((-not $hit) -and $tok[$i].Length -gt $k.Length) {            # "attacksharkr85he" written as one word
+                    foreach ($vk in $m.VKeys) { if ($vk -and ($tok[$i] -eq ($vk + $k))) { $hit = $true; break } }
+                }
+            }
+            if ($hit) { $best = $m; $bestLen = $k.Length }
+        }
+    }
+    return $best
+}
+
 # One device at a time: find the programs that support it.
 # Programs of the same family (e.g. Logitech G HUB / Options+) compete for the device: a program that lists the device's model
 # beats one that only matches the maker; among maker-only matches the highest priority wins. Programs without a family are independent.
@@ -6202,6 +6237,15 @@ function Add-DeviceResult {
             $top = ($members | ForEach-Object { [int]$_.App.DetectPriority } | Measure-Object -Maximum).Maximum
             foreach ($m in $members) { if ([int]$m.App.DetectPriority -eq $top) { $keep.Add($m) } }
         }
+    }
+    # a model listed in vendors.json beats the maker's general web page: the person gets that model's driver download itself
+    $vm = $null
+    try { $vm = Get-DeviceVendorModel $d $keep } catch { Write-DebugLog ('Get-DeviceVendorModel: ' + $_.Exception.Message) }
+    if ($vm) {
+        $rest = New-Object System.Collections.Generic.List[object]
+        foreach ($c in $keep) { if (-not (($c.App.Source -eq 'web') -and ($c.App.Category -eq 'Peripherals') -and (-not $c.App.IsVendor))) { $rest.Add($c) } }
+        try { $vc = Get-VendorCard $vm; $rest.Add([pscustomobject]@{ App = $vc; Spec = $true }) } catch { Write-DebugLog ('Get-VendorCard: ' + $_.Exception.Message) }
+        $keep = $rest
     }
     $label = [string]$d.Name
     if (-not $label) { $label = 'VID_' + $d.Vid }
