@@ -5279,6 +5279,58 @@ $worker = {
             return 0
         }
         # removes the program but keeps the folders listed in "keep" (saves, games, firmware...). Returns 0 when the program is gone.
+        # Microsoft Edge cannot be removed by winget (its own setup refuses, exit code 93). Windows unlocks the official
+        # Edge uninstaller when a dummy MicrosoftEdge.exe exists in the legacy Edge folder, so we create it, run setup, remove it.
+        function Remove-EdgeForce([bool]$deleteProfile) {
+            $q = $sync.Queue
+            $id = 'Microsoft.Edge'
+            $appDir = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application'
+            $setup = $null
+            try {
+                $setup = Get-ChildItem -Path (Join-Path $appDir '*\Installer\setup.exe') -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1
+            } catch { }
+            if (-not $setup) { $q.Enqueue("log|$id|Edge uninstaller (setup.exe) was not found - Edge may already be removed. Press F5 to re-scan."); return 0 }
+
+            try { Get-Process -Name 'msedge', 'msedgewebview2' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\Microsoft\Edge\*' -and $_.ProcessName -eq 'msedge' } | Stop-Process -Force -ErrorAction SilentlyContinue } catch { }
+
+            $dummyDir = Join-Path $env:SystemRoot 'SystemApps\Microsoft.MicrosoftEdge_8wekyb3d8bbwe'
+            $dummy = Join-Path $dummyDir 'MicrosoftEdge.exe'
+            $dirCreated = -not (Test-Path -LiteralPath $dummyDir)
+            $fileCreated = -not (Test-Path -LiteralPath $dummy)
+            $code = -1
+            try {
+                if ($fileCreated) { New-Item -Path $dummy -ItemType File -Force | Out-Null }
+                $argLine = '--uninstall --system-level --force-uninstall'
+                if ($deleteProfile) { $argLine += ' --delete-profile' }
+                $q.Enqueue("log|$id|Running the Edge uninstaller (winget cannot remove Edge)...")
+                $p = Start-Process -FilePath $setup.FullName -ArgumentList $argLine -Wait -PassThru -WindowStyle Hidden
+                $code = [int]$p.ExitCode
+            }
+            catch { $q.Enqueue("log|$id|$($_.Exception.Message)") }
+            finally {
+                if ($fileCreated) { Remove-Item -LiteralPath $dummy -Force -ErrorAction SilentlyContinue }
+                if ($dirCreated) { Remove-Item -LiteralPath $dummyDir -Force -ErrorAction SilentlyContinue }
+            }
+
+            # stop Windows / Edge Update from putting Edge back (only Edge Stable is blocked: WebView2 keeps working)
+            try {
+                $k = 'HKLM:\SOFTWARE\Microsoft\EdgeUpdate'
+                if (-not (Test-Path -LiteralPath $k)) { New-Item -Path $k -Force | Out-Null }
+                New-ItemProperty -Path $k -Name 'DoNotUpdateToEdgeWithChromium' -Value 1 -PropertyType DWord -Force | Out-Null
+                $pk = 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate'
+                if (-not (Test-Path -LiteralPath $pk)) { New-Item -Path $pk -Force | Out-Null }
+                New-ItemProperty -Path $pk -Name '{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}' -Value 0 -PropertyType DWord -Force | Out-Null
+                $q.Enqueue("log|$id|Windows was blocked from reinstalling Edge.")
+            } catch { $q.Enqueue("log|$id|Could not block the Edge reinstall: $($_.Exception.Message)") }
+
+            Start-Sleep -Milliseconds 800
+            if (Test-Path -LiteralPath (Join-Path $appDir 'msedge.exe')) {
+                $q.Enqueue("log|$id|Edge is still installed (uninstaller exit code $code).")
+                return -1
+            }
+            return 0
+        }
+
         function Remove-PortableApp($app) {
             $q   = $sync.Queue
             $id  = $app.Id
@@ -5560,6 +5612,13 @@ $worker = {
 
             # ---- Uninstall mode ----
             if ($mode -eq 'uninstall') {
+                if ($app.Id -eq 'Microsoft.Edge') {
+                    $sync.Queue.Enqueue("start|$($app.Id)|")
+                    $code = -1
+                    try { $code = [int](Remove-EdgeForce $true) } catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)"); $code = -1 }
+                    $sync.Queue.Enqueue("done|$($app.Id)|$code")
+                    continue
+                }
                 if ($app.Source -eq 'portable') {
                     $sync.Queue.Enqueue("start|$($app.Id)|")
                     $snapP = @{}
@@ -5772,6 +5831,13 @@ $worker = {
             $code = -1
             $before = Get-StartLnks
             $beforeSA = Get-StoreAppIds
+            if ($app.Id -eq 'Microsoft.Edge') {
+                # the reinstall block added when Edge was removed would make the Edge installer refuse: lift it
+                try {
+                    Remove-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate' -Name '{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}' -ErrorAction SilentlyContinue
+                    Remove-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\EdgeUpdate' -Name 'DoNotUpdateToEdgeWithChromium' -ErrorAction SilentlyContinue
+                } catch { }
+            }
             $wcmd = 'winget install --id ' + $app.Id + ' --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity'
             if ($app.Source) { $wcmd += ' --source ' + $app.Source }
             $wId = ''; if ($app.Lingers) { $wId = $app.Id }
