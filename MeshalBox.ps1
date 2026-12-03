@@ -1110,6 +1110,7 @@ if ($EmbeddedCatalogB64.Length -gt 100) {
 if (-not $catalog) {
     $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
     if (-not $AppsFile) { $AppsFile = Join-Path $scriptDir 'applications.json' }
+    if ((-not (Test-Path -LiteralPath $AppsFile)) -and (Test-Path -LiteralPath (Join-Path $scriptDir 'Data\applications.json'))) { $AppsFile = Join-Path $scriptDir 'Data\applications.json' }
     if (-not (Test-Path -LiteralPath $AppsFile)) {
         [void][System.Windows.MessageBox]::Show("applications.json was not found next to the script:`n$AppsFile`n`nلم يتم العثور على ملف applications.json بجانب البرنامج.", 'MeshalBox', 'OK', 'Error')
         exit 1
@@ -3603,6 +3604,12 @@ function Load-Vendors {
         if ($AppsFile) { $dir = Split-Path -Parent $AppsFile }
         if (-not $dir) { $dir = (Get-Location).Path }
         $p = Join-Path $dir 'vendors.json'
+        # the project keeps its data files in a Data\ folder: also look there (and beside the script's own folder)
+        if (-not (Test-Path -LiteralPath $p)) {
+            foreach ($c in @((Join-Path $dir 'Data\vendors.json'), (Join-Path (Split-Path -Parent $dir) 'Data\vendors.json'), (Join-Path $PSScriptRoot 'Data\vendors.json'))) {
+                if ($c -and (Test-Path -LiteralPath $c)) { $p = $c; break }
+            }
+        }
         if (-not (Test-Path -LiteralPath $p)) { Write-DebugLog 'vendors.json: not found (vendor drivers disabled)'; return }
         $j = Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json
         $ok = 0; $bad = 0
@@ -6270,6 +6277,7 @@ function Add-DeviceResult {
         }
     }
     if ($matched) { $mk = 'matched' } else { $mk = 'no match' }
+    if ($vm) { $mk += (' (vendor model: ' + $vm.Maker + ' ' + $vm.Name + ')') } elseif ($script:VendorModels.Count -eq 0) { $mk += ' (vendors.json not loaded)' }
     $script:DevLines.Add(('VID_{0} PID_{1} | {2} | {3} | product: {4} | {5}' -f $d.Vid, $d.ProdId, $mk, $d.Text, $d.Product, $d.Classes))
 }
 
