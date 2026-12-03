@@ -36,7 +36,8 @@ param(
     [ValidateSet('auto', 'en', 'ar')][string]$Language = 'auto',
     [switch]$NoElevate,
     [switch]$NoUpdateCheck,
-    [string]$AppsFile = ''
+    [string]$AppsFile = '',
+    [string]$SignalFile = ''     # set by the launcher: the window stays hidden until everything is loaded, then this file is written
 )
 
 $ErrorActionPreference = 'Stop'
@@ -106,6 +107,7 @@ if ($PSCommandPath -and (-not $IsCompiledExe) -and ((-not $isSta) -or ((-not $is
         if ($AppsFile) { $argList += " -AppsFile `"$AppsFile`"" }
         if ($NoElevate) { $argList += ' -NoElevate' }
         if ($NoUpdateCheck) { $argList += ' -NoUpdateCheck' }
+        if ($SignalFile) { $argList += " -SignalFile `"$SignalFile`"" }
         if ($isAdmin)   { $child = Start-Process -FilePath $exe -ArgumentList $argList -PassThru }
         else            { $child = Start-Process -FilePath $exe -ArgumentList $argList -Verb RunAs -PassThru }
         if ($script:ConsoleOutput -and $child) {
@@ -3610,7 +3612,7 @@ function Load-Vendors {
             foreach ($m in @($v.models)) {
                 $url = [string]$m.url; $web = [string]$m.web; $good = $false; $h = ''
                 try {
-                    if ($url -and ($url -match '^https://[A-Za-z0-9.\-]+/[A-Za-z0-9_./%+\-]+\.(zip|rar|7z|exe)$')) { $h = ([uri]$url).Host.ToLowerInvariant(); $good = ($hosts -contains $h) }
+                    if ($url -and ($url -match '^https://[A-Za-z0-9.\-]+/[A-Za-z0-9_./%+()&=,~!@\-]+\.(zip|rar|7z|exe)(\?[A-Za-z0-9_=&.%+:,~!@()\-]*)?$')) { $h = ([uri]$url).Host.ToLowerInvariant(); $good = ($hosts -contains $h) }
                     elseif ($web -and ($web -match '^https://[A-Za-z0-9.\-]+(/[^\s"&|<>^]*)?$')) { $h = ([uri]$web).Host.ToLowerInvariant(); $good = ($hosts -contains $h) }
                 } catch { $good = $false }
                 if ((-not $good) -or (-not [string]$m.name)) { $bad++; continue }
@@ -7419,6 +7421,7 @@ try {
             try { Set-ThinScrollBars $window } catch { }
             if ($script:Started) { return }
             $script:Started = $true
+            if ($SignalFile) { $script:GateSw.Restart(); Set-StartupStatus 'logos' }
             try { Start-StoreLogos } catch { Write-DebugLog ('Start-StoreLogos: ' + $_.Exception.Message) }
             [void](Load-CachedIcons)
             Start-IconDownloads
@@ -7431,6 +7434,67 @@ try {
             if ($script:CatalogSkipped -gt 0) { Write-Log ($script:T.catSkipped -f $script:CatalogSkipped) }
             if (-not $NoUpdateCheck) { try { Start-UpdateCheck } catch { } }
         })
+
+    # ------------------------------------------------------------------------------------------
+    # Launcher mode (-SignalFile): the window is created off-screen and shown only when logos and the
+    # installed-apps scan are ready (each with a time limit), so the person never sees it fill up.
+    # Run directly (no -SignalFile) the window simply opens at once, as before.
+    # ------------------------------------------------------------------------------------------
+    function Set-StartupStatus([string]$Phase) {
+        if (-not $SignalFile) { return }
+        try { [System.IO.File]::WriteAllText(($SignalFile + '.status'), $Phase) } catch { }
+    }
+    if ($SignalFile) {
+        try { Remove-Item -LiteralPath $SignalFile -Force -ErrorAction SilentlyContinue } catch { }
+        $script:GateOpen = $false
+        $script:GateProcSw = [System.Diagnostics.Stopwatch]::StartNew()
+        $script:GateSw = [System.Diagnostics.Stopwatch]::StartNew()
+        $window.WindowStartupLocation = 'Manual'
+        $window.Left = -20000; $window.Top = -20000
+        $window.ShowInTaskbar = $false
+        $window.ShowActivated = $false
+        function Open-Gate([string]$Why) {
+            if ($script:GateOpen) { return }
+            $script:GateOpen = $true
+            try { $script:GateTimer.Stop() } catch { }
+            try {
+                $wa = [System.Windows.SystemParameters]::WorkArea
+                $w = [Math]::Min($window.ActualWidth, $wa.Width); $h = [Math]::Min($window.ActualHeight, $wa.Height)
+                if ($w -le 0) { $w = $window.Width }; if ($h -le 0) { $h = $window.Height }
+                $window.Left = $wa.Left + [Math]::Max(0, ($wa.Width - $w) / 2)
+                $window.Top = $wa.Top + [Math]::Max(0, ($wa.Height - $h) / 2)
+                $window.ShowInTaskbar = $true
+                $window.Topmost = $true; [void]$window.Activate(); $window.Topmost = $false
+            } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) }
+            Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds)
+            Set-StartupStatus 'ready'
+            try { [System.IO.File]::WriteAllText($SignalFile, 'ready') } catch { }
+        }
+        $script:GateTimer = New-Object System.Windows.Threading.DispatcherTimer
+        $script:GateTimer.Interval = [TimeSpan]::FromMilliseconds(250)
+        $script:GateTimer.Add_Tick({
+                try {
+                    if (-not $script:Started) {
+                        if ($script:GateProcSw.Elapsed.TotalSeconds -ge 15) { Open-Gate 'safety: window never rendered' }
+                        return
+                    }
+                    $t = $script:GateSw.Elapsed.TotalSeconds
+                    $icons = $true; if ($script:IconTimer -and $script:IconTimer.IsEnabled) { $icons = $false }
+                    $scan = (-not $script:ScanBusy)
+                    $grid = (-not $script:GridTimer.IsEnabled)
+                    if (-not $script:GateLogged -and $icons) { $script:GateLogged = $true; Write-DebugLog ('Startup: logos ready after {0:N1}s' -f $t) }
+                    if (-not $script:GateLogged2 -and $scan) { $script:GateLogged2 = $true; Write-DebugLog ('Startup: installed-apps scan finished after {0:N1}s' -f $t) }
+                    if ((-not $icons) -and ($t -lt 20)) { Set-StartupStatus 'logos' } elseif (-not $scan) { Set-StartupStatus 'scan' } else { Set-StartupStatus 'finish' }
+                    $iconsOk = ($icons -or ($t -ge 20))
+                    $scanOk = ($scan -or ($t -ge 15))
+                    if (($iconsOk -and $scanOk -and $grid) -or ($t -ge 40)) {
+                        $why = 'ready'; if ((-not $icons) -or (-not $scan)) { $why = 'time limit' }
+                        Open-Gate $why
+                    }
+                } catch { Open-Gate ('error: ' + $_.Exception.Message) }
+            })
+        $script:GateTimer.Start()
+    }
 
     [void]$window.ShowDialog()
 }
