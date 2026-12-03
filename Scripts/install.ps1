@@ -1,7 +1,7 @@
 # MeshalBox launcher
 # Run this in PowerShell (it downloads the latest MeshalBox, then opens it as Administrator):
 #
-#   irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps1 | iex
 #
 # What it does: downloads the repository ZIP from GitHub into %LOCALAPPDATA%\MeshalBox\app,
 # then starts MeshalBox.ps1 with Administrator rights. Nothing else is installed.
@@ -34,7 +34,10 @@ function Invoke-MeshalBoxLauncher {
         Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$repo/archive/refs/heads/$branch.zip" -OutFile $zip
         Expand-Archive -LiteralPath $zip -DestinationPath $work -Force
 
-        $src = Get-ChildItem -LiteralPath $work -Directory | Select-Object -First 1
+        # the app files may sit in the repository root or in a sub-folder: the folder that holds MeshalBox.ps1 is the source
+        $found = Get-ChildItem -LiteralPath $work -Recurse -File -Filter 'MeshalBox.ps1' | Select-Object -First 1
+        if (-not $found) { throw 'The download is missing MeshalBox.ps1 or applications.json.' }
+        $src = $found.Directory
         $srcScript = Join-Path $src.FullName 'MeshalBox.ps1'
         $srcCatalog = Join-Path $src.FullName 'applications.json'
         if (-not (Test-Path -LiteralPath $srcScript) -or -not (Test-Path -LiteralPath $srcCatalog)) {
@@ -53,6 +56,9 @@ function Invoke-MeshalBoxLauncher {
         $text = [IO.File]::ReadAllText($srcScript, [Text.Encoding]::UTF8)
         [IO.File]::WriteAllText($script, $text, (New-Object Text.UTF8Encoding($true)))
         Copy-Item -LiteralPath $srcCatalog -Destination (Join-Path $appDir 'applications.json') -Force
+        # official maker drivers list (optional file)
+        $srcVendors = Join-Path $src.FullName 'vendors.json'
+        if (Test-Path -LiteralPath $srcVendors) { Copy-Item -LiteralPath $srcVendors -Destination (Join-Path $appDir 'vendors.json') -Force }
 
         $logosOld = Join-Path $appDir 'logos'
         $logosNew = Join-Path $src.FullName 'logos'
