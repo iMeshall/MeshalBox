@@ -818,11 +818,11 @@ $Strings = @{
         shortcutRows  = @('Ctrl+K / Ctrl+F|Search apps', 'Esc|Clear the search, or close a menu', 'F5|Rescan this PC', 'Ctrl+S|Export selection', 'Ctrl+O|Import selection', 'Tab|Jump between sidebar, apps and actions', 'Arrow keys|Move between apps', 'Space|Select or unselect the focused app')
         emptyNoMatch  = 'No apps match "{0}"'
         wgMore        = 'More from WinGet'
-        vdDescDl      = 'Official driver for {0} ({1} file, direct from the maker). Downloads it and opens its folder - unpack it and run the setup inside.'
+        vdDescDl      = 'Official driver for {0} ({1} file, direct from the maker). Downloads it, unpacks it into its own folder on your desktop and opens that folder - run the setup inside.'
         vdDescWeb     = 'Official web tool for {0}: opens in the browser, nothing to install.'
         vdKeyboard    = 'keyboard'; vdMouse = 'mouse'; vdHeadset = 'headset'; vdOther = 'device'
-        vdSaved       = [string][char]0x2193 + ' Downloaded - folder opened'
-        vdLog         = 'Driver saved to: {0}'
+        vdSaved       = [string][char]0x2193 + ' Unpacked to the desktop'
+        vdLog         = 'Driver unpacked to: {0}'
         vdFailLog     = 'Could not download the driver file - the maker page was opened instead: {0}'
         wgCat         = 'WinGet'
         wgDesc        = 'From WinGet - {0}'
@@ -1021,11 +1021,11 @@ $Strings = @{
         shortcutRows  = @('Ctrl+K / Ctrl+F|بحث عن برنامج', 'Esc|مسح البحث أو إغلاق قائمة', 'F5|إعادة فحص الجهاز', 'Ctrl+S|تصدير التحديد', 'Ctrl+O|استيراد التحديد', 'Tab|الانتقال بين القائمة الجانبية والبرامج والأزرار', 'مفاتيح الأسهم|التنقل بين البرامج', 'Space|تحديد البرنامج المُركَّز عليه أو إلغاء تحديده')
         emptyNoMatch  = 'لا توجد برامج تطابق "{0}"'
         wgMore        = 'المزيد من WinGet'
-        vdDescDl      = 'التعريف الرسمي لـ {0} (ملف {1}، مباشرة من الشركة). يُنزَّل ويُفتح مجلده - فكّ الضغط وشغّل المثبّت بداخله.'
+        vdDescDl      = 'التعريف الرسمي لـ {0} (ملف {1}، مباشرة من الشركة). يُنزَّل ويُفكّ ضغطه في مجلد خاص على سطح المكتب ويُفتح - شغّل المثبّت بداخله.'
         vdDescWeb     = 'الأداة الرسمية على الويب لـ {0}: تُفتح في المتصفح بلا تثبيت.'
         vdKeyboard    = 'لوحة مفاتيح'; vdMouse = 'ماوس'; vdHeadset = 'سماعة'; vdOther = 'جهاز'
-        vdSaved       = [string][char]0x2193 + ' تم التنزيل وفُتح المجلد'
-        vdLog         = 'تم حفظ التعريف في: {0}'
+        vdSaved       = [string][char]0x2193 + ' فُكّ الضغط على سطح المكتب'
+        vdLog         = 'تم فك ضغط التعريف في: {0}'
         vdFailLog     = 'تعذّر تنزيل ملف التعريف - فُتحت صفحة الشركة بدلًا منه: {0}'
         wgCat         = 'WinGet'
         wgDesc        = 'من WinGet - {0}'
@@ -5771,13 +5771,19 @@ $worker = {
                 continue
             }
             if ($app.Source -eq 'vendor') {
-                # official maker driver: the archive is saved in Downloads\MeshalBox Drivers and its folder is opened (nothing is run automatically)
+                # official maker driver: the archive is saved in a folder on the desktop (temp download is deleted) (nothing is run automatically)
                 $sync.Queue.Enqueue("start|$($app.Id)|")
                 $saved = $null
                 try {
                     try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
-                    $vdir = Join-Path (Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads') 'MeshalBox Drivers'
-                    [void](New-Item -ItemType Directory -Path $vdir -Force)
+                    # the archive is downloaded to a temp folder, unpacked into its own folder on the desktop, and the temp archive is deleted
+                    $vdir = Join-Path ([IO.Path]::GetTempPath()) 'MeshalBox_driver'
+                    if (-not (Test-Path -LiteralPath $vdir)) { [void](New-Item -ItemType Directory -Path $vdir -Force) }
+                    $deskRoot = $desktop
+                    if ((-not $deskRoot) -or (-not (Test-Path -LiteralPath $deskRoot))) { $deskRoot = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Desktop' }
+                    $outName = ([string]$app.NameEn -replace '[\\/:*?"<>|]', ' ').Trim()
+                    if (-not $outName) { $outName = 'Driver' }
+                    $outDir = Join-Path $deskRoot $outName
                     $vfile = ([System.IO.Path]::GetFileName(([uri]$app.Url).AbsolutePath) -replace '[^A-Za-z0-9._ -]', '_')
                     $vdest = Join-Path $vdir $vfile
                     $vpart = $vdest + '.part'
@@ -5812,7 +5818,43 @@ $worker = {
                     } finally { $fs.Close() }
                     if (-not $okFile) { throw 'the downloaded file is not a valid archive/program' }
                     Move-Item -LiteralPath $vpart -Destination $vdest -Force
-                    $saved = $vdest
+                    [void](New-Item -ItemType Directory -Path $outDir -Force)
+                    $unpacked = $false
+                    if ($vfile -match '\.zip$') {
+                        # unpack by hand: every entry is kept inside the target folder
+                        try {
+                            Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+                            $root = [IO.Path]::GetFullPath($outDir).TrimEnd('\') + '\'
+                            $zip = [IO.Compression.ZipFile]::OpenRead($vdest)
+                            try {
+                                foreach ($en in $zip.Entries) {
+                                    $target = [IO.Path]::GetFullPath((Join-Path $outDir $en.FullName))
+                                    if (-not $target.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { continue }
+                                    if ($en.FullName.EndsWith('/') -or $en.FullName.EndsWith('\')) { [void](New-Item -ItemType Directory -Path $target -Force); continue }
+                                    [void](New-Item -ItemType Directory -Path ([IO.Path]::GetDirectoryName($target)) -Force)
+                                    [IO.Compression.ZipFileExtensions]::ExtractToFile($en, $target, $true)
+                                }
+                            } finally { $zip.Dispose() }
+                            $unpacked = $true
+                        } catch { $sync.Queue.Enqueue("log|$($app.Id)|Unpack failed: $($_.Exception.Message)") }
+                    }
+                    elseif ($vfile -match '\.(rar|7z)$') {
+                        # Windows' own tar.exe (bsdtar) can read RAR and 7z; if it cannot, the archive itself is kept in the folder
+                        try {
+                            $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+                            if (Test-Path -LiteralPath $tar) {
+                                $tp = Start-Process -FilePath $tar -ArgumentList ('-xf "' + $vdest + '" -C "' + $outDir + '"') -Wait -PassThru -WindowStyle Hidden
+                                if (($tp.ExitCode -eq 0) -and (@(Get-ChildItem -LiteralPath $outDir -Recurse -File -ErrorAction SilentlyContinue).Count -gt 0)) { $unpacked = $true }
+                            }
+                        } catch { }
+                    }
+                    if ($unpacked) { Remove-Item -LiteralPath $vdest -Force -ErrorAction SilentlyContinue }
+                    else {
+                        # a program file, or an archive Windows cannot open by itself: it is placed in the folder as it is
+                        Move-Item -LiteralPath $vdest -Destination (Join-Path $outDir $vfile) -Force
+                        $sync.Queue.Enqueue("log|$($app.Id)|Could not unpack automatically - the downloaded file was placed in the folder.")
+                    }
+                    $saved = $outDir
                 }
                 catch {
                     if ($vpart) { Remove-Item -LiteralPath $vpart -Force -ErrorAction SilentlyContinue }
@@ -5821,7 +5863,7 @@ $worker = {
                 if ($sync.Cancel -and (-not $saved)) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 if ($saved) {
                     $sync.Queue.Enqueue("prog|$($app.Id)|1")
-                    try { Start-Process explorer.exe -ArgumentList ('/select,"' + $saved + '"') } catch { }
+                    try { Start-Process explorer.exe -ArgumentList ('"' + $saved + '"') } catch { }
                     $sync.Queue.Enqueue("manual|$($app.Id)|$saved")
                 }
                 else {
@@ -6189,9 +6231,14 @@ function Get-DeviceVendorModel {
         $maker = $false
         foreach ($vk in $m.VKeys) { if ($vk -and $compact.Contains($vk)) { $maker = $true; break } }
         if (-not $maker) { foreach ($c in $keep) { if ($m.Domain -and ([string]$c.App.Domain -eq $m.Domain)) { $maker = $true; break } } }
-        if (-not $maker) { continue }
         foreach ($k in $m.Keys) {
             if ((-not $k) -or ($k.Length -lt 2) -or ($k.Length -le $bestLen)) { continue }
+            # without the maker's name only a distinctive model code counts: 4+ characters, letters AND digits, listed once ("R85HE" yes, "X3" no)
+            if (-not $maker) {
+                if (($k.Length -lt 4) -or ($k -notmatch '[a-z]') -or ($k -notmatch '[0-9]')) { continue }
+                $dup = 0; foreach ($o in $script:VendorModels) { if ($o.Keys -contains $k) { $dup++ } }
+                if ($dup -ne 1) { continue }
+            }
             $hit = $false
             for ($i = 0; ($i -lt $tok.Count) -and (-not $hit); $i++) {
                 $j = ''
