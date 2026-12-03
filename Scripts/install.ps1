@@ -38,11 +38,11 @@ function Invoke-MeshalBoxLauncher {
         $found = Get-ChildItem -LiteralPath $work -Recurse -File -Filter 'MeshalBox.ps1' | Select-Object -First 1
         if (-not $found) { throw 'The download is missing MeshalBox.ps1 or applications.json.' }
         $src = $found.Directory
-        $srcScript = Join-Path $src.FullName 'MeshalBox.ps1'
-        $srcCatalog = Join-Path $src.FullName 'applications.json'
-        if (-not (Test-Path -LiteralPath $srcScript) -or -not (Test-Path -LiteralPath $srcCatalog)) {
-            throw 'The download is missing MeshalBox.ps1 or applications.json.'
-        }
+        $srcScript = $found.FullName
+        # applications.json / vendors.json may sit next to the script or inside a Data\ sub-folder: search the whole download
+        $catFile = Get-ChildItem -LiteralPath $work -Recurse -File -Filter 'applications.json' | Select-Object -First 1
+        if (-not $catFile) { throw 'The download is missing applications.json.' }
+        $srcCatalog = $catFile.FullName
         # make sure the catalog is valid before replacing the working copy
         $catText = Get-Content -LiteralPath $srcCatalog -Raw -Encoding UTF8
         try { $null = $catText | ConvertFrom-Json }
@@ -57,13 +57,15 @@ function Invoke-MeshalBoxLauncher {
         [IO.File]::WriteAllText($script, $text, (New-Object Text.UTF8Encoding($true)))
         Copy-Item -LiteralPath $srcCatalog -Destination (Join-Path $appDir 'applications.json') -Force
         # official maker drivers list (optional file)
-        $srcVendors = Join-Path $src.FullName 'vendors.json'
-        if (Test-Path -LiteralPath $srcVendors) { Copy-Item -LiteralPath $srcVendors -Destination (Join-Path $appDir 'vendors.json') -Force }
+        $vendFile = Get-ChildItem -LiteralPath $work -Recurse -File -Filter 'vendors.json' | Select-Object -First 1
+        if ($vendFile) { Copy-Item -LiteralPath $vendFile.FullName -Destination (Join-Path $appDir 'vendors.json') -Force }
 
         $logosOld = Join-Path $appDir 'logos'
-        $logosNew = Join-Path $src.FullName 'logos'
-        if (Test-Path -LiteralPath $logosOld) { Remove-Item -LiteralPath $logosOld -Recurse -Force }
-        if (Test-Path -LiteralPath $logosNew) { Copy-Item -LiteralPath $logosNew -Destination $logosOld -Recurse -Force }
+        $logosDir = Get-ChildItem -LiteralPath $work -Recurse -Directory -Filter 'logos' | Select-Object -First 1
+        if ($logosDir) {
+            if (Test-Path -LiteralPath $logosOld) { Remove-Item -LiteralPath $logosOld -Recurse -Force }
+            Copy-Item -LiteralPath $logosDir.FullName -Destination $logosOld -Recurse -Force
+        }
         Get-ChildItem -LiteralPath $appDir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
     }
     catch {
