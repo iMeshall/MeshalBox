@@ -13,7 +13,7 @@ MeshalBox تطبيق لويندوز يتيح لك تصفح كتالوج منظّ
 افتح **PowerShell** ونفّذ الأمر:
 
 ```powershell
-irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps1 | iex
 ```
 
 ينزّل هذا الأمر أحدث نسخة من MeshalBox ثم يفتحها بصلاحيات المدير. لا يُثبَّت شيء آخر على جهازك، وتحصل دائماً على أحدث إصدار.
