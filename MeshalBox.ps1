@@ -3523,7 +3523,7 @@ function Get-WgCard {
     $script:ById[$Id] = $a
     $script:WgCards[$k] = $a
     # installed already (found by name in Programs and Features / Start Menu, even when winget cannot match its id)?
-    try { if (Test-WgNameInstalled $Name) { $script:InstalledIds[$Id] = $true; Set-Status $a 'st_installed' } } catch { }
+    try { if (Test-WgNameInstalled $Name) { $script:InstalledIds[$Id] = $true; Set-Status $a 'st_installed'; Update-InstalledCount } } catch { }
     if ($null -ne $script:IconTodo -and $a.IconKey) { $script:IconTodo.Add($a) }
     $script:WgIconDirty = $true
     Apply-WgMeta $a
