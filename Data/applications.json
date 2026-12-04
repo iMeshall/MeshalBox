@@ -3212,6 +3212,16 @@
       "descAr": "مازج صوت افتراضي لتوجيه ودمج الميكروفون والألعاب والموسيقى."
     },
     {
+      "id": "9WZDNCRFJ3TJ",
+      "en": "Netflix",
+      "ar": "نتفلكس",
+      "category": "Media",
+      "domain": "netflix.com",
+      "source": "msstore",
+      "desc": "Watch Netflix movies, series and shows on your PC, with downloads for offline viewing.",
+      "descAr": "شاهد أفلام ومسلسلات وبرامج نتفلكس على الكمبيوتر، مع إمكانية التنزيل للمشاهدة بدون إنترنت."
+    },
+    {
       "id": "Stremio.Stremio",
       "en": "Stremio",
       "ar": "ستريميو",
