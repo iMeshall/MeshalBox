@@ -2783,15 +2783,28 @@
       "descAr": "يتحكم بإضاءة RGB ومراوح وملحقات Corsair."
     },
     {
-      "id": "9P1TBXR6QDCX",
+      "id": "HyperX.NGENUITY",
       "en": "HyperX NGENUITY",
       "ar": "هايبر إكس NGENUITY",
       "category": "Peripherals",
       "detect": {"kw": ["HyperX"]},
       "domain": "hyperx.com",
+      "source": "direct",
+      "url": "https://files.hyperx.com/software-installers/ngenuity/stable/3.2.0/HyperX_NGENUITY_Installer.exe",
+      "dir": "HyperXNGENUITY",
+      "desc": "The current NGENUITY for HyperX keyboards, mice, and headsets: lighting, macros, DPI and audio settings (official installer from HyperX).",
+      "descAr": "النسخة الحالية من NGENUITY لتخصيص لوحات مفاتيح وفأرات وسماعات HyperX: الإضاءة والماكرو وDPI والصوت (المثبّت الرسمي من HyperX)."
+    },
+    {
+      "id": "9P1TBXR6QDCX",
+      "en": "HyperX NGENUITY Legacy",
+      "ar": "هايبر إكس NGENUITY Legacy",
+      "category": "Peripherals",
+      "detect": {"kw": ["HyperX"]},
+      "domain": "hyperx.com",
       "source": "msstore",
-      "desc": "HyperX software for keyboards, mice, and headsets (NGENUITY Legacy, installed from the Microsoft Store).",
-      "descAr": "برنامج HyperX لتخصيص لوحات مفاتيح وفأرات وسماعات HyperX (نسخة NGENUITY Legacy من متجر مايكروسوفت)."
+      "desc": "The older NGENUITY for HyperX keyboards, mice, and headsets (Legacy version, installed from the Microsoft Store). Pick this if your device is not supported by the new NGENUITY.",
+      "descAr": "النسخة القديمة من NGENUITY لتخصيص لوحات مفاتيح وفأرات وسماعات HyperX (إصدار Legacy من متجر مايكروسوفت). اخترها إذا كان جهازك غير مدعوم في النسخة الجديدة."
     },
     {
       "id": "Glorious.CORE",
