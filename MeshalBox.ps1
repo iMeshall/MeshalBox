@@ -3486,6 +3486,20 @@ function Update-WgCardTexts {
     }
 }
 
+$script:InstalledNames = $null     # normalised names of everything found installed by the last scan
+function Test-WgNameInstalled([string]$Name) {
+    if ((-not $script:InstalledNames) -or (-not $Name)) { return $false }
+    $k = [regex]::Replace(($Name.ToLowerInvariant() -replace '\+', 'plus'), '[^\p{L}\p{Nd}]', '')
+    if ($k.Length -lt 4) { return $false }
+    if ($script:InstalledNames.Contains($k)) { return $true }
+    foreach ($n in $script:InstalledNames) {
+        if ($n.StartsWith($k)) {
+            $rest = $n.Substring($k.Length)
+            if ($rest -match '^(\d+|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?)$') { return $true }
+        }
+    }
+    return $false
+}
 function Get-WgCard {
     param([string]$Id, [string]$Name, [string]$Ver)
     $k = $Id.ToLowerInvariant()
@@ -3508,6 +3522,8 @@ function Get-WgCard {
     $script:Apps.Add($a)
     $script:ById[$Id] = $a
     $script:WgCards[$k] = $a
+    # installed already (found by name in Programs and Features / Start Menu, even when winget cannot match its id)?
+    try { if (Test-WgNameInstalled $Name) { $script:InstalledIds[$Id] = $true; Set-Status $a 'st_installed' } } catch { }
     if ($null -ne $script:IconTodo -and $a.IconKey) { $script:IconTodo.Add($a) }
     $script:WgIconDirty = $true
     Apply-WgMeta $a
@@ -6103,6 +6119,11 @@ function Finish-InstalledScan {
     $script:ScanTimer.Stop()
     $set = @{}
     foreach ($i in @($script:ScanResult.Ids)) { $set[[string]$i] = $true }
+    try {
+        $script:InstalledNames = New-Object 'System.Collections.Generic.HashSet[string]'
+        foreach ($n0 in @($script:ScanResult.Names)) { if ($n0) { [void]$script:InstalledNames.Add([string]$n0) } }
+        foreach ($wc0 in @($script:WgCards.Values)) { if (Test-WgNameInstalled ([string]$wc0.NameEn)) { $set[$wc0.Id] = $true } }
+    } catch { }
     # programs installed through WinGet that the catalog does not list: they get a card too, so they show under "Installed"
     try {
         $dd = Get-WgDedupe
