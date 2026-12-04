@@ -3706,7 +3706,7 @@ function Refresh-Grid {
     $catTotal = 0                                      # apps in this category before the search filter is applied
     foreach ($a in $script:Apps) {
         if ($a.IsDevice -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected')) { continue }
-        if (($a.IsWinget -or $a.IsVendor) -and (-not (($cat -eq 'Selected') -and $a.IsSelected)) -and (-not ($a.IsVendor -and ($cat -eq 'MyPeripherals') -and $script:DetectedIds.ContainsKey($a.Id)))) { continue }   # these cards only come from the searches below
+        if (($a.IsWinget -or $a.IsVendor) -and (-not (($cat -eq 'Installed') -and $a.IsWinget -and $script:InstalledIds.ContainsKey($a.Id))) -and (-not (($cat -eq 'Selected') -and $a.IsSelected)) -and (-not ($a.IsVendor -and ($cat -eq 'MyPeripherals') -and $script:DetectedIds.ContainsKey($a.Id)))) { continue }   # these cards only come from the searches below
         if ($cat -eq 'Selected') { if (-not $a.IsSelected) { continue } }
         elseif ($cat -eq 'Installed') { if (-not $script:InstalledIds.ContainsKey($a.Id)) { continue } }
         elseif ($cat -eq 'MyPeripherals') { if ((-not $a.IsDevice) -and (-not $script:DetectedIds.ContainsKey($a.Id))) { continue } }
@@ -5953,13 +5953,27 @@ function Update-Bar {
 $script:InstalledIds = @{}
 $script:ScanBusy = $false
 $scanWorker = {
-    param($apps, $result)
+    param($apps, $result, $common)
     $found = New-Object 'System.Collections.Generic.List[string]'
     function Norm([string]$s) { return (($s.ToLowerInvariant() -replace '\+', 'plus') -replace '[^\p{L}\p{Nd}]', '') }
     try {
         try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
         $text = ''
         try { $text = (& winget list --accept-source-agreements --disable-interactivity 2>&1 | Out-String) } catch { }
+
+        # every package that WinGet recognises on this PC (also the ones that are not in applications.json)
+        try {
+            if ($text -and $common) {
+                . ([scriptblock]::Create($common))
+                $wgNoise = '^(Microsoft\.(VCLibs|UI\.Xaml|WindowsAppRuntime|DesktopAppInstaller|AppInstaller|EdgeWebView2Runtime|Edge|DirectX|WindowsSDK)(\.|$))'
+                $wgRows = New-Object 'System.Collections.Generic.List[object]'
+                foreach ($r in @(Parse-WgTable @($text -split "`r?`n"))) {
+                    $rid = [string]$r.Id
+                    if ($rid.Contains('.') -and ($rid -notmatch $wgNoise)) { $wgRows.Add([pscustomobject]@{ Id = $rid; Name = [string]$r.Name; Ver = [string]$r.Ver }) }
+                }
+                $result.WgRows = $wgRows.ToArray()
+            }
+        } catch { }
 
         # names of everything registered in "Programs and Features" (machine + current user)
         $names = New-Object 'System.Collections.Generic.HashSet[string]'
@@ -6070,14 +6084,14 @@ function Start-InstalledScan {
     Write-Log $script:T.scanStart
     if (-not $script:Busy) { $script:txtProgress.Text = $script:T.scanStart }
     if ($script:Cat -eq 'Installed') { Refresh-Grid }
-    $script:ScanResult = [hashtable]::Synchronized(@{ Done = $false; Ids = @() })
+    $script:ScanResult = [hashtable]::Synchronized(@{ Done = $false; Ids = @(); WgRows = @() })
     $list = @($script:Apps | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Dir = $_.Dir; Exe = $_.Exe; InstNames = $_.InstNames; InstPaths = $_.InstPaths } })
     $rs = [runspacefactory]::CreateRunspace()
     $rs.ApartmentState = 'MTA'
     $rs.Open()
     $ps = [powershell]::Create()
     $ps.Runspace = $rs
-    [void]$ps.AddScript($scanWorker).AddArgument($list).AddArgument($script:ScanResult)
+    [void]$ps.AddScript($scanWorker).AddArgument($list).AddArgument($script:ScanResult).AddArgument($script:WgCommonText)
     $script:ScanHandle = $ps.BeginInvoke()
     $script:ScanPs = $ps
     $script:ScanRs = $rs
@@ -6089,6 +6103,23 @@ function Finish-InstalledScan {
     $script:ScanTimer.Stop()
     $set = @{}
     foreach ($i in @($script:ScanResult.Ids)) { $set[[string]$i] = $true }
+    # programs installed through WinGet that the catalog does not list: they get a card too, so they show under "Installed"
+    try {
+        $dd = Get-WgDedupe
+        foreach ($x in @($script:ScanResult.WgRows)) {
+            if ((-not $x) -or (-not $x.Id)) { continue }
+            $wid = [string]$x.Id
+            $nm  = ([string]$x.Name).TrimEnd([char]0x2026).Trim()
+            if ($script:WgIds) {
+                $ix = [Array]::IndexOf($script:WgIds, $wid)
+                if (($ix -ge 0) -and $script:WgNames[$ix]) { $nm = [string]$script:WgNames[$ix] }
+            }
+            if (-not $nm) { continue }
+            if ($dd.ContainsKey('i:' + (Normalize-WgId $wid)) -or $dd.ContainsKey('n:' + (Normalize-WgKey $nm))) { continue }
+            $wc = Get-WgCard $wid $nm ([string]$x.Ver)
+            if ($wc) { $set[$wc.Id] = $true }
+        }
+    } catch { Write-DebugLog ('WinGet installed cards: ' + $_.Exception.Message) }
     $script:InstalledIds = $set
     foreach ($a in $script:Apps) { if ($a.StatusKey -eq 'st_installed' -and (-not $set.ContainsKey($a.Id))) { Set-Status $a '' } }
     try { if ($script:ScanResult.Names) { Set-Content -Path (Join-Path $script:SettingsDir 'installed_names.txt') -Value @($script:ScanResult.Names) -Encoding UTF8 } } catch { }
