@@ -4930,6 +4930,12 @@ $worker = {
         # Nothing is deleted here. Everything found goes into $sync.Left and the user reviews it. Only exact name matches are used
         # (the app's name or the Id without its publisher), folders of programs that are still installed are never offered.
         function Get-ArpEntries($app) {
+            $goDrv = '(?i)goxlr.*(driver|audio)|(driver|audio).*goxlr'
+            if ([string]$app.Id -eq 'TCHelicon.GoXLRDriver') {
+                # registered under another name (e.g. "TC-HELICON GoXLR ... Driver"). Name matching is not used here,
+                # because "GoXLR Audio Driver" would also match the GoXLR app itself.
+                return @(Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { ([string]$_.DisplayName) -match $goDrv })
+            }
             $keys = @()
             $k1 = Get-Norm ([string]$app.Name); if ($k1.Length -ge 3) { $keys += $k1 }
             $parts = @(([string]$app.Id) -split '\.')
@@ -4939,6 +4945,7 @@ $worker = {
             foreach ($rk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
                 foreach ($it in @(Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue)) {
                     if (-not $it.DisplayName) { continue }
+                    if (([string]$app.Id -eq 'TCHelicon.GoXLR') -and (([string]$it.DisplayName) -match $goDrv)) { continue }   # the driver has its own card
                     $n = Get-Norm ([string]$it.DisplayName)
                     foreach ($k in $keys) {
                         if ($n -eq $k) { $exact += $it; break }
@@ -6015,7 +6022,8 @@ $worker = {
                 try { if ($fpLite) { Stop-AppProcesses @($fpLite.Dirs) } } catch { }                                       # close its tray / background programs first
                 if ($sync.Deep) { $fp = $fpLite }                                               # deep clean: note what the program owns before it is gone
                 $wId = ''; if ($app.Lingers) { $wId = $app.Id }
-                $code = Run-Winget $ucmd $app.Id 'install' $false $wId 'absent' ([string]$app.Name)
+                if ($app.Id -eq 'TCHelicon.GoXLRDriver') { $code = -1978335212 }   # removed by its own uninstaller (fallback below)
+                else { $code = Run-Winget $ucmd $app.Id 'install' $false $wId 'absent' ([string]$app.Name) }
                 # user-scope package + elevated session -> winget refuses (0x8A15007D-style error); retry without admin rights
                 if (($code -eq -1978335107) -and -not $sync.Cancel) {
                     $sync.Queue.Enqueue("log|$($app.Id)|User-scope app - retrying the removal without administrator rights...")
@@ -6033,7 +6041,7 @@ $worker = {
                     try {
                         Start-Sleep -Milliseconds 800
                         $fdirs = @(); if ($fpLite) { $fdirs = @($fpLite.Dirs) }
-                        $gone = @(Remove-AppResidue $app $fdirs $snap)
+                        $gone = @(); if ($app.Id -ne 'TCHelicon.GoXLRDriver') { $gone = @(Remove-AppResidue $app $fdirs $snap) }   # never touch the GoXLR app's shortcuts
                         if ($gone.Count -gt 0) { $sync.Queue.Enqueue("log|$($app.Id)|Removed leftover shortcuts / startup entries: $($gone -join ', ')") }
                     } catch { }
                     # emulators: the BIOS / firmware folder on the desktop is of no use without the emulator
@@ -6403,8 +6411,8 @@ $scanWorker = {
                 }
             }
             if ($a.Id -eq 'TCHelicon.GoXLRDriver') {
-                # the driver's entry is written in different ways ("TC-HELICON GoXLR ... Driver")
-                $hit = [bool](@($names | Where-Object { $_ -match 'goxlr.*(driver|audio)|(driver|audio).*goxlr' }).Count)
+                # only a Programs-and-Features entry with an uninstaller counts (a leftover shortcut does not)
+                $hit = [bool](@(Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { (([string]$_.DisplayName) -match '(?i)goxlr.*(driver|audio)|(driver|audio).*goxlr') -and $_.UninstallString }).Count)
             }
             if ((-not $hit) -and $a.InstNames) {
                 foreach ($nn in $a.InstNames) { $k3 = Norm ([string]$nn); if ($k3.Length -ge 3 -and $names.Contains($k3)) { $hit = $true; break } }
