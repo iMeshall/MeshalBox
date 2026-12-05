@@ -4949,6 +4949,22 @@
       "descAr": "تطبيق GoXLR الرسمي من TC-Helicon لأجهزة GoXLR وGoXLR Mini: يُحمَّل المثبّت الرسمي تلقائيًا ويبدأ تثبيته مع تعريف الصوت (Audio Driver)."
     },
     {
+      "id": "TCHelicon.GoXLRDriver",
+      "en": "GoXLR Audio Driver",
+      "ar": "تعريف صوت GoXLR",
+      "category": "Peripherals",
+      "detect": {"kw": ["GoXLR"]},
+      "domain": "tchelicon.com",
+      "icon": "https://cdn.jsdelivr.net/gh/Zoullx/chocolatey-packages/icons/goxlr.png",
+      "iconOnly": true,
+      "source": "direct",
+      "url": "https://cdn-media.empowertribe.com/85af9507cf00c1509e3b4335e4c90580/TC-HELICON_GoXLR_v5.72.0_2024-12-13.zip",
+      "dir": "GoXLRDriver",
+      "driver": {"name": "GoXLR Audio Driver", "url": "https://cdn-media.empowertribe.com/85af9507cf00c1509e3b4335e4c90580/TC-HELICON_GoXLR_v5.72.0_2024-12-13.zip", "detect": "(?i)goxlr.*(driver|audio)|(driver|audio).*goxlr"},
+      "desc": "The official TC-Helicon USB audio driver for the GoXLR and GoXLR Mini: downloads the latest version and starts its installer.",
+      "descAr": "تعريف الصوت الرسمي من TC-Helicon لأجهزة GoXLR وGoXLR Mini: يُحمَّل أحدث إصدار ويبدأ تثبيته."
+    },
+    {
       "id": "FocusriteAudioEngineeringLtd.FocusriteControl2",
       "en": "Focusrite Control 2",
       "ar": "Focusrite Control 2",
