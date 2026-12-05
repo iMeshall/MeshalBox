@@ -3693,6 +3693,16 @@ function Initialize-WgIndex {
 }
 
 function Normalize-WgKey([string]$s) { return ([regex]::Replace($s.ToLowerInvariant(), '[^a-z0-9]', '')) }
+# like Normalize-WgKey, but Arabic letters are kept (and their common spelling variants made equal):
+# alef with hamza / madda -> alef, teh marbuta -> heh, alef maksura -> yeh; tatweel and harakat removed
+function Normalize-SearchKey([string]$s) {
+    if (-not $s) { return '' }
+    $t = $s.ToLowerInvariant()
+    $t = [regex]::Replace($t, '[آأإٱ]', [string][char]0x0627)
+    $t = $t.Replace([string][char]0x0629, [string][char]0x0647).Replace([string][char]0x0649, [string][char]0x064A)
+    $t = [regex]::Replace($t, '[ـً-ٰٟ]', '')
+    return ([regex]::Replace($t, '[^a-z0-9ء-ي]', ''))
+}
 function Normalize-WgId([string]$s) { return ([regex]::Replace($s.ToLowerInvariant(), '\.(x86|x64|arm64)$', '')) }
 
 # ids and names already in the curated catalog: a WinGet result that matches one of them is not shown twice
@@ -3902,6 +3912,9 @@ function Load-Vendors {
         }
         if (-not (Test-Path -LiteralPath $p)) { Write-DebugLog 'vendors.json: not found (vendor drivers disabled)'; return }
         $j = Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json
+        # "makerAliases": { "AJAZZ": ["اجاز", ...] } - other spellings of a maker whose models are listed under another vendor
+        $makerAliases = @{}
+        if ($j.makerAliases) { foreach ($pr in $j.makerAliases.PSObject.Properties) { $makerAliases[[string]$pr.Name] = @($pr.Value) } }
         $ok = 0; $bad = 0
         foreach ($v in @($j.vendors)) {
             $hosts = @(@($v.hosts) + @($v.webHosts) | ForEach-Object { ([string]$_).ToLowerInvariant() })
@@ -3918,7 +3931,14 @@ function Load-Vendors {
                 $keys.Add((Normalize-WgKey ([string]$m.name)))
                 foreach ($a in @($m.alt)) { if ($a) { $keys.Add((Normalize-WgKey ([string]$a))) } }
                 $vk = @($vkeys + (Normalize-WgKey $maker) | Select-Object -Unique)
-                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Domain = [string]$v.domain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk })
+                # search-only names of the brand (search box): vendor + maker names and their "aliases" (Arabic spellings ...).
+                # Kept apart from VKeys, which the device detection uses, so detection behaves exactly as before.
+                $sk = New-Object 'System.Collections.Generic.List[string]'
+                foreach ($nm in @([string]$v.name, $maker) + @($v.aliases) + @($makerAliases[$maker])) {
+                    $n0 = Normalize-SearchKey ([string]$nm)
+                    if (($n0.Length -ge 2) -and (-not $sk.Contains($n0))) { $sk.Add($n0) }
+                }
+                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Domain = [string]$v.domain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray() })
                 $ok++
             }
         }
@@ -3980,21 +4000,41 @@ function Get-VendorCard {
 # models that match the typed text: the model itself ("r86" -> R86 HE) or "<maker> <model>" ("attack shark r86")
 function Get-VendorResults {
     param([string]$Q)
+    # The brand itself ("attack", "attack shark", "اتاك شارك", "ajazz") lists EVERY model of that brand;
+    # a model ("r86", "x11 pro", "اتاك شارك x11") lists the matching models first. Models are never guessed: only vendors.json entries.
     $res = New-Object 'System.Collections.Generic.List[MeshalApp]'
     if ($script:VendorModels.Count -eq 0) { return ,$res }
     $qn = Normalize-WgKey $Q
-    if ($qn.Length -lt 2) { return ,$res }
+    $qs = Normalize-SearchKey $Q
+    if (($qn.Length -lt 2) -and ($qs.Length -lt 2)) { return ,$res }
+    $modelHits = New-Object System.Collections.ArrayList
+    $brandHits = New-Object System.Collections.ArrayList
     foreach ($m in $script:VendorModels) {
-        if ($res.Count -ge 12) { break }
-        $cands = @($qn)
+        # 1) model name, alone or after the brand name (Latin or any alias)
+        $cands = @()
+        if ($qn.Length -ge 2) { $cands += $qn }
         foreach ($vk in $m.VKeys) { if ($vk -and $qn.StartsWith($vk) -and ($qn.Length -gt $vk.Length)) { $cands += $qn.Substring($vk.Length) } }
+        foreach ($sk in $m.SKeys) {
+            if ($sk -and $qs.StartsWith($sk) -and ($qs.Length -gt $sk.Length)) { $cands += (Normalize-WgKey $qs.Substring($sk.Length)) }
+        }
         $hit = $false
         foreach ($c in $cands) {
             if ($c.Length -lt 2) { continue }
             foreach ($k in $m.Keys) { if (($k -eq $c) -or $k.StartsWith($c)) { $hit = $true; break } }
             if ($hit) { break }
         }
-        if ($hit) { $res.Add((Get-VendorCard $m)) }
+        if ($hit) { [void]$modelHits.Add($m); continue }
+        # 2) only the brand (or the start of it, 3+ letters): the whole brand is shown
+        if ($qs.Length -ge 3) {
+            # "attack shark" / "attack sh" / "attack shark r" (a model is still being typed) -> the whole brand
+            foreach ($sk in $m.SKeys) { if ($sk -and ($sk.StartsWith($qs) -or ($qs.StartsWith($sk) -and (($qs.Length - $sk.Length) -lt 2)))) { [void]$brandHits.Add($m); break } }
+        }
+    }
+    $limit = 12                                                    # a model search stays short
+    if ($brandHits.Count -gt 0) { $limit = 1000 }                  # a brand search shows all its models
+    foreach ($m in @($modelHits) + @($brandHits)) {
+        if ($res.Count -ge $limit) { break }
+        $res.Add((Get-VendorCard $m))
     }
     if ($res.Count -gt 0) { [void](Load-CachedIcons) }
     return ,$res
