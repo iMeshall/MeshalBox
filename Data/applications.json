@@ -4945,24 +4945,8 @@
       "url": "https://cdn-media.empowertribe.com/5f99e537a5336e4588da1840ea7f7688/GoXLR%20App%20V1.6.4.014%20Installer(Signed).zip",
       "dir": "GoXLR",
       "driver": {"name": "GoXLR Audio Driver", "url": "https://cdn-media.empowertribe.com/85af9507cf00c1509e3b4335e4c90580/TC-HELICON_GoXLR_v5.72.0_2024-12-13.zip", "detect": "(?i)goxlr.*(driver|audio)|(driver|audio).*goxlr"},
-      "desc": "The official GoXLR App from TC-Helicon for the GoXLR and GoXLR Mini: downloads the official installer automatically and starts it, together with the GoXLR audio driver.",
-      "descAr": "تطبيق GoXLR الرسمي من TC-Helicon لأجهزة GoXLR وGoXLR Mini: يُحمَّل المثبّت الرسمي تلقائيًا ويبدأ تثبيته مع تعريف الصوت (Audio Driver)."
-    },
-    {
-      "id": "TCHelicon.GoXLRDriver",
-      "en": "GoXLR Audio Driver",
-      "ar": "تعريف صوت GoXLR",
-      "category": "Peripherals",
-      "detect": {"kw": ["GoXLR"]},
-      "domain": "tchelicon.com",
-      "icon": "https://cdn.jsdelivr.net/gh/Zoullx/chocolatey-packages/icons/goxlr.png",
-      "iconOnly": true,
-      "source": "direct",
-      "url": "https://cdn-media.empowertribe.com/85af9507cf00c1509e3b4335e4c90580/TC-HELICON_GoXLR_v5.72.0_2024-12-13.zip",
-      "dir": "GoXLRDriver",
-      "driver": {"name": "GoXLR Audio Driver", "url": "https://cdn-media.empowertribe.com/85af9507cf00c1509e3b4335e4c90580/TC-HELICON_GoXLR_v5.72.0_2024-12-13.zip", "detect": "(?i)goxlr.*(driver|audio)|(driver|audio).*goxlr"},
-      "desc": "The official TC-Helicon USB audio driver for the GoXLR and GoXLR Mini: downloads the latest version and starts its installer.",
-      "descAr": "تعريف الصوت الرسمي من TC-Helicon لأجهزة GoXLR وGoXLR Mini: يُحمَّل أحدث إصدار ويبدأ تثبيته."
+      "desc": "GoXLR App + GoXLR Audio Driver in one (2 in 1): the official TC-Helicon app for the GoXLR and GoXLR Mini and its USB audio driver are downloaded and installed together, and removed together.",
+      "descAr": "تطبيق GoXLR وتعريف الصوت GoXLR Audio Driver في بطاقة واحدة (2 في 1): يُحمَّل التطبيق الرسمي من TC-Helicon لأجهزة GoXLR وGoXLR Mini مع تعريف الصوت ويُثبَّتان معًا، ويُحذفان معًا."
     },
     {
       "id": "FocusriteAudioEngineeringLtd.FocusriteControl2",
