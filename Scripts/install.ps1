@@ -3,10 +3,11 @@
 #
 #   irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps1 | iex
 #
-# What it does: a small loading window opens at once; the launcher asks GitHub for the latest version (and downloads the
-# repository ZIP only when it changed) into %LOCALAPPDATA%\MeshalBox\app, then starts MeshalBox.ps1 with Administrator
-# rights. MeshalBox loads its logos and checks the installed apps while the loading window is still shown, and its
-# window appears only when it is ready. Nothing else is installed.
+# What it does: there is no loading window. The launcher checks GitHub for a newer version (at most once every 6 hours,
+# and the repository ZIP is downloaded only when it changed) into %LOCALAPPDATA%\MeshalBox\app, then starts MeshalBox.ps1
+# with Administrator rights and does not wait for it: the MeshalBox window opens by itself as soon as it is ready, and
+# its logos and the installed-apps scan finish in the background. Nothing else is installed.
+# To check for a new version on every start, set $env:MESHALBOX_FORCE_UPDATE = '1' before running this script.
 
 # ---- loading window (own thread, so it keeps animating while the launcher works) ----
 $script:MbSplashScript = {
@@ -125,9 +126,11 @@ function Invoke-MeshalBoxLauncher {
             finish   = 'Almost ready...'
         }
     }
-    $splash = Start-MeshalSplash
-    function Set-SplashText([string]$key) { if ($splash) { try { $splash.Sync.Text = [string]$msg[$key] } catch { } } }
-    Set-SplashText 'check'
+    # No loading window any more (Start-MeshalSplash stays in the file but is not used): short progress lines go to the console.
+    # They are English on purpose: older consoles do not draw Arabic correctly.
+    $splash = $null
+    $consoleMsg = @{ check = 'Checking for updates...'; download = 'Downloading the latest version...'; admin = 'Waiting for administrator permission...'; start = 'Starting MeshalBox - its window opens in a moment...' }
+    function Set-SplashText([string]$key) { if ($consoleMsg.ContainsKey($key)) { Write-Host ('  ' + $consoleMsg[$key]) -ForegroundColor DarkGray } }
 
     # Use the full (long) path of the profile folder: %TEMP% can be an 8.3 short path like C:\Users\5207~1
     # when the user name has Arabic / special characters, and that breaks Remove-Item and Expand-Archive.
@@ -138,14 +141,31 @@ function Invoke-MeshalBoxLauncher {
     $work   = Join-Path $local ('MeshalBox\tmp_' + [guid]::NewGuid().ToString('N'))
     $verFile = Join-Path $appDir 'version.txt'
 
-    # already on the newest commit? then nothing is downloaded
-    $sha = Get-MeshalLatestSha $repo $branch
-    $upToDate = $false
+    # GitHub is asked at most once every $checkEveryHours hours (the time of the last successful check is the time of 'lastcheck.txt');
+    # in between, the copy that is already downloaded starts at once. $env:MESHALBOX_FORCE_UPDATE = '1' checks on every start.
+    $checkEveryHours = 6
+    $checkFile = Join-Path $appDir 'lastcheck.txt'
+    $recent = $false
     try {
-        if ($sha -and (Test-Path -LiteralPath $verFile) -and (Test-Path -LiteralPath $script) -and (Test-Path -LiteralPath (Join-Path $appDir 'applications.json'))) {
-            $upToDate = (([IO.File]::ReadAllText($verFile).Trim()) -eq $sha)
+        if ((-not $env:MESHALBOX_FORCE_UPDATE) -and (Test-Path -LiteralPath $script) -and (Test-Path -LiteralPath (Join-Path $appDir 'applications.json')) -and (Test-Path -LiteralPath $verFile) -and (Test-Path -LiteralPath $checkFile)) {
+            $recent = (((Get-Date) - (Get-Item -LiteralPath $checkFile).LastWriteTime).TotalHours -lt $checkEveryHours)
         }
-    } catch { $upToDate = $false }
+    } catch { $recent = $false }
+
+    # already on the newest commit? then nothing is downloaded
+    $sha = $null
+    $upToDate = $false
+    if ($recent) { $upToDate = $true }
+    else {
+        Set-SplashText 'check'
+        $sha = Get-MeshalLatestSha $repo $branch
+        try {
+            if ($sha -and (Test-Path -LiteralPath $verFile) -and (Test-Path -LiteralPath $script) -and (Test-Path -LiteralPath (Join-Path $appDir 'applications.json'))) {
+                $upToDate = (([IO.File]::ReadAllText($verFile).Trim()) -eq $sha)
+            }
+        } catch { $upToDate = $false }
+        if ($upToDate) { try { [IO.File]::WriteAllText($checkFile, (Get-Date).ToString('o')) } catch { } }      # GitHub answered: remember when
+    }
 
     if (-not $upToDate) {
     Set-SplashText 'download'
@@ -190,6 +210,7 @@ function Invoke-MeshalBoxLauncher {
         Get-ChildItem -LiteralPath $appDir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
         # remember which version is installed (a missing id simply means "download again next time")
         try { if ($sha) { [IO.File]::WriteAllText($verFile, $sha) } elseif (Test-Path -LiteralPath $verFile) { Remove-Item -LiteralPath $verFile -Force } } catch { }
+        try { if ($sha) { [IO.File]::WriteAllText($checkFile, (Get-Date).ToString('o')) } elseif (Test-Path -LiteralPath $checkFile) { Remove-Item -LiteralPath $checkFile -Force } } catch { }
     }
     catch {
         if ((Test-Path -LiteralPath $script) -and (Test-Path -LiteralPath (Join-Path $appDir 'applications.json'))) {
@@ -208,13 +229,10 @@ function Invoke-MeshalBoxLauncher {
     }
 
     # start it with Windows PowerShell 5.1 (STA, no console window), as Administrator.
-    # -SignalFile: MeshalBox keeps its window hidden until its logos and the installed-apps scan are ready, then writes this file.
-    $signal = Join-Path $local 'MeshalBox\ready.signal'
-    $statusFile = $signal + '.status'
-    try { Remove-Item -LiteralPath $signal, $statusFile -Force -ErrorAction SilentlyContinue } catch { }
+    # No -SignalFile: MeshalBox opens its window by itself as soon as it is ready (it does not hide it while logos and the scan load).
     $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     if (-not (Test-Path -LiteralPath $psExe)) { $psExe = (Get-Process -Id $PID).Path }
-    $argLine = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "{0}" -NoUpdateCheck -SignalFile "{1}"' -f $script, $signal
+    $argLine = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "{0}" -NoUpdateCheck' -f $script
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     $proc = $null
     Set-SplashText 'admin'
@@ -228,25 +246,7 @@ function Invoke-MeshalBoxLauncher {
         return
     }
     Set-SplashText 'start'
-
-    # keep the loading window until MeshalBox says it is ready (or ends, or 2 minutes pass)
-    $deadline = (Get-Date).AddSeconds(120)
-    while ($true) {
-        if (Test-Path -LiteralPath $signal) { break }
-        $gone = $false
-        try { if ($proc -and $proc.HasExited) { $gone = $true } } catch { }
-        if ($gone) { break }
-        if ((Get-Date) -gt $deadline) { break }
-        try {
-            if (Test-Path -LiteralPath $statusFile) {
-                $ph = ([IO.File]::ReadAllText($statusFile)).Trim()
-                if ($msg.ContainsKey($ph)) { Set-SplashText $ph }
-            }
-        } catch { }
-        Start-Sleep -Milliseconds 200
-    }
-    Stop-MeshalSplash $splash
-    Write-Host 'MeshalBox is running - close its window to finish.' -ForegroundColor Green
+    Write-Host '  Close the MeshalBox window to finish.' -ForegroundColor Green
 
     # keep this console open until MeshalBox is closed, then say goodbye
     try { if ($proc) { $proc.WaitForExit() } } catch { return }
