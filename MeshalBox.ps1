@@ -1246,11 +1246,36 @@ try {
 } catch { }
 
 $script:DebugLogFile = Join-Path $SettingsDir 'meshalbox.log'
+# The debug log is written in batches: lines wait in memory (stamped when they are logged) and are appended to the file
+# in ONE write every half second, when 300 lines are waiting, and when the window closes - so a burst of WinGet output
+# no longer costs a file open + size check per line on the UI thread. Same file, same format, same 512 KB rotation.
+$script:DebugLogQ     = New-Object System.Collections.Generic.List[string]
+$script:DebugLogEnc   = New-Object System.Text.UTF8Encoding($true)
+$script:DebugLogTimer = $null
+function Flush-DebugLog {
+    if ($script:DebugLogQ.Count -eq 0) { return }
+    $chunk = ($script:DebugLogQ -join "`r`n") + "`r`n"
+    $script:DebugLogQ.Clear()
+    try {
+        $fi = New-Object System.IO.FileInfo $script:DebugLogFile
+        if ($fi.Exists -and ($fi.Length -gt 512KB)) { Move-Item -LiteralPath $script:DebugLogFile -Destination ($script:DebugLogFile + '.old') -Force }
+        [System.IO.File]::AppendAllText($script:DebugLogFile, $chunk, $script:DebugLogEnc)
+    } catch { }
+}
 function Write-DebugLog {
     param([string]$Text)
     try {
-        if ((Test-Path $script:DebugLogFile) -and ((Get-Item $script:DebugLogFile).Length -gt 512KB)) { Move-Item $script:DebugLogFile ($script:DebugLogFile + '.old') -Force }
-        Add-Content -Path $script:DebugLogFile -Value ('[{0:yyyy-MM-dd HH:mm:ss}] {1}' -f (Get-Date), $Text) -Encoding UTF8
+        $script:DebugLogQ.Add(('[{0:yyyy-MM-dd HH:mm:ss}] {1}' -f (Get-Date), $Text))
+        if ($script:DebugLogQ.Count -ge 300) { Flush-DebugLog; return }
+        if (-not $script:DebugLogTimer) {
+            $script:DebugLogTimer = New-Object System.Windows.Threading.DispatcherTimer
+            $script:DebugLogTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+            $script:DebugLogTimer.Add_Tick({
+                    try { Flush-DebugLog } catch { }
+                    if ($script:DebugLogQ.Count -eq 0) { $script:DebugLogTimer.Stop() }      # nothing waiting: the timer sleeps until the next line
+                })
+        }
+        if (-not $script:DebugLogTimer.IsEnabled) { $script:DebugLogTimer.Start() }
     } catch { }
 }
 
@@ -2691,6 +2716,7 @@ $script:WarmTimer.Add_Tick({
 $window.Add_ContentRendered({ $script:WarmTimer.Start() })
 # a postponed settings save must not be lost when the window is closed right after a click
 $window.Add_Closed({ if ($script:SaveTimer.IsEnabled) { $script:SaveTimer.Stop(); Save-Settings } })
+$window.Add_Closed({ try { if ($script:DebugLogTimer) { $script:DebugLogTimer.Stop() } } catch { }; Flush-DebugLog })      # the last log lines reach the file when the window closes
 
 
 # ---- Plurals ("1 app", "3 apps", Arabic dual / few / many) -----------------------------
@@ -2908,11 +2934,21 @@ function Show-WingetMissing {
     Show-Notice -Kind err -Text $script:T.noWinget -ActionText $script:T.noWingetAct -Action { try { Start-Process 'ms-windows-store://pdp/?productid=9NBLGGH4NNS1' } catch { } }
 }
 
+$script:LogChars = 0      # characters currently in the on-screen log box
 function Write-Log {
     param([string]$Text, [switch]$Plain)
     if ($Plain) { $line = $Text } else { $line = ('[{0:HH:mm:ss}] {1}' -f (Get-Date), $Text) }
     Write-DebugLog $line
     $script:txtLog.AppendText($line + "`r`n")
+    $script:LogChars += $line.Length + 2
+    if ($script:LogChars -gt 200000) {
+        # the box would otherwise grow for the whole session: drop only its oldest lines (everything stays in meshalbox.log)
+        try {
+            $full = $script:txtLog.Text
+            $cut = $full.IndexOf("`n", $full.Length - 150000)
+            if ($cut -ge 0) { $script:txtLog.Text = $full.Substring($cut + 1); $script:LogChars = $full.Length - ($cut + 1) }
+        } catch { $script:LogChars = 0 }
+    }
     $script:txtLog.ScrollToEnd()
 }
 
@@ -4255,6 +4291,7 @@ function Start-IconDownloads {
         $script:IconJobs.Add(@{ Ps = $ps; Handle = $ps.BeginInvoke() })
     }
 
+    $script:IconTicks = 0                  # every run gets its own tick budget (it used to be shared by the whole session)
     $script:IconTimer = New-Object System.Windows.Threading.DispatcherTimer
     $script:IconTimer.Interval = [TimeSpan]::FromMilliseconds(700)
     $script:IconTimer.Add_Tick({
@@ -6474,7 +6511,11 @@ function Start-InstalledScan {
     $script:ScanPs = $ps
     $script:ScanRs = $rs
     $script:ScanTimer.Start()
-    try { Start-DeviceScan } catch { Write-DebugLog ('Start-DeviceScan: ' + $_.Exception.Message) }
+    # The device scan is not needed at start-up: nothing shows its result until "My peripherals" is opened, and the first
+    # opening always starts its own scan in front of the person. After that first opening, a re-scan refreshes it as before.
+    if (-not $script:DevFirstOpen) {
+        try { Start-DeviceScan } catch { Write-DebugLog ('Start-DeviceScan: ' + $_.Exception.Message) }
+    }
 }
 
 function Finish-InstalledScan {
@@ -6509,7 +6550,6 @@ function Finish-InstalledScan {
     Mark-Installed
     Update-InstalledCount
     Update-Selection
-    if ($script:Cat -eq 'Installed') { Refresh-Grid }
     Write-Log ($script:T.scanDone -f $set.Count)
     try { $script:ScanPs.EndInvoke($script:ScanHandle) } catch { }
     try { $script:ScanPs.Dispose(); $script:ScanRs.Dispose() } catch { }
@@ -6905,7 +6945,9 @@ function Step-DeviceScan {
         }
         if ($fresh) {
             Update-DetectedCount
-            if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }       # results appear as soon as they are found
+            # results appear as soon as they are found - unless the scanning panel is covering the list (it is hidden behind
+            # the radar and Finish-DeviceScan rebuilds it once the scan is over), so a rebuild now would be invisible work
+            if (($script:Cat -eq 'MyPeripherals') -and ($script:scanPanel.Visibility -ne 'Visible')) { Refresh-Grid }
         }
         if ((-not $script:DevShow) -and (-not $r.Done) -and (([DateTime]::UtcNow - $script:DevT0).TotalMilliseconds -ge 400)) {
             $script:DevShow = $true
@@ -8015,5 +8057,7 @@ catch {
     [void][System.Windows.MessageBox]::Show("Fatal error:`n$($_.Exception.Message)`n`n$($_.ScriptStackTrace)", 'MeshalBox', 'OK', 'Error')
 }
 finally {
+    try { if ($script:DebugLogTimer) { $script:DebugLogTimer.Stop() } } catch { }
+    Flush-DebugLog                      # also covers a fatal error before/after the window (Closed may not have run)
     Write-MeshalGoodbye
 }
