@@ -139,7 +139,7 @@ if ($IsCompiledExe -and (-not $isAdmin) -and (-not $NoElevate)) {
     }
 }
 
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
 
 # ----------------------------------------------------------------------------
 # 1. Data classes (INotifyPropertyChanged so the grid updates live)
@@ -148,7 +148,8 @@ if (-not ('MeshalApp' -as [type])) {
     # full paths: Add-Type cannot find the WPF assemblies by short name
     $wpfRefs = @('System.dll', 'System.Drawing.dll',
                  [System.Windows.Media.Imaging.BitmapSource].Assembly.Location,
-                 [System.Windows.DependencyObject].Assembly.Location)
+                 [System.Windows.DependencyObject].Assembly.Location,
+                 [System.Windows.Markup.IUriContext].Assembly.Location)      # System.Xaml: BitmapFrame (used by MeshalImg.LoadBitmap) implements IUriContext
     $MeshalTypesSrc = @'
 using System;
 using System.ComponentModel;
