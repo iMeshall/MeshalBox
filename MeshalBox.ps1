@@ -5229,19 +5229,35 @@ $worker = {
 
         # ---- companion driver of a 'direct' app (GoXLR: the audio driver is installed together with the app) ----------------
         # Returns $true when the driver is present at the end. A failed driver never stops the program itself from installing.
+        function Get-VerFromText([string]$t) {
+            if ($t -match '(\d+(\.\d+){1,3})') { try { return [version]$Matches[1] } catch { } }
+            return $null
+        }
         function Test-DriverPresent([string]$rx) {
-            # returns the DisplayName of a REAL installed entry (its uninstaller still exists), otherwise $null. Stale entries are ignored.
+            # returns @{ Name; Version } of the newest REAL installed entry (its uninstaller still exists), otherwise $null
             if (-not $rx) { return $null }
+            $best = $null
             foreach ($rk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
                 foreach ($it in @(Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue)) {
                     $dn = [string]$it.DisplayName
                     if ((-not $dn) -or ($dn -notmatch $rx)) { continue }
                     $us = [string]$it.UninstallString
-                    if ($us -match '(?i)msiexec') { return $dn }
-                    if ($us -match '^"?([^"]+?\.exe)') { if (Test-Path -LiteralPath ([Environment]::ExpandEnvironmentVariables($Matches[1]))) { return $dn } }
+                    $real = $false
+                    if ($us -match '(?i)msiexec') { $real = $true }
+                    elseif ($us -match '^"?([^"]+?\.exe)') { $real = (Test-Path -LiteralPath ([Environment]::ExpandEnvironmentVariables($Matches[1]))) }
+                    if (-not $real) { continue }
+                    $v = Get-VerFromText ([string]$it.DisplayVersion)
+                    if (-not $v) { $v = Get-VerFromText $dn }
+                    if ((-not $best) -or ($v -and ((-not $best.Version) -or ($v -gt $best.Version)))) { $best = [pscustomobject]@{ Name = $dn; Version = $v } }
                 }
             }
-            return $null
+            return $best
+        }
+        # true when the installed driver is at least the version of the package we ship (an unknown version counts as up to date)
+        function Test-DriverCurrent($hit, $need) {
+            if (-not $hit) { return $false }
+            if ((-not $need) -or (-not $hit.Version)) { return $true }
+            return ($hit.Version -ge $need)
         }
         function Save-DriverToDesktop($app, [string]$srcDir, [string]$dname) {
             try {
@@ -5261,8 +5277,12 @@ $worker = {
             $dname = [string]$drv.name; if (-not $dname) { $dname = 'driver' }
             $rx = [string]$drv.detect
             $q.Enqueue("log|$id|Checking $dname...")
-            $hitName = Test-DriverPresent $rx
-            if ($hitName) { $q.Enqueue("log|$id|$dname is already installed (Programs and Features entry: '$hitName')."); return $true }
+            $need = $null
+            if ($drv.version) { try { $need = [version][string]$drv.version } catch { } }
+            if (-not $need) { $need = Get-VerFromText ([IO.Path]::GetFileName(([uri][string]$drv.url).AbsolutePath)) }
+            $hit = Test-DriverPresent $rx
+            if ($hit -and (-not (Test-DriverCurrent $hit $need))) { $q.Enqueue("log|$id|Installed: '$($hit.Name)' is older than the version in this package ($need) - updating it.") }
+            if (Test-DriverCurrent $hit $need) { $q.Enqueue("log|$id|$dname is already installed and up to date ('$($hit.Name)')."); return $true }
             $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
             try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
             $work = Join-Path $env:TEMP ('meshalbox_drv_' + [guid]::NewGuid().ToString('N'))
@@ -5295,12 +5315,12 @@ $worker = {
                     $running = [bool](Get-Process -Name $pn -ErrorAction SilentlyContinue)
                     if ($pick.Extension -eq '.msi') { $running = [bool](Get-Process -Name 'msiexec' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -ne 0 }) }
                     if ($running) { $seen = $true }
-                    if ([bool](Test-DriverPresent $rx)) { $hits++ } else { $hits = 0 }
+                    if (Test-DriverCurrent (Test-DriverPresent $rx) $need) { $hits++ } else { $hits = 0 }
                     if ($hits -ge 2) { break }
                     if ($seen -and (-not $running)) { Start-Sleep -Seconds 3; break }
                     if ((-not $seen) -and ($sw.Elapsed.TotalSeconds -gt 90)) { break }
                 }
-                $ok = [bool](Test-DriverPresent $rx)
+                $ok = ((Test-DriverCurrent (Test-DriverPresent $rx) $need) -or ($seen -and (-not $running)))
                 if ($ok) { $q.Enqueue("log|$id|$dname installed.") }
                 else { $q.Enqueue("log|$id|$dname could not be confirmed."); Save-DriverToDesktop $app $unz $dname }
                 return $ok
