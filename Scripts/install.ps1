@@ -3,11 +3,11 @@
 #
 #   irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps1 | iex
 #
-# What it does: there is no loading window. The launcher checks GitHub for a newer version (at most once every 6 hours,
-# and the repository ZIP is downloaded only when it changed) into %LOCALAPPDATA%\MeshalBox\app, then starts MeshalBox.ps1
+# What it does: there is no loading window. The launcher asks GitHub on every start which commit is the newest (one tiny
+# request; the repository ZIP is downloaded only when it changed) into %LOCALAPPDATA%\MeshalBox\app, then starts MeshalBox.ps1
 # with Administrator rights and does not wait for it: the MeshalBox window opens by itself as soon as it is ready, and
 # its logos and the installed-apps scan finish in the background. Nothing else is installed.
-# To check for a new version on every start, set $env:MESHALBOX_FORCE_UPDATE = '1' before running this script.
+# To download the whole repository again even when nothing changed, set $env:MESHALBOX_FORCE_UPDATE = '1' before running this script.
 
 # ---- loading window (own thread, so it keeps animating while the launcher works) ----
 $script:MbSplashScript = {
@@ -76,16 +76,44 @@ function Stop-MeshalSplash($sp) {
     try { $sp.Ps.Dispose(); $sp.Rs.Close(); $sp.Rs.Dispose() } catch { }
 }
 
-function Get-MeshalLatestSha([string]$repo, [string]$branch) {
-    # the newest commit id of the branch (one tiny request); $null when GitHub cannot be asked
+function Get-MeshalLatestSha([string]$repo, [string]$branch, [string]$etagFile, [string]$knownSha) {
+    # The newest commit id of the branch: one tiny request on EVERY start (no 6-hour wait any more).
+    # The answer's ETag is remembered: when nothing changed GitHub answers "304 Not Modified" with no body, and a 304 does not
+    # count against GitHub's limit of 60 requests per hour for anonymous callers. Short timeout: an offline PC starts at once.
+    # Returns @{ Sha; Status } - Status: 'changed' / 'same' / 'failed'
+    $res = @{ Sha = $null; Status = 'failed' }
+    $resp = $null
     try {
-        $r = Invoke-WebRequest -UseBasicParsing -Uri "https://api.github.com/repos/$repo/commits/$branch" -Headers @{ 'Accept' = 'application/vnd.github.sha'; 'User-Agent' = 'MeshalBox-launcher' } -TimeoutSec 8
-        $c = $r.Content
-        if ($c -is [byte[]]) { $c = [Text.Encoding]::UTF8.GetString($c) }
-        $c = ([string]$c).Trim()
-        if ($c -match '^[0-9a-f]{40}$') { return $c }
+        $req = [Net.HttpWebRequest]::Create("https://api.github.com/repos/$repo/commits/$branch")
+        $req.Accept = 'application/vnd.github.sha'
+        $req.UserAgent = 'MeshalBox-launcher'
+        $req.Timeout = 6000; $req.ReadWriteTimeout = 6000
+        $etag = ''
+        # the file holds "<commit id>`n<ETag>": the ETag is only sent when it belongs to the commit that is really on this PC
+        # (if a download failed half-way, version.txt still names the old commit and GitHub is asked normally)
+        try {
+            if ($knownSha -and (Test-Path -LiteralPath $etagFile)) {
+                $parts = @(([IO.File]::ReadAllText($etagFile)) -split "`n")
+                if (($parts.Count -ge 2) -and ($parts[0].Trim() -eq $knownSha)) { $etag = $parts[1].Trim() }
+            }
+        } catch { $etag = '' }
+        if ($etag) { $req.Headers['If-None-Match'] = $etag }
+        try { $resp = $req.GetResponse() }
+        catch [Net.WebException] { if ($_.Exception.Response) { $resp = $_.Exception.Response } else { throw } }
+        $code = [int]$resp.StatusCode
+        if (($code -eq 304) -and $knownSha) { $res.Sha = $knownSha; $res.Status = 'same'; return $res }
+        if ($code -eq 200) {
+            $sr = New-Object IO.StreamReader($resp.GetResponseStream())
+            try { $c = $sr.ReadToEnd().Trim() } finally { $sr.Close() }
+            if ($c -match '^[0-9a-f]{40}$') {
+                $res.Sha = $c
+                if ($c -eq $knownSha) { $res.Status = 'same' } else { $res.Status = 'changed' }
+                try { $newTag = [string]$resp.Headers['ETag']; if ($newTag) { [IO.File]::WriteAllText($etagFile, ($c + "`n" + $newTag)) } } catch { }
+            }
+        }
     } catch { }
-    return $null
+    finally { if ($resp) { try { $resp.Close() } catch { } } }
+    return $res
 }
 
 function Invoke-MeshalBoxLauncher {
@@ -141,30 +169,30 @@ function Invoke-MeshalBoxLauncher {
     $work   = Join-Path $local ('MeshalBox\tmp_' + [guid]::NewGuid().ToString('N'))
     $verFile = Join-Path $appDir 'version.txt'
 
-    # GitHub is asked at most once every $checkEveryHours hours (the time of the last successful check is the time of 'lastcheck.txt');
-    # in between, the copy that is already downloaded starts at once. $env:MESHALBOX_FORCE_UPDATE = '1' checks on every start.
-    $checkEveryHours = 6
+    # GitHub is asked on EVERY start which commit is the newest (one tiny request, see Get-MeshalLatestSha).
+    # It used to be asked only once every 6 hours (lastcheck.txt), so a change pushed to GitHub reached the PC up to 6 hours late.
+    # The copy on the PC is replaced only when GitHub reports a different commit than the one in version.txt.
     $checkFile = Join-Path $appDir 'lastcheck.txt'
-    $recent = $false
-    try {
-        if ((-not $env:MESHALBOX_FORCE_UPDATE) -and (Test-Path -LiteralPath $script) -and (Test-Path -LiteralPath (Join-Path $appDir 'applications.json')) -and (Test-Path -LiteralPath $verFile) -and (Test-Path -LiteralPath $checkFile)) {
-            $recent = (((Get-Date) - (Get-Item -LiteralPath $checkFile).LastWriteTime).TotalHours -lt $checkEveryHours)
-        }
-    } catch { $recent = $false }
+    $etagFile  = Join-Path $appDir 'version.etag'
+    try { if (Test-Path -LiteralPath $checkFile) { Remove-Item -LiteralPath $checkFile -Force -ErrorAction SilentlyContinue } } catch { }   # left by the old launcher
 
-    # already on the newest commit? then nothing is downloaded
-    $sha = $null
+    $haveCopy = $false
+    $knownSha = ''
+    try {
+        $haveCopy = (Test-Path -LiteralPath $script) -and (Test-Path -LiteralPath (Join-Path $appDir 'applications.json'))
+        if ($haveCopy -and (Test-Path -LiteralPath $verFile)) { $knownSha = ([IO.File]::ReadAllText($verFile)).Trim() }
+    } catch { $knownSha = '' }
+
+    Set-SplashText 'check'
+    $chk = Get-MeshalLatestSha $repo $branch $etagFile $knownSha
+    $sha = $chk.Sha
     $upToDate = $false
-    if ($recent) { $upToDate = $true }
-    else {
-        Set-SplashText 'check'
-        $sha = Get-MeshalLatestSha $repo $branch
-        try {
-            if ($sha -and (Test-Path -LiteralPath $verFile) -and (Test-Path -LiteralPath $script) -and (Test-Path -LiteralPath (Join-Path $appDir 'applications.json'))) {
-                $upToDate = (([IO.File]::ReadAllText($verFile).Trim()) -eq $sha)
-            }
-        } catch { $upToDate = $false }
-        if ($upToDate) { try { [IO.File]::WriteAllText($checkFile, (Get-Date).ToString('o')) } catch { } }      # GitHub answered: remember when
+    if ($haveCopy -and ($chk.Status -eq 'same') -and (-not $env:MESHALBOX_FORCE_UPDATE)) { $upToDate = $true }
+    elseif ($haveCopy -and ($chk.Status -eq 'failed')) {
+        # GitHub could not be asked (offline / request limit): start the copy that is already on this PC instead of
+        # downloading the whole repository blindly on every start
+        Write-Host '  Could not check GitHub for a new version right now - starting the copy on this PC.' -ForegroundColor Yellow
+        $upToDate = $true
     }
 
     if (-not $upToDate) {
@@ -172,7 +200,9 @@ function Invoke-MeshalBoxLauncher {
     try {
         New-Item -ItemType Directory -Path $work -Force | Out-Null
         $zip = Join-Path $work 'src.zip'
-        Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$repo/archive/refs/heads/$branch.zip" -OutFile $zip
+        # the archive of the EXACT commit GitHub just reported (a branch archive can be served from a cache a little behind)
+        if ($sha) { $zipUrl = "https://github.com/$repo/archive/$sha.zip" } else { $zipUrl = "https://github.com/$repo/archive/refs/heads/$branch.zip" }
+        Invoke-WebRequest -UseBasicParsing -Uri $zipUrl -OutFile $zip
         Expand-Archive -LiteralPath $zip -DestinationPath $work -Force
 
         # the app files may sit in the repository root or in a sub-folder: the folder that holds MeshalBox.ps1 is the source
@@ -210,7 +240,6 @@ function Invoke-MeshalBoxLauncher {
         Get-ChildItem -LiteralPath $appDir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
         # remember which version is installed (a missing id simply means "download again next time")
         try { if ($sha) { [IO.File]::WriteAllText($verFile, $sha) } elseif (Test-Path -LiteralPath $verFile) { Remove-Item -LiteralPath $verFile -Force } } catch { }
-        try { if ($sha) { [IO.File]::WriteAllText($checkFile, (Get-Date).ToString('o')) } elseif (Test-Path -LiteralPath $checkFile) { Remove-Item -LiteralPath $checkFile -Force } } catch { }
     }
     catch {
         if ((Test-Path -LiteralPath $script) -and (Test-Path -LiteralPath (Join-Path $appDir 'applications.json'))) {
