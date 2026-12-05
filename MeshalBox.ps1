@@ -741,6 +741,10 @@ $Strings = @{
         ddConfirmNote = 'Programs found by device discovery are downloaded from the maker''s own site. MeshalBox checks the file (type, digital signature, publisher) before running it, and installs nothing it cannot verify.'
         ddBlockedLog  = 'blocked: the installer could not be verified, so nothing was installed'
         ddNotConfirmedLog = 'the installer finished but the program was not found in Windows - check it manually'
+        ddNotSearched = 'Its software could not be searched for automatically. Selecting this opens a web search for it instead.'
+        ddWgNoQuery   = ' WinGet was not searched: the device reports no brand or model name to search for.'
+        ddWgUnavailable = ' WinGet was not searched: winget is not available on this PC.'
+        ddWgTimeout   = ' WinGet did not answer in time - try Rescan later.'
         ddChipNote    = ' The device only reports its chip maker ({0}), not its brand - the brand''s software cannot be identified automatically.'
         upgradeAll    = [string][char]0x21BB + '  Upgrade all'
         uninstallBtn  = 'Uninstall'
@@ -965,6 +969,10 @@ $Strings = @{
         ddConfirmNote = 'البرامج التي يعثر عليها اكتشاف الأجهزة تُنزَّل من موقع الشركة نفسها. يفحص MeshalBox الملف (النوع والتوقيع الرقمي والناشر) قبل تشغيله، ولا يثبّت أي شيء لا يستطيع التحقق منه.'
         ddBlockedLog  = 'محظور: تعذر التحقق من المثبّت فلم يُثبَّت شيء'
         ddNotConfirmedLog = 'انتهى المثبّت لكن البرنامج لم يظهر في Windows - تحقق منه يدويًا'
+        ddNotSearched = 'تعذّر البحث عن برنامجه تلقائيًا. اختيار هذه البطاقة يفتح بحثًا في الويب بدلًا من ذلك.'
+        ddWgNoQuery   = ' لم يُبحث في WinGet: الجهاز لا يذكر اسم علامة أو طراز يمكن البحث به.'
+        ddWgUnavailable = ' لم يُبحث في WinGet: أداة winget غير متوفرة على هذا الجهاز.'
+        ddWgTimeout   = ' لم يرد WinGet في الوقت المحدد - أعد الفحص لاحقًا.'
         ddChipNote    = ' الجهاز يعرّف عن صانع الشريحة فقط ({0}) لا عن العلامة التجارية، فلا يمكن معرفة برنامجه تلقائيًا.'
         upgradeAll    = [string][char]0x21BB + '  تحديث الكل'
         uninstallBtn  = 'إزالة'
@@ -6661,7 +6669,7 @@ $script:DDLibText = @'
 # and the UI session. Nothing here runs an installer except DD-InstallDiscovered, and that only runs a file
 # that DD-VerifyInstaller has approved.
 # =====================================================================================================
-$script:DDVersion = 2      # part of the cache key: results saved by an older engine are searched again
+$script:DDVersion = 3      # part of the cache key: results saved by an older engine are searched again
 $script:DDUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MeshalBox/1'
 $script:DDExts = @('exe', 'msi', 'msix', 'appx', 'msixbundle', 'appxbundle', 'zip')
 $script:DDGenericWords = @('wireless', 'gaming', 'mouse', 'keyboard', 'headset', 'headphones', 'receiver', 'usb', 'device', 'dongle', 'bluetooth', 'hid', 'compliant', 'composite', 'input', 'audio', 'controller', 'gamepad', 'wired', 'mechanical', 'optical', 'laser', 'rgb', 'lighting', 'adapter', 'pro', 'the', 'and', 'with', 'for', '24g', '24ghz', 'game', 'pad', 'camera', 'webcam', 'microphone', 'speaker', 'sound', 'card', 'interface', 'dock', 'hub', 'series')
@@ -7255,17 +7263,22 @@ function DD-SafeQuery([string]$q) {
 function DD-WingetProvider($Device, $Ctx) {
     $out = New-Object System.Collections.Generic.List[object]
     $wg = [string]$Ctx.WingetPath
-    if ((-not $wg) -or (-not (Get-Command Invoke-Wg -ErrorAction SilentlyContinue))) { DD-Fail $Ctx 'WinGet' 'winget is not available'; return $out.ToArray() }
+    # $Ctx.WgState tells the person what really happened: searched / noquery (no name to search for) / unavailable / timeout
+    if ((-not $wg) -or (-not (Get-Command Invoke-Wg -ErrorAction SilentlyContinue))) { $Ctx.WgState = 'unavailable'; DD-Fail $Ctx 'WinGet' 'winget is not available'; return $out.ToArray() }
     $queries = New-Object System.Collections.Generic.List[string]
     if ($Device.Maker -and $Device.Model) { $queries.Add((DD-SafeQuery ($Device.Maker + ' ' + $Device.Model))) }
     if ($Device.Model -and ($Device.Model.Length -ge 4) -and ($Device.Model -match '[A-Za-z]') -and ($Device.Model -match '\d')) { $queries.Add((DD-SafeQuery $Device.Model)) }
     $mkq = ''; $mkp = @($Device.MakerKeys | Where-Object { $_.Length -ge 4 } | Select-Object -First 1); if ($mkp.Count -gt 0) { $mkq = DD-SafeQuery $mkp[0] }
     if ($mkq) { $queries.Add($mkq) }
     $rows = @{}
-    foreach ($q in @($queries | Where-Object { $_ } | Select-Object -Unique)) {
+    $qs = @($queries | Where-Object { $_ } | Select-Object -Unique)
+    if ($qs.Count -eq 0) { $Ctx.WgState = 'noquery'; return $out.ToArray() }
+    $Ctx.WgState = 'timeout'
+    foreach ($q in $qs) {
         if (-not (DD-Spend $Ctx)) { break }
         $r = Invoke-Wg $wg ('search "' + $q + '" --source winget --accept-source-agreements --disable-interactivity') 30
         if ($r.TimedOut) { DD-Fail $Ctx 'WinGet' ('search "' + $q + '" timed out'); continue }
+        $Ctx.WgState = 'searched'
         foreach ($row in (Parse-WgTable $r.Lines)) { if (-not $rows.ContainsKey($row.Id)) { $rows[$row.Id] = $row } }
     }
     $scored = New-Object System.Collections.Generic.List[object]
@@ -7323,11 +7336,11 @@ function DD-UsbIdsEnsure([string]$Path, [string]$Url = 'https://www.linux-usb.or
 function DD-NewContext($Providers, [string]$WingetPath, [scriptblock]$Emit, [scriptblock]$Cancel, [string]$UsbIdsPath = '', [bool]$AllowUnverified = $false, [int]$MaxRequests = 25, [int]$MaxSeconds = 120) {
     return @{
         Providers = @($Providers); WingetPath = $WingetPath; Emit = $Emit; Cancel = $Cancel; UsbIdsPath = $UsbIdsPath; AllowUnverified = $AllowUnverified
-        Deadline = [DateTime]::UtcNow.AddSeconds($MaxSeconds); Budget = @{ Left = $MaxRequests }; Failures = (New-Object System.Collections.ArrayList)
+        WgState = ''; Deadline = [DateTime]::UtcNow.AddSeconds($MaxSeconds); Budget = @{ Left = $MaxRequests }; Failures = (New-Object System.Collections.ArrayList)
     }
 }
 function DD-Discover($DeviceItem, $Ctx) {
-    $result = [pscustomobject]@{ Device = $null; Candidates = @(); Weak = @(); Failures = @(); Checked = @(); Cancelled = $false }
+    $result = [pscustomobject]@{ Device = $null; Candidates = @(); Weak = @(); Failures = @(); Checked = @(); WingetState = ''; Cancelled = $false }
     DD-Emit $Ctx 'step' 'identify' 'run' ''
     $usbVendor = ''
     try {
@@ -7349,7 +7362,8 @@ function DD-Discover($DeviceItem, $Ctx) {
     $wgc = @()
     try { $wgc = @(DD-WingetProvider $dev $Ctx) } catch { DD-Fail $Ctx 'WinGet' $_.Exception.Message }
     foreach ($c in $wgc) { $all.Add($c); if ($c.Level -eq 'strong') { $strong = $true } }
-    $result.Checked += 'WinGet'
+    $result.WingetState = [string]$Ctx.WgState
+    if ($Ctx.WgState -eq 'searched') { $result.Checked += 'WinGet' }        # only a search that really ran counts as "checked"
     $nW = @($wgc | Where-Object { $_.Level -ne 'weak' }).Count
     DD-Emit $Ctx 'step' 'winget' 'done' ([string]$nW)
     DD-Emit $Ctx 'step' 'official' 'run' ''
@@ -7660,7 +7674,7 @@ function DD-CacheSet($Cache, [string]$Key, $Result, $Device) {
         })
     [void]$Cache.Add([pscustomobject]@{
             Key = $Key; Stamp = [DateTime]::UtcNow.ToString('o'); Negative = ($cands.Count -eq 0); Device = $Device
-            Candidates = $cands; Weak = @($Result.Weak); Checked = @($Result.Checked); Failures = @($Result.Failures)
+            Candidates = $cands; Weak = @($Result.Weak); Checked = @($Result.Checked); WingetState = [string]$Result.WingetState; Failures = @($Result.Failures)
         })
     while ($Cache.Count -gt 200) { $Cache.RemoveAt(0) }
 }
@@ -8405,9 +8419,14 @@ function Set-DiscCardText {
             'queued'   { $a.Tip = [string]$t.ddQueued }
             'running'  { $a.Tip = [string]$t[[string]$st.StepKey] + '...' }
             'notfound' {
-                $chk = [string]$t.ddNotFoundNone; if (@($st.Checked).Count -gt 0) { $chk = (@($st.Checked) -join ', ') }
-                $a.Tip = ($t.ddNotFound -f $chk)
+                if (@($st.Checked).Count -gt 0) { $a.Tip = ($t.ddNotFound -f (@($st.Checked) -join ', ')) }
+                else { $a.Tip = [string]$t.ddNotSearched }                      # nothing could really be searched: say so, not "checked: ..." 
                 if (@($st.Weak).Count -gt 0) { $a.Tip += ($t.ddWeakNote -f (@($st.Weak) -join ', ')) }
+                switch ([string]$st.WgState) {
+                    'noquery'     { $a.Tip += [string]$t.ddWgNoQuery }
+                    'unavailable' { $a.Tip += [string]$t.ddWgUnavailable }
+                    'timeout'     { $a.Tip += [string]$t.ddWgTimeout }
+                }
                 if ($st.Chip) { $a.Tip += ($t.ddChipNote -f [string]$st.Chip) }
             }
         }
@@ -8418,7 +8437,7 @@ function Get-DDCachePath { return (Join-Path $script:SettingsDir 'discovery-cach
 
 function Request-DDDiscovery {
     param($Card, $Dev)
-    $Card.DiscRef = @{ State = 'queued'; StepKey = 'ddStepIdentify'; Checked = @(); Weak = @(); Chip = ''; Fresh = [bool]$script:DDBypass }
+    $Card.DiscRef = @{ State = 'queued'; StepKey = 'ddStepIdentify'; Checked = @(); Weak = @(); Chip = ''; WgState = ''; Fresh = [bool]$script:DDBypass }
     Set-Status $Card 'st_searching'
     Set-DiscCardText $Card
     $script:DDQueue.Enqueue($Card)
@@ -8455,7 +8474,7 @@ $script:DDWorker = {
         if (-not $bypass) { $hit = DD-CacheGet $cache $key }
         if ($hit) {
             $cands = @(); foreach ($o in @($hit.Candidates)) { $cands += (DD-CandidateFromCache $o $dev) }
-            $sync.Result = [pscustomobject]@{ Device = $dev; Candidates = $cands; Weak = @($hit.Weak); Failures = @($hit.Failures); Checked = @($hit.Checked); Cancelled = $false }
+            $sync.Result = [pscustomobject]@{ Device = $dev; Candidates = $cands; Weak = @($hit.Weak); Failures = @($hit.Failures); Checked = @($hit.Checked); WingetState = [string]$hit.WingetState; Cancelled = $false }
             $sync.FromCache = $true
         }
         else {
@@ -8519,7 +8538,7 @@ function Complete-DD {
     }
     else {
         $card.DiscRef.State = 'notfound'
-        if ($r) { $card.DiscRef.Checked = @($r.Checked); $card.DiscRef.Weak = @($r.Weak); if ($r.Device) { $card.DiscRef.Chip = [string]$r.Device.ChipVendor } }
+        if ($r) { $card.DiscRef.Checked = @($r.Checked); $card.DiscRef.Weak = @($r.Weak); $card.DiscRef.WgState = [string]$r.WingetState; if ($r.Device) { $card.DiscRef.Chip = [string]$r.Device.ChipVendor } }
         Set-Status $card ''
         Set-DiscCardText $card
         Write-Log ($label + ': ' + [string]$card.Tip)
