@@ -5236,13 +5236,25 @@ $worker = {
             }
             return $false
         }
+        function Save-DriverToDesktop($app, [string]$srcDir, [string]$dname) {
+            try {
+                $root = $desktop
+                if ((-not $root) -or (-not (Test-Path -LiteralPath $root))) { $root = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Desktop' }
+                $out = Join-Path $root (($dname -replace '[\\/:*?"<>|]', ' ').Trim())
+                [void](New-Item -ItemType Directory -Path $out -Force)
+                Copy-Item -Path (Join-Path $srcDir '*') -Destination $out -Recurse -Force
+                $sync.Queue.Enqueue("log|$($app.Id)|$dname could not be installed automatically - its files were saved in the desktop folder '$([IO.Path]::GetFileName($out))'. Run the installer inside it.")
+                try { Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $out + '"') } catch { }
+            } catch { $sync.Queue.Enqueue("log|$($app.Id)|Could not save the $dname files: $($_.Exception.Message)") }
+        }
         function Install-DirectDriver($app) {
             $q = $sync.Queue; $id = $app.Id
             $drv = $app.Driver
             if (-not $drv -or -not $drv.url) { return $true }
             $dname = [string]$drv.name; if (-not $dname) { $dname = 'driver' }
             $rx = [string]$drv.detect
-            if (Test-DriverPresent $rx) { $q.Enqueue("log|$id|$dname is already installed."); return $true }
+            $q.Enqueue("log|$id|Checking $dname...")
+            if (Test-DriverPresent $rx) { $q.Enqueue("log|$id|$dname is already installed (found in Programs and Features)."); return $true }
             $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
             try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
             $work = Join-Path $env:TEMP ('meshalbox_drv_' + [guid]::NewGuid().ToString('N'))
@@ -5263,7 +5275,7 @@ $worker = {
                 $pick = $cands | Where-Object { $_.Name -match '(?i)driver' } | Select-Object -First 1
                 if (-not $pick) { $pick = $cands | Where-Object { $_.Name -match '(?i)setup|install' } | Select-Object -First 1 }
                 if (-not $pick) { $pick = $cands | Sort-Object Length -Descending | Select-Object -First 1 }
-                if (-not $pick) { $q.Enqueue("log|$id|No installer was found inside the $dname download."); return $false }
+                if (-not $pick) { $q.Enqueue("log|$id|No installer was found inside the $dname download."); Save-DriverToDesktop $app $unz $dname; return $false }
                 $q.Enqueue("log|$id|Starting the $dname installer ($($pick.Name)). Accept the Windows prompt and keep its window open until it finishes.")
                 if ($pick.Extension -eq '.msi') { Start-Process -FilePath 'msiexec.exe' -ArgumentList ('/i "' + $pick.FullName + '"') }
                 else { Start-Process -FilePath $pick.FullName -WorkingDirectory $pick.DirectoryName }
@@ -5281,10 +5293,18 @@ $worker = {
                     if ((-not $seen) -and ($sw.Elapsed.TotalSeconds -gt 90)) { break }
                 }
                 $ok = Test-DriverPresent $rx
-                if ($ok) { $q.Enqueue("log|$id|$dname installed.") } else { $q.Enqueue("log|$id|$dname could not be confirmed - if the program does not see the device, run the driver installer again.") }
+                if ($ok) { $q.Enqueue("log|$id|$dname installed.") }
+                else { $q.Enqueue("log|$id|$dname could not be confirmed."); Save-DriverToDesktop $app $unz $dname }
                 return $ok
             }
-            catch { if (-not $sync.Cancel) { $q.Enqueue("log|$id|$($dname): $($_.Exception.Message)") }; return $false }
+            catch {
+                if (-not $sync.Cancel) {
+                    $q.Enqueue("log|$id|$($dname): $($_.Exception.Message)")
+                    $u2 = Join-Path $work 'unpacked'
+                    if (Test-Path -LiteralPath $u2) { Save-DriverToDesktop $app $u2 $dname }
+                }
+                return $false
+            }
             finally { try { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
         }
 
@@ -5304,7 +5324,8 @@ $worker = {
                 }
                 return $false
             }
-            if ($app.Driver) { try { [void](Install-DirectDriver $app) } catch { } }      # companion driver first (GoXLR audio driver)
+            if ($app.Driver) { try { [void](Install-DirectDriver $app) } catch { $q.Enqueue("log|$id|Driver step failed: $($_.Exception.Message)") } }
+            elseif ($id -eq 'TCHelicon.GoXLR') { $q.Enqueue("log|$id|The audio driver is not defined in the loaded applications.json - update applications.json too.") }      # companion driver first (GoXLR audio driver)
             if ($sync.Cancel) { return -1 }
             if (& $testArp) { return -1978335135 }
 
