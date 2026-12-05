@@ -5285,7 +5285,7 @@ $worker = {
                 if ($ok) { $q.Enqueue("log|$id|$dname installed.") } else { $q.Enqueue("log|$id|$dname could not be confirmed - if the program does not see the device, run the driver installer again.") }
                 return $ok
             }
-            catch { if (-not $sync.Cancel) { $q.Enqueue("log|$id|$dname: $($_.Exception.Message)") }; return $false }
+            catch { if (-not $sync.Cancel) { $q.Enqueue("log|$id|$($dname): $($_.Exception.Message)") }; return $false }
             finally { try { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
         }
 
