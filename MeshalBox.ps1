@@ -1264,13 +1264,17 @@ $script:SaveTimer.Interval = [TimeSpan]::FromMilliseconds(500)
 $script:SaveTimer.Add_Tick({ $script:SaveTimer.Stop(); Save-Settings })
 function Request-SaveSettings { $script:SaveTimer.Stop(); $script:SaveTimer.Start() }
 
+# settings.json is read and parsed once at start-up (language, theme, palette and view all come from this one object)
+$SettingsObj = $null
+try { if (Test-Path -LiteralPath $SettingsFile) { $SettingsObj = Get-Content -LiteralPath $SettingsFile -Raw | ConvertFrom-Json } } catch { }
+
 $script:Lang = 'en'
 if ($Language -ne 'auto') {
     $script:Lang = $Language
 }
 else {
     $saved = $null
-    try { if (Test-Path $SettingsFile) { $saved = (Get-Content $SettingsFile -Raw | ConvertFrom-Json).lang } } catch { }
+    try { if ($SettingsObj) { $saved = $SettingsObj.lang } } catch { }
     if ($saved -in @('en', 'ar')) { $script:Lang = $saved }
     elseif ((Get-UICulture).TwoLetterISOLanguageName -eq 'ar') { $script:Lang = 'ar' }
 }
@@ -1279,16 +1283,16 @@ $script:T = $Strings[$script:Lang]
 # Theme: 'dark' (default) or 'light' - remembered between runs
 $script:Theme = 'dark'
 try {
-    if (Test-Path $SettingsFile) {
-        $savedTheme = (Get-Content $SettingsFile -Raw | ConvertFrom-Json).theme
+    if ($SettingsObj) {
+        $savedTheme = $SettingsObj.theme
         if ($savedTheme -in @('dark', 'light')) { $script:Theme = $savedTheme }
     }
 } catch { }
 
 $script:Palette = 'classic'     # default colour palette
 try {
-    if (Test-Path $SettingsFile) {
-        $savedPal = (Get-Content $SettingsFile -Raw | ConvertFrom-Json).palette
+    if ($SettingsObj) {
+        $savedPal = $SettingsObj.palette
         if ($savedPal) {
             $script:Palette = [string]$savedPal   # validated in Get-ThemeTable
             if ($script:Palette -eq 'mono') { $script:Palette = 'steel' }       # Mono was replaced by Steel
@@ -1299,8 +1303,8 @@ try {
 
 $script:SavedView = 'grid'
 try {
-    if (Test-Path $SettingsFile) {
-        $sv = (Get-Content $SettingsFile -Raw | ConvertFrom-Json).view
+    if ($SettingsObj) {
+        $sv = $SettingsObj.view
         if ($sv -in @('grid', 'list')) { $script:SavedView = $sv }
     }
 } catch { }
@@ -2998,6 +3002,7 @@ $script:WgLiveRows   = $null
 $script:WgLivePending = $null
 $script:WgLiveErr    = ''
 $script:WgIconDirty  = $false
+function Set-WgIconDirty { $script:WgIconDirty = $true; if ($script:WgIconTimer -and (-not $script:WgIconTimer.IsEnabled)) { $script:WgIconTimer.Start() } }
 $script:WgExpandedQ  = $null          # the search text for which the user pressed "More from WinGet"
 $script:WgIdRx       = '^[A-Za-z0-9][A-Za-z0-9.\-_+]*$'
 
@@ -3231,7 +3236,7 @@ function Apply-WgMeta {
         }
         else { $a.IconHost = $m.Site; $a.IconKey = $m.Site }
         if ($null -ne $script:IconTodo) { $script:IconTodo.Add($a) }
-        $script:WgIconDirty = $true
+        Set-WgIconDirty
     }
     if ($script:Lang -eq 'ar') { Request-WgTranslate @($a) }
 }
@@ -3278,7 +3283,11 @@ $script:WgMetaTimer.Add_Tick({
             if ($script:WgCards.ContainsKey($k)) { Apply-WgMeta $script:WgCards[$k] }
         }
         if ($lines.Count -gt 0) { try { [System.IO.File]::AppendAllText($script:WgMetaFile, (($lines -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false))) } catch { } }
-        $busy = (-not $script:WgMetaSync.Queue.IsEmpty) -or (@($script:WgMetaJobs | Where-Object { -not $_.Handle.IsCompleted }).Count -gt 0)
+        for ($i = $script:WgMetaJobs.Count - 1; $i -ge 0; $i--) {
+            $j = $script:WgMetaJobs[$i]
+            if ($j.Handle.IsCompleted) { try { $j.Ps.EndInvoke($j.Handle) } catch { }; try { $j.Ps.Dispose(); $j.Rs.Close(); $j.Rs.Dispose() } catch { }; $script:WgMetaJobs.RemoveAt($i) }
+        }
+        $busy = (-not $script:WgMetaSync.Queue.IsEmpty) -or ($script:WgMetaJobs.Count -gt 0)
         if ((-not $busy) -and ($script:WgMetaSync.Out.IsEmpty)) { $script:WgMetaTimer.Stop() }
     })
 
@@ -3371,7 +3380,11 @@ $script:WgTrTimer.Add_Tick({
             if ($script:WgCards.ContainsKey($k)) { Set-WgCardText $script:WgCards[$k] }
         }
         if ($lines.Count -gt 0) { try { [System.IO.File]::AppendAllText($script:WgMetaFile, (($lines -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false))) } catch { } }
-        $busy = (-not $script:WgTrSync.Queue.IsEmpty) -or (@($script:WgTrJobs | Where-Object { -not $_.Handle.IsCompleted }).Count -gt 0)
+        for ($i = $script:WgTrJobs.Count - 1; $i -ge 0; $i--) {
+            $j = $script:WgTrJobs[$i]
+            if ($j.Handle.IsCompleted) { try { $j.Ps.EndInvoke($j.Handle) } catch { }; try { $j.Ps.Dispose(); $j.Rs.Close(); $j.Rs.Dispose() } catch { }; $script:WgTrJobs.RemoveAt($i) }
+        }
+        $busy = (-not $script:WgTrSync.Queue.IsEmpty) -or ($script:WgTrJobs.Count -gt 0)
         if ((-not $busy) -and $script:WgTrSync.Out.IsEmpty) {
             $script:WgTrTimer.Stop()
             if ($script:WgTrSync.Err) {
@@ -3529,7 +3542,7 @@ function Get-WgCard {
     # installed already (found by name in Programs and Features / Start Menu, even when winget cannot match its id)?
     try { if (Test-WgNameInstalled $Name) { $script:InstalledIds[$Id] = $true; Set-Status $a 'st_installed'; Update-InstalledCount } } catch { }
     if ($null -ne $script:IconTodo -and $a.IconKey) { $script:IconTodo.Add($a) }
-    $script:WgIconDirty = $true
+    Set-WgIconDirty
     Apply-WgMeta $a
     return $a
 }
@@ -3572,12 +3585,12 @@ $script:WgLiveTimer.Add_Tick({
 $script:WgIconTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:WgIconTimer.Interval = [TimeSpan]::FromMilliseconds(1200)
 $script:WgIconTimer.Add_Tick({
-        if (-not $script:WgIconDirty) { return }
+        if (-not $script:WgIconDirty) { $script:WgIconTimer.Stop(); return }      # nothing queued: sleep until Set-WgIconDirty wakes the timer
         if ($script:IconTimer -and $script:IconTimer.IsEnabled) { return }    # the downloader is busy: try again next tick
         $script:WgIconDirty = $false
         try { [void](Load-CachedIcons); Start-IconDownloads } catch { Write-DebugLog ('WinGet logos: ' + $_.Exception.Message) }
     })
-$script:WgIconTimer.Start()
+if ($script:WgIconDirty) { $script:WgIconTimer.Start() }   # a card created before this point is picked up now
 
 # WinGet results for the typed text, without the programs the catalog already has
 function Get-WgResults {
@@ -3690,7 +3703,7 @@ function Get-VendorCard {
     $script:ById[$id] = $a
     $script:VendorCards[$id] = $a
     if ($null -ne $script:IconTodo -and $a.IconKey) { $script:IconTodo.Add($a) }
-    $script:WgIconDirty = $true
+    Set-WgIconDirty
     return $a
 }
 
@@ -4247,7 +4260,7 @@ function Start-IconDownloads {
     $script:IconTimer.Add_Tick({
             $script:IconTicks++
             [void](Load-CachedIcons)
-            $pending = @($script:IconJobs | Where-Object { -not $_.Handle.IsCompleted }).Count
+            $pending = 0; foreach ($j in $script:IconJobs) { if (-not $j.Handle.IsCompleted) { $pending++ } }
             if ($pending -eq 0 -or $script:IconTicks -gt 1200) {
                 $script:IconTimer.Stop()
                 $left = Load-CachedIcons
@@ -4262,6 +4275,7 @@ function Start-IconDownloads {
                 } catch { }
                 foreach ($j in $script:IconJobs) { try { $j.Ps.EndInvoke($j.Handle) } catch { }; $j.Ps.Dispose() }
                 try { $script:IconPool.Close(); $script:IconPool.Dispose() } catch { }
+                $script:IconJobs.Clear(); $script:IconPool = $null
             }
         })
     $script:IconTimer.Start()
