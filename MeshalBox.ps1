@@ -6412,6 +6412,18 @@ $worker = {
                         $gone = @(); if ($app.Id -ne 'TCHelicon.GoXLRDriver') { $gone = @(Remove-AppResidue $app $fdirs $snap) }   # never touch the GoXLR app's shortcuts
                         if ($gone.Count -gt 0) { $sync.Queue.Enqueue("log|$($app.Id)|Removed leftover shortcuts / startup entries: $($gone -join ', ')") }
                     } catch { }
+                    # GoXLR is one card for the app AND its audio driver (2 in 1): the driver goes together with the app
+                    if (($app.Id -eq 'TCHelicon.GoXLR') -and (-not $sync.Cancel)) {
+                        try {
+                            $goDrvApp = [pscustomobject]@{ Id = 'TCHelicon.GoXLRDriver'; Name = 'GoXLR Audio Driver'; Source = 'direct' }
+                            if (@(Get-ArpEntries $goDrvApp).Count -gt 0) {
+                                $sync.Queue.Enqueue("log|$($app.Id)|Removing the GoXLR audio driver too...")
+                                $dc = Remove-ByFallback $goDrvApp $false
+                                if (@(0, 3010) -contains $dc) { $sync.Queue.Enqueue("log|$($app.Id)|GoXLR audio driver removed.") }
+                                else { $sync.Queue.Enqueue("log|$($app.Id)|The GoXLR audio driver could not be removed automatically (code $dc) - remove 'GoXLR Audio Driver' from Windows Settings > Apps.") }
+                            }
+                        } catch { $sync.Queue.Enqueue("log|$($app.Id)|Driver removal failed: $($_.Exception.Message)") }
+                    }
                     # emulators: the BIOS / firmware folder on the desktop is of no use without the emulator
                     try {
                         $rx = Remove-EmulatorExtras $app
