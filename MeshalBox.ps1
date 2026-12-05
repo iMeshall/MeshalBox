@@ -741,6 +741,7 @@ $Strings = @{
         ddConfirmNote = 'Programs found by device discovery are downloaded from the maker''s own site. MeshalBox checks the file (type, digital signature, publisher) before running it, and installs nothing it cannot verify.'
         ddBlockedLog  = 'blocked: the installer could not be verified, so nothing was installed'
         ddNotConfirmedLog = 'the installer finished but the program was not found in Windows - check it manually'
+        ddChipNote    = ' The device only reports its chip maker ({0}), not its brand - the brand''s software cannot be identified automatically.'
         upgradeAll    = [string][char]0x21BB + '  Upgrade all'
         uninstallBtn  = 'Uninstall'
         st_uninstalling = [string][char]0x2715 + ' Removing...'
@@ -964,6 +965,7 @@ $Strings = @{
         ddConfirmNote = 'البرامج التي يعثر عليها اكتشاف الأجهزة تُنزَّل من موقع الشركة نفسها. يفحص MeshalBox الملف (النوع والتوقيع الرقمي والناشر) قبل تشغيله، ولا يثبّت أي شيء لا يستطيع التحقق منه.'
         ddBlockedLog  = 'محظور: تعذر التحقق من المثبّت فلم يُثبَّت شيء'
         ddNotConfirmedLog = 'انتهى المثبّت لكن البرنامج لم يظهر في Windows - تحقق منه يدويًا'
+        ddChipNote    = ' الجهاز يعرّف عن صانع الشريحة فقط ({0}) لا عن العلامة التجارية، فلا يمكن معرفة برنامجه تلقائيًا.'
         upgradeAll    = [string][char]0x21BB + '  تحديث الكل'
         uninstallBtn  = 'إزالة'
         st_uninstalling = [string][char]0x2715 + ' جارٍ الإزالة...'
@@ -6659,7 +6661,7 @@ $script:DDLibText = @'
 # and the UI session. Nothing here runs an installer except DD-InstallDiscovered, and that only runs a file
 # that DD-VerifyInstaller has approved.
 # =====================================================================================================
-$script:DDVersion = 1
+$script:DDVersion = 2      # part of the cache key: results saved by an older engine are searched again
 $script:DDUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MeshalBox/1'
 $script:DDExts = @('exe', 'msi', 'msix', 'appx', 'msixbundle', 'appxbundle', 'zip')
 $script:DDGenericWords = @('wireless', 'gaming', 'mouse', 'keyboard', 'headset', 'headphones', 'receiver', 'usb', 'device', 'dongle', 'bluetooth', 'hid', 'compliant', 'composite', 'input', 'audio', 'controller', 'gamepad', 'wired', 'mechanical', 'optical', 'laser', 'rgb', 'lighting', 'adapter', 'pro', 'the', 'and', 'with', 'for', '24g', '24ghz', 'game', 'pad', 'camera', 'webcam', 'microphone', 'speaker', 'sound', 'card', 'interface', 'dock', 'hub', 'series')
@@ -6878,6 +6880,11 @@ function DD-ConnectionOf([string]$instanceId, $hwIds) {
 function DD-KindOfDevice([string]$classes, [string]$text) {
     $c = ',' + ([string]$classes).ToLowerInvariant() + ','; $t = ([string]$text).ToLowerInvariant()
     if ($t -match 'headset|headphone|earbud|earphone') { return 'headset' }
+    # the device's own name wins over the interface list: many keyboards also expose a mouse interface (and mice a keyboard one)
+    if ($t -match 'keyboard') { return 'keyboard' }
+    if ($t -match 'mouse') { return 'mouse' }
+    if ($t -match 'gamepad|controller|joystick') { return 'controller' }
+    if ($t -match 'webcam|camera') { return 'camera' }
     if ($c -match ',mouse,') { return 'mouse' }
     if ($c -match ',keyboard,') { return 'keyboard' }
     if ($c -match ',xboxcomposite,|,gamecontroller,') { return 'controller' }
@@ -6922,14 +6929,29 @@ function DD-FamilyKeys($modelKeys) {
     foreach ($m in @($modelKeys)) { if ($m -match '^([a-z]{1,3}\d{2,4})[a-z0-9]+$') { $p = $Matches[1]; if (($p.Length -ge 3) -and ($p -ne $m) -and (-not $f.Contains($p))) { $f.Add($p) } } }
     return @($f)
 }
+# USB vendor IDs of CHIP makers (controller chips used inside many brands' keyboards, mice, gamepads and webcams).
+# For these VIDs the vendor ID says nothing about the brand: the chip maker is never used as "the maker".
+$script:DDChipVids = @{
+    '258A' = 'SINO WEALTH'; '0C45' = 'Microdia / SONiX'; '04D9' = 'Holtek'; '1A2C' = 'China Resource Semico'; '1D57' = 'Xenta'
+    '0079' = 'DragonRise'; '1BCF' = 'Sunplus Innovation'; '093A' = 'Pixart Imaging'; '1C4F' = 'SiGma Micro'; '0E8F' = 'GreenAsia'
+}
+$script:DDChipNames = '(?i)sino\s*wealth|sonix|microdia|holtek|china resource|xenta|dragonrise|sunplus|pixart|sigma micro|greenasia'
 $script:DDGenericMaker = '^(HID-compliant|HID Keyboard|USB Input Device|USB Composite Device|USB Audio Device|USB Mass Storage|\(Standard|\(Generic|Standard |Generic |Microsoft$|Unknown|Compatible USB|Microsoft Corporation$)'
 
 # scan item -> the descriptor every provider works with.  $UsbVendor = vendor name from usb.ids for the VID (or '').
 function DD-NewDevice($Item, [string]$UsbVendor = '') {
     $name = [string]$Item.Name; $text = [string]$Item.Text; $prod = [string]$Item.Product
+    $vidU = ([string]$Item.Vid).ToUpperInvariant()
+    $chip = ''; if ($script:DDChipVids.ContainsKey($vidU)) { $chip = [string]$script:DDChipVids[$vidU] }
     $makers = New-Object System.Collections.Generic.List[string]
-    foreach ($m in @($Item.Makers)) { if ($m -and (([string]$m) -notmatch $script:DDGenericMaker) -and (-not $makers.Contains([string]$m))) { $makers.Add([string]$m) } }
-    if ($UsbVendor -and (-not $makers.Contains($UsbVendor))) { $makers.Add($UsbVendor) }
+    foreach ($m in @($Item.Makers)) {
+        if ((-not $m) -or (([string]$m) -match $script:DDGenericMaker) -or $makers.Contains([string]$m)) { continue }
+        if ($chip -and (([string]$m) -match $script:DDChipNames)) { continue }          # the chip maker is not the brand
+        $makers.Add([string]$m)
+    }
+    $fromDevice = ($makers.Count -gt 0)
+    # usb.ids names the owner of the VID: the brand itself, unless the VID belongs to a chip maker
+    if ($UsbVendor -and (-not $chip) -and (-not $makers.Contains($UsbVendor))) { $makers.Add($UsbVendor) }
     $makerKeys = New-Object System.Collections.Generic.List[string]
     foreach ($m in $makers) {
         $clean = ([regex]::Replace($m, '(?i)\b(inc|ltd|llc|gmbh|co|corp|corporation|company|limited|technology|technologies|electronics|shenzhen|dongguan|guangzhou|international|europe|usa|group|holdings)\b\.?', ' ') -replace '[,.]', ' ').Trim()
@@ -6939,8 +6961,10 @@ function DD-NewDevice($Item, [string]$UsbVendor = '') {
     # "DAREU A950GM Wireless Gaming Mouse" without any Manufacturer string: the first word of the name is a brand candidate
     foreach ($nm in @($name, $prod)) {
         $f = @(DD-Tokens $nm | Select-Object -First 1)
-        if ($f.Count -gt 0) { $w = $f[0]; if (($w.Length -ge 3) -and ($script:DDGenericWords -notcontains $w) -and ($w -notmatch '^(usb|hid|standard|generic|unknown|microsoft)') -and ($w -notmatch '\d') -and (-not $makerKeys.Contains($w))) { $makerKeys.Add($w) } }
+        if ($f.Count -gt 0) { $w = $f[0]; if (($w.Length -ge 3) -and ($script:DDGenericWords -notcontains $w) -and ($w -notmatch '^(usb|hid|standard|generic|unknown|microsoft)') -and ($w -notmatch '\d') -and (-not ($chip -and ($w -match $script:DDChipNames)))) { if (-not $makerKeys.Contains($w)) { $makerKeys.Add($w) }; $fromDevice = $true } }
     }
+    # the maker is "sure" when the device names it itself (name / manufacturer string) or the VID is the brand's own
+    $makerSure = ($makerKeys.Count -gt 0) -and ($fromDevice -or ($UsbVendor -and (-not $chip)))
     $modelKeys = @(DD-ModelKeys @($name, $prod, $text) $makerKeys)
     $maker = ''; if ($makers.Count -gt 0) { $maker = $makers[0] } elseif ($makerKeys.Count -gt 0) { $maker = $makerKeys[0].ToUpperInvariant() }
     # the model shown to the person: the shortest key that is not just a generic word, preferring letters+digits ("A950GM")
@@ -6951,14 +6975,15 @@ function DD-NewDevice($Item, [string]$UsbVendor = '') {
         Key = ([string]$Item.Vid + ':' + [string]$Item.ProdId); Vid = [string]$Item.Vid; Pid = [string]$Item.ProdId
         Name = $name; Text = $text; Product = $prod; Classes = [string]$Item.Classes; InstanceId = [string]$Item.InstanceId
         HwIds = @($Item.HwIds); CompatIds = @($Item.CompatIds)
-        Maker = $maker; MakerKeys = @($makerKeys); ModelKeys = $modelKeys; FamilyKeys = @(DD-FamilyKeys $modelKeys); Model = $model
+        Maker = $maker; MakerKeys = @($makerKeys); MakerSure = [bool]$makerSure; ChipVendor = $chip; ModelKeys = $modelKeys; FamilyKeys = @(DD-FamilyKeys $modelKeys); Model = $model
         Connection = (DD-ConnectionOf $Item.InstanceId $Item.HwIds); Kind = (DD-KindOfDevice $Item.Classes ($name + ' ' + $prod))
     }
 }
 
 # What does this text (a program name, link text, file name) say about THIS device?
 function DD-Evidence($Device, [string]$Blob, $VendorKeys, $VendorVids, $VidPairs) {
-    $ev = [pscustomobject]@{ VidPid = $false; VidOnly = $false; Model = $false; Family = $false; Maker = $false }
+    $ev = [pscustomobject]@{ VidPid = $false; VidOnly = $false; Model = $false; Family = $false; Maker = $false; PubMatch = $false
+        MakerSure = [bool]$Device.MakerSure; NoModel = (@($Device.ModelKeys | Where-Object { $_ }).Count -eq 0) }
     $tok = @(DD-Tokens $Blob); $bk = ($tok -join '')
     foreach ($p in @($VidPairs)) { if (([string]$p).ToUpperInvariant() -eq ($Device.Vid + ':' + $Device.Pid)) { $ev.VidPid = $true } }
     foreach ($v in @($VendorVids)) { if (([string]$v).ToUpperInvariant() -eq $Device.Vid) { $ev.VidOnly = $true } }
@@ -6981,6 +7006,7 @@ function DD-Score($Ev, [string]$Kind = 'control') {
     elseif ($Ev.Model -and $Ev.Maker) { $s = 85; $why = @('the exact model and the maker match') }
     elseif ($Ev.Model) { $s = 55; $why = @('the model name matches but the maker is not confirmed') }
     elseif ($Ev.Family -and $Ev.Maker) { $s = 62; $why = @('the maker and the product family match') }
+    elseif ($Ev.Maker -and ($Ev.PubMatch -or $Ev.VidOnly) -and $Ev.MakerSure -and $Ev.NoModel) { $s = 60; $why = @('a program published by the maker itself; the device reports no model name, so no more specific program can be matched') }
     elseif ($Ev.Family) { $s = 40; $why = @('only the product family matches') }
     elseif ($Ev.Maker -or $Ev.VidOnly) { $s = 30; $why = @('only the maker matches (the program may not support this model)') }
     if ((@('firmware', 'driver') -contains $Kind) -and (-not ($Ev.VidPid -or $Ev.Model))) { $s = 0; $why = @('a ' + $Kind + ' package is only offered when the model itself matches') }
@@ -7186,6 +7212,7 @@ function DD-RunOfficialProvider($Prov, $Device, $Ctx) {
     foreach ($e in $raw) {
         $fn = ''; try { $fn = [IO.Path]::GetFileName(([uri]$e.Item.Url).AbsolutePath) } catch { }
         $ev = DD-Evidence $Device ($e.Item.Text + ' ' + $e.Item.Name + ' ' + $fn + ' ' + $e.Item.Url) $Prov.vendor.keys $Prov.vendor.vids $e.Rs.vidPairs
+        $ev.PubMatch = $true                                     # the item comes from the maker's own official source
         if (-not $ev.VidPid) { foreach ($p in @($Prov.vidPairs)) { if (([string]$p).ToUpperInvariant() -eq $Device.Key) { $ev.VidPid = $true } } }
         $ev.Maker = $true                                  # it comes from the maker's own official source
         $kind = [string]$e.Rs.kind; if (-not $kind) { $kind = DD-Kind ($e.Item.Text + ' ' + $fn) }
@@ -7246,7 +7273,7 @@ function DD-WingetProvider($Device, $Ctx) {
         if ($row.Id -notmatch '^[A-Za-z0-9][A-Za-z0-9.\-_+]*$') { continue }
         $pubKey = DD-Key ($row.Id.Split('.')[0])
         $ev = DD-Evidence $Device ($row.Name + ' ' + $row.Id.Replace('.', ' ')) @() @() @()
-        if (-not $ev.Maker) { foreach ($mk in @($Device.MakerKeys)) { if (($mk.Length -ge 4) -and (($pubKey -eq $mk) -or $pubKey.StartsWith($mk))) { $ev.Maker = $true } } }
+        foreach ($mk in @($Device.MakerKeys)) { if (($mk.Length -ge 4) -and (($pubKey -eq $mk) -or $pubKey.StartsWith($mk))) { $ev.Maker = $true; $ev.PubMatch = $true } }
         $kind = DD-Kind $row.Name
         $sc = DD-Score $ev $kind
         if ($sc.Score -le 0) { continue }
@@ -8265,6 +8292,7 @@ function Start-DeviceScan {
         return
     }
     $script:DevBusy = $true
+    $script:DDBypass = [bool]$script:DDFreshNext; $script:DDFreshNext = $false
     $script:DevShow = ($Show.IsPresent -or ($script:Cat -eq 'MyPeripherals'))
     $script:DevT0 = [DateTime]::UtcNow
     $script:DevIdx = 0
@@ -8350,7 +8378,8 @@ function Finish-DeviceScan {
 $script:DDQueue   = New-Object System.Collections.Generic.Queue[object]
 $script:DDJob     = $null
 $script:DDCache   = $null
-$script:DDBypass  = $false       # a manual re-scan ignores the saved results
+$script:DDBypass  = $false       # this device scan ignores the saved results (set from DDFreshNext)
+$script:DDFreshNext = $false     # the next device scan was asked for by the person (Rescan / F5): search again instead of using the cache
 $script:DDAllowUnverified = $false
 
 function Set-DiscCardText {
@@ -8379,6 +8408,7 @@ function Set-DiscCardText {
                 $chk = [string]$t.ddNotFoundNone; if (@($st.Checked).Count -gt 0) { $chk = (@($st.Checked) -join ', ') }
                 $a.Tip = ($t.ddNotFound -f $chk)
                 if (@($st.Weak).Count -gt 0) { $a.Tip += ($t.ddWeakNote -f (@($st.Weak) -join ', ')) }
+                if ($st.Chip) { $a.Tip += ($t.ddChipNote -f [string]$st.Chip) }
             }
         }
     }
@@ -8388,7 +8418,7 @@ function Get-DDCachePath { return (Join-Path $script:SettingsDir 'discovery-cach
 
 function Request-DDDiscovery {
     param($Card, $Dev)
-    $Card.DiscRef = @{ State = 'queued'; StepKey = 'ddStepIdentify'; Checked = @(); Weak = @() }
+    $Card.DiscRef = @{ State = 'queued'; StepKey = 'ddStepIdentify'; Checked = @(); Weak = @(); Chip = ''; Fresh = [bool]$script:DDBypass }
     Set-Status $Card 'st_searching'
     Set-DiscCardText $Card
     $script:DDQueue.Enqueue($Card)
@@ -8404,7 +8434,7 @@ function Start-NextDD {
     $ps = [powershell]::Create(); $ps.Runspace = $rs
     $d = $card.DiscDevice
     $item = [pscustomobject]@{ Name = $d.Name; Text = $d.Text; Product = $d.Product; Classes = $d.Classes; Makers = $d.Makers; InstanceId = $d.InstanceId; HwIds = $d.HwIds; CompatIds = $d.CompatIds; Vid = $d.Vid; ProdId = $d.ProdId }
-    [void]$ps.AddScript($script:DDWorker).AddArgument($sync).AddArgument($item).AddArgument($script:DDLibText).AddArgument($script:WgCommonText).AddArgument($script:DDProviders.ToArray()).AddArgument((Get-WingetPath)).AddArgument((Get-DDCachePath)).AddArgument((Join-Path $script:SettingsDir 'usb.ids')).AddArgument($script:DDBypass).AddArgument($script:DDAllowUnverified)
+    [void]$ps.AddScript($script:DDWorker).AddArgument($sync).AddArgument($item).AddArgument($script:DDLibText).AddArgument($script:WgCommonText).AddArgument($script:DDProviders.ToArray()).AddArgument((Get-WingetPath)).AddArgument((Get-DDCachePath)).AddArgument((Join-Path $script:SettingsDir 'usb.ids')).AddArgument([bool]$card.DiscRef.Fresh).AddArgument($script:DDAllowUnverified)
     $script:DDJob = @{ Sync = $sync; Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke(); Card = $card; Started = [DateTime]::UtcNow }
     $card.DiscRef.State = 'running'
     Set-DiscCardText $card
@@ -8489,7 +8519,7 @@ function Complete-DD {
     }
     else {
         $card.DiscRef.State = 'notfound'
-        if ($r) { $card.DiscRef.Checked = @($r.Checked); $card.DiscRef.Weak = @($r.Weak) }
+        if ($r) { $card.DiscRef.Checked = @($r.Checked); $card.DiscRef.Weak = @($r.Weak); if ($r.Device) { $card.DiscRef.Chip = [string]$r.Device.ChipVendor } }
         Set-Status $card ''
         Set-DiscCardText $card
         Write-Log ($label + ': ' + [string]$card.Tip)
@@ -9138,7 +9168,7 @@ $btnClear.Add_Click({
         Show-Notice -Kind info -Text ($script:T.clearedN -f (Format-Apps $ids.Count)) -ActionText $script:T.undo -Action $undo
     })
 
-$btnRefresh.Add_Click({ Close-Menu; if ((-not $script:Busy) -and (-not $script:ScanBusy)) { Start-InstalledScan } })
+$btnRefresh.Add_Click({ Close-Menu; if ((-not $script:Busy) -and (-not $script:ScanBusy)) { if (-not $script:DevFirstOpen) { $script:DDFreshNext = $true }; Start-InstalledScan } })
 $btnViewGrid.Add_Click({ Set-ViewMode 'grid'; Save-Settings })
 $btnViewList.Add_Click({ Set-ViewMode 'list'; Save-Settings })
 function Close-Menu { $script:menuLayer.Visibility = 'Collapsed'; [void]$script:btnMore.Focus() }
@@ -9184,7 +9214,7 @@ $btnEmpty.Add_Click({
         switch ([string]$script:btnEmpty.Tag) {
             'clearsearch' { $script:txtSearch.Clear(); [void]$script:txtSearch.Focus() }
             'allapps'     { $script:lstCats.SelectedIndex = 0 }
-            'rescan'      { if ((-not $script:Busy) -and (-not $script:ScanBusy)) { Start-InstalledScan } }
+            'rescan'      { if ((-not $script:Busy) -and (-not $script:ScanBusy)) { if (-not $script:DevFirstOpen) { $script:DDFreshNext = $true }; Start-InstalledScan } }
         }
     })
 try { [System.Windows.Automation.AutomationProperties]::SetLiveSetting($script:txtCatCount, [System.Windows.Automation.AutomationLiveSetting]::Polite) } catch { }
@@ -9238,7 +9268,7 @@ $window.Add_PreviewKeyDown({
         elseif ($e.Key -eq 'Escape' -and $script:menuLayer.Visibility -eq 'Visible') { Close-Menu; $e.Handled = $true }
         elseif ($ctrl -and $e.Key -eq 'K') { $script:txtSearch.Focus() | Out-Null; $script:txtSearch.SelectAll(); $e.Handled = $true }
         elseif ($e.Key -eq 'Escape' -and $script:txtSearch.Text.Length -gt 0) { $script:txtSearch.Clear(); $e.Handled = $true }
-        elseif ($e.Key -eq 'F5' -and (-not $script:Busy) -and (-not $script:ScanBusy)) { Start-InstalledScan; $e.Handled = $true }
+        elseif ($e.Key -eq 'F5' -and (-not $script:Busy) -and (-not $script:ScanBusy)) { if (-not $script:DevFirstOpen) { $script:DDFreshNext = $true }; Start-InstalledScan; $e.Handled = $true }
         elseif ($ctrl -and $e.Key -eq 'S') { Export-Selection; $e.Handled = $true }
         elseif ($ctrl -and $e.Key -eq 'O') { Import-Selection; $e.Handled = $true }
     })
