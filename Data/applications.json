@@ -4944,8 +4944,9 @@
       "source": "direct",
       "url": "https://cdn-media.empowertribe.com/5f99e537a5336e4588da1840ea7f7688/GoXLR%20App%20V1.6.4.014%20Installer(Signed).zip",
       "dir": "GoXLR",
-      "desc": "The official GoXLR App from TC-Helicon for the GoXLR and GoXLR Mini: downloads the official installer automatically and starts it.",
-      "descAr": "تطبيق GoXLR الرسمي من TC-Helicon لأجهزة GoXLR وGoXLR Mini: يُحمَّل المثبّت الرسمي تلقائيًا ويبدأ تثبيته."
+      "driver": {"name": "GoXLR Audio Driver", "url": "https://cdn-media.empowertribe.com/85af9507cf00c1509e3b4335e4c90580/TC-HELICON_GoXLR_v5.72.0_2024-12-13.zip", "detect": "(?i)goxlr.*(driver|audio)|(driver|audio).*goxlr"},
+      "desc": "The official GoXLR App from TC-Helicon for the GoXLR and GoXLR Mini: downloads the official installer automatically and starts it, together with the GoXLR audio driver.",
+      "descAr": "تطبيق GoXLR الرسمي من TC-Helicon لأجهزة GoXLR وGoXLR Mini: يُحمَّل المثبّت الرسمي تلقائيًا ويبدأ تثبيته مع تعريف الصوت (Audio Driver)."
     },
     {
       "id": "FocusriteAudioEngineeringLtd.FocusriteControl2",
