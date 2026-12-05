@@ -182,6 +182,10 @@ public class MeshalApp : INotifyPropertyChanged
     public bool IsDevice { get; set; }       // MyPeripherals: temporary card for a connected device that no catalog program matches
     public object VendorRef { get; set; }    // vendor card: the entry of vendors.json it came from
     public bool IsVendor { get; set; }       // temporary card for an official maker driver found in vendors.json
+    public bool IsDiscovered { get; set; }   // Device Software Discovery: card for a program the discovery engine found (file download, verified before it runs)
+    public bool IsDiscovery { get; set; }    // Device Software Discovery: status card of a connected device whose software is being searched (or was not found)
+    public object DiscRef { get; set; }      // IsDiscovered: the engine's candidate (link, signer rules, hash...);  IsDiscovery: the search state
+    public object DiscDevice { get; set; }   // IsDiscovery: the scan item of the device
     public bool IsWinget { get; set; }       // temporary card for a package found by the WinGet search (not in applications.json)
     public string WgVersion { get; set; }    // WinGet card: version shown in the card text
     private string _categoryName;
@@ -717,6 +721,26 @@ $Strings = @{
         scanSub       = 'Searching for compatible applications...'
         scanStatus    = 'Detecting available software'
         devSummary    = '{0} device(s) · {1} app(s)'
+        st_searching  = [string][char]0x21BB + ' Searching...'
+        st_blocked    = [string][char]0x26D4 + ' Blocked'
+        ddStepIdentify = 'Identifying the device'
+        ddStepWinget  = 'Searching WinGet'
+        ddStepOfficial = 'Checking the maker''s official sources'
+        ddStepVerify  = 'Checking the results'
+        ddStepPrepare = 'Preparing the result'
+        ddQueued      = 'Waiting to search for this device''s software...'
+        ddNotFound    = 'No compatible software was found automatically (checked: {0}). Selecting this opens a web search for it instead.'
+        ddNotFoundNone = 'nothing could be checked'
+        ddWeakNote    = ' Only maker-wide programs exist and they may not support this model: {0}.'
+        ddMatch       = '{0}% match - {1}'
+        ddLvlStrong   = 'compatible'
+        ddLvlMedium   = 'probably compatible'
+        ddVerWinget   = 'checked by WinGet'
+        ddVerSource   = 'official source - signature checked before install'
+        ddForDevice   = 'For: {0}'
+        ddConfirmNote = 'Programs found by device discovery are downloaded from the maker''s own site. MeshalBox checks the file (type, digital signature, publisher) before running it, and installs nothing it cannot verify.'
+        ddBlockedLog  = 'blocked: the installer could not be verified, so nothing was installed'
+        ddNotConfirmedLog = 'the installer finished but the program was not found in Windows - check it manually'
         upgradeAll    = [string][char]0x21BB + '  Upgrade all'
         uninstallBtn  = 'Uninstall'
         st_uninstalling = [string][char]0x2715 + ' Removing...'
@@ -920,6 +944,26 @@ $Strings = @{
         scanSub       = 'جارٍ البحث عن التطبيقات المتوافقة...'
         scanStatus    = 'جارٍ اكتشاف البرامج المتاحة'
         devSummary    = '{0} جهاز · {1} برنامج'
+        st_searching  = [string][char]0x21BB + ' جارٍ البحث...'
+        st_blocked    = [string][char]0x26D4 + ' محظور'
+        ddStepIdentify = 'التعرف على الجهاز'
+        ddStepWinget  = 'البحث في WinGet'
+        ddStepOfficial = 'فحص المصادر الرسمية للشركة'
+        ddStepVerify  = 'فحص النتائج'
+        ddStepPrepare = 'تجهيز النتيجة'
+        ddQueued      = 'بانتظار البحث عن برنامج هذا الجهاز...'
+        ddNotFound    = 'لم يُعثر تلقائيًا على برنامج متوافق (تم فحص: {0}). اختيار هذه البطاقة يفتح بحثًا في الويب بدلًا من ذلك.'
+        ddNotFoundNone = 'لم يمكن فحص أي مصدر'
+        ddWeakNote    = ' توجد فقط برامج عامة للشركة وقد لا تدعم هذا الطراز: {0}.'
+        ddMatch       = 'تطابق {0}% - {1}'
+        ddLvlStrong   = 'متوافق'
+        ddLvlMedium   = 'غالبًا متوافق'
+        ddVerWinget   = 'مفحوص عبر WinGet'
+        ddVerSource   = 'مصدر رسمي - يُفحص التوقيع قبل التثبيت'
+        ddForDevice   = 'للجهاز: {0}'
+        ddConfirmNote = 'البرامج التي يعثر عليها اكتشاف الأجهزة تُنزَّل من موقع الشركة نفسها. يفحص MeshalBox الملف (النوع والتوقيع الرقمي والناشر) قبل تشغيله، ولا يثبّت أي شيء لا يستطيع التحقق منه.'
+        ddBlockedLog  = 'محظور: تعذر التحقق من المثبّت فلم يُثبَّت شيء'
+        ddNotConfirmedLog = 'انتهى المثبّت لكن البرنامج لم يظهر في Windows - تحقق منه يدويًا'
         upgradeAll    = [string][char]0x21BB + '  تحديث الكل'
         uninstallBtn  = 'إزالة'
         st_uninstalling = [string][char]0x2715 + ' جارٍ الإزالة...'
@@ -2716,6 +2760,7 @@ $script:WarmTimer.Add_Tick({
 $window.Add_ContentRendered({ $script:WarmTimer.Start() })
 # a postponed settings save must not be lost when the window is closed right after a click
 $window.Add_Closed({ if ($script:SaveTimer.IsEnabled) { $script:SaveTimer.Stop(); Save-Settings } })
+$window.Add_Closed({ try { if ($script:DDJob) { $script:DDJob.Sync.Cancel = $true } } catch { } })
 $window.Add_Closed({ try { if ($script:DebugLogTimer) { $script:DebugLogTimer.Stop() } } catch { }; Flush-DebugLog })      # the last log lines reach the file when the window closes
 
 
@@ -3532,7 +3577,7 @@ function Set-WgCardText {
 }
 
 function Update-WgCardTexts {
-    foreach ($a in $script:Apps) { if ($a.IsWinget) { Set-WgCardText $a } elseif ($a.IsVendor) { Set-VendorCardText $a } }
+    foreach ($a in $script:Apps) { if ($a.IsWinget) { Set-WgCardText $a } elseif ($a.IsVendor) { Set-VendorCardText $a } elseif ($a.IsDiscovered -or $a.IsDiscovery) { Set-DiscCardText $a } }
     if ($script:Lang -eq 'ar') {
         $vis = @($script:CurrentList | Where-Object { $_.IsWinget })
         if ($vis.Count -gt 0) { Request-WgTranslate $vis }
@@ -3666,6 +3711,22 @@ function Test-WgBusy { return [bool](($script:WgState -eq 'building' -and -not $
 # ----------------------------------------------------------------------------
 $script:VendorModels = New-Object 'System.Collections.Generic.List[object]'
 $script:VendorCards  = @{}
+$script:DDProviders  = New-Object System.Collections.ArrayList     # official software providers of the discovery engine (vendors.json "providers")
+
+# a provider entry is accepted only when every field the engine relies on is present and well-formed
+function Test-DDProviderDef($p) {
+    if (-not $p) { return 'empty entry' }
+    if ([string]$p.id -notmatch '^[a-z0-9][a-z0-9_-]{1,40}$') { return 'bad id' }
+    if (-not [string]$p.vendor.name) { return 'vendor.name missing' }
+    if (@($p.vendor.keys).Count -eq 0 -and @($p.vendor.vids).Count -eq 0) { return 'vendor.keys / vendor.vids missing' }
+    if (@('verified', 'experimental', 'unverified') -notcontains [string]$p.status) { return 'status must be verified / experimental / unverified' }
+    $hs = @(@($p.hosts) + @($p.pageHosts) + @($p.apiHosts) + @($p.redirectHosts) | Where-Object { $_ })
+    if (@($p.hosts).Count -eq 0) { return 'hosts missing (the hosts the installer may be downloaded from)' }
+    foreach ($h in $hs) { if (([string]$h) -notmatch '^(\*\.)?[A-Za-z0-9][A-Za-z0-9.\-]*\.[A-Za-z]{2,}$') { return ('bad host "' + [string]$h + '"') } }
+    if (@($p.resolvers).Count -eq 0) { return 'resolvers missing' }
+    foreach ($r in @($p.resolvers)) { if (@('page-scan', 'json-api', 'github-release', 'direct-url') -notcontains [string]$r.type) { return ('unknown resolver type "' + [string]$r.type + '"') } }
+    return ''
+}
 
 function Load-Vendors {
     try {
@@ -3702,6 +3763,14 @@ function Load-Vendors {
             }
         }
         Write-DebugLog ('vendors.json: {0} models loaded, {1} skipped' -f $ok, $bad)
+        $script:DDProviders.Clear()
+        $pOk = 0; $pBad = 0
+        foreach ($pv in @($j.providers)) {
+            $why = Test-DDProviderDef $pv
+            if ($why) { $pBad++; Write-DebugLog ('vendors.json provider "' + [string]$pv.id + '" skipped: ' + $why); continue }
+            [void]$script:DDProviders.Add($pv); $pOk++
+        }
+        Write-DebugLog ('vendors.json: {0} discovery provider(s) loaded ({1} verified), {2} skipped' -f $pOk, @($script:DDProviders.ToArray() | Where-Object { [string]$_.status -eq 'verified' }).Count, $pBad)
     }
     catch { Write-DebugLog ('Load-Vendors: ' + $_.Exception.Message) }
 }
@@ -3775,7 +3844,7 @@ function Refresh-Grid {
     $catTotal = 0                                      # apps in this category before the search filter is applied
     foreach ($a in $script:Apps) {
         if ($a.IsDevice -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected')) { continue }
-        if (($a.IsWinget -or $a.IsVendor) -and (-not (($cat -eq 'Installed') -and $a.IsWinget -and $script:InstalledIds.ContainsKey($a.Id))) -and (-not (($cat -eq 'Selected') -and $a.IsSelected)) -and (-not ($a.IsVendor -and ($cat -eq 'MyPeripherals') -and $script:DetectedIds.ContainsKey($a.Id)))) { continue }   # these cards only come from the searches below
+        if (($a.IsWinget -or $a.IsVendor) -and (-not (($cat -eq 'Installed') -and $a.IsWinget -and $script:InstalledIds.ContainsKey($a.Id))) -and (-not (($cat -eq 'Selected') -and $a.IsSelected)) -and (-not (($a.IsVendor -or $a.IsWinget) -and ($cat -eq 'MyPeripherals') -and $script:DetectedIds.ContainsKey($a.Id)))) { continue }   # these cards only come from the searches below
         if ($cat -eq 'Selected') { if (-not $a.IsSelected) { continue } }
         elseif ($cat -eq 'Installed') { if (-not $script:InstalledIds.ContainsKey($a.Id)) { continue } }
         elseif ($cat -eq 'MyPeripherals') { if ((-not $a.IsDevice) -and (-not $script:DetectedIds.ContainsKey($a.Id))) { continue } }
@@ -4323,9 +4392,10 @@ function Start-IconDownloads {
 # 8. Installation engine (runs winget in a background runspace, UI polls a queue)
 # ----------------------------------------------------------------------------
 $worker = {
-    param($sync, $apps, $desktop, $mode)
+    param($sync, $apps, $desktop, $mode, $ddLib, $ddProviders)
     try {
         try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+        if ($ddLib) { try { . ([scriptblock]::Create([string]$ddLib)) } catch { $sync.Queue.Enqueue('log||Device discovery engine could not be loaded: ' + $_.Exception.Message) } }
 
         # ---- helpers: put a desktop shortcut for every installed app --------------------
         $startDirs = @(
@@ -6056,7 +6126,7 @@ $worker = {
                     $sync.Queue.Enqueue("done|$($app.Id)|$code")
                     continue
                 }
-                if (($app.Source -eq 'web') -or ($app.Source -eq 'vendor')) { $sync.Queue.Enqueue("log|$($app.Id)|Cannot remove automatically - uninstall it from Windows Settings."); $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
+                if (($app.Source -eq 'web') -or ($app.Source -eq 'vendor') -or ($app.Source -eq 'discovered')) { $sync.Queue.Enqueue("log|$($app.Id)|Cannot remove automatically - uninstall it from Windows Settings."); $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 $sync.Queue.Enqueue("start|$($app.Id)|")
                 if ($app.Source -eq 'nvapp') { $ucmd = 'winget uninstall --name "NVIDIA app" --silent --accept-source-agreements --disable-interactivity' }
                 elseif ($app.Source -eq 'direct') {
@@ -6283,6 +6353,23 @@ $worker = {
                     try { if ($app.Domain) { Start-Process ('https://' + $app.Domain + '/') } } catch { }
                     $sync.Queue.Enqueue("manual|$($app.Id)|")
                 }
+                continue
+            }
+            if ($app.Source -eq 'discovered') {
+                # a program found by Device Software Discovery: download -> verify (type, signature, publisher, hash) -> run -> confirm
+                $dId = [string]$app.Id
+                $sync.Queue.Enqueue("start|$dId|")
+                $dCode = -1
+                try {
+                    $logCb = { param($t) $sync.Queue.Enqueue("log|$dId|$t") }.GetNewClosure()
+                    $progCb = { param($f) $sync.Queue.Enqueue("prog|$dId|" + ([double]$f).ToString([Globalization.CultureInfo]::InvariantCulture)) }.GetNewClosure()
+                    $canCb = { [bool]$sync.Cancel }.GetNewClosure()
+                    $dr = DD-InstallDiscovered -Cand $app.Disc -Providers $ddProviders -Log $logCb -Progress $progCb -Cancel $canCb
+                    $dCode = [int]$dr.Code
+                }
+                catch { $sync.Queue.Enqueue("log|$dId|$($_.Exception.Message)") }
+                if (($dCode -eq -2) -or ($sync.Cancel -and ($dCode -ne 0))) { $sync.Queue.Enqueue("skip|$dId|"); continue }
+                $sync.Queue.Enqueue("done|$dId|$dCode")
                 continue
             }
             if ($app.Source -eq 'web') {
@@ -6562,6 +6649,1259 @@ function Finish-InstalledScan {
 }
 
 # ----------------------------------------------------------------------------
+# Device Software Discovery engine (DeviceDiscovery.lib.ps1 in the project; the same text is built into this file).
+# It is loaded here and into the background runspaces (discovery and the install worker). Pure PowerShell, no UI objects.
+# ----------------------------------------------------------------------------
+$script:DDLibText = @'
+# =====================================================================================================
+# MeshalBox - Dynamic Device Software Discovery Engine (library)
+# Pure PowerShell 5.1-compatible code, no WPF. It is loaded into the background runspaces (discovery / install worker)
+# and the UI session. Nothing here runs an installer except DD-InstallDiscovered, and that only runs a file
+# that DD-VerifyInstaller has approved.
+# =====================================================================================================
+$script:DDVersion = 1
+$script:DDUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MeshalBox/1'
+$script:DDExts = @('exe', 'msi', 'msix', 'appx', 'msixbundle', 'appxbundle', 'zip')
+$script:DDGenericWords = @('wireless', 'gaming', 'mouse', 'keyboard', 'headset', 'headphones', 'receiver', 'usb', 'device', 'dongle', 'bluetooth', 'hid', 'compliant', 'composite', 'input', 'audio', 'controller', 'gamepad', 'wired', 'mechanical', 'optical', 'laser', 'rgb', 'lighting', 'adapter', 'pro', 'the', 'and', 'with', 'for', '24g', '24ghz', 'game', 'pad', 'camera', 'webcam', 'microphone', 'speaker', 'sound', 'card', 'interface', 'dock', 'hub', 'series')
+
+function DD-Key([string]$s) { if (-not $s) { return '' }; return ([regex]::Replace($s.ToLowerInvariant(), '[^a-z0-9]', '')) }
+function DD-Tokens([string]$s) { if (-not $s) { return @() }; return @([regex]::Matches($s.ToLowerInvariant(), '[a-z0-9]+') | ForEach-Object { $_.Value }) }
+
+function DD-OsArch {
+    $a = [string]$env:PROCESSOR_ARCHITEW6432
+    if (-not $a) { $a = [string]$env:PROCESSOR_ARCHITECTURE }
+    switch -Regex ($a.ToUpperInvariant()) { 'ARM64' { return 'arm64' } 'AMD64|X64' { return 'x64' } 'X86' { return 'x86' } }
+    if ([Environment]::Is64BitOperatingSystem) { return 'x64' }
+    return 'x86'
+}
+# can a file built for $file run on a PC of type $os?  (x64 runs x86; ARM64 runs x86 and x64 through emulation)
+function DD-ArchOk([string]$file, [string]$os) {
+    if ((-not $file) -or ($file -eq 'any') -or ($file -eq 'neutral') -or ($file -eq 'unknown')) { return $true }
+    if ($file -eq $os) { return $true }
+    if (($os -eq 'x64') -and ($file -eq 'x86')) { return $true }
+    if (($os -eq 'arm64') -and (($file -eq 'x86') -or ($file -eq 'x64'))) { return $true }
+    return $false
+}
+function DD-HostAllowed([string]$hostName, $allowed) {
+    if (-not $hostName) { return $false }
+    $h = $hostName.ToLowerInvariant()
+    foreach ($a in @($allowed)) {
+        if (-not $a) { continue }
+        $x = ([string]$a).ToLowerInvariant()
+        if ($x.StartsWith('*.')) { if ($h.EndsWith($x.Substring(1)) -and ($h.Length -gt $x.Length - 1)) { return $true } }
+        elseif ($h -eq $x) { return $true }
+    }
+    return $false
+}
+function DD-IsHttpsUrl([string]$u) {
+    if (-not $u) { return $false }
+    if ($u -notmatch '^https://[A-Za-z0-9.\-]+(:\d+)?(/[^\s"<>^|]*)?$') { return $false }
+    try { [void][uri]$u; return $true } catch { return $false }
+}
+# when does a temporary download link stop working?  (Expires / X-Amz-Date+X-Amz-Expires / se / exp)
+function DD-LinkExpiry([string]$url) {
+    try {
+        $u = [uri]$url; $q = @{}
+        foreach ($pair in @($u.Query.TrimStart('?') -split '&')) {
+            if (-not $pair) { continue }
+            $kv = $pair -split '=', 2
+            $v = ''; if ($kv.Count -gt 1) { $v = [uri]::UnescapeDataString($kv[1]) }
+            $q[[uri]::UnescapeDataString($kv[0]).ToLowerInvariant()] = $v
+        }
+        $epoch = New-Object DateTime 1970, 1, 1, 0, 0, 0, ([DateTimeKind]::Utc)
+        foreach ($k in @('expires', 'exp', 'e', 'expiry')) { if ($q.ContainsKey($k) -and ($q[$k] -match '^\d{9,11}$')) { return $epoch.AddSeconds([double]$q[$k]) } }
+        if ($q.ContainsKey('x-amz-date') -and $q.ContainsKey('x-amz-expires') -and ($q['x-amz-expires'] -match '^\d+$')) {
+            $d = [datetime]::ParseExact($q['x-amz-date'], "yyyyMMdd'T'HHmmss'Z'", [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeUniversal -bor [Globalization.DateTimeStyles]::AdjustToUniversal)
+            return $d.AddSeconds([double]$q['x-amz-expires'])
+        }
+        if ($q.ContainsKey('se')) { return [datetime]::Parse($q['se'], [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeUniversal -bor [Globalization.DateTimeStyles]::AdjustToUniversal) }
+    } catch { }
+    return $null
+}
+
+# One HTTP request.  Redirects are NEVER followed automatically: every hop is checked by the caller.
+function DD-Http {
+    param([string]$Url, [string]$Method = 'GET', [int]$TimeoutSec = 20, [int]$MaxBody = 0, [switch]$RangeZero)
+    $r = [pscustomobject]@{ Ok = $false; Status = 0; Location = ''; ContentType = ''; Length = -1L; Disposition = ''; Body = ''; Error = ''; Url = $Url }
+    $resp = $null
+    try {
+        try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+        $req = [Net.HttpWebRequest]::Create($Url)
+        $req.Method = $Method; $req.UserAgent = $script:DDUa; $req.AllowAutoRedirect = $false
+        $req.Timeout = $TimeoutSec * 1000; $req.ReadWriteTimeout = $TimeoutSec * 1000; $req.Accept = '*/*'
+        if ($RangeZero) { $req.AddRange(0, 0) }
+        try { $resp = $req.GetResponse() }
+        catch [Net.WebException] { if ($_.Exception.Response) { $resp = $_.Exception.Response } else { throw } }
+        $r.Status = [int]$resp.StatusCode
+        $r.Location = [string]$resp.Headers['Location']
+        $r.ContentType = ([string]$resp.ContentType).ToLowerInvariant()
+        $r.Length = [int64]$resp.ContentLength
+        $cr = [string]$resp.Headers['Content-Range']
+        if ($cr -match '/(\d+)\s*$') { $r.Length = [int64]$Matches[1] }
+        $r.Disposition = [string]$resp.Headers['Content-Disposition']
+        $r.Ok = $true
+        if (($MaxBody -gt 0) -and ($Method -eq 'GET') -and ($r.Status -ge 200) -and ($r.Status -lt 300)) {
+            $st = $resp.GetResponseStream()
+            try {
+                $ms = New-Object System.IO.MemoryStream; $buf = New-Object byte[] 16384
+                while ($ms.Length -lt $MaxBody) {
+                    $n = $st.Read($buf, 0, [Math]::Min($buf.Length, [int]($MaxBody - $ms.Length)))
+                    if ($n -le 0) { break }
+                    $ms.Write($buf, 0, $n)
+                }
+                $r.Body = [Text.Encoding]::UTF8.GetString($ms.ToArray())
+            } finally { $st.Close() }
+        }
+    }
+    catch { $r.Error = $_.Exception.Message }
+    finally { if ($resp) { try { $resp.Close() } catch { } } }
+    return $r
+}
+
+function DD-FileNameFromDisposition([string]$d) {
+    if (-not $d) { return '' }
+    if ($d -match "filename\*\s*=\s*[A-Za-z0-9\-]+''([^;]+)") { return ([uri]::UnescapeDataString($Matches[1].Trim().Trim('"'))) }
+    if ($d -match 'filename\s*=\s*"([^"]+)"') { return $Matches[1].Trim() }
+    if ($d -match 'filename\s*=\s*([^;]+)') { return $Matches[1].Trim().Trim('"') }
+    return ''
+}
+function DD-SafeFileName([string]$n) {
+    $n = ([string]$n).Replace('\', '/')
+    $n = $n.Substring($n.LastIndexOf('/') + 1)
+    $n = [regex]::Replace($n, '[^A-Za-z0-9._ ()+-]', '_')
+    $n = $n.TrimStart('.')
+    if (-not $n) { $n = 'installer' }
+    if ($n.Length -gt 120) { $n = $n.Substring($n.Length - 120) }
+    return $n
+}
+
+# Direct Installer Resolution: follow the redirect chain by hand and decide whether the FINAL url is a real installer FILE.
+# Every hop must be https and on an allowed host; a web page is never accepted.
+function DD-Follow {
+    param([string]$Url, $AllowedHosts, [int]$MaxHops = 8, [int]$TimeoutSec = 20, [scriptblock]$Cancel)
+    $res = [pscustomobject]@{ Ok = $false; Url = $Url; FileName = ''; Ext = ''; Length = -1L; ContentType = ''; Hops = (New-Object System.Collections.Generic.List[string]); Reason = ''; ExpiresUtc = $null; Status = 0 }
+    $cur = $Url
+    for ($i = 0; $i -le $MaxHops; $i++) {
+        if ($Cancel -and (& $Cancel)) { $res.Reason = 'cancelled'; return $res }
+        if (-not (DD-IsHttpsUrl $cur)) { $res.Reason = 'not an https link: ' + $cur; return $res }
+        $h = ([uri]$cur).Host
+        if (-not (DD-HostAllowed $h $AllowedHosts)) { $res.Reason = 'host is not on the maker''s official list: ' + $h; return $res }
+        $res.Hops.Add($cur)
+        $r = DD-Http -Url $cur -Method 'HEAD' -TimeoutSec $TimeoutSec
+        if ((-not $r.Ok) -or (@(400, 403, 405, 501) -contains $r.Status) -or (($r.Status -eq 200) -and ($r.Length -lt 0) -and (-not $r.ContentType))) {
+            $r2 = DD-Http -Url $cur -Method 'GET' -TimeoutSec $TimeoutSec -RangeZero      # some servers refuse HEAD: ask for the first byte only
+            if ($r2.Ok) { $r = $r2 }
+        }
+        if (-not $r.Ok) { $res.Reason = 'request failed: ' + $r.Error; return $res }
+        $res.Status = $r.Status
+        if (@(301, 302, 303, 307, 308) -contains $r.Status) {
+            if (-not $r.Location) { $res.Reason = 'redirect without a location'; return $res }
+            try { $cur = ([uri]::new([uri]$cur, $r.Location)).AbsoluteUri } catch { $res.Reason = 'bad redirect target'; return $res }
+            continue
+        }
+        if (($r.Status -lt 200) -or ($r.Status -ge 300)) { $res.Reason = 'server answered HTTP ' + $r.Status; return $res }
+        $res.Url = $cur; $res.ContentType = $r.ContentType; $res.Length = $r.Length
+        $fn = DD-FileNameFromDisposition $r.Disposition
+        if (-not $fn) { try { $fn = [IO.Path]::GetFileName(([uri]$cur).AbsolutePath) } catch { $fn = '' } }
+        $fn = DD-SafeFileName ([uri]::UnescapeDataString($fn))
+        $res.FileName = $fn
+        $res.Ext = ([IO.Path]::GetExtension($fn)).TrimStart('.').ToLowerInvariant()
+        $res.ExpiresUtc = DD-LinkExpiry $cur
+        if ($r.ContentType -match 'text/html|application/json|text/plain|application/xhtml|text/xml') { $res.Reason = 'the link opens a web page (' + $r.ContentType.Split(';')[0] + '), not an installer file'; return $res }
+        if ($script:DDExts -notcontains $res.Ext) { $res.Reason = 'file type ".' + $res.Ext + '" is not an installer type MeshalBox can verify'; return $res }
+        if (($res.Length -ge 0) -and ($res.Length -lt 102400)) { $res.Reason = 'the file is too small to be an installer (' + $res.Length + ' bytes)'; return $res }
+        if ($res.Length -gt 3GB) { $res.Reason = 'the file is larger than 3 GB'; return $res }
+        $res.Ok = $true
+        return $res
+    }
+    $res.Reason = 'too many redirects'
+    return $res
+}
+
+# links inside an official page (anchors + links hidden in scripts / JSON)
+function DD-GetLinks([string]$Html, [string]$BaseUrl) {
+    $out = New-Object System.Collections.Generic.List[object]
+    if (-not $Html) { return @() }
+    $seen = @{}; $base = $null; try { $base = [uri]$BaseUrl } catch { }
+    $add = {
+        param([string]$raw, [string]$text)
+        $u = [System.Net.WebUtility]::HtmlDecode($raw).Replace('\/', '/').Replace('&', '&').Replace('/', '/').Trim()
+        if ((-not $u) -or $u.StartsWith('#') -or ($u -match '^(javascript|mailto|tel|data):')) { return }
+        try { if ($u -match '^https?://') { $abs = ([uri]$u).AbsoluteUri } elseif ($base) { $abs = ([uri]::new($base, $u)).AbsoluteUri } else { return } } catch { return }
+        if ($seen.ContainsKey($abs)) { return }
+        $seen[$abs] = $true
+        $tx = ([regex]::Replace([System.Net.WebUtility]::HtmlDecode($text), '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
+        if ($tx.Length -gt 160) { $tx = $tx.Substring(0, 160) }
+        $out.Add([pscustomobject]@{ Url = $abs; Text = $tx })
+    }
+    foreach ($m in [regex]::Matches($Html, '(?is)<a\b[^>]*?\bhref\s*=\s*["'']([^"'']+)["''][^>]*>(.*?)</a>')) { & $add $m.Groups[1].Value $m.Groups[2].Value }
+    foreach ($m in [regex]::Matches($Html, '(?i)https?:\\?/\\?/[A-Za-z0-9.\-]+(?::\d+)?(?:\\?/[A-Za-z0-9_.%+()=,~!@\-]+)+?\.(?:exe|msi|msix|appx|msixbundle|appxbundle|zip)(?:\?[A-Za-z0-9_=&.%+:,~!@()\-]*)?')) { & $add $m.Value '' }
+    return $out.ToArray()
+}
+function DD-VersionFrom([string]$s) {
+    if (-not $s) { return '' }
+    if ($s -match '(?<![0-9.])v?(\d{1,4}(?:\.\d{1,5}){1,3})(?![0-9])') { return $Matches[1] }
+    if ($s -match '[_\- ]v?(\d{1,2}_\d{1,3}(?:_\d{1,3})?)(?![0-9])') { return ($Matches[1] -replace '_', '.') }
+    return ''
+}
+function DD-ArchFromName([string]$s) {
+    $x = ([string]$s).ToLowerInvariant()
+    if ($x -match 'arm64|aarch64') { return 'arm64' }
+    if ($x -match 'x64|amd64|win64|64[-_ ]?bit') { return 'x64' }
+    if ($x -match 'x86|win32|32[-_ ]?bit|i386') { return 'x86' }
+    return 'unknown'
+}
+function DD-TypeFromExt([string]$e) {
+    switch ($e.ToLowerInvariant()) { 'exe' { return 'exe' } 'msi' { return 'msi' } 'zip' { return 'zip' } 'msix' { return 'msix' } 'msixbundle' { return 'msix' } 'appx' { return 'appx' } 'appxbundle' { return 'appx' } }
+    return 'unknown'
+}
+# what kind of program?  (firmware tool / driver / multi-device suite / device control program / documentation)
+function DD-Kind([string]$text) {
+    $t = ([string]$text).ToLowerInvariant()
+    if ($t -match 'manual|readme|datasheet|user guide') { return 'doc' }
+    if ($t -match 'firmware|flash|updater|upgrade tool|\bota\b') { return 'firmware' }
+    if ($t -match 'driver|\bdrv\b|chipset') { return 'driver' }
+    if ($t -match '\b(hub|center|centre|suite|armoury|armory|icue|synapse|ngenuity|g ?hub|command center|dragon center|steelseries gg|manager|workshop)\b') { return 'suite' }
+    return 'control'
+}
+
+# =====================================================================================================
+# Device descriptor + Matching Confidence Score + Candidate
+# =====================================================================================================
+function DD-ConnectionOf([string]$instanceId, $hwIds) {
+    $s = (([string]$instanceId) + ' ' + (@($hwIds) -join ' ')).ToUpperInvariant()
+    if ($s -match 'BTHENUM|BTHLE|VID&0002|BLUETOOTH') { return 'Bluetooth' }
+    if ($s -match 'USB\\VID_') { return 'USB' }
+    if ($s -match 'HID\\VID_') { return 'USB (HID)' }
+    return 'Unknown'
+}
+function DD-KindOfDevice([string]$classes, [string]$text) {
+    $c = ',' + ([string]$classes).ToLowerInvariant() + ','; $t = ([string]$text).ToLowerInvariant()
+    if ($t -match 'headset|headphone|earbud|earphone') { return 'headset' }
+    if ($c -match ',mouse,') { return 'mouse' }
+    if ($c -match ',keyboard,') { return 'keyboard' }
+    if ($c -match ',xboxcomposite,|,gamecontroller,') { return 'controller' }
+    if ($c -match ',media,|,audioendpoint,') { return 'audio' }
+    if ($c -match ',camera,|,image,') { return 'camera' }
+    if ($t -match 'mouse') { return 'mouse' }
+    if ($t -match 'keyboard') { return 'keyboard' }
+    return 'other'
+}
+# Model keys: normalised strings that name the product ("a950gm", "g502", "mxmaster3").  Words like "wireless gaming mouse" are never a model.
+function DD-ModelKeys($texts, $makerKeys) {
+    $keys = New-Object System.Collections.Generic.List[string]
+    $mk = @($makerKeys | Where-Object { $_ })
+    $isMk = { param($w) foreach ($m in $mk) { if (($m.Length -ge 3) -and (($w -eq $m) -or ($m.StartsWith($w) -and $w.Length -ge 4))) { return $true } }; return $false }
+    foreach ($t in @($texts)) {
+        $tok = @(DD-Tokens ([string]$t))
+        for ($i = 0; $i -lt $tok.Count; $i++) {
+            $w = $tok[$i]
+            if ($w.Length -lt 2) { continue }
+            if (& $isMk $w) { continue }
+            if ($script:DDGenericWords -contains $w) { continue }
+            if ($w -match '^(usb\d*|\d+g|\d+ghz|hid|vid|pid|mi\d+|col\d+)$') { continue }
+            $hasL = ($w -match '[a-z]'); $hasD = ($w -match '\d')
+            if ($hasL -and $hasD -and ($w.Length -ge 3)) { if (-not $keys.Contains($w)) { $keys.Add($w) }; continue }
+            # the words right after the maker's name are the model:  "Logitech MX Master 3" -> mxmaster, mxmaster3 ;  "Razer Basilisk V3" -> basilisk, basiliskv3
+            if (($i -gt 0) -and $hasL -and (& $isMk $tok[$i - 1])) {
+                $j = $w
+                for ($n = 1; ($n -le 2) -and (($i + $n) -lt $tok.Count); $n++) {
+                    $nx = $tok[$i + $n]
+                    if (($script:DDGenericWords -contains $nx) -or (& $isMk $nx)) { break }
+                    $j += $nx
+                    if (($j.Length -ge 4) -and (-not $keys.Contains($j))) { $keys.Add($j) }
+                }
+                if (($w.Length -ge 4) -and (-not $keys.Contains($w))) { $keys.Add($w) }
+            }
+        }
+    }
+    return @($keys | Sort-Object { $_.Length } -Descending | Select-Object -First 6)
+}
+function DD-FamilyKeys($modelKeys) {
+    $f = New-Object System.Collections.Generic.List[string]
+    foreach ($m in @($modelKeys)) { if ($m -match '^([a-z]{1,3}\d{2,4})[a-z0-9]+$') { $p = $Matches[1]; if (($p.Length -ge 3) -and ($p -ne $m) -and (-not $f.Contains($p))) { $f.Add($p) } } }
+    return @($f)
+}
+$script:DDGenericMaker = '^(HID-compliant|HID Keyboard|USB Input Device|USB Composite Device|USB Audio Device|USB Mass Storage|\(Standard|\(Generic|Standard |Generic |Microsoft$|Unknown|Compatible USB|Microsoft Corporation$)'
+
+# scan item -> the descriptor every provider works with.  $UsbVendor = vendor name from usb.ids for the VID (or '').
+function DD-NewDevice($Item, [string]$UsbVendor = '') {
+    $name = [string]$Item.Name; $text = [string]$Item.Text; $prod = [string]$Item.Product
+    $makers = New-Object System.Collections.Generic.List[string]
+    foreach ($m in @($Item.Makers)) { if ($m -and (([string]$m) -notmatch $script:DDGenericMaker) -and (-not $makers.Contains([string]$m))) { $makers.Add([string]$m) } }
+    if ($UsbVendor -and (-not $makers.Contains($UsbVendor))) { $makers.Add($UsbVendor) }
+    $makerKeys = New-Object System.Collections.Generic.List[string]
+    foreach ($m in $makers) {
+        $clean = ([regex]::Replace($m, '(?i)\b(inc|ltd|llc|gmbh|co|corp|corporation|company|limited|technology|technologies|electronics|shenzhen|dongguan|guangzhou|international|europe|usa|group|holdings)\b\.?', ' ') -replace '[,.]', ' ').Trim()
+        foreach ($w in @(DD-Tokens $clean | Select-Object -First 2)) { if (($w.Length -ge 3) -and (-not $makerKeys.Contains($w))) { $makerKeys.Add($w) } }
+        $k = DD-Key $clean; if (($k.Length -ge 3) -and (-not $makerKeys.Contains($k))) { $makerKeys.Add($k) }
+    }
+    # "DAREU A950GM Wireless Gaming Mouse" without any Manufacturer string: the first word of the name is a brand candidate
+    foreach ($nm in @($name, $prod)) {
+        $f = @(DD-Tokens $nm | Select-Object -First 1)
+        if ($f.Count -gt 0) { $w = $f[0]; if (($w.Length -ge 3) -and ($script:DDGenericWords -notcontains $w) -and ($w -notmatch '^(usb|hid|standard|generic|unknown|microsoft)') -and ($w -notmatch '\d') -and (-not $makerKeys.Contains($w))) { $makerKeys.Add($w) } }
+    }
+    $modelKeys = @(DD-ModelKeys @($name, $prod, $text) $makerKeys)
+    $maker = ''; if ($makers.Count -gt 0) { $maker = $makers[0] } elseif ($makerKeys.Count -gt 0) { $maker = $makerKeys[0].ToUpperInvariant() }
+    # the model shown to the person: the shortest key that is not just a generic word, preferring letters+digits ("A950GM")
+    $model = ''
+    $pick = @($modelKeys | Where-Object { ($_ -match '[a-z]') -and ($_ -match '\d') } | Select-Object -First 1)
+    if ($pick.Count -gt 0) { $model = $pick[0].ToUpperInvariant() } elseif ($modelKeys.Count -gt 0) { $model = ($modelKeys | Sort-Object { $_.Length } | Select-Object -First 1).ToUpperInvariant() }
+    return [pscustomobject]@{
+        Key = ([string]$Item.Vid + ':' + [string]$Item.ProdId); Vid = [string]$Item.Vid; Pid = [string]$Item.ProdId
+        Name = $name; Text = $text; Product = $prod; Classes = [string]$Item.Classes; InstanceId = [string]$Item.InstanceId
+        HwIds = @($Item.HwIds); CompatIds = @($Item.CompatIds)
+        Maker = $maker; MakerKeys = @($makerKeys); ModelKeys = $modelKeys; FamilyKeys = @(DD-FamilyKeys $modelKeys); Model = $model
+        Connection = (DD-ConnectionOf $Item.InstanceId $Item.HwIds); Kind = (DD-KindOfDevice $Item.Classes ($name + ' ' + $prod))
+    }
+}
+
+# What does this text (a program name, link text, file name) say about THIS device?
+function DD-Evidence($Device, [string]$Blob, $VendorKeys, $VendorVids, $VidPairs) {
+    $ev = [pscustomobject]@{ VidPid = $false; VidOnly = $false; Model = $false; Family = $false; Maker = $false }
+    $tok = @(DD-Tokens $Blob); $bk = ($tok -join '')
+    foreach ($p in @($VidPairs)) { if (([string]$p).ToUpperInvariant() -eq ($Device.Vid + ':' + $Device.Pid)) { $ev.VidPid = $true } }
+    foreach ($v in @($VendorVids)) { if (([string]$v).ToUpperInvariant() -eq $Device.Vid) { $ev.VidOnly = $true } }
+    foreach ($k in (@($Device.MakerKeys) + @($VendorKeys))) { if ($k -and ($k.Length -ge 3) -and $bk.Contains(([string]$k).ToLowerInvariant())) { $ev.Maker = $true; break } }
+    $runs = New-Object System.Collections.Generic.List[string]
+    for ($i = 0; $i -lt $tok.Count; $i++) { $j = ''; for ($n = 0; ($n -lt 3) -and (($i + $n) -lt $tok.Count); $n++) { $j += $tok[$i + $n]; $runs.Add($j) } }
+    foreach ($k in @($Device.ModelKeys)) {
+        if ((-not $k) -or ($k.Length -lt 3)) { continue }
+        if (($k.Length -lt 4) -and (-not (($k -match '[a-z]') -and ($k -match '\d')))) { continue }
+        if ($runs.Contains($k)) { $ev.Model = $true; break }
+    }
+    foreach ($k in @($Device.FamilyKeys)) { if ($k -and $runs.Contains($k)) { $ev.Family = $true; break } }
+    return $ev
+}
+# Matching Confidence Score: 0-100 + Level (strong >= 80, medium >= 50, weak < 50) + reasons.  A weak match is never offered for install.
+function DD-Score($Ev, [string]$Kind = 'control') {
+    $s = 0; $why = @()
+    if ($Ev.VidPid -and $Ev.Model) { $s = 100; $why = @('the program lists this exact VID/PID and the model') }
+    elseif ($Ev.VidPid) { $s = 92; $why = @('the program lists this exact VID/PID') }
+    elseif ($Ev.Model -and $Ev.Maker) { $s = 85; $why = @('the exact model and the maker match') }
+    elseif ($Ev.Model) { $s = 55; $why = @('the model name matches but the maker is not confirmed') }
+    elseif ($Ev.Family -and $Ev.Maker) { $s = 62; $why = @('the maker and the product family match') }
+    elseif ($Ev.Family) { $s = 40; $why = @('only the product family matches') }
+    elseif ($Ev.Maker -or $Ev.VidOnly) { $s = 30; $why = @('only the maker matches (the program may not support this model)') }
+    if ((@('firmware', 'driver') -contains $Kind) -and (-not ($Ev.VidPid -or $Ev.Model))) { $s = 0; $why = @('a ' + $Kind + ' package is only offered when the model itself matches') }
+    if ($Kind -eq 'doc') { $s = 0; $why = @('documentation, not software') }
+    $lvl = 'none'
+    if ($s -ge 80) { $lvl = 'strong' } elseif ($s -ge 50) { $lvl = 'medium' } elseif ($s -ge 1) { $lvl = 'weak' }
+    return [pscustomobject]@{ Score = [int]$s; Level = $lvl; Reasons = $why }
+}
+function DD-NewCandidate {
+    param([string]$Name, [string]$Publisher = '', [string]$Version = '', [string]$Source = '', [string]$ProviderId = '', [string]$Kind = 'control',
+        [string]$InstallerType = 'exe', [string]$Arch = 'unknown', [string]$Url = '', [string]$WingetId = '', [string]$Sha256 = '', [int64]$Length = -1, [string]$PageUrl = '', [string]$FileName = '')
+    return [pscustomobject]@{
+        Id = ''; Name = $Name; Publisher = $Publisher; Version = $Version; Source = $Source; ProviderId = $ProviderId; Kind = $Kind
+        InstallerType = $InstallerType; Arch = $Arch; Url = $Url; WingetId = $WingetId; Sha256 = $Sha256; Length = $Length; PageUrl = $PageUrl; FileName = $FileName
+        Score = 0; Level = 'none'; Reasons = @(); Verification = 'Pending'; VerifyNote = ''
+        Signers = @(); SignerKeys = @(); SilentArgs = ''; Hosts = @(); ExpiresUtc = $null; ResolvedUtc = $null; ResolverRef = ''; Device = $null
+    }
+}
+function DD-CandidateId($c) {
+    if ($c.WingetId) { return ('dd:winget:' + $c.WingetId.ToLowerInvariant()) }
+    $u = [string]$c.Url; $i = $u.IndexOf('?'); if ($i -gt 0) { $u = $u.Substring(0, $i) }
+    if (-not $u) { $u = 'page:' + [string]$c.PageUrl + ':' + [string]$c.Name }
+    return ('dd:file:' + $u.ToLowerInvariant())
+}
+function DD-Rank($Cands, [int]$Max = 6) {
+    $by = @{}
+    foreach ($c in $Cands) {
+        if (-not $c) { continue }
+        if (-not $c.Id) { $c.Id = DD-CandidateId $c }
+        if ((-not $by.ContainsKey($c.Id)) -or ($by[$c.Id].Score -lt $c.Score)) { $by[$c.Id] = $c }
+    }
+    return @($by.Values | Where-Object { $_.Score -gt 0 } | Sort-Object @{ Expression = { $_.Score }; Descending = $true }, @{ Expression = { if ($_.Source -like 'Official*') { 0 } elseif ($_.Source -eq 'WinGet') { 1 } else { 2 } } } | Select-Object -First $Max)
+}
+
+# =====================================================================================================
+# Providers
+#   Database  - applications.json / vendors.json / VID-PID rules, run by the UI thread before the engine starts
+#   WinGet    - DD-WingetProvider
+#   Official  - DATA-DRIVEN providers (vendors.json "providers").  One generic executor per resolver TYPE:
+#               page-scan, json-api, github-release, direct-url.  A new maker = a new entry in vendors.json, no code change.
+# =====================================================================================================
+function DD-Emit($Ctx, [string]$Type, [string]$Key, [string]$State, [string]$Text) { if ($Ctx -and $Ctx.Emit) { try { & $Ctx.Emit $Type $Key $State $Text } catch { } } }
+function DD-Stop($Ctx) {
+    if (-not $Ctx) { return $false }
+    if ($Ctx.Cancel -and (& $Ctx.Cancel)) { return $true }
+    if ($Ctx.Deadline -and ([DateTime]::UtcNow -gt $Ctx.Deadline)) { return $true }
+    return $false
+}
+# every network request of one discovery is counted: the engine never runs away
+function DD-Spend($Ctx) {
+    if (-not $Ctx) { return $true }
+    if (DD-Stop $Ctx) { return $false }
+    if ($null -eq $Ctx.Budget) { return $true }
+    if ($Ctx.Budget.Left -le 0) { return $false }
+    $Ctx.Budget.Left--
+    return $true
+}
+function DD-Fail($Ctx, [string]$Who, [string]$Why) { if ($Ctx -and ($null -ne $Ctx.Failures)) { [void]$Ctx.Failures.Add(($Who + ': ' + $Why)) } }
+
+function DD-Template([string]$T, $Device, [bool]$ForUrl) {
+    $vals = @{ model = $Device.Model; modelkey = (DD-Key $Device.Model); maker = $Device.Maker; makerkey = (DD-Key $Device.Maker); vid = $Device.Vid; pid = $Device.Pid }
+    foreach ($k in @($vals.Keys)) { $v = [string]$vals[$k]; if ($ForUrl) { $v = [uri]::EscapeDataString($v) }; $T = $T.Replace('{' + $k + '}', $v) }
+    return $T
+}
+function DD-TemplateNeedsModel([string]$T) { return ($T -match '\{model(key)?\}') }
+
+# one web page / JSON answer; redirects checked by hand, every host must be official
+function DD-FetchPage {
+    param([string]$Url, $AllowedHosts, $Ctx, [int]$TimeoutSec = 20, [int]$MaxBody = 3145728)
+    $res = [pscustomobject]@{ Ok = $false; Url = $Url; Body = ''; ContentType = ''; Reason = '' }
+    $cur = $Url
+    for ($i = 0; $i -le 6; $i++) {
+        if (-not (DD-Spend $Ctx)) { $res.Reason = 'request limit or time limit reached'; return $res }
+        if (-not (DD-IsHttpsUrl $cur)) { $res.Reason = 'not an https link: ' + $cur; return $res }
+        $h = ([uri]$cur).Host
+        if (-not (DD-HostAllowed $h $AllowedHosts)) { $res.Reason = 'host is not on the official list: ' + $h; return $res }
+        $r = DD-Http -Url $cur -Method 'GET' -TimeoutSec $TimeoutSec -MaxBody $MaxBody
+        if (-not $r.Ok) { $res.Reason = 'request failed: ' + $r.Error; return $res }
+        if (@(301, 302, 303, 307, 308) -contains $r.Status) {
+            if (-not $r.Location) { $res.Reason = 'redirect without a location'; return $res }
+            try { $cur = ([uri]::new([uri]$cur, $r.Location)).AbsoluteUri } catch { $res.Reason = 'bad redirect target'; return $res }
+            continue
+        }
+        if (($r.Status -lt 200) -or ($r.Status -ge 300)) { $res.Reason = 'HTTP ' + $r.Status; return $res }
+        $res.Url = $cur; $res.ContentType = $r.ContentType; $res.Body = $r.Body; $res.Ok = $true
+        return $res
+    }
+    $res.Reason = 'too many redirects'
+    return $res
+}
+function DD-JsonPath($Obj, [string]$Path) {
+    $cur = $Obj
+    foreach ($seg in @($Path -split '\.')) { if (-not $seg) { continue }; if ($null -eq $cur) { return $null }; $cur = $cur.$seg }
+    return $cur
+}
+
+function DD-ResolverPageScan($Prov, $Rs, $Device, $Ctx) {
+    $items = New-Object System.Collections.Generic.List[object]
+    $pageHosts = @(@($Prov.pageHosts) + @($Prov.hosts) + @($Prov.redirectHosts))
+    $linkRx = [string]$Rs.linkPattern; if (-not $linkRx) { $linkRx = '(?i)\.(exe|msi|msix|appx|msixbundle|appxbundle|zip)(\?|$)' }
+    $followRx = [string]$Rs.followPattern; $exclRx = [string]$Rs.exclude
+    $maxDepth = 0; if ($Rs.productLinkPattern) { $maxDepth = 1 }
+    $queue = New-Object System.Collections.Generic.Queue[object]
+    foreach ($pg in @($Rs.pages)) {
+        if ((DD-TemplateNeedsModel ([string]$pg)) -and (-not $Device.Model)) { continue }
+        $queue.Enqueue(@{ Url = (DD-Template ([string]$pg) $Device $true); Depth = 0 })
+    }
+    if ($queue.Count -eq 0) { DD-Fail $Ctx $Prov.id 'resolver skipped: it needs a model name and the device has none'; return $items.ToArray() }
+    $fetched = 0
+    while (($queue.Count -gt 0) -and ($fetched -lt 5)) {
+        $q = $queue.Dequeue()
+        $pg = DD-FetchPage -Url $q.Url -AllowedHosts $pageHosts -Ctx $Ctx
+        $fetched++
+        if (-not $pg.Ok) { DD-Fail $Ctx $Prov.id ('page ' + $q.Url + ' - ' + $pg.Reason); continue }
+        if ($pg.ContentType -notmatch 'html|xml|text') { DD-Fail $Ctx $Prov.id ('page ' + $q.Url + ' - unexpected content type ' + $pg.ContentType); continue }
+        $nFile = 0
+        foreach ($l in (DD-GetLinks $pg.Body $pg.Url)) {
+            if ($exclRx -and ($l.Url -match $exclRx)) { continue }
+            if (($l.Url -match $linkRx) -or ($followRx -and ($l.Url -match $followRx))) {
+                $items.Add([pscustomobject]@{ Url = $l.Url; Text = $l.Text; Name = [string]$Rs.name; Version = ''; Sha256 = ''; PageUrl = $pg.Url }); $nFile++
+            }
+            elseif (($q.Depth -lt $maxDepth) -and ($l.Url -match [string]$Rs.productLinkPattern)) {
+                $ev = DD-Evidence $Device ($l.Text + ' ' + $l.Url) @() @() @()       # only product pages that name THIS model are opened
+                if (($ev.Model -or $ev.Family) -and ($queue.Count -lt 3)) { $queue.Enqueue(@{ Url = $l.Url; Depth = 1 }) }
+            }
+        }
+        if ($nFile -eq 0) { DD-Fail $Ctx $Prov.id ('page ' + $pg.Url + ' - no download links in the HTML (the page may be built by JavaScript)') }
+    }
+    return $items.ToArray()
+}
+function DD-ResolverJsonApi($Prov, $Rs, $Device, $Ctx) {
+    $items = New-Object System.Collections.Generic.List[object]
+    $u = [string]$Rs.url
+    if ((DD-TemplateNeedsModel $u) -and (-not $Device.Model)) { DD-Fail $Ctx $Prov.id 'resolver skipped: it needs a model name and the device has none'; return $items.ToArray() }
+    $u = DD-Template $u $Device $true
+    $pg = DD-FetchPage -Url $u -AllowedHosts @(@($Prov.apiHosts) + @($Prov.pageHosts) + @($Prov.hosts)) -Ctx $Ctx
+    if (-not $pg.Ok) { DD-Fail $Ctx $Prov.id ('api ' + $u + ' - ' + $pg.Reason); return $items.ToArray() }
+    $j = $null
+    try { $j = $pg.Body | ConvertFrom-Json } catch { DD-Fail $Ctx $Prov.id 'api answer is not valid JSON'; return $items.ToArray() }
+    $arr = $j; if ($Rs.items) { $arr = DD-JsonPath $j ([string]$Rs.items) }
+    foreach ($it in @($arr)) {
+        if ($null -eq $it) { continue }
+        $url = [string](DD-JsonPath $it ([string]$Rs.urlField)); if (-not $url) { continue }
+        $nm = ''; if ($Rs.nameField) { $nm = [string](DD-JsonPath $it ([string]$Rs.nameField)) }
+        $ver = ''; if ($Rs.versionField) { $ver = [string](DD-JsonPath $it ([string]$Rs.versionField)) }
+        $sha = ''; if ($Rs.sha256Field) { $sha = [string](DD-JsonPath $it ([string]$Rs.sha256Field)) }
+        $mods = ''; if ($Rs.modelsField) { $mods = (@(DD-JsonPath $it ([string]$Rs.modelsField)) -join ' ') }
+        $items.Add([pscustomobject]@{ Url = $url; Text = ($nm + ' ' + $mods); Name = $nm; Version = $ver; Sha256 = $sha; PageUrl = $u })
+    }
+    return $items.ToArray()
+}
+function DD-ResolverGithub($Prov, $Rs, $Device, $Ctx) {
+    $items = New-Object System.Collections.Generic.List[object]
+    $repo = [string]$Rs.repo
+    if ($repo -notmatch '^[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+$') { DD-Fail $Ctx $Prov.id 'bad github repo name'; return $items.ToArray() }
+    $pg = DD-FetchPage -Url ('https://api.github.com/repos/' + $repo + '/releases/latest') -AllowedHosts @('api.github.com') -Ctx $Ctx
+    if (-not $pg.Ok) { DD-Fail $Ctx $Prov.id ('github ' + $repo + ' - ' + $pg.Reason); return $items.ToArray() }
+    $rel = $null; try { $rel = $pg.Body | ConvertFrom-Json } catch { DD-Fail $Ctx $Prov.id 'github answer is not valid JSON'; return $items.ToArray() }
+    $rx = [string]$Rs.assetPattern; if (-not $rx) { $rx = '(?i)\.(exe|msi|msix|zip)$' }
+    foreach ($a in @($rel.assets)) {
+        if ([string]$a.name -notmatch $rx) { continue }
+        $sha = ''; if ([string]$a.digest -match '^sha256:([0-9a-fA-F]{64})$') { $sha = $Matches[1] }
+        $items.Add([pscustomobject]@{ Url = [string]$a.browser_download_url; Text = ([string]$a.name + ' ' + [string]$Rs.name); Name = [string]$Rs.name; Version = ([string]$rel.tag_name).TrimStart('v'); Sha256 = $sha; PageUrl = [string]$rel.html_url })
+    }
+    return $items.ToArray()
+}
+function DD-ResolverDirect($Prov, $Rs, $Device, $Ctx) {
+    $items = New-Object System.Collections.Generic.List[object]
+    $items.Add([pscustomobject]@{ Url = [string]$Rs.url; Text = [string]$Rs.name; Name = [string]$Rs.name; Version = [string]$Rs.version; Sha256 = [string]$Rs.sha256; PageUrl = [string]$Rs.url })
+    return $items.ToArray()
+}
+function DD-ProviderApplies($Prov, $Device) {
+    foreach ($v in @($Prov.vendor.vids)) { if (([string]$v).ToUpperInvariant() -eq $Device.Vid) { return $true } }
+    foreach ($k in @($Prov.vendor.keys)) {
+        $kk = DD-Key ([string]$k)
+        if ($kk.Length -lt 3) { continue }
+        foreach ($mk in @($Device.MakerKeys)) { if (($mk -eq $kk) -or (($mk.Length -ge 4) -and ($kk.StartsWith($mk) -or $mk.StartsWith($kk)))) { return $true } }
+        if ((DD-Key ($Device.Name + ' ' + $Device.Product)).Contains($kk)) { return $true }
+    }
+    return $false
+}
+
+# one official provider: run its resolvers, score what they found, resolve the real installer file of the good ones
+function DD-RunOfficialProvider($Prov, $Device, $Ctx) {
+    $out = New-Object System.Collections.Generic.List[object]
+    $dlHosts = @(@($Prov.hosts) + @($Prov.redirectHosts))
+    $raw = New-Object System.Collections.Generic.List[object]
+    $ri = 0
+    foreach ($rs in @($Prov.resolvers)) {
+        $ri++
+        if (DD-Stop $Ctx) { break }
+        $items = @()
+        switch ([string]$rs.type) {
+            'page-scan'      { $items = @(DD-ResolverPageScan $Prov $rs $Device $Ctx) }
+            'json-api'       { $items = @(DD-ResolverJsonApi $Prov $rs $Device $Ctx) }
+            'github-release' { $items = @(DD-ResolverGithub $Prov $rs $Device $Ctx) }
+            'direct-url'     { $items = @(DD-ResolverDirect $Prov $rs $Device $Ctx) }
+            default          { DD-Fail $Ctx $Prov.id ('unknown resolver type "' + [string]$rs.type + '"') }
+        }
+        foreach ($it in $items) { $raw.Add([pscustomobject]@{ Item = $it; Rs = $rs; Ref = ([string]$Prov.id + '#' + $ri) }) }
+    }
+    $scored = New-Object System.Collections.Generic.List[object]
+    foreach ($e in $raw) {
+        $fn = ''; try { $fn = [IO.Path]::GetFileName(([uri]$e.Item.Url).AbsolutePath) } catch { }
+        $ev = DD-Evidence $Device ($e.Item.Text + ' ' + $e.Item.Name + ' ' + $fn + ' ' + $e.Item.Url) $Prov.vendor.keys $Prov.vendor.vids $e.Rs.vidPairs
+        if (-not $ev.VidPid) { foreach ($p in @($Prov.vidPairs)) { if (([string]$p).ToUpperInvariant() -eq $Device.Key) { $ev.VidPid = $true } } }
+        $ev.Maker = $true                                  # it comes from the maker's own official source
+        $kind = [string]$e.Rs.kind; if (-not $kind) { $kind = DD-Kind ($e.Item.Text + ' ' + $fn) }
+        $sc = DD-Score $ev $kind
+        if ($sc.Score -le 0) { continue }
+        $scored.Add([pscustomobject]@{ E = $e; Sc = $sc; Kind = $kind; Fn = $fn })
+    }
+    foreach ($t in @($scored | Sort-Object { $_.Sc.Score } -Descending | Select-Object -First 8)) {
+        if (DD-Stop $Ctx) { break }
+        if ($t.Sc.Level -eq 'weak') {
+            # maker-only matches are reported but never offered: no file is resolved for them
+            $nm = [string]$t.E.Item.Name; if (-not $nm) { $nm = $t.E.Item.Text }; if (-not $nm) { $nm = $t.Fn }
+            $c = DD-NewCandidate -Name $nm -Publisher $Prov.vendor.name -Source ('Official: ' + $Prov.vendor.name) -ProviderId $Prov.id -Kind $t.Kind -PageUrl $t.E.Item.PageUrl
+            $c.Score = $t.Sc.Score; $c.Level = $t.Sc.Level; $c.Reasons = $t.Sc.Reasons; $c.Verification = 'NotChecked'
+            $out.Add($c); continue
+        }
+        if (-not (DD-Spend $Ctx)) { break }
+        $f = DD-Follow -Url $t.E.Item.Url -AllowedHosts $dlHosts -TimeoutSec 20 -Cancel $Ctx.Cancel
+        if (-not $f.Ok) { DD-Fail $Ctx $Prov.id ('installer link ' + $t.E.Item.Url + ' - ' + $f.Reason); continue }
+        $nm = [string]$t.E.Item.Name; if (-not $nm) { $nm = $t.E.Item.Text }; if (-not $nm) { $nm = [IO.Path]::GetFileNameWithoutExtension($f.FileName) }
+        $ver = [string]$t.E.Item.Version; if (-not $ver) { $ver = DD-VersionFrom $f.FileName }
+        $c = DD-NewCandidate -Name $nm -Publisher $Prov.vendor.name -Version $ver -Source ('Official: ' + $Prov.vendor.name) -ProviderId $Prov.id -Kind $t.Kind -InstallerType (DD-TypeFromExt $f.Ext) -Arch (DD-ArchFromName $f.FileName) -Url $f.Url -Sha256 ([string]$t.E.Item.Sha256) -Length $f.Length -PageUrl $t.E.Item.PageUrl -FileName $f.FileName
+        $c.Score = $t.Sc.Score; $c.Level = $t.Sc.Level; $c.Reasons = $t.Sc.Reasons
+        $c.Verification = 'SourceChecked'; $c.VerifyNote = 'https, official host and file type confirmed; the signature is checked after the download'
+        $c.Signers = @($Prov.signers | Where-Object { $_ })
+        $c.SignerKeys = @(@($Prov.vendor.keys) | ForEach-Object { DD-Key ([string]$_) } | Where-Object { $_.Length -ge 4 })
+        $c.Hosts = $dlHosts; $c.ResolverRef = $t.E.Ref; $c.ResolvedUtc = [DateTime]::UtcNow; $c.ExpiresUtc = $f.ExpiresUtc
+        if ($Prov.silent -and $Prov.silent.args -and $Prov.silent.documented) { $c.SilentArgs = [string]$Prov.silent.args }
+        $out.Add($c)
+    }
+    return $out.ToArray()
+}
+
+# ---- WinGet provider ----------------------------------------------------------------------------------------------------------
+function DD-SafeQuery([string]$q) {
+    $q = ([regex]::Replace($q, '[^A-Za-z0-9 .+\-]', ' ') -replace '\s+', ' ').Trim()
+    if ($q.Length -gt 40) { $q = $q.Substring(0, 40).Trim() }
+    return $q
+}
+function DD-WingetProvider($Device, $Ctx) {
+    $out = New-Object System.Collections.Generic.List[object]
+    $wg = [string]$Ctx.WingetPath
+    if ((-not $wg) -or (-not (Get-Command Invoke-Wg -ErrorAction SilentlyContinue))) { DD-Fail $Ctx 'WinGet' 'winget is not available'; return $out.ToArray() }
+    $queries = New-Object System.Collections.Generic.List[string]
+    if ($Device.Maker -and $Device.Model) { $queries.Add((DD-SafeQuery ($Device.Maker + ' ' + $Device.Model))) }
+    if ($Device.Model -and ($Device.Model.Length -ge 4) -and ($Device.Model -match '[A-Za-z]') -and ($Device.Model -match '\d')) { $queries.Add((DD-SafeQuery $Device.Model)) }
+    $mkq = ''; $mkp = @($Device.MakerKeys | Where-Object { $_.Length -ge 4 } | Select-Object -First 1); if ($mkp.Count -gt 0) { $mkq = DD-SafeQuery $mkp[0] }
+    if ($mkq) { $queries.Add($mkq) }
+    $rows = @{}
+    foreach ($q in @($queries | Where-Object { $_ } | Select-Object -Unique)) {
+        if (-not (DD-Spend $Ctx)) { break }
+        $r = Invoke-Wg $wg ('search "' + $q + '" --source winget --accept-source-agreements --disable-interactivity') 30
+        if ($r.TimedOut) { DD-Fail $Ctx 'WinGet' ('search "' + $q + '" timed out'); continue }
+        foreach ($row in (Parse-WgTable $r.Lines)) { if (-not $rows.ContainsKey($row.Id)) { $rows[$row.Id] = $row } }
+    }
+    $scored = New-Object System.Collections.Generic.List[object]
+    foreach ($row in $rows.Values) {
+        if ($row.Id -notmatch '^[A-Za-z0-9][A-Za-z0-9.\-_+]*$') { continue }
+        $pubKey = DD-Key ($row.Id.Split('.')[0])
+        $ev = DD-Evidence $Device ($row.Name + ' ' + $row.Id.Replace('.', ' ')) @() @() @()
+        if (-not $ev.Maker) { foreach ($mk in @($Device.MakerKeys)) { if (($mk.Length -ge 4) -and (($pubKey -eq $mk) -or $pubKey.StartsWith($mk))) { $ev.Maker = $true } } }
+        $kind = DD-Kind $row.Name
+        $sc = DD-Score $ev $kind
+        if ($sc.Score -le 0) { continue }
+        $scored.Add([pscustomobject]@{ Row = $row; Sc = $sc; Kind = $kind })
+    }
+    foreach ($t in @($scored | Sort-Object { $_.Sc.Score } -Descending | Select-Object -First 5)) {
+        $pub = ($t.Row.Id.Split('.')[0])
+        if (($t.Sc.Level -ne 'weak') -and (DD-Spend $Ctx)) {
+            $s = Invoke-Wg $wg ('show --id ' + $t.Row.Id + ' --exact --source winget --accept-source-agreements --disable-interactivity') 30
+            if (-not $s.TimedOut) { foreach ($ln in $s.Lines) { if ($ln -match '^Publisher\s*:\s*(.+)$') { $pub = $Matches[1].Trim() } } }
+        }
+        $c = DD-NewCandidate -Name $t.Row.Name -Publisher $pub -Version $t.Row.Ver -Source 'WinGet' -ProviderId 'winget' -Kind $t.Kind -InstallerType 'winget' -WingetId $t.Row.Id
+        $c.Score = $t.Sc.Score; $c.Level = $t.Sc.Level; $c.Reasons = $t.Sc.Reasons
+        if ($c.Level -eq 'weak') { $c.Verification = 'NotChecked' } else { $c.Verification = 'WingetManifest'; $c.VerifyNote = 'WinGet verifies the installer hash from its manifest' }
+        $out.Add($c)
+    }
+    return $out.ToArray()
+}
+
+# ---- usb.ids: VID -> vendor name (a public list is downloaded; nothing about this PC is sent) --------------------------------------
+function DD-UsbIdsLoad([string]$Path) {
+    $map = @{}
+    if (-not (Test-Path -LiteralPath $Path)) { return $map }
+    foreach ($ln in [IO.File]::ReadLines($Path)) {
+        if ((-not $ln) -or $ln.StartsWith('#') -or $ln.StartsWith("`t")) { continue }
+        if ($ln -match '^C ') { break }
+        if ($ln -match '^([0-9a-fA-F]{4})\s+(.+)$') { $map[$Matches[1].ToUpperInvariant()] = $Matches[2].Trim() }
+    }
+    return $map
+}
+function DD-UsbIdsEnsure([string]$Path, [string]$Url = 'https://www.linux-usb.org/usb.ids', [int]$MaxAgeDays = 30, $Ctx = $null) {
+    try {
+        if ((Test-Path -LiteralPath $Path) -and (((Get-Date) - (Get-Item -LiteralPath $Path).LastWriteTime).TotalDays -lt $MaxAgeDays)) { return $true }
+        $pg = DD-FetchPage -Url $Url -AllowedHosts @(([uri]$Url).Host) -Ctx $Ctx -TimeoutSec 25 -MaxBody 6291456
+        if ((-not $pg.Ok) -or ($pg.Body.Length -lt 100000) -or ($pg.Body -notmatch '(?m)^046d\s+Logitech')) { return (Test-Path -LiteralPath $Path) }
+        $tmp = $Path + '.part'
+        [IO.File]::WriteAllText($tmp, $pg.Body, (New-Object Text.UTF8Encoding($false)))
+        Move-Item -LiteralPath $tmp -Destination $Path -Force
+        return $true
+    } catch { return (Test-Path -LiteralPath $Path) }
+}
+
+# =====================================================================================================
+# Orchestrator: identify -> WinGet -> official sources -> rank/prepare.  (the MeshalBox database stage runs before, on the UI thread)
+#   $Ctx members: Providers, WingetPath, Emit, Cancel, AllowUnverified, UsbIdsPath, Deadline, Budget, Failures
+# =====================================================================================================
+function DD-NewContext($Providers, [string]$WingetPath, [scriptblock]$Emit, [scriptblock]$Cancel, [string]$UsbIdsPath = '', [bool]$AllowUnverified = $false, [int]$MaxRequests = 25, [int]$MaxSeconds = 120) {
+    return @{
+        Providers = @($Providers); WingetPath = $WingetPath; Emit = $Emit; Cancel = $Cancel; UsbIdsPath = $UsbIdsPath; AllowUnverified = $AllowUnverified
+        Deadline = [DateTime]::UtcNow.AddSeconds($MaxSeconds); Budget = @{ Left = $MaxRequests }; Failures = (New-Object System.Collections.ArrayList)
+    }
+}
+function DD-Discover($DeviceItem, $Ctx) {
+    $result = [pscustomobject]@{ Device = $null; Candidates = @(); Weak = @(); Failures = @(); Checked = @(); Cancelled = $false }
+    DD-Emit $Ctx 'step' 'identify' 'run' ''
+    $usbVendor = ''
+    try {
+        $probe = DD-NewDevice $DeviceItem ''
+        if (($probe.MakerKeys.Count -eq 0) -and $Ctx.UsbIdsPath) {
+            if (DD-UsbIdsEnsure $Ctx.UsbIdsPath 'https://www.linux-usb.org/usb.ids' 30 $Ctx) {
+                $m = DD-UsbIdsLoad $Ctx.UsbIdsPath
+                if ($m.ContainsKey([string]$DeviceItem.Vid)) { $usbVendor = [string]$m[[string]$DeviceItem.Vid] }
+            }
+        }
+    } catch { }
+    $dev = DD-NewDevice $DeviceItem $usbVendor
+    $result.Device = $dev
+    DD-Emit $Ctx 'step' 'identify' 'done' (($dev.Maker + ' ' + $dev.Model).Trim())
+    $all = New-Object System.Collections.Generic.List[object]
+    $strong = $false
+    if (DD-Stop $Ctx) { $result.Cancelled = $true; return $result }
+    DD-Emit $Ctx 'step' 'winget' 'run' ''
+    $wgc = @()
+    try { $wgc = @(DD-WingetProvider $dev $Ctx) } catch { DD-Fail $Ctx 'WinGet' $_.Exception.Message }
+    foreach ($c in $wgc) { $all.Add($c); if ($c.Level -eq 'strong') { $strong = $true } }
+    $result.Checked += 'WinGet'
+    $nW = @($wgc | Where-Object { $_.Level -ne 'weak' }).Count
+    DD-Emit $Ctx 'step' 'winget' 'done' ([string]$nW)
+    DD-Emit $Ctx 'step' 'official' 'run' ''
+    $nProv = 0
+    if (-not $strong) {
+        foreach ($p in @($Ctx.Providers)) {
+            if (DD-Stop $Ctx) { break }
+            if ($p.enabled -eq $false) { continue }
+            if (([string]$p.status -ne 'verified') -and (-not $Ctx.AllowUnverified)) { continue }
+            if (-not (DD-ProviderApplies $p $dev)) { continue }
+            $nProv++
+            $result.Checked += ('Official: ' + [string]$p.vendor.name)
+            try { foreach ($c in @(DD-RunOfficialProvider $p $dev $Ctx)) { $all.Add($c) } } catch { DD-Fail $Ctx ([string]$p.id) $_.Exception.Message }
+        }
+    }
+    DD-Emit $Ctx 'step' 'official' 'done' ([string]$nProv)
+    if ($Ctx.Cancel -and (& $Ctx.Cancel)) { $result.Cancelled = $true }
+    DD-Emit $Ctx 'step' 'verify' 'done' ''
+    $ranked = @(DD-Rank $all 8)
+    foreach ($c in $ranked) { $c.Device = $dev }
+    $result.Candidates = @($ranked | Where-Object { $_.Level -ne 'weak' } | Select-Object -First 5)
+    $result.Weak = @($ranked | Where-Object { $_.Level -eq 'weak' } | ForEach-Object { [string]$_.Name } | Select-Object -Unique -First 4)
+    $nC = @($result.Candidates).Count
+    DD-Emit $Ctx 'step' 'prepare' 'done' ([string]$nC)
+    $result.Failures = $Ctx.Failures.ToArray()
+    return $result
+}
+
+# =====================================================================================================
+# Installer Verification & Trust.  Every file type is checked on its own; HTTPS alone is never enough.
+#   exe       : MZ/PE header, machine type vs this PC, Authenticode status Valid, signer = the maker
+#   msi       : OLE header, Authenticode Valid, signer = the maker
+#   msix/appx : zip with AppxManifest (arch), package signature Valid, signer = the maker
+#   zip       : entries / sizes / ratios inspected, extracted only inside its own folder, then the INNER installer is verified
+#               like an exe/msi/msix BEFORE anything is run
+#   rar / 7z  : never installed automatically (cannot be inspected without an extra library)
+# Anything that cannot be verified is blocked.
+# =====================================================================================================
+$script:DDSigProvider = { param($p) Get-AuthenticodeSignature -LiteralPath $p }
+
+function DD-SubjectParts([string]$subject) {
+    $o = @{ CN = ''; O = '' }
+    if ($subject -match '(?:^|,\s*)CN=("([^"]+)"|[^,]+)') { $o.CN = ($(if ($Matches[2]) { $Matches[2] } else { $Matches[1] })).Trim() }
+    if ($subject -match '(?:^|,\s*)O=("([^"]+)"|[^,]+)') { $o.O = ($(if ($Matches[2]) { $Matches[2] } else { $Matches[1] })).Trim() }
+    return $o
+}
+# is this signer the maker?  An explicit signer list wins (exact legal name); without one the maker's own name must START the signer's name.
+function DD-PublisherMatch([string]$subject, $signers, $signerKeys) {
+    $p = DD-SubjectParts $subject
+    $names = @((DD-Key $p.CN), (DD-Key $p.O) | Where-Object { $_ })
+    $exp = @(@($signers) | Where-Object { $_ } | ForEach-Object { DD-Key ([string]$_) })
+    if ($exp.Count -gt 0) {
+        foreach ($n in $names) { if ($exp -contains $n) { return [pscustomobject]@{ Match = $true; How = 'signer is on the provider''s trusted list' } } }
+        return [pscustomobject]@{ Match = $false; How = ('signer "' + $p.CN + '" is not on the provider''s trusted list') }
+    }
+    foreach ($k in @($signerKeys)) {
+        if ((-not $k) -or ($k.Length -lt 4)) { continue }
+        foreach ($n in $names) { if ($n.StartsWith($k)) { return [pscustomobject]@{ Match = $true; How = 'signer name starts with the maker name' } } }
+    }
+    return [pscustomobject]@{ Match = $false; How = ('signer "' + $p.CN + '" does not match the maker') }
+}
+function DD-CheckSignature([string]$Path, $Cand) {
+    $r = [pscustomobject]@{ Ok = $false; Status = 'Unknown'; Signer = ''; Subject = ''; Reason = '' }
+    $sig = $null
+    try { $sig = & $script:DDSigProvider $Path } catch { $r.Reason = 'signature check failed: ' + $_.Exception.Message; return $r }
+    if (-not $sig) { $r.Reason = 'no signature information'; return $r }
+    $r.Status = [string]$sig.Status
+    if ($r.Status -ne 'Valid') {
+        $r.Reason = 'Authenticode signature is "' + $r.Status + '"'
+        if ($r.Status -eq 'NotSigned') { $r.Reason = 'the file is not digitally signed' }
+        return $r
+    }
+    $subj = ''; if ($sig.SignerCertificate) { $subj = [string]$sig.SignerCertificate.Subject }
+    $r.Subject = $subj; $r.Signer = (DD-SubjectParts $subj).CN
+    $pm = DD-PublisherMatch $subj $Cand.Signers $Cand.SignerKeys
+    if (-not $pm.Match) { $r.Reason = 'valid signature, but ' + $pm.How; return $r }
+    $r.Ok = $true; $r.Reason = $pm.How
+    return $r
+}
+function DD-PeInfo([string]$Path) {
+    $o = [pscustomobject]@{ IsPe = $false; Arch = 'unknown' }
+    $fs = $null
+    try {
+        $fs = [IO.File]::OpenRead($Path)
+        $b = New-Object byte[] 64
+        if ($fs.Read($b, 0, 64) -lt 64) { return $o }
+        if (($b[0] -ne 0x4D) -or ($b[1] -ne 0x5A)) { return $o }
+        $lf = [BitConverter]::ToInt32($b, 60)
+        if (($lf -lt 64) -or ($lf -gt 1048576)) { return $o }
+        [void]$fs.Seek($lf, 'Begin')
+        $h = New-Object byte[] 6
+        if ($fs.Read($h, 0, 6) -lt 6) { return $o }
+        if (($h[0] -ne 0x50) -or ($h[1] -ne 0x45) -or ($h[2] -ne 0) -or ($h[3] -ne 0)) { return $o }
+        $o.IsPe = $true
+        switch ([BitConverter]::ToUInt16($h, 4)) { 0x14c { $o.Arch = 'x86' } 0x8664 { $o.Arch = 'x64' } 0xAA64 { $o.Arch = 'arm64' } default { $o.Arch = 'other' } }
+    } catch { } finally { if ($fs) { $fs.Close() } }
+    return $o
+}
+# what the file REALLY is (its first bytes), whatever its name says
+function DD-Sniff([string]$Path) {
+    $o = [pscustomobject]@{ Type = 'unknown'; Arch = 'unknown' }
+    $fs = $null
+    try {
+        $fs = [IO.File]::OpenRead($Path)
+        $b = New-Object byte[] 16
+        $n = $fs.Read($b, 0, 16)
+        if ($n -lt 4) { return $o }
+        if (($b[0] -eq 0x4D) -and ($b[1] -eq 0x5A)) { $pe = DD-PeInfo $Path; if ($pe.IsPe) { $o.Type = 'exe'; $o.Arch = $pe.Arch }; return $o }
+        if (($n -ge 8) -and ($b[0] -eq 0xD0) -and ($b[1] -eq 0xCF) -and ($b[2] -eq 0x11) -and ($b[3] -eq 0xE0)) { $o.Type = 'msi'; return $o }
+        if (($b[0] -eq 0x50) -and ($b[1] -eq 0x4B) -and ($b[2] -eq 3) -and ($b[3] -eq 4)) { $o.Type = 'zip'; return $o }
+        if (($b[0] -eq 0x3C) -or (($b[0] -eq 0xEF) -and ($b[1] -eq 0xBB))) { $o.Type = 'html'; return $o }
+        if (($b[0] -eq 0x52) -and ($b[1] -eq 0x61) -and ($b[2] -eq 0x72)) { $o.Type = 'rar'; return $o }
+        if (($b[0] -eq 0x37) -and ($b[1] -eq 0x7A)) { $o.Type = '7z'; return $o }
+    } catch { } finally { if ($fs) { $fs.Close() } }
+    return $o
+}
+function DD-LoadZipAsm { try { Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue } catch { }; try { Add-Type -AssemblyName System.IO.Compression -ErrorAction SilentlyContinue } catch { } }
+
+# zip safety: entry paths, count, size, compression ratio.  Returns the installer files it holds.
+function DD-ZipInspect([string]$Path, [int]$MaxEntries = 5000, [int64]$MaxTotal = 4GB, [int]$MaxRatio = 250) {
+    $r = [pscustomobject]@{ Ok = $false; Reason = ''; Installers = @(); Entries = 0; Total = 0L }
+    DD-LoadZipAsm
+    $zip = $null
+    try {
+        $zip = [IO.Compression.ZipFile]::OpenRead($Path)
+        if ($zip.Entries.Count -gt $MaxEntries) { $r.Reason = 'the archive holds too many files (' + $zip.Entries.Count + ')'; return $r }
+        $inst = New-Object System.Collections.Generic.List[object]; $total = 0L
+        foreach ($e in $zip.Entries) {
+            $n = [string]$e.FullName; $nn = $n.Replace('\', '/')
+            if ($nn.StartsWith('/') -or ($nn -match '^[A-Za-z]:') -or $nn.Contains(':') -or (@($nn -split '/') -contains '..')) { $r.Reason = 'unsafe path inside the archive: ' + $n; return $r }
+            if ($nn.EndsWith('/')) { continue }
+            $total += [int64]$e.Length
+            if ($total -gt $MaxTotal) { $r.Reason = 'the archive would unpack to more than ' + [int]($MaxTotal / 1GB) + ' GB'; return $r }
+            if (([int64]$e.Length -gt 20MB) -and ([int64]$e.CompressedLength -gt 0) -and (([int64]$e.Length / [int64]$e.CompressedLength) -gt $MaxRatio)) { $r.Reason = 'suspicious compression ratio (possible zip bomb): ' + $n; return $r }
+            $ext = ([IO.Path]::GetExtension($nn)).TrimStart('.').ToLowerInvariant()
+            if (@('exe', 'msi', 'msix', 'appx', 'msixbundle', 'appxbundle') -contains $ext) { $inst.Add([pscustomobject]@{ Name = $nn; Ext = $ext; Length = [int64]$e.Length }) }
+        }
+        $r.Entries = $zip.Entries.Count; $r.Total = $total; $r.Installers = $inst.ToArray(); $r.Ok = $true
+    } catch { $r.Reason = 'the archive cannot be read: ' + $_.Exception.Message }
+    finally { if ($zip) { $zip.Dispose() } }
+    return $r
+}
+function DD-MarkWeb([string]$Path, [string]$Url) {      # Mark-of-the-Web: files from the internet keep that mark, so SmartScreen still gets its say
+    try { Set-Content -LiteralPath $Path -Stream 'Zone.Identifier' -Value ("[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=" + $Url) -ErrorAction Stop } catch { }
+}
+# unpack by hand: every target path is re-checked to stay inside $Dest
+function DD-ZipExtractSafe([string]$Path, [string]$Dest, [string]$SourceUrl = '') {
+    DD-LoadZipAsm
+    [void](New-Item -ItemType Directory -Path $Dest -Force)
+    $sep = [string][IO.Path]::DirectorySeparatorChar
+    $root = [IO.Path]::GetFullPath($Dest).TrimEnd('\', '/') + $sep
+    $zip = [IO.Compression.ZipFile]::OpenRead($Path); $done = 0
+    try {
+        foreach ($e in $zip.Entries) {
+            $nn = ([string]$e.FullName).Replace('\', '/')
+            if ($nn.EndsWith('/')) { continue }
+            $target = [IO.Path]::GetFullPath((Join-Path $Dest $nn.Replace('/', $sep)))
+            if (-not $target.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { throw ('entry leaves the target folder: ' + $nn) }
+            [void](New-Item -ItemType Directory -Path ([IO.Path]::GetDirectoryName($target)) -Force)
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $target, $true)
+            $done++
+            if ($nn -match '(?i)\.(exe|msi|msix|appx|dll|bat|cmd|ps1|vbs|js|lnk)$') { DD-MarkWeb $target $SourceUrl }
+        }
+    } finally { $zip.Dispose() }
+    return $done
+}
+function DD-MsixInfo([string]$Path) {
+    $o = [pscustomobject]@{ Ok = $false; Bundle = $false; Arch = 'unknown'; Reason = '' }
+    DD-LoadZipAsm
+    $zip = $null
+    try {
+        $zip = [IO.Compression.ZipFile]::OpenRead($Path)
+        $man = $zip.Entries | Where-Object { $_.FullName -eq 'AppxManifest.xml' } | Select-Object -First 1
+        $bman = $zip.Entries | Where-Object { $_.FullName -match '(?i)^AppxMetadata/AppxBundleManifest\.xml$' } | Select-Object -First 1
+        if ($bman) { $o.Bundle = $true; $o.Ok = $true; return $o }
+        if (-not $man) { $o.Reason = 'no AppxManifest.xml inside the package'; return $o }
+        $sr = New-Object IO.StreamReader($man.Open())
+        try { $xml = $sr.ReadToEnd() } finally { $sr.Close() }
+        if ($xml -match 'ProcessorArchitecture\s*=\s*"([A-Za-z0-9]+)"') { $o.Arch = $Matches[1].ToLowerInvariant(); if ($o.Arch -eq 'neutral') { $o.Arch = 'any' } }
+        $o.Ok = $true
+    } catch { $o.Reason = $_.Exception.Message } finally { if ($zip) { $zip.Dispose() } }
+    return $o
+}
+function DD-Sha256([string]$Path) { try { return ([string](Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash).ToUpperInvariant() } catch { return '' } }
+
+function DD-VerifySingle([string]$Path, [string]$DeclaredType, $Cand, [string]$OsArch) {
+    $v = [pscustomobject]@{ Ok = $false; Reason = ''; Type = $DeclaredType; Arch = 'unknown'; Signer = ''; Steps = (New-Object System.Collections.Generic.List[string]) }
+    $sn = DD-Sniff $Path
+    switch ($DeclaredType) {
+        'exe' {
+            if ($sn.Type -ne 'exe') { $v.Reason = 'the file is named .exe but it is not a Windows program (it looks like: ' + $sn.Type + ')'; return $v }
+            $v.Arch = $sn.Arch; $v.Steps.Add('file type: Windows program (PE, ' + $sn.Arch + ')')
+            if (-not (DD-ArchOk $sn.Arch $OsArch)) { $v.Reason = 'the program is built for ' + $sn.Arch + ' and this PC is ' + $OsArch; return $v }
+        }
+        'msi' {
+            if ($sn.Type -ne 'msi') { $v.Reason = 'the file is named .msi but it is not a Windows Installer package (it looks like: ' + $sn.Type + ')'; return $v }
+            $v.Steps.Add('file type: Windows Installer package')
+        }
+        { $_ -eq 'msix' -or $_ -eq 'appx' } {
+            if ($sn.Type -ne 'zip') { $v.Reason = 'the file is named .' + $DeclaredType + ' but it is not an app package (it looks like: ' + $sn.Type + ')'; return $v }
+            $mi = DD-MsixInfo $Path
+            if (-not $mi.Ok) { $v.Reason = 'invalid app package: ' + $mi.Reason; return $v }
+            $v.Arch = $mi.Arch; $v.Steps.Add('file type: app package (' + $(if ($mi.Bundle) { 'bundle' } else { $mi.Arch }) + ')')
+            if ((-not $mi.Bundle) -and (-not (DD-ArchOk $mi.Arch $OsArch))) { $v.Reason = 'the package is built for ' + $mi.Arch + ' and this PC is ' + $OsArch; return $v }
+        }
+        default { $v.Reason = 'file type "' + $DeclaredType + '" cannot be verified'; return $v }
+    }
+    $sg = DD-CheckSignature $Path $Cand
+    if (-not $sg.Ok) { $v.Reason = $sg.Reason; $v.Steps.Add('signature: ' + $sg.Reason); return $v }
+    $v.Signer = $sg.Signer
+    $v.Steps.Add('signature: valid, signed by "' + $sg.Signer + '" (' + $sg.Reason + ')')
+    $v.Ok = $true
+    return $v
+}
+# Full verification of a downloaded file.  On success Primary = the file that may be run (the inner installer for a zip).
+function DD-VerifyInstaller {
+    param([string]$Path, $Cand, [string]$WorkDir, [string]$OsArch = '')
+    if (-not $OsArch) { $OsArch = DD-OsArch }
+    $res = [pscustomobject]@{ Ok = $false; Reason = ''; Primary = ''; PrimaryType = ''; Signer = ''; Arch = 'unknown'; Steps = (New-Object System.Collections.Generic.List[string]) }
+    if (-not (Test-Path -LiteralPath $Path)) { $res.Reason = 'the downloaded file is missing'; return $res }
+    $len = (Get-Item -LiteralPath $Path).Length
+    if ($len -lt 102400) { $res.Reason = 'the downloaded file is too small to be an installer (' + $len + ' bytes)'; return $res }
+    $ext = ([IO.Path]::GetExtension($Path)).TrimStart('.').ToLowerInvariant()
+    if ($ext -match '^(rar|7z)$') { $res.Reason = 'archives of this kind cannot be inspected, so they are not installed automatically'; return $res }
+    $declared = DD-TypeFromExt $ext
+    $res.Steps.Add('size: ' + [Math]::Round($len / 1MB, 1) + ' MB')
+    if ($Cand.Sha256) {
+        if ((DD-Sha256 $Path) -ne ([string]$Cand.Sha256).ToUpperInvariant()) { $res.Reason = 'SHA256 does not match the published value'; $res.Steps.Add('sha256: MISMATCH'); return $res }
+        $res.Steps.Add('sha256: matches the published value')
+    }
+    else { $res.Steps.Add('sha256: no published value to compare (integrity rests on the signature)') }
+    if ($declared -eq 'zip') {
+        $sn = DD-Sniff $Path
+        if ($sn.Type -ne 'zip') { $res.Reason = 'the file is named .zip but it is not a zip archive (it looks like: ' + $sn.Type + ')'; return $res }
+        $zi = DD-ZipInspect $Path
+        if (-not $zi.Ok) { $res.Reason = $zi.Reason; return $res }
+        $res.Steps.Add('archive: ' + $zi.Entries + ' files, paths and sizes are safe')
+        $inst = @($zi.Installers)
+        if ($inst.Count -eq 0) { $res.Reason = 'the archive holds no installer (.exe / .msi / .msix / .appx)'; return $res }
+        $pick = @($inst | Where-Object { $_.Name -match '(?i)(setup|install)' } | Sort-Object Length -Descending | Select-Object -First 1)
+        if ($pick.Count -eq 0) { $pick = @($inst | Sort-Object Length -Descending | Select-Object -First 1) }
+        $dest = Join-Path $WorkDir 'unpacked'
+        try { [void](DD-ZipExtractSafe $Path $dest ([string]$Cand.Url)) } catch { $res.Reason = 'unpacking failed: ' + $_.Exception.Message; return $res }
+        $innerPath = Join-Path $dest ($pick[0].Name.Replace('/', [string][IO.Path]::DirectorySeparatorChar))
+        $innerType = DD-TypeFromExt $pick[0].Ext
+        $res.Steps.Add('inner installer: ' + $pick[0].Name)
+        $iv = DD-VerifySingle $innerPath $innerType $Cand $OsArch
+        foreach ($s in $iv.Steps) { $res.Steps.Add('  ' + $s) }
+        if (-not $iv.Ok) { $res.Reason = 'inner installer: ' + $iv.Reason; return $res }
+        foreach ($o in @($inst | Where-Object { ($_.Name -ne $pick[0].Name) -and ($_.Ext -in @('exe', 'msi')) } | Select-Object -First 12)) {
+            $op = Join-Path $dest ($o.Name.Replace('/', [string][IO.Path]::DirectorySeparatorChar))
+            try { $sg = & $script:DDSigProvider $op; if (@('HashMismatch', 'NotTrusted', 'Incompatible') -contains [string]$sg.Status) { $res.Reason = 'another program in the archive has a broken signature: ' + $o.Name; return $res } } catch { }
+        }
+        $res.Ok = $true; $res.Primary = $innerPath; $res.PrimaryType = $innerType; $res.Signer = $iv.Signer; $res.Arch = $iv.Arch
+        return $res
+    }
+    $sv = DD-VerifySingle $Path $declared $Cand $OsArch
+    foreach ($s in $sv.Steps) { $res.Steps.Add($s) }
+    if (-not $sv.Ok) { $res.Reason = $sv.Reason; return $res }
+    $res.Ok = $true; $res.Primary = $Path; $res.PrimaryType = $declared; $res.Signer = $sv.Signer; $res.Arch = $sv.Arch
+    return $res
+}
+
+# =====================================================================================================
+# Discovery cache (JSON): device -> candidates.  Found = 7 days, "nothing found" = 24 hours; a link is re-resolved when stale.
+# =====================================================================================================
+function DD-ProviderSetKey($Providers) {
+    try {
+        $s = (@($Providers) | ForEach-Object { ([string]$_.id) + ':' + ([string]$_.status) + ':' + ([string]$_.enabled) + ':' + (@($_.resolvers).Count) }) -join ';'
+        $sha = [Security.Cryptography.SHA256]::Create()
+        return ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($s + '|v' + $script:DDVersion))).Replace('-', '').Substring(0, 16))
+    } catch { return 'x' }
+}
+function DD-CacheKey($Device, $Providers) { return ($Device.Key + '|' + (DD-Key $Device.Model) + '|' + (DD-ProviderSetKey $Providers)) }
+function DD-CacheLoad([string]$Path) {
+    $c = New-Object System.Collections.ArrayList
+    try {
+        if (Test-Path -LiteralPath $Path) {
+            $j = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($j -and ([int]$j.version -eq 1)) { foreach ($e in @($j.entries)) { [void]$c.Add($e) } }
+        }
+    } catch { }
+    return ,$c
+}
+function DD-CacheGet($Cache, [string]$Key, [int]$PositiveHours = 168, [int]$NegativeHours = 24) {
+    foreach ($e in $Cache) {
+        if ([string]$e.Key -ne $Key) { continue }
+        $st = [datetime]::MinValue
+        try { $st = [datetime]::Parse([string]$e.Stamp, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime() } catch { }
+        $ttl = $PositiveHours; if ($e.Negative) { $ttl = $NegativeHours }
+        if (([DateTime]::UtcNow - $st).TotalHours -lt $ttl) { return $e }
+        return $null
+    }
+    return $null
+}
+function DD-IsoOrEmpty($d) { if ($d) { return ([datetime]$d).ToUniversalTime().ToString('o') } else { return '' } }
+function DD-CacheSet($Cache, [string]$Key, $Result, $Device) {
+    for ($i = $Cache.Count - 1; $i -ge 0; $i--) { if ([string]$Cache[$i].Key -eq $Key) { $Cache.RemoveAt($i) } }
+    $cands = @($Result.Candidates | ForEach-Object {
+            $c = $_
+            [pscustomobject]@{
+                Id = $c.Id; Name = $c.Name; Publisher = $c.Publisher; Version = $c.Version; Source = $c.Source; ProviderId = $c.ProviderId; Kind = $c.Kind
+                InstallerType = $c.InstallerType; Arch = $c.Arch; Url = $c.Url; WingetId = $c.WingetId; Sha256 = $c.Sha256; Length = $c.Length; PageUrl = $c.PageUrl; FileName = $c.FileName
+                Score = $c.Score; Level = $c.Level; Reasons = @($c.Reasons); Verification = $c.Verification; VerifyNote = $c.VerifyNote
+                Signers = @($c.Signers); SignerKeys = @($c.SignerKeys); SilentArgs = $c.SilentArgs; Hosts = @($c.Hosts)
+                ExpiresUtc = (DD-IsoOrEmpty $c.ExpiresUtc); ResolvedUtc = (DD-IsoOrEmpty $c.ResolvedUtc); ResolverRef = $c.ResolverRef
+            }
+        })
+    [void]$Cache.Add([pscustomobject]@{
+            Key = $Key; Stamp = [DateTime]::UtcNow.ToString('o'); Negative = ($cands.Count -eq 0); Device = $Device
+            Candidates = $cands; Weak = @($Result.Weak); Checked = @($Result.Checked); Failures = @($Result.Failures)
+        })
+    while ($Cache.Count -gt 200) { $Cache.RemoveAt(0) }
+}
+function DD-CacheSave($Cache, [string]$Path) {
+    try {
+        $tmp = $Path + '.tmp'
+        [IO.File]::WriteAllText($tmp, ([pscustomobject]@{ version = 1; entries = $Cache.ToArray() } | ConvertTo-Json -Depth 8), (New-Object Text.UTF8Encoding($false)))
+        Move-Item -LiteralPath $tmp -Destination $Path -Force
+        return $true
+    } catch { return $false }
+}
+function DD-CandidateFromCache($o, $Device = $null) {
+    $c = DD-NewCandidate -Name ([string]$o.Name)
+    foreach ($p in @('Id', 'Publisher', 'Version', 'Source', 'ProviderId', 'Kind', 'InstallerType', 'Arch', 'Url', 'WingetId', 'Sha256', 'PageUrl', 'FileName', 'Level', 'Verification', 'VerifyNote', 'SilentArgs', 'ResolverRef')) { $c.$p = [string]$o.$p }
+    $c.Score = [int]$o.Score; try { $c.Length = [int64]$o.Length } catch { }
+    $c.Device = $Device; $c.Reasons = @($o.Reasons); $c.Signers = @($o.Signers); $c.SignerKeys = @($o.SignerKeys); $c.Hosts = @($o.Hosts)
+    foreach ($f in @('ExpiresUtc', 'ResolvedUtc')) { if ([string]$o.$f) { try { $c.$f = [datetime]::Parse([string]$o.$f, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind) } catch { } } }
+    return $c
+}
+function DD-LinkStale($c) {
+    if ($c.InstallerType -eq 'winget') { return $false }
+    if ($c.ExpiresUtc -and (([datetime]$c.ExpiresUtc).ToUniversalTime() -lt [DateTime]::UtcNow.AddMinutes(5))) { return $true }
+    if ($c.ResolvedUtc -and ((([DateTime]::UtcNow) - ([datetime]$c.ResolvedUtc).ToUniversalTime()).TotalHours -gt 12)) { return $true }
+    return $false
+}
+
+# =====================================================================================================
+# Download engine: progress + speed, cancel, retries, .part file, redirects checked hop by hop
+# =====================================================================================================
+function DD-OpenGet([string]$Url, $AllowedHosts, [int]$TimeoutSec = 30) {
+    $res = [pscustomobject]@{ Ok = $false; Resp = $null; Url = $Url; Reason = ''; Transient = $false }
+    $cur = $Url
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+    for ($i = 0; $i -le 8; $i++) {
+        if (-not (DD-IsHttpsUrl $cur)) { $res.Reason = 'not an https link: ' + $cur; return $res }
+        if (-not (DD-HostAllowed ([uri]$cur).Host $AllowedHosts)) { $res.Reason = 'host is not on the maker''s official list: ' + ([uri]$cur).Host; return $res }
+        $resp = $null
+        try {
+            $req = [Net.HttpWebRequest]::Create($cur)
+            $req.UserAgent = $script:DDUa; $req.AllowAutoRedirect = $false; $req.Timeout = $TimeoutSec * 1000; $req.ReadWriteTimeout = $TimeoutSec * 1000
+            try { $resp = $req.GetResponse() } catch [Net.WebException] { if ($_.Exception.Response) { $resp = $_.Exception.Response } else { throw } }
+            $code = [int]$resp.StatusCode
+            if (@(301, 302, 303, 307, 308) -contains $code) {
+                $loc = [string]$resp.Headers['Location']; $resp.Close(); $resp = $null
+                if (-not $loc) { $res.Reason = 'redirect without a location'; return $res }
+                $cur = ([uri]::new([uri]$cur, $loc)).AbsoluteUri
+                continue
+            }
+            if (($code -lt 200) -or ($code -ge 300)) { $res.Reason = 'server answered HTTP ' + $code; $res.Transient = ($code -ge 500); $resp.Close(); return $res }
+            $ct = ([string]$resp.ContentType).ToLowerInvariant()
+            if ($ct -match 'text/html|application/json|text/plain|application/xhtml') { $res.Reason = 'the link returned a web page (' + $ct.Split(';')[0] + '), not a file'; $resp.Close(); return $res }
+            $res.Ok = $true; $res.Resp = $resp; $res.Url = $cur
+            return $res
+        }
+        catch { if ($resp) { try { $resp.Close() } catch { } }; $res.Reason = 'request failed: ' + $_.Exception.Message; $res.Transient = $true; return $res }
+    }
+    $res.Reason = 'too many redirects'
+    return $res
+}
+function DD-Download {
+    param([string]$Url, [string]$Dest, $AllowedHosts, [scriptblock]$OnProgress, [scriptblock]$Cancel, [int64]$MaxBytes = 3GB, [int]$Retries = 2)
+    $out = [pscustomobject]@{ Ok = $false; Path = $Dest; Bytes = 0L; Reason = ''; Cancelled = $false; FinalUrl = $Url }
+    $part = $Dest + '.part'
+    for ($att = 0; $att -le $Retries; $att++) {
+        if ($Cancel -and (& $Cancel)) { $out.Cancelled = $true; $out.Reason = 'cancelled'; return $out }
+        $o = DD-OpenGet $Url $AllowedHosts
+        if (-not $o.Ok) {
+            $out.Reason = $o.Reason
+            if ($o.Transient -and ($att -lt $Retries)) { Start-Sleep -Milliseconds (1200 * ($att + 1)); continue }
+            return $out
+        }
+        $out.FinalUrl = $o.Url
+        $resp = $o.Resp; $inS = $null; $outS = $null
+        try {
+            $total = [int64]$resp.ContentLength
+            if ($total -gt $MaxBytes) { $out.Reason = 'the file is larger than the allowed size'; return $out }
+            $inS = $resp.GetResponseStream(); $outS = [IO.File]::Create($part)
+            $buf = New-Object byte[] 81920; $got = 0L
+            $sw = [Diagnostics.Stopwatch]::StartNew(); $lastTick = 0L; $lastBytes = 0L
+            while (($n = $inS.Read($buf, 0, $buf.Length)) -gt 0) {
+                if ($Cancel -and (& $Cancel)) { $out.Cancelled = $true; $out.Reason = 'cancelled'; return $out }
+                $outS.Write($buf, 0, $n); $got += $n
+                if ($got -gt $MaxBytes) { $out.Reason = 'the download is larger than the allowed size'; return $out }
+                if (($sw.ElapsedMilliseconds - $lastTick) -ge 500) {
+                    $bps = ($got - $lastBytes) * 1000.0 / [Math]::Max(1, ($sw.ElapsedMilliseconds - $lastTick))
+                    $lastTick = $sw.ElapsedMilliseconds; $lastBytes = $got
+                    if ($OnProgress) { & $OnProgress $got $total $bps }
+                }
+            }
+            $outS.Close(); $outS = $null
+            if (($total -gt 0) -and ($got -ne $total)) { throw ('incomplete download (' + $got + ' of ' + $total + ' bytes)') }
+            if ($OnProgress) { & $OnProgress $got $total 0 }
+            if (Test-Path -LiteralPath $Dest) { Remove-Item -LiteralPath $Dest -Force }
+            Move-Item -LiteralPath $part -Destination $Dest -Force
+            DD-MarkWeb $Dest $o.Url
+            $out.Ok = $true; $out.Bytes = $got; $out.Reason = ''
+            return $out
+        }
+        catch { $out.Reason = 'download failed: ' + $_.Exception.Message; if ($att -lt $Retries) { Start-Sleep -Milliseconds (1200 * ($att + 1)) } }
+        finally {
+            if ($outS) { try { $outS.Close() } catch { } }
+            if ($inS) { try { $inS.Close() } catch { } }
+            try { $resp.Close() } catch { }
+            if ((-not $out.Ok) -and (Test-Path -LiteralPath $part)) { Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue }
+        }
+    }
+    return $out
+}
+
+# =====================================================================================================
+# Installation of a verified candidate
+# =====================================================================================================
+function DD-WorkRoot { return (Join-Path ([IO.Path]::GetTempPath()) 'MeshalBox_dd') }
+function DD-CleanupOld([string]$Root, [int]$Hours = 24) {
+    try {
+        if (-not (Test-Path -LiteralPath $Root)) { return }
+        foreach ($d in @(Get-ChildItem -LiteralPath $Root -Directory -ErrorAction SilentlyContinue)) {
+            if (((Get-Date) - $d.LastWriteTime).TotalHours -gt $Hours) { Remove-Item -LiteralPath $d.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+    } catch { }
+}
+function DD-ArpSnapshot {
+    $h = @{}
+    foreach ($root in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')) {
+        try {
+            foreach ($k in @(Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue)) {
+                $p = Get-ItemProperty -LiteralPath $k.PSPath -ErrorAction SilentlyContinue
+                if ($p -and $p.DisplayName) { $h[$k.PSPath] = [pscustomobject]@{ Name = [string]$p.DisplayName; Version = [string]$p.DisplayVersion; Publisher = [string]$p.Publisher } }
+            }
+        } catch { }
+    }
+    return $h
+}
+# entries that are new (or changed version) and belong to this maker / program
+function DD-ArpDiff($Before, $After, $Cand) {
+    $hits = New-Object System.Collections.Generic.List[string]
+    $keys = @(@($Cand.SignerKeys) + @(DD-Key $Cand.Publisher) | Where-Object { $_ -and $_.Length -ge 4 })
+    $nameTok = @(DD-Tokens ($Cand.Name + ' ' + [IO.Path]::GetFileNameWithoutExtension([string]$Cand.FileName)) | Where-Object { ($_.Length -ge 4) -and ($script:DDGenericWords -notcontains $_) })
+    foreach ($k in $After.Keys) {
+        $a = $After[$k]
+        if ($Before.ContainsKey($k) -and ($Before[$k].Version -eq $a.Version)) { continue }
+        $pk = DD-Key $a.Publisher; $nk = DD-Key $a.Name; $rel = $false
+        foreach ($m in $keys) { if ($pk.Contains($m) -or $nk.Contains($m)) { $rel = $true } }
+        foreach ($t in $nameTok) { if ($nk.Contains($t)) { $rel = $true } }
+        if ($rel) { $hits.Add($a.Name + ' ' + $a.Version) }
+    }
+    return $hits.ToArray()
+}
+function DD-RunInstaller([string]$Path, [string]$Type, [string]$SilentArgs, [scriptblock]$Cancel, [int]$TimeoutMin = 30) {
+    $r = [pscustomobject]@{ Started = $false; Exit = -1; Reason = ''; Cancelled = $false }
+    try {
+        if (($Type -eq 'msix') -or ($Type -eq 'appx')) { Add-AppxPackage -Path $Path -ErrorAction Stop; $r.Started = $true; $r.Exit = 0; return $r }
+        $p = $null
+        if ($Type -eq 'msi') {
+            $a = '/i "' + $Path + '"'; if ($SilentArgs) { $a += ' ' + $SilentArgs }
+            $p = Start-Process -FilePath 'msiexec.exe' -ArgumentList $a -PassThru
+        }
+        else {
+            $wd = Split-Path -Parent $Path
+            if ($SilentArgs) { $p = Start-Process -FilePath $Path -ArgumentList $SilentArgs -WorkingDirectory $wd -PassThru } else { $p = Start-Process -FilePath $Path -WorkingDirectory $wd -PassThru }
+        }
+        $r.Started = $true
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        while (-not $p.WaitForExit(1000)) {
+            if ($Cancel -and (& $Cancel)) { try { & taskkill /PID $p.Id /T /F 2>&1 | Out-Null } catch { }; $r.Cancelled = $true; $r.Reason = 'cancelled'; return $r }
+            if ($sw.Elapsed.TotalMinutes -gt $TimeoutMin) { try { & taskkill /PID $p.Id /T /F 2>&1 | Out-Null } catch { }; $r.Reason = 'the installer did not finish in ' + $TimeoutMin + ' minutes'; return $r }
+        }
+        $r.Exit = [int]$p.ExitCode
+    } catch { $r.Reason = $_.Exception.Message }
+    return $r
+}
+# the stored link is dead / expired: ask the same provider again and take the same file back
+function DD-Refresh($Cand, $Providers, $Ctx) {
+    $prov = $null
+    foreach ($p in @($Providers)) { if ([string]$p.id -eq [string]$Cand.ProviderId) { $prov = $p } }
+    if ((-not $prov) -or (-not $Cand.Device)) { return $false }
+    $stem = [regex]::Replace([IO.Path]::GetFileNameWithoutExtension([string]$Cand.FileName), '[\d._\-]+', '').ToLowerInvariant()
+    foreach ($n in @(DD-RunOfficialProvider $prov $Cand.Device $Ctx)) {
+        if (-not $n.Url) { continue }
+        $s2 = [regex]::Replace([IO.Path]::GetFileNameWithoutExtension([string]$n.FileName), '[\d._\-]+', '').ToLowerInvariant()
+        if (($n.Id -eq $Cand.Id) -or ($s2 -eq $stem)) {
+            $Cand.Url = $n.Url; $Cand.ExpiresUtc = $n.ExpiresUtc; $Cand.ResolvedUtc = $n.ResolvedUtc; $Cand.Version = $n.Version; $Cand.FileName = $n.FileName; $Cand.Length = $n.Length
+            if ($n.Sha256) { $Cand.Sha256 = $n.Sha256 }
+            return $true
+        }
+    }
+    return $false
+}
+# Download -> verify -> run (the person already approved in MeshalBox's dialog) -> confirm.
+# Code: 0 ok, 3010 ok + restart, -1 failed, -2 cancelled, -3 BLOCKED (could not verify), -4 finished but not confirmed
+function DD-InstallDiscovered {
+    param($Cand, $Providers, [scriptblock]$Log, [scriptblock]$Progress, [scriptblock]$Cancel)
+    $out = [pscustomobject]@{ Code = -1; Reason = '' }
+    $say = { param($t) if ($Log) { & $Log $t } }
+    $work = $null
+    try {
+        $type = [string]$Cand.InstallerType
+        if (@('exe', 'msi', 'msix', 'appx', 'zip') -notcontains $type) { $out.Reason = 'installer type "' + $type + '" is not supported'; & $say $out.Reason; return $out }
+        if (-not (DD-IsHttpsUrl ([string]$Cand.Url))) { $out.Reason = 'the download link is not https'; & $say $out.Reason; $out.Code = -3; return $out }
+        $hosts = @($Cand.Hosts)
+        $hctx = @{ Cancel = $Cancel; Budget = @{ Left = 12 }; Failures = (New-Object System.Collections.ArrayList); Deadline = [DateTime]::UtcNow.AddMinutes(3) }
+        if (DD-LinkStale $Cand) {
+            & $say 'The saved download link may have expired - asking the official source again...'
+            if (-not (DD-Refresh $Cand $Providers $hctx)) { $out.Reason = 'the saved link expired and could not be renewed'; & $say $out.Reason; return $out }
+        }
+        $f = DD-Follow -Url ([string]$Cand.Url) -AllowedHosts $hosts -Cancel $Cancel
+        if (-not $f.Ok) {
+            & $say ('The link did not work (' + $f.Reason + ') - asking the official source again...')
+            if (-not (DD-Refresh $Cand $Providers $hctx)) { $out.Reason = 'the download link is not valid: ' + $f.Reason; & $say $out.Reason; return $out }
+            $f = DD-Follow -Url ([string]$Cand.Url) -AllowedHosts $hosts -Cancel $Cancel
+            if (-not $f.Ok) { $out.Reason = 'the download link is not valid: ' + $f.Reason; & $say $out.Reason; return $out }
+        }
+        $work = Join-Path (DD-WorkRoot) ('dd_' + [guid]::NewGuid().ToString('N'))
+        [void](New-Item -ItemType Directory -Path $work -Force)
+        $dest = Join-Path $work (DD-SafeFileName $f.FileName)
+        & $say ('Downloading from ' + ([uri]$f.Url).Host + ' ...')
+        $st = @{ Last = [DateTime]::MinValue }
+        $onProg = {
+            param($got, $total, $bps)
+            if (($total -gt 0) -and $Progress) { & $Progress ([double]$got / [double]$total) }
+            if ((([DateTime]::UtcNow) - $st.Last).TotalSeconds -ge 3) {
+                $st.Last = [DateTime]::UtcNow
+                $txt = ('{0:N1} MB' -f ($got / 1MB)); if ($total -gt 0) { $txt += (' of {0:N1} MB' -f ($total / 1MB)) }
+                if ($bps -gt 0) { $txt += (' ({0:N1} MB/s)' -f ($bps / 1MB)) }
+                & $say ('Downloading: ' + $txt)
+            }
+        }.GetNewClosure()
+        $dl = DD-Download -Url $f.Url -Dest $dest -AllowedHosts $hosts -OnProgress $onProg -Cancel $Cancel
+        if ($dl.Cancelled) { $out.Code = -2; $out.Reason = 'cancelled'; return $out }
+        if (-not $dl.Ok) { $out.Reason = $dl.Reason; & $say $out.Reason; return $out }
+        & $say 'Download finished. Verifying the file before anything is run...'
+        $vf = DD-VerifyInstaller -Path $dest -Cand $Cand -WorkDir $work
+        foreach ($s in $vf.Steps) { & $say ('  ' + $s) }
+        if (-not $vf.Ok) { $out.Code = -3; $out.Reason = $vf.Reason; & $say ('BLOCKED - ' + $vf.Reason + '. Nothing was installed and the downloaded file was deleted.'); return $out }
+        & $say ('Verified: signed by "' + $vf.Signer + '".')
+        if ($Cancel -and (& $Cancel)) { $out.Code = -2; return $out }
+        $silent = [string]$Cand.SilentArgs
+        if ($silent) { & $say 'Running the installer silently (switch documented by the provider).' } else { & $say 'Starting the installer. Accept the Windows prompt and keep its window open until it finishes.' }
+        $before = DD-ArpSnapshot
+        $run = DD-RunInstaller $vf.Primary $vf.PrimaryType $silent $Cancel
+        if ($run.Cancelled) { $out.Code = -2; return $out }
+        if (-not $run.Started) { $out.Reason = 'the installer could not be started: ' + $run.Reason; & $say $out.Reason; return $out }
+        if ($run.Reason -and (@(0, 3010, 1641) -notcontains $run.Exit)) { $out.Reason = $run.Reason; & $say $out.Reason; return $out }
+        if (@(0, 3010, 1641) -notcontains $run.Exit) { $out.Reason = 'the installer ended with code ' + $run.Exit; & $say $out.Reason; return $out }
+        $isPkg = (($vf.PrimaryType -eq 'msix') -or ($vf.PrimaryType -eq 'appx'))
+        $hits = @(); $deadline = [DateTime]::UtcNow.AddSeconds(60)
+        do {
+            $hits = @(DD-ArpDiff $before (DD-ArpSnapshot) $Cand)
+            if (($hits.Count -gt 0) -or $isPkg) { break }
+            if ($Cancel -and (& $Cancel)) { break }
+            Start-Sleep -Seconds 3
+        } while ([DateTime]::UtcNow -lt $deadline)
+        if (($hits.Count -gt 0) -or $isPkg) {
+            if ($hits.Count -gt 0) { & $say ('Installed: ' + ($hits -join ', ')) } else { & $say 'The app package was installed.' }
+            $out.Code = 0; if (@(3010, 1641) -contains $run.Exit) { $out.Code = 3010 }
+            return $out
+        }
+        $out.Code = -4; $out.Reason = 'the installer finished but no new program appeared in Programs and Features'
+        & $say ($out.Reason + ' - please check it manually.')
+        return $out
+    }
+    catch { $out.Reason = $_.Exception.Message; & $say ('Install failed: ' + $out.Reason); return $out }
+    finally { if ($work) { try { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } catch { } } }
+}
+'@
+. ([scriptblock]::Create($script:DDLibText))
+
+# ----------------------------------------------------------------------------
 # MyPeripherals: match the devices plugged into this PC to catalog programs.
 # Read-only (Get-PnpDevice), no admin needed, nothing leaves the PC.
 # Devices are grouped by USB VID:PID (one physical device = many Windows entries);
@@ -6587,9 +7927,16 @@ $devWorker = {
                     Classes  = (New-Object System.Collections.Generic.List[string])
                     Product  = ''
                     UsbId    = ''
+                    Inst     = ''
+                    HwIds    = (New-Object System.Collections.Generic.List[string])
+                    CompatIds = (New-Object System.Collections.Generic.List[string])
                 }
             }
             $g = $groups[$key]
+            # Hardware IDs / Compatible IDs (Win32_PnPEntity properties): what the discovery engine matches against
+            foreach ($h in @($d.HardwareID)) { if ($h -and ($g.HwIds.Count -lt 12) -and (-not $g.HwIds.Contains([string]$h))) { $g.HwIds.Add([string]$h) } }
+            foreach ($h in @($d.CompatibleID)) { if ($h -and ($g.CompatIds.Count -lt 12) -and (-not $g.CompatIds.Contains([string]$h))) { $g.CompatIds.Add([string]$h) } }
+            if ((-not $g.Inst) -and ($iid -notmatch '&MI_')) { $g.Inst = $iid }
             $fn = [string]$d.FriendlyName; $mf = [string]$d.Manufacturer; $cl = [string]$d.Class
             if ($fn -and ($fn -notmatch $generic) -and (-not $g.Friendly.Contains($fn))) { $g.Friendly.Add($fn) }
             if ($mf -and ($mf -notmatch $generic) -and (-not $g.Maker.Contains($mf))) { $g.Maker.Add($mf) }
@@ -6617,6 +7964,10 @@ $devWorker = {
                 Text = ($all -join ' | ')
                 Product = $g.Product
                 Classes = ($g.Classes -join ',')
+                InstanceId = $(if ($g.UsbId) { $g.UsbId } else { $g.Inst })
+                HwIds = $g.HwIds.ToArray()
+                CompatIds = $g.CompatIds.ToArray()
+                Makers = $g.Maker.ToArray()
             })
         }
     }
@@ -6653,7 +8004,7 @@ function New-DeviceCard {
     }
     $a = New-Object MeshalApp
     $a.Id = 'https://www.google.com/search?q=' + [uri]::EscapeDataString($q)
-    if ($script:ById.ContainsKey($a.Id)) { return }
+    if ($script:ById.ContainsKey($a.Id)) { return $null }
     $a.NameEn = $en; $a.NameAr = $ar
     $a.Category = 'MyPeripherals'; $a.Source = 'web'; $a.IsDevice = $true
     $a.DescEn = 'Not in the catalog yet. Opening this searches the web for its official software.'
@@ -6664,6 +8015,7 @@ function New-DeviceCard {
     Set-DeviceCardText $a
     $script:Apps.Add($a)
     $script:ById[$a.Id] = $a
+    return $a
 }
 
 function Set-AppTip {
@@ -6776,7 +8128,12 @@ function Add-DeviceResult {
         elseif ($cls -contains 'MEDIA') { $kind = 'audio' }
         elseif (($cls -contains 'Camera') -or ($cls -contains 'Image')) { $kind = 'cam' }
         if ($kind) {                                              # lighting controllers, hubs, dongles... are not shown
-            try { New-DeviceCard $d $kind; $script:DevFound++ } catch { Write-DebugLog ('New-DeviceCard: ' + $_.Exception.Message) }
+            try {
+                $dc = New-DeviceCard $d $kind
+                $script:DevFound++
+                # no program in the catalog / vendors.json: the discovery engine looks for it (WinGet, then the maker's official source)
+                if ($dc) { $dc.IsDiscovery = $true; $dc.DiscDevice = $d; Request-DDDiscovery $dc $d }
+            } catch { Write-DebugLog ('New-DeviceCard: ' + $_.Exception.Message) }
         }
     }
     if ($matched) { $mk = 'matched' } else { $mk = 'no match' }
@@ -6915,6 +8272,8 @@ function Start-DeviceScan {
     $script:DevLines = New-Object System.Collections.Generic.List[string]
     # start from an empty result list: the devices appear again one by one as they are found
     $script:DetectedIds = @{}
+    $script:DDQueue.Clear()
+    if ($script:DDJob) { $script:DDJob.Sync.Cancel = $true }
     for ($i = $script:Apps.Count - 1; $i -ge 0; $i--) {
         if ($script:Apps[$i].IsDevice) { [void]$script:ById.Remove($script:Apps[$i].Id); $script:Apps.RemoveAt($i) }
     }
@@ -6983,6 +8342,186 @@ function Finish-DeviceScan {
     Update-DevScanUi
     if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
 }
+
+# ----------------------------------------------------------------------------------------------------------------
+# Device Software Discovery: one device at a time is searched in a background runspace (WinGet, then the maker's official
+# sources). The window stays responsive: a timer reads the progress messages and turns the results into cards.
+# ----------------------------------------------------------------------------------------------------------------
+$script:DDQueue   = New-Object System.Collections.Generic.Queue[object]
+$script:DDJob     = $null
+$script:DDCache   = $null
+$script:DDBypass  = $false       # a manual re-scan ignores the saved results
+$script:DDAllowUnverified = $false
+
+function Set-DiscCardText {
+    param($a)
+    $t = $script:T
+    $a.CategoryName = [string]$t['cat_MyPeripherals']
+    if ($a.IsDiscovered) {
+        $c = $a.DiscRef
+        $lvl = [string]$t.ddLvlMedium; if ($c.Level -eq 'strong') { $lvl = [string]$t.ddLvlStrong }
+        $ver = [string]$t.ddVerSource; if ($c.InstallerType -eq 'winget') { $ver = [string]$t.ddVerWinget }
+        $tip = ($t.ddMatch -f [int]$c.Score, $lvl) + ' · ' + $ver
+        if ($c.Publisher) { $tip += ' · ' + [string]$c.Publisher }
+        if ($c.Version -and ([string]$c.Version -ne 'Unknown')) { $tip += ' · v' + [string]$c.Version }
+        if ($c.Device) { $tip += "`n" + ($t.ddForDevice -f ((([string]$c.Device.Maker + ' ' + [string]$c.Device.Model)).Trim())) }
+        $a.DisplayName = [string]$a.NameEn; $a.Tip = $tip; $a.DescEn = $tip; $a.DescAr = $tip
+        return
+    }
+    if ($a.IsDiscovery) {
+        $st = $a.DiscRef
+        if (-not $st) { return }
+        if ($script:Lang -eq 'ar') { $a.DisplayName = $a.NameAr } else { $a.DisplayName = $a.NameEn }
+        switch ([string]$st.State) {
+            'queued'   { $a.Tip = [string]$t.ddQueued }
+            'running'  { $a.Tip = [string]$t[[string]$st.StepKey] + '...' }
+            'notfound' {
+                $chk = [string]$t.ddNotFoundNone; if (@($st.Checked).Count -gt 0) { $chk = (@($st.Checked) -join ', ') }
+                $a.Tip = ($t.ddNotFound -f $chk)
+                if (@($st.Weak).Count -gt 0) { $a.Tip += ($t.ddWeakNote -f (@($st.Weak) -join ', ')) }
+            }
+        }
+    }
+}
+
+function Get-DDCachePath { return (Join-Path $script:SettingsDir 'discovery-cache.json') }
+
+function Request-DDDiscovery {
+    param($Card, $Dev)
+    $Card.DiscRef = @{ State = 'queued'; StepKey = 'ddStepIdentify'; Checked = @(); Weak = @() }
+    Set-Status $Card 'st_searching'
+    Set-DiscCardText $Card
+    $script:DDQueue.Enqueue($Card)
+    if (-not $script:DDTimer.IsEnabled) { $script:DDTimer.Start() }
+}
+
+function Start-NextDD {
+    if ($script:DDJob -or ($script:DDQueue.Count -eq 0)) { return }
+    $card = $script:DDQueue.Dequeue()
+    if (-not $script:ById.ContainsKey($card.Id)) { return }            # the list was rebuilt by a new scan meanwhile
+    $sync = [hashtable]::Synchronized(@{ Cancel = $false; Done = $false; Result = $null; Err = ''; Queue = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'); FromCache = $false })
+    $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
+    $ps = [powershell]::Create(); $ps.Runspace = $rs
+    $d = $card.DiscDevice
+    $item = [pscustomobject]@{ Name = $d.Name; Text = $d.Text; Product = $d.Product; Classes = $d.Classes; Makers = $d.Makers; InstanceId = $d.InstanceId; HwIds = $d.HwIds; CompatIds = $d.CompatIds; Vid = $d.Vid; ProdId = $d.ProdId }
+    [void]$ps.AddScript($script:DDWorker).AddArgument($sync).AddArgument($item).AddArgument($script:DDLibText).AddArgument($script:WgCommonText).AddArgument($script:DDProviders.ToArray()).AddArgument((Get-WingetPath)).AddArgument((Get-DDCachePath)).AddArgument((Join-Path $script:SettingsDir 'usb.ids')).AddArgument($script:DDBypass).AddArgument($script:DDAllowUnverified)
+    $script:DDJob = @{ Sync = $sync; Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke(); Card = $card; Started = [DateTime]::UtcNow }
+    $card.DiscRef.State = 'running'
+    Set-DiscCardText $card
+}
+
+$script:DDWorker = {
+    param($sync, $item, $lib, $wgCommon, $providers, $wingetPath, $cachePath, $usbPath, $bypass, $allowUnv)
+    try {
+        . ([scriptblock]::Create($wgCommon))
+        . ([scriptblock]::Create($lib))
+        $emit = { param($type, $key, $state, $text) $sync.Queue.Enqueue([pscustomobject]@{ Type = $type; Key = $key; State = $state; Text = $text }) }.GetNewClosure()
+        $cancel = { [bool]$sync.Cancel }.GetNewClosure()
+        $ctx = DD-NewContext $providers $wingetPath $emit $cancel $usbPath $allowUnv
+        $dev = DD-NewDevice $item ''
+        $cache = DD-CacheLoad $cachePath
+        $key = DD-CacheKey $dev $providers
+        $hit = $null
+        if (-not $bypass) { $hit = DD-CacheGet $cache $key }
+        if ($hit) {
+            $cands = @(); foreach ($o in @($hit.Candidates)) { $cands += (DD-CandidateFromCache $o $dev) }
+            $sync.Result = [pscustomobject]@{ Device = $dev; Candidates = $cands; Weak = @($hit.Weak); Failures = @($hit.Failures); Checked = @($hit.Checked); Cancelled = $false }
+            $sync.FromCache = $true
+        }
+        else {
+            $r = DD-Discover $item $ctx
+            $sync.Result = $r
+            # only a complete search is remembered: a cancelled / timed-out one would store a false "nothing found"
+            if ((-not $r.Cancelled) -and (-not (DD-Stop $ctx))) { DD-CacheSet $cache $key $r ([pscustomobject]@{ Key = $dev.Key; Maker = $dev.Maker; Model = $dev.Model }); [void](DD-CacheSave $cache $cachePath) }
+        }
+    }
+    catch { $sync.Err = $_.Exception.Message }
+    $sync.Done = $true
+}
+
+function Complete-DD {
+    $job = $script:DDJob
+    $card = $job.Card
+    try { $job.Ps.EndInvoke($job.Handle) } catch { }
+    try { $job.Ps.Dispose(); $job.Rs.Dispose() } catch { }
+    $script:DDJob = $null
+    $sync = $job.Sync
+    if ($sync.Err) { Write-DebugLog ('Device discovery: ' + $sync.Err) }
+    $r = $sync.Result
+    if (-not $script:ById.ContainsKey($card.Id)) { return }          # the card is gone (rescan)
+    $label = [string]$card.DiscDevice.Name; if (-not $label) { $label = 'VID_' + $card.DiscDevice.Vid }
+    $made = 0
+    if ($r -and (-not $r.Cancelled)) {
+        foreach ($f in @($r.Failures)) { Write-DebugLog ('Discovery ' + $card.DiscDevice.Vid + ':' + $card.DiscDevice.ProdId + ' - ' + [string]$f) }
+        foreach ($c in @($r.Candidates)) {
+            if ($c.Level -eq 'weak') { continue }
+            $cardNew = $null
+            if ($c.InstallerType -eq 'winget') {
+                $cardNew = Get-WgCard $c.WingetId $c.Name $c.Version
+                if (-not $cardNew -and $script:WgCards.ContainsKey($c.WingetId.ToLowerInvariant())) { $cardNew = $script:WgCards[$c.WingetId.ToLowerInvariant()] }
+                if ($cardNew) {
+                    if (-not $script:DetectedIds.ContainsKey($cardNew.Id)) { $script:DetectedIds[$cardNew.Id] = $label }
+                    elseif (($script:DetectedIds[$cardNew.Id] -split ', ') -notcontains $label) { $script:DetectedIds[$cardNew.Id] += ', ' + $label }
+                    $cardNew.Tip = ($script:T.ddMatch -f [int]$c.Score, $(if ($c.Level -eq 'strong') { $script:T.ddLvlStrong } else { $script:T.ddLvlMedium })) + ' · ' + $script:T.ddVerWinget
+                    $made++
+                }
+                continue
+            }
+            if ($script:ById.ContainsKey([string]$c.Id)) { continue }
+            $a = New-Object MeshalApp
+            $a.Id = [string]$c.Id
+            $a.NameEn = [string]$c.Name; $a.NameAr = [string]$c.Name
+            $a.Category = 'MyPeripherals'; $a.Source = 'discovered'; $a.IsDevice = $true; $a.IsDiscovered = $true; $a.DiscRef = $c
+            $ch = ([string]$c.Name).Trim(); if ($ch.Length -gt 0) { $ch = $ch.Substring(0, 1).ToUpper() } else { $ch = '?' }
+            if ($ch -notmatch '[A-Z0-9]') { $ch = '?' }
+            $a.Initial = $ch
+            $sum = 0; foreach ($cc in $a.Id.ToCharArray()) { $sum += [int]$cc }
+            $a.Color = $palette[$sum % $palette.Count]
+            Set-DiscCardText $a
+            $script:Apps.Add($a); $script:ById[$a.Id] = $a
+            $made++
+        }
+    }
+    if ($made -gt 0) {
+        # the real results replace the "searching" placeholder
+        [void]$script:ById.Remove($card.Id); [void]$script:Apps.Remove($card)
+        Write-Log ($label + ': ' + $made + ' program(s) found')
+    }
+    else {
+        $card.DiscRef.State = 'notfound'
+        if ($r) { $card.DiscRef.Checked = @($r.Checked); $card.DiscRef.Weak = @($r.Weak) }
+        Set-Status $card ''
+        Set-DiscCardText $card
+        Write-Log ($label + ': ' + [string]$card.Tip)
+    }
+    Update-DetectedCount
+    if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
+}
+
+function Step-DD {
+    try {
+        $job = $script:DDJob
+        if (-not $job) { Start-NextDD; $job = $script:DDJob; if (-not $job) { if ($script:DDQueue.Count -eq 0) { $script:DDTimer.Stop() }; return } }
+        $o = $null
+        $sync = $job.Sync
+        while ($sync.Queue.TryDequeue([ref]$o)) {
+            if (($o.Type -eq 'step') -and ($o.State -eq 'run')) {
+                $map = @{ identify = 'ddStepIdentify'; winget = 'ddStepWinget'; official = 'ddStepOfficial'; verify = 'ddStepVerify'; prepare = 'ddStepPrepare' }
+                if ($map.ContainsKey([string]$o.Key)) { $job.Card.DiscRef.StepKey = $map[[string]$o.Key]; Set-DiscCardText $job.Card }
+            }
+        }
+        if ($sync.Done) { Complete-DD; return }
+        if (([DateTime]::UtcNow - $job.Started).TotalSeconds -gt 200) { $sync.Cancel = $true }   # safety net above the engine's own 120 s budget
+    }
+    catch {
+        Write-DebugLog ('Step-DD: ' + $_.Exception.Message)
+        try { if ($script:DDJob) { $script:DDJob.Sync.Cancel = $true; $script:DDJob = $null } } catch { }
+    }
+}
+
+$script:DDTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:DDTimer.Interval = [TimeSpan]::FromMilliseconds(250)
+$script:DDTimer.Add_Tick({ Step-DD })
 
 function Finish-Install {
     $script:InstallTimer.Stop()
@@ -7237,6 +8776,8 @@ function Process-Queue {
                     -1978335189  { Set-Status $item 'st_already'; $r.already++; Write-Log ([string][char]0x2714 + ' ' + $item.NameEn + ' (already up to date)') }
                     -1978334967  { Set-Status $item 'st_done';    $r.ok++;      Write-Log ([string][char]0x2714 + ' ' + $item.NameEn + ' - ' + $script:T.reboot) }
                     3010         { Set-Status $item 'st_done';    $r.ok++;      Write-Log ([string][char]0x2714 + ' ' + $item.NameEn + ' - ' + $script:T.reboot) }
+                    -3           { Set-Status $item 'st_failed'; $item.Status = [string]$script:T.st_blocked; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.ddBlockedLog) }
+                    -4           { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.ddNotConfirmedLog) }
                     default      { Set-Status $item 'st_failed';  $r.fail++;    Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.failedCode -f $code)) }
                 }
                 $r.done++
@@ -7281,14 +8822,14 @@ function Start-Work {
     $script:Sync.Left = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
 
     $list = @()
-    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli } }) }
+    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
 
     $rs = [runspacefactory]::CreateRunspace()
     $rs.ApartmentState = 'MTA'
     $rs.Open()
     $ps = [powershell]::Create()
     $ps.Runspace = $rs
-    [void]$ps.AddScript($worker).AddArgument($script:Sync).AddArgument($list).AddArgument([Environment]::GetFolderPath('Desktop')).AddArgument($Mode)
+    [void]$ps.AddScript($worker).AddArgument($script:Sync).AddArgument($list).AddArgument([Environment]::GetFolderPath('Desktop')).AddArgument($Mode).AddArgument($script:DDLibText).AddArgument($script:DDProviders.ToArray())
     $script:WorkerHandle = $ps.BeginInvoke()
     $script:WorkerPs = $ps
     $script:WorkerRs = $rs
@@ -7303,7 +8844,8 @@ function Start-Install {
     if (@($script:Apps | Where-Object { $_.IsSelected -and $script:InstalledIds.ContainsKey($_.Id) }).Count -gt 0) { Show-Notice -Kind warn -Text $t.mixedSel; return }
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Show-WingetMissing; return }
     $n = Format-Apps $sel.Count
-    $r = Show-Dialog -Title ($t.dlgInstallTitle -f $n) -Message $t.dlgInstallBody -Items $sel -Buttons @(
+    $ddNote = ''; if (@($sel | Where-Object { $_.IsDiscovered }).Count -gt 0) { $ddNote = [string]$t.ddConfirmNote }
+    $r = Show-Dialog -Title ($t.dlgInstallTitle -f $n) -Message $t.dlgInstallBody -Items $sel -Notes $ddNote -Buttons @(
         @{ Id = 'cancel'; Text = $t.btnCancel2; Cancel = $true },
         @{ Id = 'go'; Text = ($t.btnInstallN -f $n); Kind = 'primary'; Focus = $true })
     if ($r -ne 'go') { return }
