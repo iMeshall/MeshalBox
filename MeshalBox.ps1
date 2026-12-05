@@ -4305,6 +4305,7 @@ function Start-IconDownloads {
                 $names = ''
                 if ($left -gt 0) { $names = ' ' + (($script:IconTodo | Select-Object -First 12 | ForEach-Object { $_.NameEn }) -join ', ') }
                 Write-Log (($script:T.logosLog -f ($withLogo - $left), $withLogo) + $names)
+                if ($script:GateSw -and (-not $script:GateLogged)) { $script:GateLogged = $true; Write-DebugLog ('Startup: logos ready after {0:N1}s' -f $script:GateSw.Elapsed.TotalSeconds) }
                 # full list of apps that still have no logo (so they can be fixed one by one)
                 try {
                     $rep = @($script:IconTodo | ForEach-Object { '{0}   [{1}]' -f $_.NameEn, $_.IconKey })
@@ -6551,6 +6552,7 @@ function Finish-InstalledScan {
     Update-InstalledCount
     Update-Selection
     Write-Log ($script:T.scanDone -f $set.Count)
+    if ($script:GateSw -and (-not $script:GateLogged2)) { $script:GateLogged2 = $true; Write-DebugLog ('Startup: installed-apps scan finished after {0:N1}s' -f $script:GateSw.Elapsed.TotalSeconds) }
     try { $script:ScanPs.EndInvoke($script:ScanHandle) } catch { }
     try { $script:ScanPs.Dispose(); $script:ScanRs.Dispose() } catch { }
     $script:ScanBusy = $false
@@ -7991,9 +7993,9 @@ try {
         })
 
     # ------------------------------------------------------------------------------------------
-    # Launcher mode (-SignalFile): the window is created off-screen and shown only when logos and the
-    # installed-apps scan are ready (each with a time limit), so the person never sees it fill up.
-    # Run directly (no -SignalFile) the window simply opens at once, as before.
+    # Launcher mode (-SignalFile): the window is created off-screen and moved on screen as soon as the first screen of
+    # cards is drawn. Logos and the installed-apps scan keep loading in the background and update the cards when they
+    # arrive (that is how WinGet search results already behave). Run directly (no -SignalFile) the window opens at once.
     # ------------------------------------------------------------------------------------------
     function Set-StartupStatus([string]$Phase) {
         if (-not $SignalFile) { return }
@@ -8037,13 +8039,11 @@ try {
                     $icons = $true; if ($script:IconTimer -and $script:IconTimer.IsEnabled) { $icons = $false }
                     $scan = (-not $script:ScanBusy)
                     $grid = (-not $script:GridTimer.IsEnabled)
-                    if (-not $script:GateLogged -and $icons) { $script:GateLogged = $true; Write-DebugLog ('Startup: logos ready after {0:N1}s' -f $t) }
-                    if (-not $script:GateLogged2 -and $scan) { $script:GateLogged2 = $true; Write-DebugLog ('Startup: installed-apps scan finished after {0:N1}s' -f $t) }
-                    if ((-not $icons) -and ($t -lt 20)) { Set-StartupStatus 'logos' } elseif (-not $scan) { Set-StartupStatus 'scan' } else { Set-StartupStatus 'finish' }
-                    $iconsOk = ($icons -or ($t -ge 20))
-                    $scanOk = ($scan -or ($t -ge 15))
-                    if (($iconsOk -and $scanOk -and $grid) -or ($t -ge 40)) {
-                        $why = 'ready'; if ((-not $icons) -or (-not $scan)) { $why = 'time limit' }
+                    Set-StartupStatus 'finish'
+                    # open as soon as the first screen is drawn (the first 36 cards are added at once; the rest streams in below the
+                    # fold). The grid wait is capped at 1.5 s. Logos and the scan are NOT waited for any more: their state is only logged.
+                    if ($grid -or ($t -ge 1.5)) {
+                        $why = 'first screen ready; logos ' + $(if ($icons) { 'done' } else { 'loading' }) + ', scan ' + $(if ($scan) { 'done' } else { 'running' })
                         Open-Gate $why
                     }
                 } catch { Open-Gate ('error: ' + $_.Exception.Message) }
