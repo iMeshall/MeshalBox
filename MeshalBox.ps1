@@ -5324,8 +5324,11 @@ $worker = {
                 }
                 return $false
             }
-            if ($app.Driver) { try { [void](Install-DirectDriver $app) } catch { $q.Enqueue("log|$id|Driver step failed: $($_.Exception.Message)") } }
-            elseif ($id -eq 'TCHelicon.GoXLR') { $q.Enqueue("log|$id|The audio driver is not defined in the loaded applications.json - update applications.json too.") }      # companion driver first (GoXLR audio driver)
+            # GoXLR: the audio driver is built in, so it is installed even when an older applications.json (without the "driver" field) is loaded
+            if ((-not $app.Driver) -and ($id -eq 'TCHelicon.GoXLR')) {
+                $app | Add-Member -NotePropertyName Driver -NotePropertyValue ([pscustomobject]@{ name = 'GoXLR Audio Driver'; url = 'https://cdn-media.empowertribe.com/85af9507cf00c1509e3b4335e4c90580/TC-HELICON_GoXLR_v5.72.0_2024-12-13.zip'; detect = '(?i)goxlr.*(driver|audio)|(driver|audio).*goxlr' }) -Force
+            }
+            if ($app.Driver) { try { [void](Install-DirectDriver $app) } catch { $q.Enqueue("log|$id|Driver step failed: $($_.Exception.Message)") } }      # companion driver first (GoXLR audio driver)
             if ($sync.Cancel) { return -1 }
             if (& $testArp) { return -1978335135 }
 
