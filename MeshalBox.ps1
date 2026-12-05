@@ -149,7 +149,7 @@ if (-not ('MeshalApp' -as [type])) {
     $wpfRefs = @('System.dll', 'System.Drawing.dll',
                  [System.Windows.Media.Imaging.BitmapSource].Assembly.Location,
                  [System.Windows.DependencyObject].Assembly.Location)
-    Add-Type -Language CSharp -ReferencedAssemblies $wpfRefs -TypeDefinition @'
+    $MeshalTypesSrc = @'
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
@@ -272,6 +272,8 @@ public static class MeshalImg
         {
             System.Windows.Media.Imaging.BitmapSource src = o as System.Windows.Media.Imaging.BitmapSource;
             if (src == null) return o;
+            object skipMark;
+            if (BigSource.TryGetValue(src, out skipMark)) return o;   // the original picture was larger than 1024 px: left as it was (same as before)
             System.Windows.Media.Imaging.FormatConvertedBitmap fc = new System.Windows.Media.Imaging.FormatConvertedBitmap(src, System.Windows.Media.PixelFormats.Bgra32, null, 0);
             int w = fc.PixelWidth, h = fc.PixelHeight;
             if (w < 16 || h < 16 || w > 1024 || h > 1024) return o;
@@ -392,6 +394,51 @@ public static class MeshalImg
         stack[sp++] = p;
     }
 
+    // Pictures whose ORIGINAL size was above 1024 px: CleanBackground keeps skipping them after they are decoded smaller.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> BigSource = new System.Runtime.CompilerServices.ConditionalWeakTable<object, object>();
+
+    // Loads a logo for a card. Logos are shown at 20-32 px, so a big picture is DECODED at most <max> px wide/high
+    // (enough for 400% display scaling). A 512 px logo then takes 64 KB of memory instead of 1 MB. Smaller pictures are
+    // decoded exactly as before. Either a file path or the PNG bytes is given.
+    public static System.Windows.Media.Imaging.BitmapSource LoadBitmap(string path, byte[] data, int max)
+    {
+        int ow = 0, oh = 0;
+        try
+        {
+            using (System.IO.Stream hs = (data != null) ? (System.IO.Stream)new System.IO.MemoryStream(data, false) : System.IO.File.OpenRead(path))
+            {
+                System.Windows.Media.Imaging.BitmapDecoder dec = System.Windows.Media.Imaging.BitmapDecoder.Create(hs,
+                    System.Windows.Media.Imaging.BitmapCreateOptions.IgnoreColorProfile | System.Windows.Media.Imaging.BitmapCreateOptions.DelayCreation,
+                    System.Windows.Media.Imaging.BitmapCacheOption.None);
+                if (dec.Frames.Count > 0) { ow = dec.Frames[0].PixelWidth; oh = dec.Frames[0].PixelHeight; }
+            }
+        }
+        catch { ow = 0; oh = 0; }      // size unknown: decode normally
+        System.Windows.Media.Imaging.BitmapImage bi = new System.Windows.Media.Imaging.BitmapImage();
+        bi.BeginInit();
+        bi.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+        bi.CreateOptions = System.Windows.Media.Imaging.BitmapCreateOptions.IgnoreColorProfile;
+        if (data != null) bi.StreamSource = new System.IO.MemoryStream(data, false);
+        else bi.UriSource = new Uri(path);
+        if (max > 0 && (ow > max || oh > max))
+        {
+            if (ow >= oh) bi.DecodePixelWidth = max; else bi.DecodePixelHeight = max;
+        }
+        bi.EndInit();
+        bi.Freeze();
+        if (ow > 1024 || oh > 1024) { try { BigSource.Add(bi, null); } catch { } }
+        return bi;
+    }
+
+    // Fast fingerprint of a logo file (FNV-1a, 64 bit): a cached result is reused only for exactly the same bytes.
+    public static string Fingerprint(byte[] data)
+    {
+        if (data == null) return "";
+        ulong h = 14695981039346656037UL;
+        for (int i = 0; i < data.Length; i++) { h ^= data[i]; h *= 1099511628211UL; }
+        return data.Length.ToString() + "-" + h.ToString("x16");
+    }
+
     // true when most of the visible pixels of the logo are dark (it would vanish on a black tile)
     public static bool IsDarkLogo(object o)
     {
@@ -442,11 +489,18 @@ public static class MeshalImg
                 g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
                 g.DrawImage(src, 0, 0, 64, 64);
             }
+            // the 64x64 pixels are read in one block (LockBits) instead of 4096 GetPixel calls; the values are the same
+            System.Drawing.Imaging.BitmapData bd = bmp.LockBits(new System.Drawing.Rectangle(0, 0, 64, 64), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            byte[] pb = new byte[bd.Stride * 64];
+            int pstride = bd.Stride;
+            Marshal.Copy(bd.Scan0, pb, 0, pb.Length);
+            bmp.UnlockBits(bd);
             int n = 0, c = 0;
             for (int y = 0; y < 64; y++)
                 for (int x = 0; x < 64; x++)
                 {
-                    System.Drawing.Color px = bmp.GetPixel(x, y);
+                    int o = y * pstride + x * 4;
+                    System.Drawing.Color px = System.Drawing.Color.FromArgb(pb[o + 3], pb[o + 2], pb[o + 1], pb[o]);
                     if (px.A < 128) continue;
                     float b = px.GetBrightness();
                     if (b < 0.12f || b > 0.93f) continue;
@@ -512,6 +566,29 @@ public static class MeshalImg
 
 public static class MeshalWgSearch
 {
+    // Reads winget_index.tsv (header "#mbwg1", then id<TAB>name<TAB>version) into three parallel arrays.
+    // Same rules as the old PowerShell loop: lines with fewer than 2 columns or an id that is not winget-style are skipped.
+    // Returns null when the file is not a valid index. (About 10 000 lines: a few ms here instead of a pause on the UI thread.)
+    private static readonly System.Text.RegularExpressions.Regex IdRx = new System.Text.RegularExpressions.Regex("^[A-Za-z0-9][A-Za-z0-9.\\-_+]*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    public static object[] LoadIndex(string path)
+    {
+        string[] lines = System.IO.File.ReadAllLines(path, System.Text.Encoding.UTF8);
+        if (lines.Length < 2 || !lines[0].StartsWith("#mbwg1", StringComparison.Ordinal)) return null;
+        System.Collections.Generic.List<string> ids = new System.Collections.Generic.List<string>(lines.Length);
+        System.Collections.Generic.List<string> names = new System.Collections.Generic.List<string>(lines.Length);
+        System.Collections.Generic.List<string> vers = new System.Collections.Generic.List<string>(lines.Length);
+        for (int i = 1; i < lines.Length; i++)
+        {
+            string[] p = lines[i].Split('\t');
+            if (p.Length < 2) continue;
+            if (!IdRx.IsMatch(p[0])) continue;
+            ids.Add(p[0]); names.Add(p[1]);
+            vers.Add(p.Length > 2 ? p[2] : "");
+        }
+        if (ids.Count == 0) return null;
+        return new object[] { ids.ToArray(), names.ToArray(), vers.ToArray() };
+    }
+
     // Ranks the WinGet index for a typed text: exact name, name starts with, word starts with, name contains, id contains, all words present.
     public static int[] Find(string[] names, string[] ids, string q, int max)
     {
@@ -649,6 +726,33 @@ public static class MeshalDwm
     }
 }
 '@
+    # Windows PowerShell 5.1 compiles Add-Type code with csc.exe on EVERY start (about 1-2 s before the window can appear).
+    # The compiled DLL is kept in %LOCALAPPDATA%\MeshalBox\typecache and loaded directly on the next starts. Its file name
+    # holds a hash of the C# text + the PowerShell/.NET version, so any change of the code builds a new DLL automatically.
+    # (This folder is as protected as %LOCALAPPDATA%\MeshalBox\app, where the launcher keeps MeshalBox.ps1 itself.)
+    # Anything unexpected -> the old way: compile in memory, exactly as before.
+    $typesLoaded = $false
+    try {
+        $tcDir = Join-Path $env:LOCALAPPDATA 'MeshalBox\typecache'
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        $keyText = $MeshalTypesSrc + '|' + $PSVersionTable.PSVersion.ToString() + '|' + [Environment]::Version.ToString() + '|' + [IntPtr]::Size
+        $tcHash = ([BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($keyText))) -replace '-', '').Substring(0, 20)
+        $sha.Dispose()
+        $tcDll = Join-Path $tcDir ('MeshalTypes_' + $tcHash + '.dll')
+        if (-not (Test-Path -LiteralPath $tcDll)) {
+            if (-not (Test-Path -LiteralPath $tcDir)) { [void](New-Item -ItemType Directory -Path $tcDir -Force) }
+            # old builds of the cache are removed (only files of this cache folder)
+            Get-ChildItem -LiteralPath $tcDir -Filter 'MeshalTypes_*.dll' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+            Add-Type -Language CSharp -ReferencedAssemblies $wpfRefs -TypeDefinition $MeshalTypesSrc -OutputAssembly $tcDll -OutputType Library -ErrorAction Stop
+        }
+        if (-not ('MeshalApp' -as [type])) {
+            try { Add-Type -Path $tcDll -ErrorAction Stop }
+            catch { Remove-Item -LiteralPath $tcDll -Force -ErrorAction SilentlyContinue; throw }   # a broken cache file is rebuilt next time
+        }
+        $typesLoaded = [bool]('MeshalApp' -as [type])
+    }
+    catch { $typesLoaded = [bool]('MeshalApp' -as [type]) }
+    if (-not $typesLoaded) { Add-Type -Language CSharp -ReferencedAssemblies $wpfRefs -TypeDefinition $MeshalTypesSrc }
 }
 
 # ----------------------------------------------------------------------------
@@ -1966,7 +2070,7 @@ try {
               </Canvas>
               <Border.Triggers>
                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                  <BeginStoryboard>
+                  <BeginStoryboard x:Name="sbLogoLoop">
                     <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="60">
                       <DoubleAnimationUsingKeyFrames Storyboard.TargetName="flapLRot" Storyboard.TargetProperty="Angle">
                         <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:0.32" Value="-108" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:1.728" Value="-108" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.112" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.208" Value="-9" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.304" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.42,0 0.58,1"/>
@@ -2042,7 +2146,7 @@ try {
                     </TextBlock.OpacityMask>
                     <TextBlock.Triggers>
                       <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                        <BeginStoryboard>
+                        <BeginStoryboard x:Name="sbShineLoop">
                           <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="60">
                             <DoubleAnimationUsingKeyFrames Storyboard.TargetName="shineT" Storyboard.TargetProperty="X">
                               <LinearDoubleKeyFrame KeyTime="0:0:0" Value="-1.3"/>
@@ -2344,6 +2448,31 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
 foreach ($n in 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
+
+# ---- Idle CPU: the animated header logo and the title shine are endless 60 fps animations. They kept WPF drawing frames
+# (and the title's opacity mask being re-rendered) even while the window was minimized or behind other windows.
+# They are paused while MeshalBox is minimized or not the active window, and continue where they stopped when it is
+# active again. Nothing changes while the person is looking at / using the window.
+$script:HeaderAnimPaused = $false
+function Set-HeaderAnimPaused {
+    param([bool]$Pause)
+    if ($Pause -eq $script:HeaderAnimPaused) { return }
+    $script:HeaderAnimPaused = $Pause
+    foreach ($pair in @(@('sbLogoLoop', $script:imgLogo), @('sbShineLoop', $script:txtTitleShine))) {
+        try {
+            $bs = $window.FindName([string]$pair[0])
+            if ($bs -and $bs.Storyboard -and $pair[1]) {
+                if ($Pause) { $bs.Storyboard.Pause($pair[1]) } else { $bs.Storyboard.Resume($pair[1]) }
+            }
+        } catch { }
+    }
+}
+$window.Add_Deactivated({ Set-HeaderAnimPaused $true })
+$window.Add_Activated({ Set-HeaderAnimPaused $false })
+$window.Add_StateChanged({
+        if ($window.WindowState -eq [System.Windows.WindowState]::Minimized) { Set-HeaderAnimPaused $true }
+        elseif ($window.IsActive) { Set-HeaderAnimPaused $false }
+    })
 
 # ----------------------------------------------------------------------------
 # 6. Helper functions
@@ -2990,12 +3119,23 @@ function Show-WingetMissing {
 }
 
 $script:LogChars = 0      # characters currently in the on-screen log box
+$script:LogBatch = $null  # while the install queue is being read, lines are collected here and added to the box in ONE update
 function Write-Log {
     param([string]$Text, [switch]$Plain)
     if ($Plain) { $line = $Text } else { $line = ('[{0:HH:mm:ss}] {1}' -f (Get-Date), $Text) }
     Write-DebugLog $line
-    $script:txtLog.AppendText($line + "`r`n")
-    $script:LogChars += $line.Length + 2
+    if ($null -ne $script:LogBatch) { [void]$script:LogBatch.Append($line).Append("`r`n"); return }
+    Add-LogText ($line + "`r`n")
+}
+function Flush-LogBatch {
+    $b = $script:LogBatch
+    $script:LogBatch = $null
+    if ($b -and $b.Length -gt 0) { Add-LogText $b.ToString() }
+}
+function Add-LogText {
+    param([string]$Chunk)
+    $script:txtLog.AppendText($Chunk)
+    $script:LogChars += $Chunk.Length
     if ($script:LogChars -gt 200000) {
         # the box would otherwise grow for the whole session: drop only its oldest lines (everything stays in meshalbox.log)
         try {
@@ -3485,31 +3625,25 @@ $script:WgTrTimer.Add_Tick({
         }
     })
 
+# Get-Command searches every PATH folder each time; the path of winget does not change while MeshalBox runs, so a found
+# path is remembered (a "not found" is not remembered: winget may be installed while the window is open).
+$script:WingetPathCache = ''
 function Get-WingetPath {
+    if ($script:WingetPathCache -and (Test-Path -LiteralPath $script:WingetPathCache)) { return $script:WingetPathCache }
     $wg = Get-Command winget -ErrorAction SilentlyContinue
-    if ($wg -and $wg.Source) { return [string]$wg.Source }
+    if ($wg -and $wg.Source) { $script:WingetPathCache = [string]$wg.Source; return $script:WingetPathCache }
     return ''
 }
 
 function Load-WgIndex {
     try {
         if (-not (Test-Path $script:WgIndexFile)) { return $false }
-        $lines = [System.IO.File]::ReadAllLines($script:WgIndexFile, [System.Text.Encoding]::UTF8)
-        if (($lines.Count -lt 2) -or (-not $lines[0].StartsWith('#mbwg1'))) { return $false }
-        $ids = New-Object 'System.Collections.Generic.List[string]'
-        $names = New-Object 'System.Collections.Generic.List[string]'
-        $vers = New-Object 'System.Collections.Generic.List[string]'
-        for ($i = 1; $i -lt $lines.Count; $i++) {
-            $p = $lines[$i].Split("`t")
-            if ($p.Count -lt 2) { continue }
-            if ($p[0] -notmatch $script:WgIdRx) { continue }
-            $ids.Add($p[0]); $names.Add($p[1])
-            if ($p.Count -gt 2) { $vers.Add($p[2]) } else { $vers.Add('') }
-        }
-        if ($ids.Count -eq 0) { return $false }
-        $script:WgIds = $ids.ToArray(); $script:WgNames = $names.ToArray(); $script:WgVers = $vers.ToArray()
+        # parsed in compiled code (MeshalWgSearch.LoadIndex): same rules, without a PowerShell loop over ~10 000 lines on the UI thread
+        $r = [MeshalWgSearch]::LoadIndex($script:WgIndexFile)
+        if ($null -eq $r) { return $false }
+        $script:WgIds = [string[]]$r[0]; $script:WgNames = [string[]]$r[1]; $script:WgVers = [string[]]$r[2]
         $script:WgState = 'ready'
-        Write-DebugLog ('WinGet index loaded: {0} packages' -f $ids.Count)
+        Write-DebugLog ('WinGet index loaded: {0} packages' -f $script:WgIds.Count)
         return $true
     }
     catch { Write-DebugLog ('Load-WgIndex: ' + $_.Exception.Message); return $false }
@@ -3595,16 +3729,24 @@ function Update-WgCardTexts {
 }
 
 $script:InstalledNames = $null     # normalised names of everything found installed by the last scan
+$script:InstalledSorted = $null    # the same names as an ordinally sorted array (prefix search)
 function Test-WgNameInstalled([string]$Name) {
     if ((-not $script:InstalledNames) -or (-not $Name)) { return $false }
     $k = [regex]::Replace(($Name.ToLowerInvariant() -replace '\+', 'plus'), '[^\p{L}\p{Nd}]', '')
     if ($k.Length -lt 4) { return $false }
     if ($script:InstalledNames.Contains($k)) { return $true }
-    foreach ($n in $script:InstalledNames) {
-        if ($n.StartsWith($k)) {
-            $rest = $n.Substring($k.Length)
-            if ($rest -match '^(\d+|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?)$') { return $true }
-        }
+    # only the names that START with $k can match: they sit next to each other in the sorted copy, so a binary search finds
+    # them directly instead of testing every installed name (this runs once per WinGet card, on the UI thread)
+    $arr = $script:InstalledSorted
+    if ($null -eq $arr) { return $false }
+    $i = [Array]::BinarySearch($arr, $k, [StringComparer]::Ordinal)
+    if ($i -lt 0) { $i = -bnot $i }
+    while ($i -lt $arr.Length) {
+        $n = $arr[$i]
+        if (-not $n.StartsWith($k, [StringComparison]::Ordinal)) { break }
+        $rest = $n.Substring($k.Length)
+        if ($rest -match '^(\d+|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?)$') { return $true }
+        $i++
     }
     return $false
 }
@@ -3644,6 +3786,12 @@ function Start-WgLive {
     if ($script:WgLiveQ -eq $Q) { return }
     $path = Get-WingetPath
     if (-not $path) { return }
+    # the previous search finished but its timer tick has not collected it yet: release its runspace now (it was overwritten and leaked)
+    if ($script:WgLivePs) {
+        try { $script:WgLivePs.EndInvoke($script:WgLiveHandle) } catch { }
+        try { $script:WgLivePs.Dispose(); $script:WgLiveRs.Close(); $script:WgLiveRs.Dispose() } catch { }
+        $script:WgLivePs = $null; $script:WgLiveRs = $null
+    }
     $script:WgLiveQ = $Q; $script:WgLiveRows = $null; $script:WgLiveErr = ''; $script:WgLivePending = $null
     $script:WgLive = [hashtable]::Synchronized(@{ Done = $false; Err = ''; Rows = @() })
     $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
@@ -3661,6 +3809,7 @@ $script:WgLiveTimer.Add_Tick({
         $script:WgLiveTimer.Stop()
         try { $script:WgLivePs.EndInvoke($script:WgLiveHandle) } catch { }
         try { $script:WgLivePs.Dispose(); $script:WgLiveRs.Close(); $script:WgLiveRs.Dispose() } catch { }
+        $script:WgLivePs = $null; $script:WgLiveRs = $null
         $script:WgLiveRows = @($script:WgLive.Rows)
         $script:WgLiveErr = [string]$script:WgLive.Err
         if ($script:WgLiveErr) {
@@ -3773,6 +3922,11 @@ function Load-Vendors {
             }
         }
         Write-DebugLog ('vendors.json: {0} models loaded, {1} skipped' -f $ok, $bad)
+        # how many models use each key (Get-DeviceVendorModel needs "listed once"): counted once here instead of for every device
+        $script:VendorKeyCount = @{}
+        foreach ($vm0 in $script:VendorModels) {
+            foreach ($vk0 in @($vm0.Keys | Select-Object -Unique)) { if ($vk0) { if ($script:VendorKeyCount.ContainsKey($vk0)) { $script:VendorKeyCount[$vk0]++ } else { $script:VendorKeyCount[$vk0] = 1 } } }
+        }
         $script:DDProviders.Clear()
         $pOk = 0; $pBad = 0
         foreach ($pv in @($j.providers)) {
@@ -3916,8 +4070,9 @@ function Set-InstalledFlag {
 
 function Update-Selection {
     $t = $script:T
-    $n = @($script:Apps | Where-Object { $_.IsSelected }).Count
-    $ni = @($script:Apps | Where-Object { $_.IsSelected -and $script:InstalledIds.ContainsKey($_.Id) }).Count
+    # one plain loop instead of two Where-Object pipelines over every card (this runs on every card click)
+    $n = 0; $ni = 0
+    foreach ($sa0 in $script:Apps) { if ($sa0.IsSelected) { $n++; if ($script:InstalledIds.ContainsKey($sa0.Id)) { $ni++ } } }
     $script:btnUpgrade.IsEnabled = (-not $script:Busy)
     $script:btnRefresh.IsEnabled = (-not $script:Busy) -and (-not $script:ScanBusy)
     # Uninstall only appears once the selection contains something that can be uninstalled
@@ -3949,14 +4104,21 @@ function Update-Selection {
 
 function Initialize-Categories {
     $items = New-Object System.Collections.ObjectModel.ObservableCollection[MeshalCat]
+    # counted in ONE pass over the catalog (it was one Where-Object pipeline over every app for each of the 21 categories)
+    $allN = 0; $perCat = @{}
+    foreach ($a0 in $script:Apps) {
+        if ((-not $a0.IsDevice) -and (-not $a0.IsWinget) -and (-not $a0.IsVendor)) { $allN++ }
+        $ck0 = [string]$a0.Category
+        if ($perCat.ContainsKey($ck0)) { $perCat[$ck0]++ } else { $perCat[$ck0] = 1 }
+    }
     foreach ($key in $CategoryOrder) {
         $c = New-Object MeshalCat
         $c.Key = $key
         $c.Glyph = [string]$CategoryGlyph[$key]
         $c.Color = $CategoryColor[$key]
-        if ($key -eq 'All') { $c.Count = @($script:Apps | Where-Object { (-not $_.IsDevice) -and (-not $_.IsWinget) -and (-not $_.IsVendor) }).Count }
+        if ($key -eq 'All') { $c.Count = $allN }
         elseif ($key -eq 'Selected') { $c.Count = 0 }
-        else { $c.Count = @($script:Apps | Where-Object { $_.Category -eq $key }).Count }
+        else { $c.Count = [int]$perCat[$key] }
         if ($key -eq 'MyPeripherals') { $c.Count = 0 }
         $script:CatMap[$key] = $c
         $items.Add($c)
@@ -4070,24 +4232,52 @@ function Import-LogoPack {
     $script:LogoBytes = $map
 }
 
+# "Is this bundled logo black/white?" (Colorfulness) costs a second decode of every logo at start-up. The answer never changes
+# for the same picture, so it is kept in icons_v3\bundled_color.tsv: logo name <TAB> fingerprint of its bytes <TAB> value.
+$script:ColorCacheFile = Join-Path $IconCache 'bundled_color.tsv'
 function Apply-BundledLogos {
     $n = 0
+    $inv = [Globalization.CultureInfo]::InvariantCulture
+    $cache = @{}; $cacheNew = $false
+    try {
+        if (Test-Path -LiteralPath $script:ColorCacheFile) {
+            foreach ($ln in [System.IO.File]::ReadAllLines($script:ColorCacheFile, [System.Text.Encoding]::UTF8)) {
+                $p = $ln.Split("`t")
+                if ($p.Count -ge 3) { $cache[$p[0]] = @($p[1], $p[2]) }
+            }
+        }
+    } catch { $cache = @{} }
+    $keep = New-Object 'System.Collections.Generic.List[string]'
     foreach ($a in $script:Apps) {
         if ($a.HasIcon) { continue }
-        $bytes = $script:LogoBytes[(Get-SafeLogoName $a.Id)]
+        $ln0 = Get-SafeLogoName $a.Id
+        $bytes = $script:LogoBytes[$ln0]
         if (-not $bytes) { continue }
         try {
-            $ms = New-Object System.IO.MemoryStream (, $bytes)
-            $bi = New-Object System.Windows.Media.Imaging.BitmapImage
-            $bi.BeginInit(); $bi.CacheOption = 'OnLoad'; $bi.CreateOptions = 'IgnoreColorProfile'; $bi.StreamSource = $ms; $bi.EndInit(); $bi.Freeze()
+            $bi = Load-CardIcon -Bytes $bytes
             $a.IconSize = 32
             $a.Icon = $bi
             # black/white/grey logo -> a coloured original is fetched in the background (see Start-IconDownloads)
-            try { if ((-not $InlineLogosB64.ContainsKey($a.Id)) -and ([MeshalImg]::Colorfulness($bytes) -lt 0.10)) { $a.IconMono = $true } } catch { }
+            if (-not $InlineLogosB64.ContainsKey($a.Id)) {
+                try {
+                    $fp = [MeshalImg]::Fingerprint($bytes)
+                    $col = $null
+                    $hit = $cache[$ln0]
+                    if ($hit -and ($hit[0] -eq $fp)) { $col = [double]::Parse($hit[1], $inv) }
+                    else { $col = [MeshalImg]::Colorfulness($bytes); $cacheNew = $true }
+                    $keep.Add($ln0 + "`t" + $fp + "`t" + ([double]$col).ToString('R', $inv))
+                    if ($col -lt 0.10) { $a.IconMono = $true }
+                } catch { }
+            }
             $n++
         }
         catch { Write-DebugLog ('bundled logo failed for ' + $a.Id + ': ' + $_.Exception.Message) }
     }
+    if ($cacheNew -or ($keep.Count -ne $cache.Count)) {
+        try { [System.IO.File]::WriteAllLines($script:ColorCacheFile, $keep.ToArray(), (New-Object System.Text.UTF8Encoding($false))) } catch { }
+    }
+    # the PNG bytes were only needed for this step: they are released (several MB for ~500 logos)
+    $script:LogoBytes = @{}
     return $n
 }
 
@@ -4127,8 +4317,24 @@ function Start-StoreLogos {
             catch { Write-DebugLog ('store logo ' + $a.Pkg + ': ' + $_.Exception.Message) }
         }
         if (Test-Path $file) {
-            try { $a.IconSize = 32; $a.Icon = (Load-Icon $file) } catch { Remove-Item $file -Force -ErrorAction SilentlyContinue }
+            try { $a.IconSize = 32; $a.Icon = (Load-CardIcon $file) } catch { Remove-Item $file -Force -ErrorAction SilentlyContinue }
         }
+    }
+}
+
+# Logos on cards are at most 32 px: pictures larger than this are decoded at this size (see MeshalImg.LoadBitmap)
+$script:CardIconMax = 128
+function Load-CardIcon {
+    param([string]$Path, [byte[]]$Bytes = $null)
+    try { return [MeshalImg]::LoadBitmap($Path, $Bytes, $script:CardIconMax) }
+    catch {
+        if ($Bytes) {
+            $ms = New-Object System.IO.MemoryStream (, $Bytes)
+            $bi = New-Object System.Windows.Media.Imaging.BitmapImage
+            $bi.BeginInit(); $bi.CacheOption = 'OnLoad'; $bi.CreateOptions = 'IgnoreColorProfile'; $bi.StreamSource = $ms; $bi.EndInit(); $bi.Freeze()
+            return $bi
+        }
+        return (Load-Icon $Path)
     }
 }
 
@@ -4166,7 +4372,7 @@ function Load-CachedIcons {
         $p = $files[(Get-IconName $a.IconKey)]
         if ($p) {
             try {
-                $bmp = Load-Icon $p
+                $bmp = Load-CardIcon $p
                 $a.IconSize = [math]::Min(32, [math]::Max(20, $bmp.PixelWidth * 1.5))
                 $a.Icon = $bmp
                 $script:IconTodo.RemoveAt($i)
@@ -4180,7 +4386,7 @@ function Load-CachedIcons {
         $p = $files[(Get-IconName ('color-' + $a.IconKey))]
         if ($p) {
             try {
-                $bmp = Load-Icon $p
+                $bmp = Load-CardIcon $p
                 $a.IconSize = [math]::Min(32, [math]::Max(20, $bmp.PixelWidth * 1.5))
                 $a.Icon = $bmp
                 $a.IconMono = $false
@@ -4371,12 +4577,14 @@ function Start-IconDownloads {
     }
 
     $script:IconTicks = 0                  # every run gets its own tick budget (it used to be shared by the whole session)
+    $script:IconDoneSeen = 0               # finished downloads already picked up: the icon folder is only listed again when more have finished
     $script:IconTimer = New-Object System.Windows.Threading.DispatcherTimer
     $script:IconTimer.Interval = [TimeSpan]::FromMilliseconds(700)
     $script:IconTimer.Add_Tick({
             $script:IconTicks++
-            [void](Load-CachedIcons)
             $pending = 0; foreach ($j in $script:IconJobs) { if (-not $j.Handle.IsCompleted) { $pending++ } }
+            $doneNow = $script:IconJobs.Count - $pending
+            if ($doneNow -gt $script:IconDoneSeen) { $script:IconDoneSeen = $doneNow; [void](Load-CachedIcons) }
             if ($pending -eq 0 -or $script:IconTicks -gt 1200) {
                 $script:IconTimer.Stop()
                 $left = Load-CachedIcons
@@ -4390,8 +4598,15 @@ function Start-IconDownloads {
                     $rep = @($script:IconTodo | ForEach-Object { '{0}   [{1}]' -f $_.NameEn, $_.IconKey })
                     Set-Content -Path (Join-Path $script:SettingsDir 'logo_report.txt') -Value $rep -Encoding UTF8
                 } catch { }
-                foreach ($j in $script:IconJobs) { try { $j.Ps.EndInvoke($j.Handle) } catch { }; $j.Ps.Dispose() }
-                try { $script:IconPool.Close(); $script:IconPool.Dispose() } catch { }
+                # finished jobs are collected; a job still running after the time budget is told to stop WITHOUT waiting for it
+                # (EndInvoke on an unfinished job would freeze the window until its download times out)
+                $stuck = 0
+                foreach ($j in $script:IconJobs) {
+                    if ($j.Handle.IsCompleted) { try { $j.Ps.EndInvoke($j.Handle) } catch { }; try { $j.Ps.Dispose() } catch { } }
+                    else { $stuck++; try { [void]$j.Ps.BeginStop($null, $null) } catch { } }
+                }
+                if ($stuck -eq 0) { try { $script:IconPool.Close(); $script:IconPool.Dispose() } catch { } }
+                else { try { [void]$script:IconPool.BeginClose($null, $null) } catch { } }
                 $script:IconJobs.Clear(); $script:IconPool = $null
             }
         })
@@ -4514,6 +4729,31 @@ $worker = {
         }
 
         function Get-Norm([string]$s) { return (([string]$s).ToLowerInvariant() -replace '[^\p{L}\p{Nd}]', '') }
+
+        # Programs-and-Features entries read straight from the registry (.NET), for the checks that run every 1.5 s while an
+        # installer is open. Get-ItemProperty on "Uninstall\*" builds a full PowerShell object for every key of the three hives
+        # (~10x slower); the values used by these checks are identical: DisplayName, DisplayVersion, UninstallString.
+        function Get-ArpFast {
+            $out = New-Object System.Collections.Generic.List[object]
+            foreach ($spec in @(@([Microsoft.Win32.Registry]::LocalMachine, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'),
+                                @([Microsoft.Win32.Registry]::LocalMachine, 'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'),
+                                @([Microsoft.Win32.Registry]::CurrentUser, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'))) {
+                $root = $null
+                try { $root = $spec[0].OpenSubKey([string]$spec[1], $false) } catch { $root = $null }
+                if (-not $root) { continue }
+                try {
+                    foreach ($sn in $root.GetSubKeyNames()) {
+                        $k = $null
+                        try {
+                            $k = $root.OpenSubKey($sn, $false)
+                            if (-not $k) { continue }
+                            $out.Add([pscustomobject]@{ DisplayName = [string]$k.GetValue('DisplayName'); DisplayVersion = [string]$k.GetValue('DisplayVersion'); UninstallString = [string]$k.GetValue('UninstallString') })
+                        } catch { } finally { if ($k) { $k.Close() } }
+                    }
+                } finally { $root.Close() }
+            }
+            return $out
+        }
 
         function Test-NameHit([string]$lnkPath, $names, [bool]$strict) {
             $n = Get-Norm ([System.IO.Path]::GetFileNameWithoutExtension($lnkPath))
@@ -5378,19 +5618,17 @@ $worker = {
             # returns @{ Name; Version } of the newest REAL installed entry (its uninstaller still exists), otherwise $null
             if (-not $rx) { return $null }
             $best = $null
-            foreach ($rk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
-                foreach ($it in @(Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue)) {
-                    $dn = [string]$it.DisplayName
-                    if ((-not $dn) -or ($dn -notmatch $rx)) { continue }
-                    $us = [string]$it.UninstallString
-                    $real = $false
-                    if ($us -match '(?i)msiexec') { $real = $true }
-                    elseif ($us -match '^"?([^"]+?\.exe)') { $real = (Test-Path -LiteralPath ([Environment]::ExpandEnvironmentVariables($Matches[1]))) }
-                    if (-not $real) { continue }
-                    $v = Get-VerFromText ([string]$it.DisplayVersion)
-                    if (-not $v) { $v = Get-VerFromText $dn }
-                    if ((-not $best) -or ($v -and ((-not $best.Version) -or ($v -gt $best.Version)))) { $best = [pscustomobject]@{ Name = $dn; Version = $v } }
-                }
+            foreach ($it in (Get-ArpFast)) {
+                $dn = [string]$it.DisplayName
+                if ((-not $dn) -or ($dn -notmatch $rx)) { continue }
+                $us = [string]$it.UninstallString
+                $real = $false
+                if ($us -match '(?i)msiexec') { $real = $true }
+                elseif ($us -match '^"?([^"]+?\.exe)') { $real = (Test-Path -LiteralPath ([Environment]::ExpandEnvironmentVariables($Matches[1]))) }
+                if (-not $real) { continue }
+                $v = Get-VerFromText ([string]$it.DisplayVersion)
+                if (-not $v) { $v = Get-VerFromText $dn }
+                if ((-not $best) -or ($v -and ((-not $best.Version) -or ($v -gt $best.Version)))) { $best = [pscustomobject]@{ Name = $dn; Version = $v } }
             }
             return $best
         }
@@ -5545,9 +5783,8 @@ $worker = {
             try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
             $nn = Get-Norm $name
             $testArp = {
-                foreach ($rk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
-                    try { if (Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and ((Get-Norm ([string]$_.DisplayName)).StartsWith($nn)) }) { return $true } } catch { }
-                }
+                # runs every 1.5 s while the installer is open: fast registry read (Get-ArpFast), same test as before
+                try { foreach ($it in (Get-ArpFast)) { if ($it.DisplayName -and ((Get-Norm ([string]$it.DisplayName)).StartsWith($nn))) { return $true } } } catch { }
                 return $false
             }
             # GoXLR: the audio driver is built in, so it is installed even when an older applications.json (without the "driver" field) is loaded
@@ -5940,12 +6177,10 @@ $worker = {
                     $tail = ((($parts | Select-Object -Skip 1) -join '').ToLowerInvariant() -replace '[^\p{L}\p{Nd}]', '')
                     if ($tail.Length -ge 4) { $keys += $tail }
                 }
-                foreach ($rk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
-                    foreach ($it in @(Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue)) {
-                        if (-not $it.DisplayName) { continue }
-                        $n = ((([string]$it.DisplayName).ToLowerInvariant() -replace '\+', 'plus') -replace '[^\p{L}\p{Nd}]', '')
-                        foreach ($k in $keys) { if ($n -eq $k -or $n.StartsWith($k)) { return $true } }
-                    }
+                foreach ($it in (Get-ArpFast)) {
+                    if (-not $it.DisplayName) { continue }
+                    $n = ((([string]$it.DisplayName).ToLowerInvariant() -replace '\+', 'plus') -replace '[^\p{L}\p{Nd}]', '')
+                    foreach ($k in $keys) { if ($n -eq $k -or $n.StartsWith($k)) { return $true } }
                 }
             } catch { }
             return $false
@@ -6520,12 +6755,27 @@ $scanWorker = {
             }
         } catch { }
         $result.Names = @($names | Sort-Object)
+        # names sorted ordinally: the names that start with a key are found by a binary search instead of testing all of them for every app
+        $sorted = New-Object 'string[]' $names.Count
+        $names.CopyTo($sorted)
+        [Array]::Sort($sorted, [StringComparer]::Ordinal)
+        # every "word" of the winget list (runs of letters, digits, '.', '-', '_'): an id is listed exactly when it is one of these words
+        # (the same test as the old per-app regex  (?<![\w.-])ID(.x86|.x64|.arm64)?(?![\w.-]), but the text is read once, not once per app)
+        $tokens = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+        if ($text) { foreach ($tm in [regex]::Matches($text, '[\w\.\-]+')) { [void]$tokens.Add($tm.Value) } }
 
         foreach ($a in $apps) {
             $hit = $false
             if ($text) {
-                $rx = '(?i)(?<![\w\.\-])' + [regex]::Escape($a.Id) + '(?:\.(?:x86|x64|arm64))?(?![\w\.\-])'
-                if ($text -match $rx) { $hit = $true }
+                $aid = [string]$a.Id
+                if ($aid -match '^[\w\.\-]+$') {
+                    if ($tokens.Contains($aid) -or $tokens.Contains($aid + '.x86') -or $tokens.Contains($aid + '.x64') -or $tokens.Contains($aid + '.arm64')) { $hit = $true }
+                }
+                else {
+                    # ids with other characters ("Notepad++.Notepad++") keep the original regex test
+                    $rx = '(?i)(?<![\w\.\-])' + [regex]::Escape($aid) + '(?:\.(?:x86|x64|arm64))?(?![\w\.\-])'
+                    if ($text -match $rx) { $hit = $true }
+                }
             }
             if ($a.Source -eq 'portable') {
                 # no Programs-and-Features entry: it is installed when its program file exists
@@ -6548,12 +6798,15 @@ $scanWorker = {
                 else {
                     foreach ($k in $keys) {
                         if ($names.Contains($k)) { $hit = $true; break }
-                        foreach ($n in $names) {
-                            if ($n.StartsWith($k)) {
-                                # "AppName 1.2.3", "AppName Launcher", "AppName Desktop" ...
-                                $rest = $n.Substring($k.Length)
-                                if ($rest -match '^(\d+|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?)$') { $hit = $true; break }
-                            }
+                        $ix = [Array]::BinarySearch($sorted, $k, [StringComparer]::Ordinal)
+                        if ($ix -lt 0) { $ix = -bnot $ix }
+                        while ($ix -lt $sorted.Length) {
+                            $n = $sorted[$ix]
+                            if (-not $n.StartsWith($k, [StringComparison]::Ordinal)) { break }
+                            # "AppName 1.2.3", "AppName Launcher", "AppName Desktop" ...
+                            $rest = $n.Substring($k.Length)
+                            if ($rest -match '^(\d+|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?)$') { $hit = $true; break }
+                            $ix++
                         }
                         if ($hit) { break }
                     }
@@ -6623,6 +6876,10 @@ function Finish-InstalledScan {
     try {
         $script:InstalledNames = New-Object 'System.Collections.Generic.HashSet[string]'
         foreach ($n0 in @($script:ScanResult.Names)) { if ($n0) { [void]$script:InstalledNames.Add([string]$n0) } }
+        $srt = New-Object 'string[]' $script:InstalledNames.Count
+        $script:InstalledNames.CopyTo($srt)
+        [Array]::Sort($srt, [StringComparer]::Ordinal)
+        $script:InstalledSorted = $srt
         foreach ($wc0 in @($script:WgCards.Values)) { if (Test-WgNameInstalled ([string]$wc0.NameEn)) { $set[$wc0.Id] = $true } }
     } catch { }
     # programs installed through WinGet that the catalog does not list: they get a card too, so they show under "Installed"
@@ -8020,7 +8277,10 @@ function Update-DetectedCount {
     if ($script:CatMap.ContainsKey('MyPeripherals')) {
         # 0 until the person has opened Device Detection and its scan has finished; the real number appears only then
         if ($script:DevFirstOpen -or $script:DevBusy) { $script:CatMap['MyPeripherals'].Count = 0 }
-        else { $script:CatMap['MyPeripherals'].Count = $script:DetectedIds.Count + @($script:Apps | Where-Object { $_.IsDevice }).Count }
+        else {
+            $nd = 0; foreach ($a0 in $script:Apps) { if ($a0.IsDevice) { $nd++ } }
+            $script:CatMap['MyPeripherals'].Count = $script:DetectedIds.Count + $nd
+        }
     }
 }
 
@@ -8085,7 +8345,9 @@ function Get-DeviceVendorModel {
             # without the maker's name only a distinctive model code counts: 4+ characters, letters AND digits, listed once ("R85HE" yes, "X3" no)
             if (-not $maker) {
                 if (($k.Length -lt 4) -or ($k -notmatch '[a-z]') -or ($k -notmatch '[0-9]')) { continue }
-                $dup = 0; foreach ($o in $script:VendorModels) { if ($o.Keys -contains $k) { $dup++ } }
+                $dup = 0
+                if ($script:VendorKeyCount) { $dup = [int]$script:VendorKeyCount[$k] }
+                else { foreach ($o in $script:VendorModels) { if ($o.Keys -contains $k) { $dup++ } } }
                 if ($dup -ne 1) { continue }
             }
             $hit = $false
@@ -8444,7 +8706,12 @@ function Request-DDDiscovery {
     if (-not $script:DDTimer.IsEnabled) { $script:DDTimer.Start() }
 }
 
+$script:DDZombies = New-Object System.Collections.ArrayList     # searches abandoned after an error, released once they have stopped
 function Start-NextDD {
+    for ($zi = $script:DDZombies.Count - 1; $zi -ge 0; $zi--) {
+        $zj = $script:DDZombies[$zi]
+        if ($zj.Handle.IsCompleted) { try { $zj.Ps.Dispose(); $zj.Rs.Dispose() } catch { }; $script:DDZombies.RemoveAt($zi) }
+    }
     if ($script:DDJob -or ($script:DDQueue.Count -eq 0)) { return }
     $card = $script:DDQueue.Dequeue()
     if (-not $script:ById.ContainsKey($card.Id)) { return }            # the list was rebuilt by a new scan meanwhile
@@ -8564,7 +8831,15 @@ function Step-DD {
     }
     catch {
         Write-DebugLog ('Step-DD: ' + $_.Exception.Message)
-        try { if ($script:DDJob) { $script:DDJob.Sync.Cancel = $true; $script:DDJob = $null } } catch { }
+        try {
+            if ($script:DDJob) {
+                $dj = $script:DDJob
+                $dj.Sync.Cancel = $true; $script:DDJob = $null
+                # the abandoned search is told to stop (without waiting) and released later by Start-NextDD (it used to stay open)
+                try { [void]$dj.Ps.BeginStop($null, $null) } catch { }
+                [void]$script:DDZombies.Add($dj)
+            }
+        } catch { }
     }
 }
 
@@ -8734,6 +9009,18 @@ function Clear-Finished {
 }
 
 function Process-Queue {
+    # winget can print hundreds of lines per second: they are collected and written to the log box once per tick
+    # (one AppendText + one ScrollToEnd instead of one per line). Same lines, same order.
+    $script:LogBatch = New-Object System.Text.StringBuilder
+    try { Read-WorkQueue } finally { Flush-LogBatch }
+    # smooth movement while an app is installing (never goes backwards, never reaches the next app's share)
+    if ($script:Busy -and $script:AppActive) {
+        $k = 0.012; if ($script:Mode -eq 'upgradeall') { $k = 0.003 }
+        $script:AppFrac += (0.95 - $script:AppFrac) * $k
+        Update-Bar
+    }
+}
+function Read-WorkQueue {
     $msg = $null
     while ($script:Sync.Queue.TryDequeue([ref]$msg)) {
         $p    = ([string]$msg) -split '\|', 3
@@ -8835,14 +9122,8 @@ function Process-Queue {
                 if ($item -and ($item.StatusKey -eq 'st_done' -or $item.StatusKey -eq 'st_already')) { Set-InstalledFlag $item.Id $true; Clear-Finished $item }
                 }
             }
-            'finished' { Finish-Install }
+            'finished' { Flush-LogBatch; Finish-Install }      # the log is complete before the summary / dialogs appear
         }
-    }
-    # smooth movement while an app is installing (never goes backwards, never reaches the next app's share)
-    if ($script:Busy -and $script:AppActive) {
-        $k = 0.012; if ($script:Mode -eq 'upgradeall') { $k = 0.003 }
-        $script:AppFrac += (0.95 - $script:AppFrac) * $k
-        Update-Bar
     }
 }
 
@@ -8891,7 +9172,7 @@ function Start-Install {
     $t = $script:T
     if ($sel.Count -eq 0) { Show-Notice -Kind warn -Text $t.selectedNone; return }
     if (@($script:Apps | Where-Object { $_.IsSelected -and $script:InstalledIds.ContainsKey($_.Id) }).Count -gt 0) { Show-Notice -Kind warn -Text $t.mixedSel; return }
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Show-WingetMissing; return }
+    if (-not (Get-WingetPath)) { Show-WingetMissing; return }
     $n = Format-Apps $sel.Count
     $ddNote = ''; if (@($sel | Where-Object { $_.IsDiscovered }).Count -gt 0) { $ddNote = [string]$t.ddConfirmNote }
     $r = Show-Dialog -Title ($t.dlgInstallTitle -f $n) -Message $t.dlgInstallBody -Items $sel -Notes $ddNote -Buttons @(
@@ -8906,7 +9187,7 @@ function Start-Uninstall {
     $sel = @($script:Apps | Where-Object { $_.IsSelected -and $script:InstalledIds.ContainsKey($_.Id) })
     $t = $script:T
     if ($sel.Count -eq 0) { Show-Notice -Kind warn -Text $t.noInstalledSel; return }
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Show-WingetMissing; return }
+    if (-not (Get-WingetPath)) { Show-WingetMissing; return }
     $n = Format-Apps $sel.Count
     # dangerous action: the safe button (Cancel) has the initial focus
     $r = Show-Dialog -Title ($t.dlgUninstTitle -f $n) -Message $t.dlgUninstBody -Items $sel -Notes $t.dlgUninstNote -Buttons @(
@@ -8921,7 +9202,7 @@ function Start-Uninstall {
 
 function Start-UpgradeAll {
     $t = $script:T
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Show-WingetMissing; return }
+    if (-not (Get-WingetPath)) { Show-WingetMissing; return }
     $r = Show-Dialog -Title $t.dlgUpgTitle -Message $t.dlgUpgBody -Buttons @(
         @{ Id = 'cancel'; Text = $t.btnCancel2; Cancel = $true },
         @{ Id = 'go'; Text = $t.btnUpgAll; Kind = 'primary'; Focus = $true })
@@ -9575,8 +9856,8 @@ try {
             Start-IconDownloads
             Start-InstalledScan
             try { Initialize-WgIndex } catch { Write-DebugLog ('Initialize-WgIndex: ' + $_.Exception.Message) }
-            $wg = Get-Command winget -ErrorAction SilentlyContinue
-            if ($wg) { Write-Log ($script:T.wingetOk -f $wg.Source) } else { Write-Log $script:T.noWinget }
+            $wg = Get-WingetPath          # also fills the cache used by the searches
+            if ($wg) { Write-Log ($script:T.wingetOk -f $wg) } else { Write-Log $script:T.noWinget }
             if (-not $script:IsAdminNow) { Write-Log $script:T.adminWarn }
             if (-not $wg) { Show-WingetMissing } elseif (-not $script:IsAdminNow) { Show-Notice -Kind warn -Text $script:T.adminWarn }
             if ($script:CatalogSkipped -gt 0) { Write-Log ($script:T.catSkipped -f $script:CatalogSkipped) }
