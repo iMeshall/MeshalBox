@@ -192,6 +192,7 @@ public class MeshalApp : INotifyPropertyChanged
     public string Asset { get; set; }        // 'portable' apps: regex that picks the right file of the latest release
     public string Exe { get; set; }          // 'portable' apps: main program file inside Dir
     public string[] Keep { get; set; }       // 'portable' apps: user-data folders that uninstall must keep
+    public object Driver { get; set; }       // 'direct' apps: companion driver installed together with the program (url, name, detect)
     public object Extras { get; set; }       // emulators: desktop folder with what the program needs (README, official firmware...)
     public bool Cli { get; set; }            // command-line tool: no desktop shortcut (it would only flash a console window)
     public bool Lingers { get; set; }        // installer/uninstaller keeps running after it is done (e.g. Riot Client) -> finish by checking the real state
@@ -1175,6 +1176,7 @@ foreach ($e in $catalog.apps) {
     if ($e.exe) { $a.Exe = [string]$e.exe }
     if ($e.keep) { $a.Keep = [string[]]@($e.keep | ForEach-Object { [string]$_ }) }
     if ($e.extras -and $e.extras.folder) { $a.Extras = $e.extras }
+    if ($e.driver -and $e.driver.url) { $a.Driver = $e.driver }
     if ($TileOverride.ContainsKey($a.Id)) { $a.TileForce = $TileOverride[$a.Id] }
     if (([string]$e.tile -eq 'black') -or ([string]$e.tile -eq 'white')) { $a.TileForce = [string]$e.tile }   # catalog override for a logo that looks wrong
     $a.Initial = $a.NameEn.Substring(0, 1).ToUpper()
@@ -4776,6 +4778,126 @@ $worker = {
             } catch { }
             return $removed
         }
+        # ---- leftovers of a removed program: dangling desktop / Start Menu shortcuts and start-with-Windows entries -------------
+        # An item is removed only when BOTH are true: the file it points to no longer exists, and it belongs to the program
+        # (it pointed into the program's folders, or its name starts with the program's name). Items of other programs are never touched.
+        function Get-AppKeys($app) {
+            $k = @()
+            $a = Get-Norm ([string]$app.Name); if ($a.Length -ge 4) { $k += $a }
+            $parts = @(([string]$app.Id) -split '\.')
+            if (($app.Source -ne 'msstore') -and ($parts.Count -gt 1)) { $b = Get-Norm (($parts[1..($parts.Count - 1)]) -join ''); if ($b.Length -ge 4) { $k += $b } }
+            return @($k | Select-Object -Unique)
+        }
+        function Test-OwnsName([string]$text, $keys) {
+            $n = Get-Norm $text
+            if ($n.Length -lt 3) { return $false }
+            foreach ($k in @($keys)) { if (($n -eq $k) -or (($k.Length -ge 5) -and $n.StartsWith($k))) { return $true } }
+            return $false
+        }
+        function Test-InDirs([string]$path, $dirs) {
+            if (-not $path) { return $false }
+            foreach ($d in @($dirs)) {
+                if ($d -and ([string]$d).Length -gt 3 -and $path.StartsWith(([string]$d).TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+            }
+            return $false
+        }
+        function Get-CmdExe([string]$cmd) {
+            $c = [Environment]::ExpandEnvironmentVariables(([string]$cmd).Trim())
+            if ($c -match '^"([^"]+)"') { return $Matches[1] }
+            if ($c -match '^(.+?\.(exe|bat|cmd|com|lnk))(\s|$)') { return $Matches[1] }
+            return ''
+        }
+        function Test-DeadPath([string]$p) {
+            if ((-not $p) -or (-not [System.IO.Path]::IsPathRooted($p))) { return $false }
+            try { return (-not (Test-Path -LiteralPath $p)) } catch { return $false }
+        }
+        # programs of the removed app that are still running keep their files (and their tray icon): close them before removing
+        function Stop-AppProcesses($dirs) {
+            try {
+                $safe = @(@($dirs) | Where-Object { $_ -and (Test-SafeLeftDir ([string]$_) @()) })
+                if ($safe.Count -eq 0) { return }
+                foreach ($p in @(Get-Process -ErrorAction SilentlyContinue)) {
+                    if ($p.Id -eq $PID) { continue }
+                    if ($p.ProcessName -match '(?i)^(powershell|pwsh|explorer|MeshalBox|winget|msiexec|cmd|conhost)$') { continue }
+                    $pp = ''; try { $pp = [string]$p.Path } catch { }
+                    if ($pp -and (Test-InDirs $pp $safe)) { try { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } catch { } }
+                }
+                Start-Sleep -Milliseconds 400
+            } catch { }
+        }
+        function Remove-DanglingStartup($app, $dirs) {
+            $removed = @()
+            try {
+                $keys = @(Get-AppKeys $app)
+                $approved = @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32',
+                              'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32')
+                $dropApproved = {
+                    param($name, $isFolder)
+                    $ks = $approved; if ($isFolder) { $ks = @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder') }
+                    foreach ($ak in $ks) { try { if (Get-ItemProperty -LiteralPath $ak -Name $name -ErrorAction SilentlyContinue) { Remove-ItemProperty -LiteralPath $ak -Name $name -Force -ErrorAction SilentlyContinue } } catch { } }
+                }
+                # a) Run / RunOnce registry values
+                foreach ($rk in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run')) {
+                    $props = $null; try { $props = Get-ItemProperty -LiteralPath $rk -ErrorAction SilentlyContinue } catch { }
+                    if (-not $props) { continue }
+                    foreach ($pr in @($props.PSObject.Properties)) {
+                        if ($pr.Name -like 'PS*') { continue }
+                        $exe = Get-CmdExe ([string]$pr.Value)
+                        if (-not (Test-DeadPath $exe)) { continue }
+                        $leaf = [System.IO.Path]::GetFileNameWithoutExtension($exe)
+                        if ((Test-InDirs $exe $dirs) -or (Test-OwnsName $pr.Name $keys) -or (Test-OwnsName $leaf $keys)) {
+                            try { Remove-ItemProperty -LiteralPath $rk -Name $pr.Name -Force -ErrorAction Stop; & $dropApproved $pr.Name $false; $removed += $pr.Name } catch { }
+                        }
+                    }
+                }
+                # b) Startup folders
+                $ws = New-Object -ComObject WScript.Shell
+                foreach ($sf in @([Environment]::GetFolderPath('Startup'), [Environment]::GetFolderPath('CommonStartup'))) {
+                    if ((-not $sf) -or (-not (Test-Path -LiteralPath $sf))) { continue }
+                    foreach ($f in @(Get-ChildItem -LiteralPath $sf -Filter '*.lnk' -Force -ErrorAction SilentlyContinue)) {
+                        $t = ''; try { $t = [string]$ws.CreateShortcut($f.FullName).TargetPath } catch { }
+                        if (-not (Test-DeadPath $t)) { continue }
+                        if ((Test-InDirs $t $dirs) -or (Test-OwnsName $f.BaseName $keys) -or (Test-OwnsName ([System.IO.Path]::GetFileNameWithoutExtension($t)) $keys)) {
+                            try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; & $dropApproved $f.Name $true; $removed += $f.BaseName } catch { }
+                        }
+                    }
+                }
+            } catch { }
+            return $removed
+        }
+        function Remove-DanglingStartMenu($app, $dirs) {
+            $removed = @()
+            try {
+                $keys = @(Get-AppKeys $app)
+                $ws = New-Object -ComObject WScript.Shell
+                $roots = @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('CommonPrograms')) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+                foreach ($root in $roots) {
+                    foreach ($f in @(Get-ChildItem -LiteralPath $root -Filter '*.lnk' -Recurse -Force -ErrorAction SilentlyContinue)) {
+                        $t = ''; try { $t = [string]$ws.CreateShortcut($f.FullName).TargetPath } catch { }
+                        if (-not (Test-DeadPath $t)) { continue }
+                        if ((Test-InDirs $t $dirs) -or (Test-OwnsName $f.BaseName $keys) -or (Test-OwnsName ([System.IO.Path]::GetFileNameWithoutExtension($t)) $keys)) {
+                            try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $removed += $f.BaseName } catch { }
+                        }
+                    }
+                    # the program's own Start Menu folder, once nothing is left in it
+                    foreach ($d in @(Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue)) {
+                        if ((Test-OwnsName $d.Name $keys) -and (@(Get-ChildItem -LiteralPath $d.FullName -Recurse -Force -File -ErrorAction SilentlyContinue).Count -eq 0)) {
+                            try { Remove-Item -LiteralPath $d.FullName -Recurse -Force -ErrorAction Stop; $removed += $d.Name } catch { }
+                        }
+                    }
+                }
+            } catch { }
+            return $removed
+        }
+        # one call for every removal path: desktop shortcuts + Start Menu + start-with-Windows entries
+        function Remove-AppResidue($app, $dirs, $snap = $null) {
+            $all = @()
+            $dl = @(@($dirs) | Where-Object { $_ })
+            try { $all += @(Remove-DesktopShortcuts $app $snap) } catch { }
+            try { $all += @(Remove-DanglingStartup $app $dl) } catch { }
+            try { $all += @(Remove-DanglingStartMenu $app $dl) } catch { }
+            return @($all | Where-Object { $_ } | Select-Object -Unique)
+        }
         # ---- after an emulator is uninstalled: take the desktop folder with its BIOS / firmware / README with it ---------
         # Goes to the Recycle Bin (a dumped BIOS is hard to get again); only the folder this program created, directly on the desktop.
         function Remove-EmulatorExtras($app) {
@@ -4963,7 +5085,7 @@ $worker = {
                     if ((-not $exe) -or (Test-Path -LiteralPath $exe)) { continue }
                     $inFp = $false
                     foreach ($d in @($fp.Dirs)) { if ($exe.StartsWith($d + '\', [System.StringComparison]::OrdinalIgnoreCase)) { $inFp = $true } }
-                    if (($keys -contains (Get-Norm $pr.Name)) -or $inFp) { & $addItem 'Startup' (($props.PSPath) -replace '^.*Registry::', '') $pr.Name $false }
+                    if (($keys -contains (Get-Norm $pr.Name)) -or $inFp -or (Test-OwnsName $pr.Name $keys) -or (Test-OwnsName ([System.IO.Path]::GetFileNameWithoutExtension($exe)) $keys)) { & $addItem 'Startup' (($props.PSPath) -replace '^.*Registry::', '') $pr.Name $false }
                 }
             }
 
@@ -5105,6 +5227,68 @@ $worker = {
             return $made
         }
 
+        # ---- companion driver of a 'direct' app (GoXLR: the audio driver is installed together with the app) ----------------
+        # Returns $true when the driver is present at the end. A failed driver never stops the program itself from installing.
+        function Test-DriverPresent([string]$rx) {
+            if (-not $rx) { return $false }
+            foreach ($rk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
+                try { if (Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and ([string]$_.DisplayName -match $rx) }) { return $true } } catch { }
+            }
+            try { if (Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue | Where-Object { ([string]$_.DeviceName -match $rx) -or ([string]$_.DriverProviderName -match $rx) }) { return $true } } catch { }
+            return $false
+        }
+        function Install-DirectDriver($app) {
+            $q = $sync.Queue; $id = $app.Id
+            $drv = $app.Driver
+            if (-not $drv -or -not $drv.url) { return $true }
+            $dname = [string]$drv.name; if (-not $dname) { $dname = 'driver' }
+            $rx = [string]$drv.detect
+            if (Test-DriverPresent $rx) { $q.Enqueue("log|$id|$dname is already installed."); return $true }
+            $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
+            try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+            $work = Join-Path $env:TEMP ('meshalbox_drv_' + [guid]::NewGuid().ToString('N'))
+            try {
+                [void](New-Item -ItemType Directory -Path $work -Force)
+                $zip = Join-Path $work 'driver.zip'
+                $q.Enqueue("log|$id|Downloading $($dname): $($drv.url)")
+                $req = [Net.HttpWebRequest]::Create([string]$drv.url); $req.UserAgent = $ua; $req.Timeout = 30000; $req.ReadWriteTimeout = 30000
+                $resp = $req.GetResponse(); $inS = $resp.GetResponseStream(); $outS = [System.IO.File]::Create($zip)
+                try {
+                    $buf = New-Object byte[] 81920
+                    while (($n = $inS.Read($buf, 0, $buf.Length)) -gt 0) { if ($sync.Cancel) { throw 'cancelled' }; $outS.Write($buf, 0, $n) }
+                } finally { $outS.Close(); $inS.Close(); $resp.Close() }
+                $unz = Join-Path $work 'unpacked'
+                $q.Enqueue("log|$id|Unpacking $dname...")
+                Expand-Archive -LiteralPath $zip -DestinationPath $unz -Force
+                $cands = @(Get-ChildItem -LiteralPath $unz -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @('.exe', '.msi') })
+                $pick = $cands | Where-Object { $_.Name -match '(?i)driver' } | Select-Object -First 1
+                if (-not $pick) { $pick = $cands | Where-Object { $_.Name -match '(?i)setup|install' } | Select-Object -First 1 }
+                if (-not $pick) { $pick = $cands | Sort-Object Length -Descending | Select-Object -First 1 }
+                if (-not $pick) { $q.Enqueue("log|$id|No installer was found inside the $dname download."); return $false }
+                $q.Enqueue("log|$id|Starting the $dname installer ($($pick.Name)). Accept the Windows prompt and keep its window open until it finishes.")
+                if ($pick.Extension -eq '.msi') { Start-Process -FilePath 'msiexec.exe' -ArgumentList ('/i "' + $pick.FullName + '"') }
+                else { Start-Process -FilePath $pick.FullName -WorkingDirectory $pick.DirectoryName }
+                $pn = [System.IO.Path]::GetFileNameWithoutExtension($pick.Name)
+                $sw = [System.Diagnostics.Stopwatch]::StartNew(); $seen = $false; $hits = 0
+                while ($sw.Elapsed.TotalMinutes -lt 10) {
+                    if ($sync.Cancel) { return $false }
+                    Start-Sleep -Milliseconds 1500
+                    $running = [bool](Get-Process -Name $pn -ErrorAction SilentlyContinue)
+                    if ($pick.Extension -eq '.msi') { $running = [bool](Get-Process -Name 'msiexec' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -ne 0 }) }
+                    if ($running) { $seen = $true }
+                    if (Test-DriverPresent $rx) { $hits++ } else { $hits = 0 }
+                    if ($hits -ge 2) { break }
+                    if ($seen -and (-not $running)) { Start-Sleep -Seconds 3; break }
+                    if ((-not $seen) -and ($sw.Elapsed.TotalSeconds -gt 90)) { break }
+                }
+                $ok = Test-DriverPresent $rx
+                if ($ok) { $q.Enqueue("log|$id|$dname installed.") } else { $q.Enqueue("log|$id|$dname could not be confirmed - if the program does not see the device, run the driver installer again.") }
+                return $ok
+            }
+            catch { if (-not $sync.Cancel) { $q.Enqueue("log|$id|$dname: $($_.Exception.Message)") }; return $false }
+            finally { try { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
+        }
+
         # ---- 'direct' apps (FiveM, RedM): the official small installer is downloaded and started as the normal (non-admin) user ----
         # The finished install is detected through its Programs-and-Features entry. Returns 0 = installed, -1978335135 = already
         # installed, $null = could not do it automatically (the caller opens the official page instead).
@@ -5121,6 +5305,8 @@ $worker = {
                 }
                 return $false
             }
+            if ($app.Driver) { try { [void](Install-DirectDriver $app) } catch { } }      # companion driver first (GoXLR audio driver)
+            if ($sync.Cancel) { return -1 }
             if (& $testArp) { return -1978335135 }
 
             $dirName = ([string]$app.Dir -replace '[^A-Za-z0-9._-]', '')
@@ -5640,7 +5826,24 @@ $worker = {
                 if ($app.Id -eq 'Microsoft.Edge') {
                     $sync.Queue.Enqueue("start|$($app.Id)|")
                     $code = -1
+                    $edgeDirs = @((Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge'), (Join-Path $env:ProgramFiles 'Microsoft\Edge'))
+                    $snapE = @{}; $fpE = $null
+                    try { $fpE = Get-AppFootprint $app; $snapE = Get-DesktopLnkSnapshot $app $edgeDirs } catch { }
                     try { $code = [int](Remove-EdgeForce $true) } catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)"); $code = -1 }
+                    if ($code -eq 0) {
+                        try {
+                            Start-Sleep -Milliseconds 800
+                            $goneE = @(Remove-AppResidue $app $edgeDirs $snapE)
+                            if ($goneE.Count -gt 0) { $sync.Queue.Enqueue("log|$($app.Id)|Removed leftover shortcuts / startup entries: $($goneE -join ', ')") }
+                        } catch { }
+                        # what the Edge uninstaller leaves in its own folder (WebView2 lives elsewhere and is not touched)
+                        foreach ($ed in $edgeDirs) {
+                            try { if ((Test-Path -LiteralPath $ed) -and (-not (Get-ChildItem -LiteralPath $ed -Recurse -Filter 'msedge.exe' -File -ErrorAction SilentlyContinue))) { Remove-Item -LiteralPath $ed -Recurse -Force -ErrorAction SilentlyContinue } } catch { }
+                        }
+                        if ($sync.Deep -and $fpE) {
+                            try { $cntE = [int](Find-Leftovers $app $fpE); if ($cntE -gt 0) { $sync.Queue.Enqueue("log|$($app.Id)|Deep clean: $cntE leftover item(s) found.") } } catch { }
+                        }
+                    }
                     $sync.Queue.Enqueue("done|$($app.Id)|$code")
                     continue
                 }
@@ -5652,8 +5855,8 @@ $worker = {
                     try { $code = [int](Remove-PortableApp $app) } catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)"); $code = -1 }
                     if ($code -eq 0) {
                         try {
-                            $goneP = @(Remove-DesktopShortcuts $app $snapP)
-                            if ($goneP.Count -gt 0) { $sync.Queue.Enqueue("log|$($app.Id)|Removed the desktop shortcut: $($goneP -join ', ')") }
+                            $goneP = @(Remove-AppResidue $app @((Get-PortableDir $app)) $snapP)
+                            if ($goneP.Count -gt 0) { $sync.Queue.Enqueue("log|$($app.Id)|Removed leftover shortcuts / startup entries: $($goneP -join ', ')") }
                         } catch { }
                         try {
                             $rx = Remove-EmulatorExtras $app
@@ -5678,6 +5881,7 @@ $worker = {
                 $snap = @{}
                 $fpLite = $null
                 try { $fpLite = Get-AppFootprint $app; $snap = Get-DesktopLnkSnapshot $app @($fpLite.Dirs) } catch { }   # which desktop shortcuts belong to it
+                try { if ($fpLite) { Stop-AppProcesses @($fpLite.Dirs) } } catch { }                                       # close its tray / background programs first
                 if ($sync.Deep) { $fp = $fpLite }                                               # deep clean: note what the program owns before it is gone
                 $wId = ''; if ($app.Lingers) { $wId = $app.Id }
                 $code = Run-Winget $ucmd $app.Id 'install' $false $wId 'absent' ([string]$app.Name)
@@ -5697,8 +5901,9 @@ $worker = {
                     # the program is gone: take its leftover desktop shortcut with it
                     try {
                         Start-Sleep -Milliseconds 800
-                        $gone = @(Remove-DesktopShortcuts $app $snap)
-                        if ($gone.Count -gt 0) { $sync.Queue.Enqueue("log|$($app.Id)|Removed the desktop shortcut: $($gone -join ', ')") }
+                        $fdirs = @(); if ($fpLite) { $fdirs = @($fpLite.Dirs) }
+                        $gone = @(Remove-AppResidue $app $fdirs $snap)
+                        if ($gone.Count -gt 0) { $sync.Queue.Enqueue("log|$($app.Id)|Removed leftover shortcuts / startup entries: $($gone -join ', ')") }
                     } catch { }
                     # emulators: the BIOS / firmware folder on the desktop is of no use without the emulator
                     try {
@@ -6875,7 +7080,7 @@ function Start-Work {
     $script:Sync.Left = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
 
     $list = @()
-    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Cli = $_.Cli } }) }
+    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli } }) }
 
     $rs = [runspacefactory]::CreateRunspace()
     $rs.ApartmentState = 'MTA'
