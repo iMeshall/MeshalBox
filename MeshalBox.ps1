@@ -5234,7 +5234,6 @@ $worker = {
             foreach ($rk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
                 try { if (Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and ([string]$_.DisplayName -match $rx) }) { return $true } } catch { }
             }
-            try { if (Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue | Where-Object { ([string]$_.DeviceName -match $rx) -or ([string]$_.DriverProviderName -match $rx) }) { return $true } } catch { }
             return $false
         }
         function Install-DirectDriver($app) {
