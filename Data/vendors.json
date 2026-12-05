@@ -1,6 +1,11 @@
 {
   "version": 1,
   "note": "Official driver sources. Every link below was copied from the maker's own website; none is built from a model name.",
+  "searchNote": "aliases (per vendor) and makerAliases (per maker): other spellings typed in the search box, e.g. Arabic. Typing a brand lists ALL its models; typing a model lists that model. Search only: device detection does not use them.",
+  "makerAliases": {
+    "AJAZZ": ["a-jazz", "اجاز", "أجاز", "اجازز"],
+    "Ximeng": ["زيمنغ", "شيمنغ"]
+  },
   "vendors": [
     {
       "id": "attackshark",
@@ -12,6 +17,15 @@
       ],
       "webHosts": [
         "usevia.app"
+      ],
+      "aliases": [
+        "attackshark",
+        "attack-shark",
+        "اتاك شارك",
+        "أتاك شارك",
+        "اتك شارك",
+        "أتك شارك",
+        "اتاك شارق"
       ],
       "models": [
         {
