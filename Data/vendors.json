@@ -2295,7 +2295,10 @@
         {
           "name": "MAD68 HE",
           "kind": "keyboard",
-          "web": "https://hub.f.gg/"
+          "web": "https://hub.f.gg/",
+          "ids": [
+            "373B:1058"
+          ]
         },
         {
           "name": "MAD60 V2",
@@ -2332,6 +2335,9 @@
           "kind": "mouse",
           "web": "https://hub.f.gg/"
         }
+      ],
+      "vids": [
+        "373B"
       ]
     }
   ],
@@ -2375,5 +2381,6 @@
       ]
     }
   ],
-  "idsNote": "\"ids\" on a model: exact USB VID:PID of a device that was checked by hand. Device Detection then shows that model only (no guessing between editions)."
+  "idsNote": "\"ids\" on a model: exact USB VID:PID of a device that was checked by hand. Device Detection then shows that model only (no guessing between editions).",
+  "vidsNote": "\"vids\" on a vendor: USB vendor ids that belong to that maker only (they count like its name in the device text)."
 }
