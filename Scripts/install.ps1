@@ -116,6 +116,49 @@ function Get-MeshalLatestSha([string]$repo, [string]$branch, [string]$etagFile, 
     return $res
 }
 
+function Show-MeshalLoadingBar($proc, [string]$statusFile) {
+    # A loading bar in the console until the MeshalBox window is on the screen. MeshalBox writes its start-up step to
+    # $statusFile (start -> types -> catalog -> window -> ready); inside a step the bar keeps creeping forward slowly,
+    # so it never looks frozen, but it only reaches the next step's mark when MeshalBox really gets there.
+    $steps = @{ ''        = @(0, 12, 'Starting MeshalBox...')
+                'start'   = @(12, 22, 'Starting MeshalBox...')
+                'types'   = @(22, 48, 'Preparing...')
+                'catalog' = @(48, 75, 'Loading the apps...')
+                'window'  = @(75, 96, 'Opening the window...')
+                'ready'   = @(100, 100, 'MeshalBox is ready') }
+    $width = 30
+    $pct = 0.0
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $full = [string][char]0x2588; $empty = [string][char]0x2591
+    $canBlock = $true
+    try { $null = [Console]::OutputEncoding.GetBytes($full) } catch { $canBlock = $false }
+    if (-not $canBlock) { $full = '#'; $empty = '-' }
+    $last = ''
+    while ($true) {
+        $step = ''
+        try { if (Test-Path -LiteralPath $statusFile) { $step = ([IO.File]::ReadAllText($statusFile)).Trim() } } catch { }
+        if (-not $steps.ContainsKey($step)) { $step = '' }
+        $st = $steps[$step]
+        $lo = [double]$st[0]; $hi = [double]$st[1]
+        if ($pct -lt $lo) { $pct = $lo }
+        elseif ($pct -lt ($hi - 1)) { $pct += [Math]::Max(0.15, ($hi - 1 - $pct) * 0.06) }      # slow down near the step's end
+        $done = ($step -eq 'ready')
+        if ($done) { $pct = 100 }
+        $n = [int][Math]::Round($width * $pct / 100.0)
+        $bar = ($full * $n) + ($empty * ($width - $n))
+        $line = ('  [{0}] {1,3}%  {2}' -f $bar, [int]$pct, $st[2])
+        if ($line -ne $last) { Write-Host ("`r" + $line.PadRight(70)) -NoNewline -ForegroundColor Cyan; $last = $line }
+        if ($done) { break }
+        $exited = $false
+        try { if ($proc -and $proc.HasExited) { $exited = $true } } catch { }
+        if ($exited) { Write-Host ''; Write-Host '  MeshalBox stopped while starting.' -ForegroundColor Yellow; return }
+        if ($sw.Elapsed.TotalSeconds -gt 90) { break }      # never keep the console busy forever
+        Start-Sleep -Milliseconds 120
+    }
+    Write-Host ''
+    try { Remove-Item -LiteralPath $statusFile -Force -ErrorAction SilentlyContinue } catch { }
+}
+
 function Invoke-MeshalBoxLauncher {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
@@ -264,7 +307,10 @@ function Invoke-MeshalBoxLauncher {
     # No -SignalFile: MeshalBox opens its window by itself as soon as it is ready (it does not hide it while logos and the scan load).
     $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     if (-not (Test-Path -LiteralPath $psExe)) { $psExe = (Get-Process -Id $PID).Path }
-    $argLine = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "{0}" -NoUpdateCheck' -f $script
+    # MeshalBox writes each start-up step to this file; the console shows them as a loading bar
+    $statusFile = Join-Path $appDir 'startup.status'
+    try { if (Test-Path -LiteralPath $statusFile) { Remove-Item -LiteralPath $statusFile -Force -ErrorAction SilentlyContinue } } catch { }
+    $argLine = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "{0}" -NoUpdateCheck -StatusFile "{1}"' -f $script, $statusFile
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     $proc = $null
     Set-SplashText 'admin'
@@ -277,7 +323,7 @@ function Invoke-MeshalBoxLauncher {
         Write-Host 'Administrator permission was not granted, so MeshalBox did not start.' -ForegroundColor Yellow
         return
     }
-    Set-SplashText 'start'
+    Show-MeshalLoadingBar $proc $statusFile
     Write-Host '  Close the MeshalBox window to finish.' -ForegroundColor Green
 
     # keep this console open until MeshalBox is closed, then say goodbye
