@@ -3956,7 +3956,7 @@ function Load-Vendors {
                     $n0 = Normalize-SearchKey ([string]$nm)
                     if (($n0.Length -ge 2) -and (-not $sk.Contains($n0))) { $sk.Add($n0) }
                 }
-                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray() })
+                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Ids = @(@($m.ids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }); Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray() })
                 $ok++
             }
         }
@@ -8526,6 +8526,12 @@ function Get-DeviceVendorModel {
     $compact = ($tok -join '')
     $best = $null; $bestLen = 0
     $bestAll = New-Object System.Collections.Generic.List[object]   # -All: every model that matches as well as the best one
+    # exact USB id listed in vendors.json ("ids": ["0C45:8033"]): that model and nothing else - no guessing between editions
+    $usb = ([string]$d.Vid + ':' + [string]$d.ProdId).ToUpperInvariant()
+    foreach ($m in $script:VendorModels) {
+        if ([bool]$m.Web -ne $Web) { continue }
+        if (@($m.Ids) -contains $usb) { if ($All) { $bestAll.Add($m); return ,$bestAll }; return $m }
+    }
     foreach ($m in $script:VendorModels) {
         if ([bool]$m.Web -ne $Web) { continue }                    # downloads and web tools are matched separately
         $maker = $false
