@@ -74,15 +74,6 @@
           "url": "https://download.attackshark.pro/ATTACKSHARK/X85/ATTACKSHARKX85.zip"
         },
         {
-          "name": "AK820",
-          "kind": "keyboard",
-          "url": "https://download.attackshark.pro/AJAZZ/AK820WiredSingleLight/AK820.zip",
-          "maker": "AJAZZ",
-          "alt": [
-            "ak820wiredsinglelight"
-          ]
-        },
-        {
           "name": "R85 HE",
           "kind": "keyboard",
           "url": "https://download.attackshark.pro/ATTACKSHARK/R85HE/ATTACKSHARKR85HE.zip"
@@ -128,12 +119,6 @@
           "url": "https://download.attackshark.pro/ATTACKSHARK/X66/ATTACKSHARKX66.zip"
         },
         {
-          "name": "AK820 PRO",
-          "kind": "keyboard",
-          "url": "https://download.attackshark.pro/AJAZZ/AK820PRO/AK820Pro.zip",
-          "maker": "AJAZZ"
-        },
-        {
           "name": "X65 HE",
           "kind": "keyboard",
           "url": "https://download.attackshark.pro/ATTACKSHARK/X65HE/ATTACKSHARKX65.zip",
@@ -160,15 +145,6 @@
           "name": "X86",
           "kind": "keyboard",
           "url": "https://download.attackshark.pro/ATTACKSHARK/X86/ATTACKSHARKX86.zip"
-        },
-        {
-          "name": "AK832",
-          "kind": "keyboard",
-          "url": "https://download.attackshark.pro/AJAZZ/AK832WhiteLight/AK832.zip",
-          "maker": "AJAZZ",
-          "alt": [
-            "ak832whitelight"
-          ]
         },
         {
           "name": "M71",
@@ -381,6 +357,1226 @@
           "name": "L90",
           "kind": "headset",
           "url": "https://download.attackshark.pro/ATTACKSHARK/L90/ATTACKSHARKL90.zip"
+        }
+      ]
+    },
+    {
+      "id": "ajazz",
+      "name": "AJAZZ",
+      "domain": "a-jazz.com",
+      "page": "https://www.a-jazz.com/en/h-col-159.html",
+      "hosts": [
+        "download.s21i.co99.net"
+      ],
+      "aliases": [
+        "a-jazz",
+        "اجاز",
+        "أجاز",
+        "اجازز",
+        "أجازز"
+      ],
+      "models": [
+        {
+          "name": "MK87 RGB Tri-mode Screen RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg0ZGpzQYokNCrpwE.rar",
+          "alt": [
+            "mk87"
+          ]
+        },
+        {
+          "name": "ALUX68 AIR Tri-mode RGB Magnetic switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgsJGpzQYo8LfP5gE.zip",
+          "alt": [
+            "alux68"
+          ]
+        },
+        {
+          "name": "ALUX68 MAX&PLUS Wired RGB Magnetic switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgr5GpzQYo8Ijq1QY.zip",
+          "alt": [
+            "alux68"
+          ]
+        },
+        {
+          "name": "ALUX68 Wired No backlight Magnetic switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgqpGpzQYo0NLP3Ac.zip",
+          "alt": [
+            "alux68"
+          ]
+        },
+        {
+          "name": "ALUX60 Wired No backlight Magnetic switch Screen",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg-JCpzQYo8MqciwQ.zip",
+          "alt": [
+            "alux60"
+          ]
+        },
+        {
+          "name": "ALUX60 Wired RGB Magnetic switch Screen",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg-JCpzQYo47WrlAU.zip",
+          "alt": [
+            "alux60"
+          ]
+        },
+        {
+          "name": "AK980 Wired Mixed Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg34_pzQYoiLePFw.rar",
+          "alt": [
+            "ak980"
+          ]
+        },
+        {
+          "name": "AK980 Tri-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg3I_pzQYokJCjkAY.zip",
+          "alt": [
+            "ak980"
+          ]
+        },
+        {
+          "name": "AK980 Wired RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg3I_pzQYo5KSkvwI.rar",
+          "alt": [
+            "ak980"
+          ]
+        },
+        {
+          "name": "AJ139P V3 MC Tri-mode No backlight",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgqfKpzQYohqf4vwM.rar",
+          "alt": [
+            "aj139p"
+          ]
+        },
+        {
+          "name": "AJ139P V3 MAX Tri-mode No backlight",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgqfKpzQYo4Lyqbw.rar",
+          "alt": [
+            "aj139p"
+          ]
+        },
+        {
+          "name": "AJ199 Carbon fiber Tri-mode",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg7IupzQYoxODykgQ.zip",
+          "alt": [
+            "aj199"
+          ]
+        },
+        {
+          "name": "AJ199 Carbon fiber MAX Tri-mode",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg7IupzQYowf23xgI.zip",
+          "alt": [
+            "aj199"
+          ]
+        },
+        {
+          "name": "AJ199 Carbon fiber PRO Tri-mode",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg04upzQYogpLI1AE.rar",
+          "alt": [
+            "aj199"
+          ]
+        },
+        {
+          "name": "AJ179 V2 TITAN Tri-mode",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgj4ipzQYot6z-8Ac.zip",
+          "alt": [
+            "aj179"
+          ]
+        },
+        {
+          "name": "AJ179 V2 Tri-mode",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgj4ipzQYo8Kay4QY.zip",
+          "alt": [
+            "aj179"
+          ]
+        },
+        {
+          "name": "AJ179P MC Tri-mode",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgjYipzQYorvygogI.zip",
+          "alt": [
+            "aj179p"
+          ]
+        },
+        {
+          "name": "AJ179 AJ179P Dual-mode",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgjYipzQYo5YfIkwc.rar",
+          "alt": [
+            "aj179",
+            "aj179p"
+          ]
+        },
+        {
+          "name": "Stream Dock AKP05 PRO / AKP032 / N1 (Windows)",
+          "kind": "other",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAglfKyzgYohr7syQE.rar",
+          "alt": [
+            "akp05",
+            "akp032",
+            "n1"
+          ]
+        },
+        {
+          "name": "Stream Dock AKP153 / AKP815 / AKP01 / AKP03 (Windows)",
+          "kind": "other",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAglfKyzgYo0LugmgQ.rar",
+          "alt": [
+            "akp153",
+            "akp815",
+            "akp01",
+            "akp03"
+          ]
+        },
+        {
+          "name": "Stream Dock AKP Series Display (Windows)",
+          "kind": "other",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgk-KyzgYo3bCLvAc.rar"
+        },
+        {
+          "name": "AHM10 MAX RGB Tri-mode earphones",
+          "kind": "headset",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgvP3NygYoi_-4RA.zip",
+          "alt": [
+            "ahm10"
+          ]
+        },
+        {
+          "name": "AHW10 RGB Wired earphones",
+          "kind": "headset",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgpaXqyQYo5PH0twE.zip",
+          "alt": [
+            "ahw10"
+          ]
+        },
+        {
+          "name": "Watchmen Suit 3rd generation DIY kit",
+          "kind": "other",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgt7y2nAYogPe8tgU.zip"
+        },
+        {
+          "name": "NACODEX NK68 Wired Mixed Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg55GpzQYo4MymhwE.rar",
+          "alt": [
+            "nk68"
+          ]
+        },
+        {
+          "name": "NACODEX NK82 Wired Mixed Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgoImh0AYovYSm2gI.zip",
+          "alt": [
+            "nk82"
+          ]
+        },
+        {
+          "name": "NACODEX NK82 Wired RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgpYmh0AYogMKLqgQ.zip",
+          "alt": [
+            "nk82"
+          ]
+        },
+        {
+          "name": "NACODEX NJ07 Tri-mode No light",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg6qmQ0AYo8bL4BA.rar",
+          "alt": [
+            "nj07"
+          ]
+        },
+        {
+          "name": "NACODEX NJ07 MC Tri-mode No Light",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg7amQ0AYo2KDl6gI.rar",
+          "alt": [
+            "nj07"
+          ]
+        },
+        {
+          "name": "NACODEX NJ07 Ultra Tri-mode No Light",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg76mQ0AYo3b2tTQ.zip",
+          "alt": [
+            "nj07"
+          ]
+        },
+        {
+          "name": "NACODEX NJ08 Tri-mode RGB",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgkqqQ0AYoiKvRjgc.rar",
+          "alt": [
+            "nj08"
+          ]
+        },
+        {
+          "name": "NACODEX NJ08 MC Tri-mode RGB",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAglKqQ0AYotL6OvgU.rar",
+          "alt": [
+            "nj08"
+          ]
+        },
+        {
+          "name": "NACODEX NJ08 Ultra Tri-mode RGB",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAglaqQ0AYo8OvczgE.zip",
+          "alt": [
+            "nj08"
+          ]
+        },
+        {
+          "name": "NACODEX NJ09 Tri-mode Mixed Light",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgpqqQ0AYo94DVlAY.zip",
+          "alt": [
+            "nj09"
+          ]
+        },
+        {
+          "name": "NACODEX NJ11 Tri-mode No Light",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgvKqQ0AYotJuhsAU.zip",
+          "alt": [
+            "nj11"
+          ]
+        },
+        {
+          "name": "NACODEX NJ11 MC Tri-mode No Light",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgvKqQ0AYozJb2ywc.zip",
+          "alt": [
+            "nj11"
+          ]
+        },
+        {
+          "name": "NACODEX NKP02 Secondary Screen (Windows)",
+          "kind": "other",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgx5HD0gYomfqe-wc.rar",
+          "alt": [
+            "nkp02"
+          ]
+        },
+        {
+          "name": "AK980 V2 Tri-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg3I_pzQYo783KPQ.rar",
+          "alt": [
+            "ak980"
+          ]
+        },
+        {
+          "name": "AK870 V2 Wired RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgto_pzQYogd-WsgU.rar",
+          "alt": [
+            "ak870"
+          ]
+        },
+        {
+          "name": "AK870 V2 Wired Mixed Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgto_pzQYom8TLtAQ.rar",
+          "alt": [
+            "ak870"
+          ]
+        },
+        {
+          "name": "AK820 Wired RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg_Y6pzQYosLuSkwE.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK820 MAX Wired RGB Magnetic switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg7o6pzQYonqvvrAU.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK820 MAX Wired No backlight Magnetic switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg746pzQYo3ZPWmAQ.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK820 MAX Wired White Light&Mixed Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg646pzQYoiNGWxwc.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK820 MAX Wired RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg3Y6pzQYohZb48AM.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK690 Tri-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg3o2pzQYohOv_lgU.zip",
+          "alt": [
+            "ak690"
+          ]
+        },
+        {
+          "name": "AK690 Wired Mixed Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg1I2pzQYouLCk4wM.rar",
+          "alt": [
+            "ak690"
+          ]
+        },
+        {
+          "name": "AK680 MAX Tri-mode No backlight Magnetic switch 1K",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgsI2pzQYo7Mi5_gM.zip",
+          "alt": [
+            "ak680"
+          ]
+        },
+        {
+          "name": "AK680 MAX Wired RGB Magnetic switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgsI2pzQYokOOrjQI.zip",
+          "alt": [
+            "ak680"
+          ]
+        },
+        {
+          "name": "AK680 MAX Wired No backlight Magnetic switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgro2pzQYo5tGocw.zip",
+          "alt": [
+            "ak680"
+          ]
+        },
+        {
+          "name": "AK680 MAX Tri-mode RGB Magnetic switch 8K",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgrY2pzQYooMG3mAY.zip",
+          "alt": [
+            "ak680"
+          ]
+        },
+        {
+          "name": "AK680 MAX Tri-mode RGB Magnetic switch 1K",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgq42pzQYokubxfg.zip",
+          "alt": [
+            "ak680"
+          ]
+        },
+        {
+          "name": "AK650 Tri-mode Screen RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg74ypzQYo1pn66gU.rar",
+          "alt": [
+            "ak650"
+          ]
+        },
+        {
+          "name": "AK650 Wired Mixed Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg74ypzQYo7Iz0uQU.rar",
+          "alt": [
+            "ak650"
+          ]
+        },
+        {
+          "name": "AK650 Wired RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg74ypzQYosNbM-wM.rar",
+          "alt": [
+            "ak650"
+          ]
+        },
+        {
+          "name": "AK35I V4 Tri-mode Screen QMK RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgyYypzQYosLrjqAQ.rar",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AK35I V4 Tri-mode Screen RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgroypzQYo1NrinAU.rar",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AK35I V4 Tri-mode Screen RGB German version",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgroypzQYoq52h9gc.rar",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AF98 PLUS Tri-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgiZ70zAYo04mznAI.zip",
+          "alt": [
+            "af98"
+          ]
+        },
+        {
+          "name": "AK870 Single-mode mixed color",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgrbzTwwYokJrh5gM.rar",
+          "alt": [
+            "ak870"
+          ]
+        },
+        {
+          "name": "AC067 Cheese edition",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgyaiNwwYo_JrS2gc.zip",
+          "alt": [
+            "ac067"
+          ]
+        },
+        {
+          "name": "AK992 Tri-mode RGB (HFD)",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg88O2wAYoqITsIQ.rar",
+          "alt": [
+            "ak992"
+          ]
+        },
+        {
+          "name": "AK870 Tri-mode RGB Screen (Ukraine)",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgwqXnvwYov7m-sgI.rar",
+          "alt": [
+            "ak870"
+          ]
+        },
+        {
+          "name": "AK820 MAX Tri-mode RGB Screen (Ukraine)",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgr4bSvwYo_Jvr8AI.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK980 Tri-mode RGB Screen (Ukraine)",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgpYbSvwYohOm1-wU.zip",
+          "alt": [
+            "ak980"
+          ]
+        },
+        {
+          "name": "AK35I V3 Single-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgvYaVvgYo1sOQ6Ac.rar",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AKS075 Tri-mode RGB Screen",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgtZbZuwYoxp_QvAc.zip",
+          "alt": [
+            "aks075"
+          ]
+        },
+        {
+          "name": "LUX68 Single-mode No Light Magnetic Switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgyILZuwYo4MCulwQ.zip",
+          "alt": [
+            "lux68"
+          ]
+        },
+        {
+          "name": "LUX68 PLUS Single-mode RGB Magnetic Switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgxYLZuwYonIzp-wQ.zip",
+          "alt": [
+            "lux68"
+          ]
+        },
+        {
+          "name": "LUX68 MAX Single-mode RGB Magnetic Switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgv4LZuwYoi-Tl-AU.zip",
+          "alt": [
+            "lux68"
+          ]
+        },
+        {
+          "name": "QS87 Tri-mode No Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAghPHougYo4IvgrgE.zip",
+          "alt": [
+            "qs87"
+          ]
+        },
+        {
+          "name": "QS87 Tri-mode RGB Screen",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgm-nKuQYo1MeZmgY.rar",
+          "alt": [
+            "qs87"
+          ]
+        },
+        {
+          "name": "QS87 Tri-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgm-nKuQYo3MDKgQc.rar",
+          "alt": [
+            "qs87"
+          ]
+        },
+        {
+          "name": "AK35I MAX V3 Tri-mode RGB Screen",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg_onDuAYo6KOpmwI.zip",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AK35I V3 Single-mode white light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg9e-CuAYooLfnuAI.zip",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AK870 Single-mode RGB magnetic switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg6LHPtwYoiNznngU.zip",
+          "alt": [
+            "ak870"
+          ]
+        },
+        {
+          "name": "AK35I PRO V2 Tri-mode RGB Screen",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgqpzKtwYojJTr2QY.zip",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AK35I PRO V3 Tri-mode RGB Screen",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg-d_otwYokJDu4Ac.zip",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AK870MC Single-mode Mixed Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg3oW4tAYo49P28wM.rar",
+          "alt": [
+            "ak870mc"
+          ]
+        },
+        {
+          "name": "AK870 Tri-mode RGB magnetic axis",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg6YS4tAYoiNCnGA.rar",
+          "alt": [
+            "ak870"
+          ]
+        },
+        {
+          "name": "AKP846 Single-mode No light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgjqWutAYo-Z3W4QQ.zip",
+          "alt": [
+            "akp846"
+          ]
+        },
+        {
+          "name": "AK35I Hot-swap 2nd generation",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg9drtswYo_oGwswQ.zip",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AK75PRO Tri-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgppnrsgYowLbXzwM.zip",
+          "alt": [
+            "ak75pro"
+          ]
+        },
+        {
+          "name": "AKS068 Wired Mixed Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgqbDmsgYox4bzwAE.zip",
+          "alt": [
+            "aks068"
+          ]
+        },
+        {
+          "name": "AK870 Tri-mode Screen RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgw8nesAYorLf_gQY.rar",
+          "alt": [
+            "ak870"
+          ]
+        },
+        {
+          "name": "AK870 Regular Tri-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgwsnesAYolNL-5gM.rar",
+          "alt": [
+            "ak870"
+          ]
+        },
+        {
+          "name": "AKP815 Single-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgttXJsAYopPjsvAE.rar",
+          "alt": [
+            "akp815"
+          ]
+        },
+        {
+          "name": "AKS068 Single-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgtf2OsAYo8JGZ7AI.rar",
+          "alt": [
+            "aks068"
+          ]
+        },
+        {
+          "name": "AKS068 Tri-mode RGB International Version",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg--yOsAYoztqEwgQ.rar",
+          "alt": [
+            "aks068"
+          ]
+        },
+        {
+          "name": "AC100 Single-mode Single Optic",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgxePqrwYorL6angc.rar",
+          "alt": [
+            "ac100"
+          ]
+        },
+        {
+          "name": "AC100 Single-mode Matte Version",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgxePqrwYouo3-dQ.rar",
+          "alt": [
+            "ac100"
+          ]
+        },
+        {
+          "name": "AC100MAX Tri-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgt7ThrgYoir237wM.rar",
+          "alt": [
+            "ac100"
+          ]
+        },
+        {
+          "name": "AC100MAX Tri-mode screen RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgqrThrgYo5Y6utgI.rar",
+          "alt": [
+            "ac100"
+          ]
+        },
+        {
+          "name": "AK35i RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgifbVqgYogKqD8wU.zip",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AK992 Tri-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg19uGqgYoqKfYjgU.rar",
+          "alt": [
+            "ak992"
+          ]
+        },
+        {
+          "name": "AK966 RGB Tri-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgrtCuqAYo6JCP2AQ.zip",
+          "alt": [
+            "ak966"
+          ]
+        },
+        {
+          "name": "AK992 Single light Tri-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgrNCuqAYozPn6Hw.zip",
+          "alt": [
+            "ak992"
+          ]
+        },
+        {
+          "name": "AK992 No light Tri-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgyuz5pwYotdDTrwc.zip",
+          "alt": [
+            "ak992"
+          ]
+        },
+        {
+          "name": "AK692 RGB Tri-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgiPq2pwYoxpCqrQc.zip",
+          "alt": [
+            "ak692"
+          ]
+        },
+        {
+          "name": "AK35I white light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgx9aypgYo3c7T8Qc.zip",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AC067 RGB Tri-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg04WspgYokN_MtQM.zip",
+          "alt": [
+            "ac067"
+          ]
+        },
+        {
+          "name": "AKC087 RGB Tri-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAglafppQYoi4GKvwE.zip",
+          "alt": [
+            "akc087"
+          ]
+        },
+        {
+          "name": "AK35I wired RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgotHepQYoje-FlwM.zip",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AK40 Pro Mixed color Tri-mode VS version",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgqYXUpQYoyOPLqwU.zip",
+          "alt": [
+            "ak40"
+          ]
+        },
+        {
+          "name": "AK992 Single-mode ice blue light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg1b6jpQYoxMGWcA.zip",
+          "alt": [
+            "ak992"
+          ]
+        },
+        {
+          "name": "AK687 Ice Blue 2.4G Dual-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgj72jpQYokNzh9gY.zip",
+          "alt": [
+            "ak687"
+          ]
+        },
+        {
+          "name": "AK832 Tri-mode white light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgm7SYpQYovpjINA.zip",
+          "alt": [
+            "ak832"
+          ]
+        },
+        {
+          "name": "AK832 Pro Tri-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgrP7RowYov8GK2AM.zip",
+          "alt": [
+            "ak832"
+          ]
+        },
+        {
+          "name": "AK873 RGB Tri-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgld_aoQYoiZWLnQY.zip",
+          "alt": [
+            "ak873"
+          ]
+        },
+        {
+          "name": "AK515 Wired Single Light&Mixed Color",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgsoXWoAYo3u-3jgE.zip",
+          "alt": [
+            "ak515"
+          ]
+        },
+        {
+          "name": "AK687 104 wired RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAggo_xoAYo_O7ysQc.zip",
+          "alt": [
+            "ak687"
+          ]
+        },
+        {
+          "name": "AK873 Single Light wired",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgnoWLoAYo-46nyAY.zip",
+          "alt": [
+            "ak873"
+          ]
+        },
+        {
+          "name": "AK873T RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgudv4ngYoiPrD_wU.zip",
+          "alt": [
+            "ak873t"
+          ]
+        },
+        {
+          "name": "AK33 RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgvobTngYo-86fvQU.rar",
+          "alt": [
+            "ak33"
+          ]
+        },
+        {
+          "name": "AK816 PRO",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgtqDjnQYo2PSJkQQ.zip",
+          "alt": [
+            "ak816"
+          ]
+        },
+        {
+          "name": "K870T PRO RGB Tri-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg5ru2nAYo8pitvwI.zip",
+          "alt": [
+            "k870t"
+          ]
+        },
+        {
+          "name": "AK687 104 blue light 2.4G Dual-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgiLu2nAYo2Nv72QM.zip",
+          "alt": [
+            "ak687"
+          ]
+        },
+        {
+          "name": "K870T RGB BT5.0 Dual-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg8Lq2nAYozMeH-wI.zip",
+          "alt": [
+            "k870t"
+          ]
+        },
+        {
+          "name": "K690T RGB BT5.0 Tri-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgvKy2nAYohqmYrQE.zip",
+          "alt": [
+            "k690t"
+          ]
+        },
+        {
+          "name": "K690t Pro",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgiKy2nAYo1ICOuAE.zip",
+          "alt": [
+            "k690t"
+          ]
+        },
+        {
+          "name": "K685T RGB Tri-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgzqu2nAYokN3VJg.zip",
+          "alt": [
+            "k685t"
+          ]
+        },
+        {
+          "name": "K620T RGB BT3.0 Dual-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAghKu2nAYo0OLugAY.zip",
+          "alt": [
+            "k620t"
+          ]
+        },
+        {
+          "name": "K610T White light BT5.0 Tri-mode",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg8qq2nAYo0L61sAI.zip",
+          "alt": [
+            "k610t"
+          ]
+        },
+        {
+          "name": "AK535 No backlight (Fluffy edition)",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg0aO2nAYopJ2gVw.zip",
+          "alt": [
+            "ak535"
+          ]
+        },
+        {
+          "name": "AK666 White light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgxqO2nAYogejHfw.zip",
+          "alt": [
+            "ak666"
+          ]
+        },
+        {
+          "name": "AK535R White light (Face edition)",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgvaO2nAYouMD3gQU.zip",
+          "alt": [
+            "ak535r"
+          ]
+        },
+        {
+          "name": "AK535 No backlight (Chocolate edition)",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgp6O2nAYokp-OwgE.zip",
+          "alt": [
+            "ak535"
+          ]
+        },
+        {
+          "name": "AK535 No backlight (Dragonfly edition)",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgp6O2nAYosM3_jQc.zip",
+          "alt": [
+            "ak535"
+          ]
+        },
+        {
+          "name": "AK40S Pro blue light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgoqO2nAYo47qc_AI.zip",
+          "alt": [
+            "ak40s"
+          ]
+        },
+        {
+          "name": "AK40 RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgoKO2nAYo0anNvwE.zip",
+          "alt": [
+            "ak40"
+          ]
+        },
+        {
+          "name": "AK515 white light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgmqO2nAYo-enxlgM.zip",
+          "alt": [
+            "ak515"
+          ]
+        },
+        {
+          "name": "AK510 RGB Vintage ball cap",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgl6O2nAYoo6Pf9QE.zip",
+          "alt": [
+            "ak510"
+          ]
+        },
+        {
+          "name": "AK40S RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgl6O2nAYoqpauWQ.zip",
+          "alt": [
+            "ak40s"
+          ]
+        },
+        {
+          "name": "AC081",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAggKK2nAYonuf1igY.zip"
+        },
+        {
+          "name": "AK35i Pro white light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg96G2nAYo7oDGWA.zip",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AC064",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgxKG2nAYoiLr7kAM.zip"
+        },
+        {
+          "name": "AK820 MAX PLUS Tri-mode RGB BY version",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgvrbyzgYo17W-4wU.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK820 MAX Tri-mode RGB Screen Magnetic switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgv5H4zgYoo9Cg2wE.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK35I V3 MAX Tri-mode Screen RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg5471zwYokI7zlAU.zip",
+          "alt": [
+            "ak35i"
+          ]
+        },
+        {
+          "name": "AK820 MAX PLUS Tri-mode RGB XY Edition",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgl7KK0AYoisue8QE.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK680 Single-mode Mixed Light Edition",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgjs7_0AYowO_IiwE.rar",
+          "alt": [
+            "ak680"
+          ]
+        },
+        {
+          "name": "AK820 V2 Wired RGB Magnetic Switch",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgwer30QYoov7N1AY.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK820 MAX&MAX PLUS Tri-mode RGB ColorScreen",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAgqo7h0gYokIrP3wM.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK01 Wired White Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg64Ox0wYoiYH5Hw.zip",
+          "alt": [
+            "ak01"
+          ]
+        },
+        {
+          "name": "WK01 Tri-mode White Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg7IOx0wYozMi3ZQ.zip",
+          "alt": [
+            "wk01"
+          ]
+        },
+        {
+          "name": "AK820 PRO Tri-mode RGB Screen",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg4MrO0QYo-ZHE5wE.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK870 PLUS Tri-mode Screen RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgtcW21gYo0Ou6bg.rar",
+          "alt": [
+            "ak870"
+          ]
+        },
+        {
+          "name": "AK870 PLUS Tri-mode RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgtcW21gYo--643Qc.rar",
+          "alt": [
+            "ak870"
+          ]
+        },
+        {
+          "name": "AK980 Tri-mode Screen RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAg_5mQ1wYomM_LxAE.rar",
+          "alt": [
+            "ak980"
+          ]
+        },
+        {
+          "name": "AK820 Wired White Light&Blue Light",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBPGAAg8LOl1wYo6MmQrAU.zip",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK980 V2 Tri-mode Screen RGB",
+          "kind": "keyboard",
+          "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgoZPw1wYojOmdpgc.rar",
+          "alt": [
+            "ak980"
+          ]
         }
       ]
     }
