@@ -2399,13 +2399,13 @@ try {
             </Border>
             <Button x:Name="btnProfiles" Style="{StaticResource Btn}" Margin="0,0,6,0" Visibility="Collapsed"
                     Padding="0" MinWidth="46" Height="{Binding ActualHeight, ElementName=btnSelectVisible}">
-              <!-- saved-setup icon (floppy disk): body in the theme colour, shutter in the colour that contrasts with it, label always white; drawn here so it looks the same on every Windows version -->
+              <!-- saved-setup icon (floppy disk): body in the theme colour, shutter in the colour that contrasts with it, label white (dark on a near-white theme colour); drawn here so it looks the same on every Windows version -->
               <Viewbox Width="20" Height="20">
                 <Canvas Width="24" Height="24">
                   <Rectangle Canvas.Left="2.5" Canvas.Top="2.5" Width="19" Height="19" RadiusX="2.5" RadiusY="2.5" Fill="{DynamicResource Accent}"/>
                   <Rectangle Canvas.Left="7" Canvas.Top="2.5" Width="10" Height="6.5" RadiusX="1" RadiusY="1" Fill="{DynamicResource OnAccent}" Opacity="0.62"/>
                   <Rectangle Canvas.Left="13.3" Canvas.Top="3.8" Width="1.6" Height="3.4" Fill="{DynamicResource Accent}"/>
-                  <Rectangle Canvas.Left="6.5" Canvas.Top="13" Width="11" Height="8.5" RadiusX="1" RadiusY="1" Fill="#FFFFFF" Stroke="#33000000" StrokeThickness="0.6"/>
+                  <Rectangle Canvas.Left="6.5" Canvas.Top="13" Width="11" Height="8.5" RadiusX="1" RadiusY="1" Fill="{DynamicResource FloppyLabel}" Stroke="#33000000" StrokeThickness="0.6"/>
                 </Canvas>
               </Viewbox>
             </Button>
@@ -2750,6 +2750,10 @@ function Get-ThemeTable {
     }
     else { $acc = $p.AccentLight }
     $t.Accent = $acc; $t.FocusRing = $acc; $t.OnAccent = Get-OnColor $acc
+    # label of the Profiles icon (floppy disk): white, except on a near-white theme colour (Black Classic) where white would vanish
+    $ah = $acc.TrimStart('#')
+    $al = (0.299 * [Convert]::ToInt32($ah.Substring(0, 2), 16) + 0.587 * [Convert]::ToInt32($ah.Substring(2, 2), 16) + 0.114 * [Convert]::ToInt32($ah.Substring(4, 2), 16)) / 255.0
+    if ($al -gt 0.80) { $t.FloppyLabel = '#2A2A2E' } else { $t.FloppyLabel = '#FFFFFF' }
     return $t
 }
 
