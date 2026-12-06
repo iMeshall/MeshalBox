@@ -6680,6 +6680,16 @@ $worker = {
                     }
                 } finally { $outS.Close(); $inS.Close(); $resp.Close() }
 
+                # the release file is the program itself (one .exe, e.g. SkyEmu): nothing to unpack, it is just put in place
+                $isExe = $false
+                try { $hb = New-Object byte[] 2; $fs0 = [System.IO.File]::OpenRead($archive); try { [void]$fs0.Read($hb, 0, 2) } finally { $fs0.Close() }; $isExe = (($url -match '(?i)\.exe$') -and $hb[0] -eq 0x4D -and $hb[1] -eq 0x5A) } catch { }
+                if ($isExe) {
+                    [void](New-Item -ItemType Directory -Path $dir -Force)
+                    Copy-Item -LiteralPath $archive -Destination $exe -Force
+                    try { Unblock-File -LiteralPath $exe -ErrorAction SilentlyContinue } catch { }
+                    $q.Enqueue("prog|$id|1")
+                }
+                else {
                 $sz = Find-SevenZip
                 if (-not $sz) {
                     $q.Enqueue("log|$id|7-Zip is needed to unpack this download - installing it first...")
@@ -6698,6 +6708,7 @@ $worker = {
                 [void](New-Item -ItemType Directory -Path $dir -Force)
                 Copy-Item -Path (Join-Path $hit.DirectoryName '*') -Destination $dir -Recurse -Force
                 $q.Enqueue("prog|$id|1")
+                }
             }
             catch {
                 if (-not $sync.Cancel) { $q.Enqueue("log|$id|$($_.Exception.Message)") }
