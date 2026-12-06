@@ -195,6 +195,7 @@ public class MeshalApp : INotifyPropertyChanged
     public string Source { get; set; }
     public string Url { get; set; }          // 'direct' apps: official installer link
     public string FileName { get; set; }     // 'direct' apps: name to save the download as, when the link does not end in .exe/.zip (Overwolf)
+    public bool DeviceOnly { get; set; }     // 'webtool' entries: listed only in Device Detection, never in the normal lists or the search
     public string Dir { get; set; }          // 'direct'/'portable' apps: folder under %LocalAppData%
     public string Repo { get; set; }         // 'portable' apps: GitHub owner/name that publishes the release archive
     public string Asset { get; set; }        // 'portable' apps: regex that picks the right file of the latest release
@@ -957,7 +958,7 @@ $Strings = @{
         emptyNoMatch  = 'No apps match "{0}"'
         wgMore        = 'More from WinGet'
         vdDescDl      = 'Official driver for {0} ({1} file, direct from the maker). Downloads it, unpacks it into its own folder on your desktop and opens that folder - run the setup inside.'
-        vdDescWeb     = 'Official web tool for {0}: opens in the browser, nothing to install.'
+        vdDescWeb     = 'Official web tool for {0}: Install puts a shortcut on your desktop that opens it in your browser.'
         vdKeyboard    = 'keyboard'; vdMouse = 'mouse'; vdHeadset = 'headset'; vdOther = 'device'
         vdSaved       = [string][char]0x2193 + ' Unpacked to the desktop'
         vdLog         = 'Driver unpacked to: {0}'
@@ -1185,7 +1186,7 @@ $Strings = @{
         emptyNoMatch  = 'لا توجد برامج تطابق "{0}"'
         wgMore        = 'المزيد من WinGet'
         vdDescDl      = 'التعريف الرسمي لـ {0} (ملف {1}، مباشرة من الشركة). يُنزَّل ويُفكّ ضغطه في مجلد خاص على سطح المكتب ويُفتح - شغّل المثبّت بداخله.'
-        vdDescWeb     = 'الأداة الرسمية على الويب لـ {0}: تُفتح في المتصفح بلا تثبيت.'
+        vdDescWeb     = 'الأداة الرسمية على الويب لـ {0}: التثبيت يضع اختصارًا على سطح المكتب يفتحها في المتصفح.'
         vdKeyboard    = 'لوحة مفاتيح'; vdMouse = 'ماوس'; vdHeadset = 'سماعة'; vdOther = 'جهاز'
         vdSaved       = [string][char]0x2193 + ' فُكّ الضغط على سطح المكتب'
         vdLog         = 'تم فك ضغط التعريف في: {0}'
@@ -1301,8 +1302,10 @@ function Get-IconSlug([string]$Name) {
 foreach ($e in $catalog.apps) {
     if (-not $e.id -or -not $e.en) { continue }
     # Safety: ids are placed into a cmd.exe command line, so only allow winget-style ids (or https links for 'web' entries)
-    # MeshalBox only installs programs automatically: entries that would just open a website are not listed
+    # MeshalBox never opens websites by itself: plain 'web' entries are not listed. A web configurator is a 'webtool' entry:
+    # its card appears only in Device Detection and "installing" it puts a desktop shortcut that opens it in the browser.
     if ([string]$e.source -eq 'web') { $script:CatalogSkipped++; continue }
+    if ([string]$e.source -eq 'webtool') { if (([string]$e.web -notmatch '^https?://[A-Za-z0-9.\-]+(/[^\s"&|<>^]*)?$') -or (-not $e.detect)) { $script:CatalogSkipped++; continue } }
     if ([string]$e.id -notmatch '^[A-Za-z0-9][A-Za-z0-9.\-_+]*$') { $script:CatalogSkipped++; continue }
     if ([string]$e.source -eq 'direct') {
         # a direct app needs an installer link: ending in .exe/.zip, or with a "file" name that does (Overwolf)
@@ -1338,6 +1341,7 @@ foreach ($e in $catalog.apps) {
     }
     if ($e.url) { $a.Url = [string]$e.url }
     if ($e.file) { $a.FileName = [string]$e.file }
+    if ([string]$e.source -eq 'webtool') { $a.Url = [string]$e.web; $a.DeviceOnly = $true }
     if ($e.dir) { $a.Dir = [string]$e.dir }
     if ($e.repo) { $a.Repo = [string]$e.repo }
     if ($e.asset) { $a.Asset = [string]$e.asset }
@@ -3934,7 +3938,8 @@ function Load-Vendors {
                 $url = [string]$m.url; $web = [string]$m.web; $good = $false; $h = ''
                 try {
                     if ($url -and ($url -match '^https://[A-Za-z0-9.\-]+/[A-Za-z0-9_./%+()&=,~!@\-]+\.(zip|rar|7z|exe)(\?[A-Za-z0-9_=&.%+:,~!@()\-]*)?$')) { $h = ([uri]$url).Host.ToLowerInvariant(); $good = ($hosts -contains $h) }
-                    # models that only have a web configurator ("web") are not listed: MeshalBox installs files, it does not open websites
+                    # a model whose software is a web configurator ("web"): Device Detection only, installed as a desktop shortcut
+                    elseif ($web -and ($web -match '^https?://[A-Za-z0-9.\-]+(/[^\s"&|<>^]*)?$')) { $h = ([uri]$web).Host.ToLowerInvariant(); $good = ($hosts -contains $h) }
                 } catch { $good = $false }
                 if ((-not $good) -or (-not [string]$m.name)) { $bad++; continue }
                 $maker = [string]$m.maker; if (-not $maker) { $maker = [string]$v.name }
@@ -3988,13 +3993,14 @@ function Set-VendorCardText {
 
 function Get-VendorCard {
     param($m)
-    $id = $m.Url; if ($m.Web) { $id = $m.Web }
+    $id = $m.Url
+    if ($m.Web) { $id = 'web-' + (Normalize-WgKey ([string]$m.Maker + ' ' + [string]$m.Name)) }   # several models share one web tool: one card per model
     if ($script:VendorCards.ContainsKey($id)) { return $script:VendorCards[$id] }
     $a = New-Object MeshalApp
     $a.Id = $id
     $a.NameEn = ('{0} {1}' -f $m.Maker, $m.Name); $a.NameAr = $a.NameEn
     $a.Category = 'Peripherals'; $a.IsVendor = $true; $a.VendorRef = $m
-    if ($m.Web) { $a.Source = 'web'; $a.WebTool = $true } else { $a.Source = 'vendor'; $a.Url = $m.Url }
+    if ($m.Web) { $a.Source = 'webtool'; $a.Url = $m.Web; $a.DeviceOnly = $true } else { $a.Source = 'vendor'; $a.Url = $m.Url }
     $a.Domain = $m.Domain
     if ($m.Domain) { $a.IconHost = $m.Domain; $a.IconKey = $m.Domain }
     # bundled logo of the maker (logos\@<domain>.png): used as is, nothing is downloaded for it
@@ -4027,6 +4033,7 @@ function Get-VendorResults {
     $modelHits = New-Object System.Collections.ArrayList
     $brandHits = New-Object System.Collections.ArrayList
     foreach ($m in $script:VendorModels) {
+        if ($m.Web) { continue }                                   # web configurators appear only in Device Detection
         # 1) model name, alone or after the brand name (Latin or any alias)
         $cands = @()
         if ($qn.Length -ge 2) { $cands += $qn }
@@ -4066,6 +4073,7 @@ function Refresh-Grid {
     $catTotal = 0                                      # apps in this category before the search filter is applied
     foreach ($a in $script:Apps) {
         if ($a.IsDevice -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected')) { continue }
+        if ($a.DeviceOnly -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected') -and ($cat -ne 'Installed')) { continue }
         if (($a.IsWinget -or $a.IsVendor) -and (-not (($cat -eq 'Installed') -and $a.IsWinget -and $script:InstalledIds.ContainsKey($a.Id))) -and (-not (($cat -eq 'Selected') -and $a.IsSelected)) -and (-not (($a.IsVendor -or $a.IsWinget) -and ($cat -eq 'MyPeripherals') -and $script:DetectedIds.ContainsKey($a.Id)))) { continue }   # these cards only come from the searches below
         if ($cat -eq 'Selected') { if (-not $a.IsSelected) { continue } }
         elseif ($cat -eq 'Installed') { if (-not $script:InstalledIds.ContainsKey($a.Id)) { continue } }
@@ -4165,6 +4173,7 @@ function Initialize-Categories {
     # counted in ONE pass over the catalog (it was one Where-Object pipeline over every app for each of the 21 categories)
     $allN = 0; $perCat = @{}
     foreach ($a0 in $script:Apps) {
+        if ($a0.DeviceOnly) { continue }                          # web tools: Device Detection only
         if ((-not $a0.IsDevice) -and (-not $a0.IsWinget) -and (-not $a0.IsVendor)) { $allN++ }
         $ck0 = [string]$a0.Category
         if ($perCat.ContainsKey($ck0)) { $perCat[$ck0]++ } else { $perCat[$ck0] = 1 }
@@ -4259,6 +4268,32 @@ function Apply-Language {
 # The pack is embedded in the EXE; loose files in a "logos" folder next to the program override it.
 # ----------------------------------------------------------------------------
 function Get-SafeLogoName { param([string]$Id) return [regex]::Replace($Id, '[^A-Za-z0-9._\-]', '_') }
+
+# The card's logo as an .ico file (a PNG inside an ICO header), used as the icon of a web tool's desktop shortcut.
+function Save-WebToolIcon {
+    param($a)
+    try {
+        if (-not $a.Icon) { return '' }
+        $dir = Join-Path $env:LOCALAPPDATA 'MeshalBox\webicons'
+        if (-not (Test-Path -LiteralPath $dir)) { [void](New-Item -ItemType Directory -Path $dir -Force) }
+        $file = Join-Path $dir ((Get-SafeLogoName ([string]$a.Id)) + '.ico')
+        $enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
+        $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create([System.Windows.Media.Imaging.BitmapSource]$a.Icon))
+        $ms = New-Object System.IO.MemoryStream
+        $enc.Save($ms); $png = $ms.ToArray(); $ms.Dispose()
+        $w = [int]$a.Icon.PixelWidth; $h = [int]$a.Icon.PixelHeight
+        if ($w -ge 256) { $w = 0 }; if ($h -ge 256) { $h = 0 }
+        $fs = [System.IO.File]::Create($file)
+        try {
+            $bw = New-Object System.IO.BinaryWriter($fs)
+            $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]1)                        # ICO header, one image
+            $bw.Write([byte]$w); $bw.Write([byte]$h); $bw.Write([byte]0); $bw.Write([byte]0)
+            $bw.Write([uint16]1); $bw.Write([uint16]32); $bw.Write([uint32]$png.Length); $bw.Write([uint32]22)
+            $bw.Write($png); $bw.Flush()
+        } finally { $fs.Close() }
+        return $file
+    } catch { Write-DebugLog ('web tool icon: ' + $_.Exception.Message); return '' }
+}
 $script:LogoBytes = @{}
 function Import-LogoPack {
     $map = @{}
@@ -6459,6 +6494,20 @@ $worker = {
                     $sync.Queue.Enqueue("done|$($app.Id)|$code")
                     continue
                 }
+                if ($app.Source -eq 'webtool') {
+                    $sync.Queue.Enqueue("start|$($app.Id)|")
+                    $leaf = ((([string]$app.Name) -replace '[\\/:*?"<>|]', ' ').Trim()) + '.lnk'
+                    $gone = $false
+                    foreach ($dk in @($desktop, $publicDesktop)) {
+                        if (-not $dk) { continue }
+                        $lp = Join-Path $dk $leaf
+                        if (Test-Path -LiteralPath $lp) { try { Remove-Item -LiteralPath $lp -Force -ErrorAction Stop; $gone = $true } catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)") } }
+                    }
+                    try { $ico = Join-Path $env:LOCALAPPDATA ('MeshalBox\webicons\' + ([regex]::Replace([string]$app.Id, '[^A-Za-z0-9._\-]', '_')) + '.ico'); if (Test-Path -LiteralPath $ico) { Remove-Item -LiteralPath $ico -Force -ErrorAction SilentlyContinue } } catch { }
+                    if ($gone) { $sync.Queue.Enqueue("log|$($app.Id)|Desktop shortcut removed: $leaf"); try { Update-ShellIcons } catch { } }
+                    $sync.Queue.Enqueue("done|$($app.Id)|0")
+                    continue
+                }
                 if (($app.Source -eq 'web') -or ($app.Source -eq 'vendor') -or ($app.Source -eq 'discovered')) { $sync.Queue.Enqueue("log|$($app.Id)|Cannot remove automatically - uninstall it from Windows Settings."); $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 $sync.Queue.Enqueue("start|$($app.Id)|")
                 if ($app.Source -eq 'nvapp') { $ucmd = 'winget uninstall --name "NVIDIA app" --silent --accept-source-agreements --disable-interactivity' }
@@ -6717,6 +6766,30 @@ $worker = {
                 $sync.Queue.Enqueue("done|$dId|$dCode")
                 continue
             }
+            if ($app.Source -eq 'webtool') {
+                # the maker's web configurator: a desktop shortcut that opens it in the default browser (nothing is opened now)
+                $sync.Queue.Enqueue("start|$($app.Id)|")
+                $code = -1
+                try {
+                    $leaf = ((([string]$app.Name) -replace '[\\/:*?"<>|]', ' ').Trim()) + '.lnk'
+                    $lnkPath = Join-Path $desktop $leaf
+                    $ws = New-Object -ComObject WScript.Shell
+                    $lnk = $ws.CreateShortcut($lnkPath)
+                    $lnk.TargetPath  = Join-Path $env:WINDIR 'explorer.exe'
+                    $lnk.Arguments   = '"' + [string]$app.Url + '"'
+                    $lnk.Description = [string]$app.Name + ' - ' + [string]$app.Url
+                    if ($app.IconFile -and (Test-Path -LiteralPath ([string]$app.IconFile))) { $lnk.IconLocation = [string]$app.IconFile + ',0' }
+                    $lnk.Save()
+                    if (Test-Path -LiteralPath $lnkPath) {
+                        $code = 0
+                        $sync.Queue.Enqueue("log|$($app.Id)|Desktop shortcut created: $leaf (opens $($app.Url))")
+                        $sync.Queue.Enqueue("shortcut|$($app.Id)|$([string]$app.Name)")
+                        try { Update-ShellIcons } catch { }
+                    }
+                } catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)") }
+                $sync.Queue.Enqueue("done|$($app.Id)|$code")
+                continue
+            }
             if ($app.Source -eq 'web') {
                 # nothing to install automatically (e.g. a device whose software was not found): no website is opened
                 $sync.Queue.Enqueue("log|$($app.Id)|No automatic download is available for this item.")
@@ -6881,6 +6954,14 @@ $scanWorker = {
             if ($a.Source -eq 'portable') {
                 # no Programs-and-Features entry: it is installed when its program file exists
                 try { if (Test-Path -LiteralPath (Join-Path (Join-Path $env:LOCALAPPDATA ([string]$a.Dir)) ([string]$a.Exe))) { $hit = $true } } catch { }
+            }
+            elseif ($a.Source -eq 'webtool') {
+                # web configurator: "installed" while its desktop shortcut exists
+                $hit = $false
+                try {
+                    $leafW = ((([string]$a.Name) -replace '[\\/:*?"<>|]', ' ').Trim()) + '.lnk'
+                    foreach ($dkW in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))) { if ($dkW -and (Test-Path -LiteralPath (Join-Path $dkW $leafW))) { $hit = $true } }
+                } catch { }
             }
             elseif (-not $hit) {
                 # candidate names: the catalog name and the winget Id without its publisher (Discord.Discord.PTB -> discordptb)
@@ -8430,19 +8511,21 @@ function Set-AppTip {
 # A connected device whose name holds a model from vendors.json ("ATTACK SHARK R85HE"): that model's own driver card.
 # The maker must also be recognised (its name is in the device text, or the catalog already matched the maker), so "X3" alone never matches.
 function Get-DeviceVendorModel {
-    param($d, $keep)
+    param($d, $keep, [bool]$Web = $false, [bool]$All = $false)
     if ($script:VendorModels.Count -eq 0) { return $null }
     $text = (@([string]$d.Text, [string]$d.Name, [string]$d.Product) -join ' ').ToLowerInvariant()
     $tok = @([regex]::Matches($text, '[a-z0-9]+') | ForEach-Object { $_.Value })
     if ($tok.Count -eq 0) { return $null }
     $compact = ($tok -join '')
     $best = $null; $bestLen = 0
+    $bestAll = New-Object System.Collections.Generic.List[object]   # -All: every model that matches as well as the best one
     foreach ($m in $script:VendorModels) {
+        if ([bool]$m.Web -ne $Web) { continue }                    # downloads and web tools are matched separately
         $maker = $false
         foreach ($vk in $m.VKeys) { if ($vk -and $compact.Contains($vk)) { $maker = $true; break } }
         if (-not $maker) { foreach ($c in $keep) { if ($m.Domain -and ([string]$c.App.Domain -eq $m.Domain)) { $maker = $true; break } } }
         foreach ($k in $m.Keys) {
-            if ((-not $k) -or ($k.Length -lt 2) -or ($k.Length -le $bestLen)) { continue }
+            if ((-not $k) -or ($k.Length -lt 2) -or ($k.Length -lt $bestLen) -or (($k.Length -eq $bestLen) -and (-not $All))) { continue }
             # without the maker's name only a distinctive model code counts: 4+ characters, letters AND digits, listed once ("R85HE" yes, "X3" no)
             if (-not $maker) {
                 if (($k.Length -lt 4) -or ($k -notmatch '[a-z]') -or ($k -notmatch '[0-9]')) { continue }
@@ -8463,9 +8546,15 @@ function Get-DeviceVendorModel {
                     foreach ($vk in $m.VKeys) { if ($vk -and ($tok[$i] -eq ($vk + $k))) { $hit = $true; break } }
                 }
             }
-            if ($hit) { $best = $m; $bestLen = $k.Length }
+            if ($hit) {
+                if ($k.Length -gt $bestLen) { $bestAll.Clear() }
+                if (-not $bestAll.Contains($m)) { $bestAll.Add($m) }
+                if ($k.Length -gt $bestLen) { $best = $m }
+                $bestLen = $k.Length
+            }
         }
     }
+    if ($All) { return ,$bestAll }
     return $best
 }
 
@@ -8512,6 +8601,15 @@ function Add-DeviceResult {
         foreach ($c in $keep) { if (-not (($c.App.Source -eq 'web') -and ($c.App.Category -eq 'Peripherals') -and (-not $c.App.IsVendor))) { $rest.Add($c) } }
         try { $vc = Get-VendorCard $vm; $rest.Add([pscustomobject]@{ App = $vc; Spec = $true }) } catch { Write-DebugLog ('Get-VendorCard: ' + $_.Exception.Message) }
         $keep = $rest
+    }
+    # the maker's web configurator for this model (if any): its own card, next to the download
+    # (one model name can belong to several editions with different web tools: one card per web tool, the person picks theirs)
+    $vw = $null; $webUrls = @{}
+    try { $vw = @(Get-DeviceVendorModel $d $keep $true $true) } catch { Write-DebugLog ('Get-DeviceVendorModel web: ' + $_.Exception.Message) }
+    foreach ($wm in @($vw)) {
+        if ((-not $wm) -or $webUrls.ContainsKey([string]$wm.Web)) { continue }
+        $webUrls[[string]$wm.Web] = $true
+        try { $wc = Get-VendorCard $wm; $keep.Add([pscustomobject]@{ App = $wc; Spec = $true }) } catch { Write-DebugLog ('Get-VendorCard web: ' + $_.Exception.Message) }
     }
     $label = [string]$d.Name
     if (-not $label) { $label = 'VID_' + $d.Vid }
@@ -9253,7 +9351,7 @@ function Start-Work {
     $script:Sync.Left = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
 
     $list = @()
-    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; FileName = $_.FileName; Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
+    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; FileName = $_.FileName; IconFile = $(if ($_.Source -eq 'webtool') { Save-WebToolIcon $_ } else { '' }); Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
 
     $rs = [runspacefactory]::CreateRunspace()
     $rs.ApartmentState = 'MTA'
