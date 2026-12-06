@@ -230,6 +230,9 @@ function Invoke-MeshalBoxLauncher {
         # official maker drivers list (optional file)
         $vendFile = Get-ChildItem -LiteralPath $work -Recurse -File -Filter 'vendors.json' | Select-Object -First 1
         if ($vendFile) { Copy-Item -LiteralPath $vendFile.FullName -Destination (Join-Path $appDir 'vendors.json') -Force }
+        # ready-made profiles (optional file)
+        $profFile = Get-ChildItem -LiteralPath $work -Recurse -File -Filter 'profiles.json' | Select-Object -First 1
+        if ($profFile) { Copy-Item -LiteralPath $profFile.FullName -Destination (Join-Path $appDir 'profiles.json') -Force }
 
         $logosOld = Join-Path $appDir 'logos'
         $logosDir = Get-ChildItem -LiteralPath $work -Recurse -Directory -Filter 'logos' | Select-Object -First 1
