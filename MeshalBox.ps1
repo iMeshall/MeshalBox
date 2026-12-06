@@ -7845,6 +7845,24 @@ $scanWorker = {
                 }
             }
         }
+        # portable programs (unzipped, never "installed"): Windows remembers the name of every program that was opened
+        # (MuiCache: "C:\...\DiskInfo64.exe.FriendlyAppName" = "CrystalDiskInfo"); a program whose file still exists counts
+        try {
+            $mui = Get-ItemProperty -LiteralPath 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache' -ErrorAction Stop
+            foreach ($pr in $mui.PSObject.Properties) {
+                $pn = [string]$pr.Name
+                if (-not $pn.EndsWith('.FriendlyAppName', [StringComparison]::OrdinalIgnoreCase)) { continue }
+                $exe = $pn.Substring(0, $pn.Length - 16)
+                if ($exe -notmatch '(?i)^[a-z]:\\.+\.exe$') { continue }
+                if ($exe -match '(?i)^[a-z]:\\windows\\|\\temp\\|\\\$recycle') { continue }
+                $fn = [string]$pr.Value
+                if ((-not $fn) -or (-not (Test-Path -LiteralPath $exe))) { continue }
+                # an installer that was run (still lying in Downloads) is not the program itself
+                if (($fn -match '(?i)setup|install|uninstall|updater') -or ([IO.Path]::GetFileName($exe) -match '(?i)setup|install|unins')) { continue }
+                $m1 = Norm $fn; if ($m1.Length -ge 4) { [void]$names.Add($m1) }
+                $m2 = Norm (BaseName $fn); if ($m2.Length -ge 4) { [void]$names.Add($m2) }
+            }
+        } catch { }
         # shortcuts on the Start Menu / Desktop: also cover programs that have no uninstall entry (portable copies)
         try {
             $lnkDirs = @((Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'), [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))
