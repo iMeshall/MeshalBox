@@ -3835,6 +3835,7 @@ $script:WgTrScript = {
 $script:WgTrSync  = [hashtable]::Synchronized(@{ Err = ''; Text = [hashtable]::Synchronized(@{}); Names = [hashtable]::Synchronized(@{}); Queue = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'); Out = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]') })
 $script:WgTrJobs  = New-Object System.Collections.ArrayList
 $script:WgTrAsked = @{}
+$script:WgTrOkN   = 0
 
 function Request-WgTranslate {
     param($Cards)
@@ -3871,6 +3872,7 @@ $script:WgTrTimer.Add_Tick({
             $m = $script:WgMeta[$k]
             if (-not $m) { continue }
             $m.Ar = ($item.Ar -replace '[\t\r\n]+', ' ').Trim()
+            $script:WgTrOkN++
             $lines.Add($item.Id + "`t" + $m.Site + "`t" + $m.Desc + "`t~" + $m.Ar)
             if ($script:WgCards.ContainsKey($k)) { Set-WgCardText $script:WgCards[$k] }
         }
@@ -3883,8 +3885,9 @@ $script:WgTrTimer.Add_Tick({
         if ((-not $busy) -and $script:WgTrSync.Out.IsEmpty) {
             $script:WgTrTimer.Stop()
             if ($script:WgTrSync.Err) {
-                Write-DebugLog ('WinGet translation: ' + $script:WgTrSync.Err); $script:WgTrSync.Err = ''
-                if (-not $script:WgTrWarned) { $script:WgTrWarned = $true; Show-Notice -Kind info -Text $script:T.wgTrFail }
+                Write-DebugLog ('WinGet translation: ' + $script:WgTrSync.Err + ' (' + $script:WgTrOkN + ' translated)'); $script:WgTrSync.Err = ''
+                # one description that could not be translated is not worth a message: only when nothing at all came back
+                if (($script:WgTrOkN -eq 0) -and (-not $script:WgTrWarned)) { $script:WgTrWarned = $true; Show-Notice -Kind info -Text $script:T.wgTrFail }
             }
         }
     })
@@ -7789,6 +7792,14 @@ $scanWorker = {
     param($apps, $result, $common)
     $found = New-Object 'System.Collections.Generic.List[string]'
     function Norm([string]$s) { return (($s.ToLowerInvariant() -replace '\+', 'plus') -replace '[^\p{L}\p{Nd}]', '') }
+    # "CrystalDiskInfo 9.7.2 Shizuku Edition", "7-Zip 24.08 (x64)", "Revo Uninstaller 2.5.5 - Free" -> the program's own name
+    function BaseName([string]$s) {
+        $b = $s -replace '\s*[\(\[][^\)\]]*[\)\]]', ' '
+        $b = $b -replace '\s+[vV]?\d+(\.\d+)+.*$', ''
+        $b = $b -replace '(?i)\s+(x64|x86|arm64|64-bit|32-bit|64bit|32bit)\s*$', ''
+        $b = $b -replace '(?i)\s+[-\u2013]?\s*(\w+ )?edition\s*$', ''
+        return $b.Trim()
+    }
     try {
         try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
         $text = ''
@@ -7813,7 +7824,10 @@ $scanWorker = {
         foreach ($rk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'Registry::HKEY_USERS\S-1-5-21-*\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
             try {
                 foreach ($it in @(Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue)) {
-                    if ($it.DisplayName) { [void]$names.Add((Norm ([string]$it.DisplayName))) }
+                    if ($it.DisplayName) {
+                        [void]$names.Add((Norm ([string]$it.DisplayName)))
+                        $bn = Norm (BaseName ([string]$it.DisplayName)); if ($bn.Length -ge 4) { [void]$names.Add($bn) }
+                    }
                     $kn = [string]$it.PSChildName
                     if ($kn -and (-not $kn.StartsWith('{'))) { $k1 = Norm $kn; if ($k1.Length -ge 4) { [void]$names.Add($k1) } }
                 }
@@ -7837,8 +7851,10 @@ $scanWorker = {
             foreach ($ld in $lnkDirs) {
                 if ($ld -and (Test-Path -LiteralPath $ld)) {
                     foreach ($f in @(Get-ChildItem -LiteralPath $ld -Filter *.lnk -Recurse -ErrorAction SilentlyContinue)) {
-                        $k2 = Norm ([IO.Path]::GetFileNameWithoutExtension($f.Name))
+                        $lf = [IO.Path]::GetFileNameWithoutExtension($f.Name)
+                        $k2 = Norm $lf
                         if ($k2.Length -ge 3) { [void]$names.Add($k2) }
+                        $k2b = Norm (BaseName $lf); if ($k2b.Length -ge 4) { [void]$names.Add($k2b) }
                     }
                 }
             }
@@ -7902,7 +7918,7 @@ $scanWorker = {
                             if (-not $n.StartsWith($k, [StringComparison]::Ordinal)) { break }
                             # "AppName 1.2.3", "AppName Launcher", "AppName Desktop" ...
                             $rest = $n.Substring($k.Length)
-                            if ($rest -match '^(\d+|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?)$') { $hit = $true; break }
+                            if ($rest -match '^(\d+|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?|\d*[a-z]{0,16}edition)$') { $hit = $true; break }
                             $ix++
                         }
                         if ($hit) { break }
@@ -7941,6 +7957,7 @@ function Mark-Installed {
 }
 
 function Start-InstalledScan {
+    param([switch]$NoDevices)
     if ($script:ScanBusy) { return }
     $script:ScanBusy = $true
     $script:btnRefresh.IsEnabled = $false
@@ -7961,13 +7978,14 @@ function Start-InstalledScan {
     $script:ScanTimer.Start()
     # The device scan is not needed at start-up: nothing shows its result until "My peripherals" is opened, and the first
     # opening always starts its own scan in front of the person. After that first opening, a re-scan refreshes it as before.
-    if (-not $script:DevFirstOpen) {
+    if ((-not $script:DevFirstOpen) -and (-not $NoDevices)) {
         try { Start-DeviceScan } catch { Write-DebugLog ('Start-DeviceScan: ' + $_.Exception.Message) }
     }
 }
 
 function Finish-InstalledScan {
     $script:ScanTimer.Stop()
+    $script:LastScanAt = [DateTime]::UtcNow
     $set = @{}
     foreach ($i in @($script:ScanResult.Ids)) { $set[[string]$i] = $true }
     try {
@@ -10861,6 +10879,22 @@ function Complete-Profile {
 }
 
 try { Build-ProfileMenu } catch { Write-DebugLog ('Profiles menu: ' + $_.Exception.Message) }
+
+# A program installed or removed outside MeshalBox while it was in the background: when the window comes back to the front
+# (after at least 20 s away, and not more often than once a minute) the installed list is checked again quietly.
+$script:LastScanAt = [DateTime]::MinValue
+$script:AwaySince = $null
+$window.Add_Deactivated({ $script:AwaySince = [DateTime]::UtcNow })
+$window.Add_Activated({
+        try {
+            $away = $script:AwaySince; $script:AwaySince = $null
+            if ($null -eq $away) { return }
+            if ((([DateTime]::UtcNow - $away).TotalSeconds -lt 20) -or (([DateTime]::UtcNow - $script:LastScanAt).TotalSeconds -lt 60)) { return }
+            if ($script:Busy -or $script:ScanBusy) { return }
+            Write-DebugLog 'Window back in front: checking installed programs again'
+            Start-InstalledScan -NoDevices
+        } catch { }
+    })
 
 $btnProfiles.Add_Click({
         $script:menuLayer.Visibility = 'Collapsed'
