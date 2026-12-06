@@ -917,14 +917,6 @@ $Strings = @{
         searchCount1  = '1 result'
         searchCount   = '{0} results'
         searchNone    = 'No results'
-        statApps      = '{0} apps'
-        statInst      = '{0} installed'
-        statUpd       = '{0} updates'
-        statUpd1      = '1 update'
-        statAppsTip   = 'Every program in MeshalBox - open All apps'
-        statInstTip   = 'Programs found on this PC - open Installed'
-        statUpdTip    = 'Installed programs with a newer version - press Upgrade all to update them'
-        statUpdNote   = '{0} of your programs have a newer version. Press Upgrade all at the bottom to update them.'
         profilesTip   = 'Ready-made sets: one click selects what a kind of user needs. Nothing installs until you press Install.'
         profDone      = '{0}: {1} selected{2}. Check them here, then press Install.'
         profInstalled = ' ({0} already installed: {1})'
@@ -1164,14 +1156,6 @@ $Strings = @{
         searchCount1  = 'نتيجة واحدة'
         searchCount   = '{0} نتيجة'
         searchNone    = 'لا نتائج'
-        statApps      = '{0} برنامج'
-        statInst      = '{0} مثبت'
-        statUpd       = '{0} تحديث'
-        statUpd1      = 'تحديث واحد'
-        statAppsTip   = 'كل البرامج في MeshalBox - افتح كل البرامج'
-        statInstTip   = 'البرامج الموجودة في جهازك - افتح المثبتة'
-        statUpdTip    = 'برامج مثبتة لها إصدار أحدث - اضغط تحديث الكل لتحديثها'
-        statUpdNote   = '{0} من برامجك لها إصدار أحدث. اضغط تحديث الكل في الأسفل لتحديثها.'
         profilesTip   = 'مجموعات جاهزة: ضغطة واحدة تحدد ما يحتاجه كل نوع من المستخدمين. لا يُثبَّت شيء حتى تضغط تثبيت.'
         profDone      = '{0}: تم تحديد {1}{2}. راجعها هنا ثم اضغط تثبيت.'
         profInstalled = ' ({0} مثبتة عندك مسبقًا: {1})'
@@ -2057,26 +2041,6 @@ try {
       </Setter>
     </Style>
 
-    <!-- one part of the statistics bar in the header (apps / installed / updates) -->
-    <Style x:Key="StatBtn" TargetType="Button">
-      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-      <Setter Property="FontSize" Value="12.5"/>
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="b" CornerRadius="14" Padding="9,0" Height="28" Background="Transparent">
-              <ContentPresenter VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
     <!-- Appearance panel button (mode + colour choices); Tag="sel" marks the active one -->
     <Style x:Key="PalBtn" TargetType="Button">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
@@ -2390,32 +2354,6 @@ try {
                     VerticalAlignment="Center" Margin="0,0,9,0" Visibility="Collapsed"/>
           </Grid>
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-            <!-- statistics bar: apps in MeshalBox / installed on this PC / updates available (each part opens its section) -->
-            <Border x:Name="bdStats" CornerRadius="18" Height="36" Padding="3,0" Margin="0,0,10,0" VerticalAlignment="Center"
-                    Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1">
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="btnStatApps" Style="{StaticResource StatBtn}">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE71D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBlock x:Name="txtStatApps" VerticalAlignment="Center"/>
-                  </StackPanel>
-                </Button>
-                <TextBlock Text="&#x2022;" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="1,0"/>
-                <Button x:Name="btnStatInst" Style="{StaticResource StatBtn}">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE930;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource StOkFg}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBlock x:Name="txtStatInst" VerticalAlignment="Center"/>
-                  </StackPanel>
-                </Button>
-                <TextBlock x:Name="dotStatUpd" Text="&#x2022;" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="1,0" Visibility="Collapsed"/>
-                <Button x:Name="btnStatUpd" Style="{StaticResource StatBtn}" Visibility="Collapsed">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE898;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource StWarnFg}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBlock x:Name="txtStatUpd" VerticalAlignment="Center"/>
-                  </StackPanel>
-                </Button>
-              </StackPanel>
-            </Border>
             <Button x:Name="btnUpdate" Style="{StaticResource BtnPrimary}" Padding="14,9" FontSize="13" Visibility="Collapsed"/>
             <Button x:Name="btnTheme" Style="{StaticResource Btn}" Background="Transparent" Padding="0" Width="44" Height="42"
                     Foreground="{DynamicResource TextPrimary}">
@@ -2695,7 +2633,7 @@ try {
 
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
-foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'bdSearchCount', 'txtSearchCount', 'bdStats', 'btnStatApps', 'btnStatInst', 'btnStatUpd', 'dotStatUpd', 'txtStatApps', 'txtStatInst', 'txtStatUpd',
+foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'bdSearchCount', 'txtSearchCount',
                 'btnClear', 'txtCatTitle', 'txtCatCount', 'icApps', 'svApps', 'txtEmpty', 'txtSelected', 'pbar', 'txtProgress', 'btnCancel', 'btnInstall', 'btnUpgrade', 'btnUninstall', 'txtLog', 'btnLog', 'txtPercent', 'btnClearSearch', 'btnTheme', 'btnUpdate', 'btnRefresh',
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
@@ -3730,7 +3668,13 @@ function Load-WgMeta {
         if (-not (Test-Path $script:WgMetaFile)) { return }
         foreach ($ln in [System.IO.File]::ReadAllLines($script:WgMetaFile, [System.Text.Encoding]::UTF8)) {
             $p = $ln.Split("`t")
-            if ($p.Count -ge 3) { $ar = ''; if ($p.Count -ge 4) { $ar = $p[3] }; $script:WgMeta[$p[0].ToLowerInvariant()] = @{ Site = $p[1]; Desc = $p[2]; Ar = $ar } }
+            if ($p.Count -ge 3) {
+                # "~" marks a translation made by the current method; older (word-by-word, whole-text) ones are made again
+                $ar = ''; if (($p.Count -ge 4) -and $p[3].StartsWith('~')) { $ar = $p[3].Substring(1) }
+                $k0 = $p[0].ToLowerInvariant()
+                if ((-not $ar) -and $script:WgMeta.ContainsKey($k0) -and $script:WgMeta[$k0].Ar) { $ar = $script:WgMeta[$k0].Ar }   # a later line without Arabic keeps the earlier one
+                $script:WgMeta[$k0] = @{ Site = $p[1]; Desc = $p[2]; Ar = $ar }
+            }
         }
     } catch { Write-DebugLog ('Load-WgMeta: ' + $_.Exception.Message) }
 }
@@ -3807,52 +3751,88 @@ $script:WgMetaTimer.Add_Tick({
 
 
 # Arabic UI: the English descriptions from WinGet are translated in the background (public text only) and cached.
+# Faster and clearer than one request per program:
+#  - only the first sentence is translated (the part that says what the program does), without links or markdown;
+#  - the program's own name is protected, so "Brave" is not turned into the Arabic word for "brave";
+#  - up to 8 descriptions go in ONE request (one per line) - a page of results is translated in one or two requests.
 $script:WgTrScript = {
     param($sync)
-    $id = $null
-    $first = $true
-    while ($sync.Queue.TryDequeue([ref]$id)) {
-        $txt = [string]$sync.Text[$id]
-        if (-not $txt) { continue }
-        if (-not $first) { Start-Sleep -Milliseconds 450 }      # a steady pace: the free services answer 429 (too many requests) to bursts
-        $first = $false
-        $ar = ''; $errs = @()
-        try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]'Tls12,Tls13' } catch { try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { } }
-        # 1) Google translate web endpoint: [[["translated part","source part",...],...],...]
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]'Tls12,Tls13' } catch { try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { } }
+    $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
+    function Get-Google([string]$Text) {
+        $wc = New-Object System.Net.WebClient
+        $wc.Encoding = [System.Text.Encoding]::UTF8
+        $wc.Headers.Add('User-Agent', $ua)
+        $gurl = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=' + [uri]::EscapeDataString($Text)
+        try { $json = $wc.DownloadString($gurl) } catch { Start-Sleep -Seconds 3; $json = $wc.DownloadString($gurl) }     # one retry after a pause (429)
+        $sb = New-Object System.Text.StringBuilder
+        foreach ($m in [regex]::Matches($json, '\["((?:[^"\\]|\\.)*)","((?:[^"\\]|\\.)*)"')) {
+            try { [void]$sb.Append([string](('"' + $m.Groups[1].Value + '"') | ConvertFrom-Json)) } catch { [void]$sb.Append($m.Groups[1].Value) }
+        }
+        return $sb.ToString()
+    }
+    function Get-MyMemory([string]$Text) {
+        $wc2 = New-Object System.Net.WebClient
+        $wc2.Encoding = [System.Text.Encoding]::UTF8
+        $wc2.Headers.Add('User-Agent', $ua)
+        $q2 = $Text; if ($q2.Length -gt 450) { $q2 = $q2.Substring(0, 450) }
+        $o2 = $wc2.DownloadString('https://api.mymemory.translated.net/get?langpair=en|ar&q=' + [uri]::EscapeDataString($q2)) | ConvertFrom-Json
+        return ([string]$o2.responseData.translatedText)
+    }
+    # the text that is sent: first sentence, no links / markdown / brackets, the program's name replaced by a token
+    function Get-Source([string]$Txt, [string]$Name) {
+        $t = $Txt -replace 'https?://\S+', '' -replace '[\*_`#>\[\]]', '' -replace '\s+', ' '
+        $t = $t.Trim()
+        $cut = [regex]::Match($t, '^.{25,}?[.!?](?=\s|$)')
+        if ($cut.Success) { $t = $cut.Value }
+        if ($t.Length -gt 200) { $t = $t.Substring(0, 200); $sp = $t.LastIndexOf(' '); if ($sp -gt 120) { $t = $t.Substring(0, $sp) } }
+        if ($Name -and $Name.Length -ge 2) { $t = [regex]::Replace($t, '(?i)(?<![\w])' + [regex]::Escape($Name) + '(?![\w])', 'QXZ') }
+        return $t.Trim()
+    }
+    function Fix-Ar([string]$Ar, [string]$Name) {
+        $r = ($Ar -replace '\s+', ' ').Trim()
+        if ($Name) { $r = [regex]::Replace($r, '(?i)Q\s?X\s?Z', $Name) }
+        return $r
+    }
+    while (-not $sync.Queue.IsEmpty) {
+        # one batch: up to 8 programs (and about 1200 characters) in one request
+        $ids = New-Object 'System.Collections.Generic.List[string]'; $src = New-Object 'System.Collections.Generic.List[string]'; $len = 0
+        $id = $null
+        while (($ids.Count -lt 8) -and ($len -lt 1200) -and $sync.Queue.TryDequeue([ref]$id)) {
+            $txt = [string]$sync.Text[$id]
+            if (-not $txt) { continue }
+            $sv = Get-Source $txt ([string]$sync.Names[$id])
+            if (-not $sv) { continue }
+            $ids.Add($id); $src.Add($sv); $len += $sv.Length
+        }
+        if ($ids.Count -eq 0) { continue }
+        $got = @{}; $errs = @()
         try {
-            $wc = New-Object System.Net.WebClient
-            $wc.Encoding = [System.Text.Encoding]::UTF8
-            $wc.Headers.Add('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36')
-            $gurl = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=' + [uri]::EscapeDataString($txt)
-            try { $json = $wc.DownloadString($gurl) }
-            catch { Start-Sleep -Seconds 3; $json = $wc.DownloadString($gurl) }     # one retry after a pause (429)
-            $sb = New-Object System.Text.StringBuilder
-            foreach ($m in [regex]::Matches($json, '\["((?:[^"\\]|\\.)*)","((?:[^"\\]|\\.)*)"')) {
-                try { [void]$sb.Append([string](('"' + $m.Groups[1].Value + '"') | ConvertFrom-Json)) } catch { [void]$sb.Append($m.Groups[1].Value) }
+            $out = Get-Google ($src -join "`n")
+            $parts = @($out -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+            if ($parts.Count -eq $ids.Count) { for ($k = 0; $k -lt $ids.Count; $k++) { $got[$ids[$k]] = $parts[$k] } }
+            elseif ($ids.Count -gt 1) {
+                # the lines did not come back one-to-one: translate this batch one by one
+                for ($k = 0; $k -lt $ids.Count; $k++) {
+                    Start-Sleep -Milliseconds 300
+                    try { $one = (Get-Google $src[$k]).Trim(); if ($one) { $got[$ids[$k]] = $one } } catch { $errs += ('google: ' + $_.Exception.Message) }
+                }
             }
-            $ar = $sb.ToString().Trim()
-            if (-not $ar) { $errs += ('google: empty reply ' + $json.Substring(0, [math]::Min(100, $json.Length))) }
+            elseif ($out.Trim()) { $got[$ids[0]] = $out.Trim() }
         }
         catch { $errs += ('google: ' + $_.Exception.Message) }
-        # 2) fallback: MyMemory (free, short texts)
-        if (-not $ar) {
-            try {
-                $wc2 = New-Object System.Net.WebClient
-                $wc2.Encoding = [System.Text.Encoding]::UTF8
-                $wc2.Headers.Add('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
-                $q2 = $txt; if ($q2.Length -gt 450) { $q2 = $q2.Substring(0, 450) }
-                $j2 = $wc2.DownloadString('https://api.mymemory.translated.net/get?langpair=en|ar&q=' + [uri]::EscapeDataString($q2))
-                $o2 = $j2 | ConvertFrom-Json
-                $ar = ([string]$o2.responseData.translatedText).Trim()
-                if (-not $ar) { $errs += 'mymemory: empty reply' }
-            }
-            catch { $errs += ('mymemory: ' + $_.Exception.Message) }
+        for ($k = 0; $k -lt $ids.Count; $k++) {
+            $cid = $ids[$k]
+            $ar = [string]$got[$cid]
+            if (-not $ar) { try { $ar = (Get-MyMemory $src[$k]).Trim() } catch { $errs += ('mymemory: ' + $_.Exception.Message) } }
+            # an answer without any Arabic letter is not a translation
+            if ($ar -and ($ar -match '[؀-ۿ]')) { $sync.Out.Enqueue([pscustomobject]@{ Id = $cid; Ar = (Fix-Ar $ar ([string]$sync.Names[$cid])) }) }
         }
-        if ($ar) { $sync.Out.Enqueue([pscustomobject]@{ Id = $id; Ar = $ar }) }
-        else { $sync.Err = ($errs -join ' | ') }
+        if ($errs.Count -gt 0) { $sync.Err = ($errs -join ' | ') }
+        Start-Sleep -Milliseconds 300      # a steady pace: the free service answers 429 (too many requests) to bursts
     }
 }
-$script:WgTrSync  = [hashtable]::Synchronized(@{ Err = ''; Text = [hashtable]::Synchronized(@{}); Queue = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'); Out = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]') })
+$script:WgTrSync  = [hashtable]::Synchronized(@{ Err = ''; Text = [hashtable]::Synchronized(@{}); Names = [hashtable]::Synchronized(@{}); Queue = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'); Out = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]') })
 $script:WgTrJobs  = New-Object System.Collections.ArrayList
 $script:WgTrAsked = @{}
 
@@ -3866,13 +3846,14 @@ function Request-WgTranslate {
         if ($script:WgTrAsked.ContainsKey($k)) { continue }
         $script:WgTrAsked[$k] = $true
         $script:WgTrSync.Text[$a.Id] = $m.Desc
+        $script:WgTrSync.Names[$a.Id] = [string]$a.NameEn
         $script:WgTrSync.Queue.Enqueue($a.Id)
     }
     for ($i = $script:WgTrJobs.Count - 1; $i -ge 0; $i--) {
         $j = $script:WgTrJobs[$i]
         if ($j.Handle.IsCompleted) { try { $j.Ps.EndInvoke($j.Handle) } catch { }; try { $j.Ps.Dispose(); $j.Rs.Close(); $j.Rs.Dispose() } catch { }; $script:WgTrJobs.RemoveAt($i) }
     }
-    while (($script:WgTrJobs.Count -lt 1) -and (-not $script:WgTrSync.Queue.IsEmpty)) {
+    while (($script:WgTrJobs.Count -lt 2) -and (-not $script:WgTrSync.Queue.IsEmpty)) {
         $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
         $ps = [powershell]::Create(); $ps.Runspace = $rs
         [void]$ps.AddScript($script:WgTrScript).AddArgument($script:WgTrSync)
@@ -3882,7 +3863,7 @@ function Request-WgTranslate {
 }
 
 $script:WgTrTimer = New-Object System.Windows.Threading.DispatcherTimer
-$script:WgTrTimer.Interval = [TimeSpan]::FromMilliseconds(600)
+$script:WgTrTimer.Interval = [TimeSpan]::FromMilliseconds(300)
 $script:WgTrTimer.Add_Tick({
         $item = $null; $lines = New-Object 'System.Collections.Generic.List[string]'
         while ($script:WgTrSync.Out.TryDequeue([ref]$item)) {
@@ -3890,7 +3871,7 @@ $script:WgTrTimer.Add_Tick({
             $m = $script:WgMeta[$k]
             if (-not $m) { continue }
             $m.Ar = ($item.Ar -replace '[\t\r\n]+', ' ').Trim()
-            $lines.Add($item.Id + "`t" + $m.Site + "`t" + $m.Desc + "`t" + $m.Ar)
+            $lines.Add($item.Id + "`t" + $m.Site + "`t" + $m.Desc + "`t~" + $m.Ar)
             if ($script:WgCards.ContainsKey($k)) { Set-WgCardText $script:WgCards[$k] }
         }
         if ($lines.Count -gt 0) { try { [System.IO.File]::AppendAllText($script:WgMetaFile, (($lines -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false))) } catch { } }
@@ -4427,32 +4408,8 @@ function Refresh-Grid {
     if ($offerMore) { $script:btnMoreWg.Visibility = 'Visible' } else { $script:btnMoreWg.Visibility = 'Collapsed' }
 }
 
-$script:UpgradeCount = -1      # -1 = not known yet
 function Update-InstalledCount {
     if ($script:CatMap.ContainsKey('Installed')) { $script:CatMap['Installed'].Count = $script:InstalledIds.Count }
-    try { Update-StatsBar } catch { }
-}
-
-function Update-StatsBar {
-    if (-not $script:txtStatApps) { return }
-    $t = $script:T
-    $nApps = 0; if ($script:CatMap.ContainsKey('All')) { $nApps = [int]$script:CatMap['All'].Count }
-    $script:txtStatApps.Text = ([string]$t.statApps -f $nApps)
-    $script:txtStatInst.Text = ([string]$t.statInst -f $script:InstalledIds.Count)
-    $script:btnStatApps.ToolTip = $t.statAppsTip
-    $script:btnStatInst.ToolTip = $t.statInstTip
-    $script:btnStatUpd.ToolTip = $t.statUpdTip
-    if ($script:UpgradeCount -gt 0) {
-        if ($script:UpgradeCount -eq 1) { $script:txtStatUpd.Text = [string]$t.statUpd1 } else { $script:txtStatUpd.Text = ([string]$t.statUpd -f $script:UpgradeCount) }
-        $script:btnStatUpd.Visibility = 'Visible'; $script:dotStatUpd.Visibility = 'Visible'
-    }
-    else { $script:btnStatUpd.Visibility = 'Collapsed'; $script:dotStatUpd.Visibility = 'Collapsed' }
-    Update-StatsVisibility
-}
-function Update-StatsVisibility {
-    # a narrow window keeps its room for the search box
-    if (-not $script:bdStats) { return }
-    if ($window.ActualWidth -gt 0 -and $window.ActualWidth -lt 1180) { $script:bdStats.Visibility = 'Collapsed' } else { $script:bdStats.Visibility = 'Visible' }
 }
 
 function Set-InstalledFlag {
@@ -4637,7 +4594,6 @@ function Apply-Language {
     $script:btnProfiles.ToolTip = $t.profilesBtn + ' - ' + $t.profilesTip
     [System.Windows.Automation.AutomationProperties]::SetName($script:btnProfiles, [string]$t.profilesBtn)
     try { Build-ProfileMenu } catch { }
-    try { Update-StatsBar } catch { }
     $script:btnClear.Content  = $t.clearSel
     $script:btnInstall.Content = $t.install
     $script:btnCancel.Content = $t.cancel
@@ -7851,27 +7807,6 @@ $scanWorker = {
                 $result.WgRows = $wgRows.ToArray()
             }
         } catch { }
-        # programs with a newer version: "winget list" adds an "Available" column (4th of 5) only when there are some
-        try {
-            $up = 0
-            if ($text) {
-                $ls = @($text -split "`r?`n"); $si = -1
-                for ($q = 1; $q -lt $ls.Count; $q++) { if ($ls[$q] -match '^-{8,}\s*$') { $si = $q; break } }
-                if ($si -ge 1) {
-                    $cp = @([regex]::Matches($ls[$si - 1], '\S+(?: \S+)*') | ForEach-Object { $_.Index })
-                    if ($cp.Count -ge 5) {
-                        $aP = [int]$cp[3]; $sP = [int]$cp[4]
-                        for ($q = $si + 1; $q -lt $ls.Count; $q++) {
-                            $ln = $ls[$q]
-                            if ($ln.Length -le $aP) { continue }
-                            $av = $ln.Substring($aP, [Math]::Min($sP, $ln.Length) - $aP).Trim()
-                            if ($av -match '^[vV]?\d') { $up++ }
-                        }
-                    }
-                }
-            }
-            $result.Upgrades = $up
-        } catch { }
 
         # names of everything registered in "Programs and Features" (machine + current user)
         $names = New-Object 'System.Collections.Generic.HashSet[string]'
@@ -8012,7 +7947,7 @@ function Start-InstalledScan {
     Write-Log $script:T.scanStart
     if (-not $script:Busy) { $script:txtProgress.Text = $script:T.scanStart }
     if ($script:Cat -eq 'Installed') { Refresh-Grid }
-    $script:ScanResult = [hashtable]::Synchronized(@{ Done = $false; Ids = @(); WgRows = @(); Upgrades = -1 })
+    $script:ScanResult = [hashtable]::Synchronized(@{ Done = $false; Ids = @(); WgRows = @() })
     $list = @($script:Apps | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Dir = $_.Dir; Exe = $_.Exe; InstNames = $_.InstNames; InstPaths = $_.InstPaths } })
     $rs = [runspacefactory]::CreateRunspace()
     $rs.ApartmentState = 'MTA'
@@ -8065,7 +8000,6 @@ function Finish-InstalledScan {
     $script:InstalledIds = $set
     foreach ($a in $script:Apps) { if ($a.StatusKey -eq 'st_installed' -and (-not $set.ContainsKey($a.Id))) { Set-Status $a '' } }
     try { if ($script:ScanResult.Names) { Set-Content -Path (Join-Path $script:SettingsDir 'installed_names.txt') -Value @($script:ScanResult.Names) -Encoding UTF8 } } catch { }
-    try { $script:UpgradeCount = [int]$script:ScanResult.Upgrades } catch { $script:UpgradeCount = -1 }
     Mark-Installed
     Update-InstalledCount
     Update-Selection
@@ -10176,7 +10110,10 @@ function Remove-Leftovers {
     $t = $script:T
     $window.Cursor = [System.Windows.Input.Cursors]::Wait
     $ok = 0; $fail = 0; $regN = 0; $usedBackup = $false
-    $backup = Join-Path ([Environment]::GetFolderPath('Desktop')) 'MeshalBox Backup'
+    # safety copies of what deep clean removes from the registry: kept out of sight in MeshalBox's own settings folder
+    # (not on the Desktop), and copies older than 30 days are deleted
+    $backup = Join-Path $SettingsDir 'Backups'
+    try { if (Test-Path -LiteralPath $backup) { Get-ChildItem -LiteralPath $backup -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item -Force -ErrorAction SilentlyContinue } } catch { }
     $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
     try { Add-Type -AssemblyName Microsoft.VisualBasic -ErrorAction SilentlyContinue } catch { }
     foreach ($it in @($Items)) {
@@ -10925,14 +10862,6 @@ function Complete-Profile {
 
 try { Build-ProfileMenu } catch { Write-DebugLog ('Profiles menu: ' + $_.Exception.Message) }
 
-$btnStatApps.Add_Click({ try { $script:lstCats.SelectedItem = $script:CatMap['All'] } catch { } })
-$btnStatInst.Add_Click({ try { $script:lstCats.SelectedItem = $script:CatMap['Installed'] } catch { } })
-$btnStatUpd.Add_Click({
-        try { $script:lstCats.SelectedItem = $script:CatMap['Installed'] } catch { }
-        Show-Notice -Kind info -Text ([string]$script:T.statUpdNote -f $script:UpgradeCount)
-    })
-$window.Add_SizeChanged({ try { Update-StatsVisibility } catch { } })
-
 $btnProfiles.Add_Click({
         $script:menuLayer.Visibility = 'Collapsed'
         $script:popProfiles.FlowDirection = $window.FlowDirection
@@ -11317,7 +11246,6 @@ try {
     Import-LogoPack
     [void](Apply-BundledLogos)
     Initialize-Categories
-    try { Update-StatsBar } catch { }
     Set-Theme $script:Theme
     Apply-Language
     Set-ViewMode $script:SavedView
