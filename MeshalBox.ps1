@@ -195,7 +195,6 @@ public class MeshalApp : INotifyPropertyChanged
     public string Source { get; set; }
     public string Url { get; set; }          // 'direct' apps: official installer link
     public string FileName { get; set; }     // 'direct' apps: name to save the download as, when the link does not end in .exe/.zip (Overwolf)
-    public string Page { get; set; }         // 'direct' apps: official download page, opened when there is no direct link (DaVinci Resolve) or the download fails
     public string Dir { get; set; }          // 'direct'/'portable' apps: folder under %LocalAppData%
     public string Repo { get; set; }         // 'portable' apps: GitHub owner/name that publishes the release archive
     public string Asset { get; set; }        // 'portable' apps: regex that picks the right file of the latest release
@@ -1302,13 +1301,13 @@ function Get-IconSlug([string]$Name) {
 foreach ($e in $catalog.apps) {
     if (-not $e.id -or -not $e.en) { continue }
     # Safety: ids are placed into a cmd.exe command line, so only allow winget-style ids (or https links for 'web' entries)
-    if ([string]$e.source -eq 'web') { if ([string]$e.id -notmatch '^https://[^\s"&|<>^]+$') { $script:CatalogSkipped++; continue } }
-    elseif ([string]$e.id -notmatch '^[A-Za-z0-9][A-Za-z0-9.\-_+]*$') { $script:CatalogSkipped++; continue }
+    # MeshalBox only installs programs automatically: entries that would just open a website are not listed
+    if ([string]$e.source -eq 'web') { $script:CatalogSkipped++; continue }
+    if ([string]$e.id -notmatch '^[A-Za-z0-9][A-Za-z0-9.\-_+]*$') { $script:CatalogSkipped++; continue }
     if ([string]$e.source -eq 'direct') {
-        # a direct app needs an installer link (ending in .exe/.zip, or with a "file" name that does) or, without a link, its official download page
-        $okUrl  = ([string]$e.url -match '^https://[^\s"&|<>^]+\.(exe|zip)$') -or (([string]$e.url -match '^https://[^\s"&|<>^]+$') -and ([string]$e.file -match '^[A-Za-z0-9._-]+\.(exe|zip)$'))
-        $okPage = ((-not $e.url) -and ([string]$e.page -match '^https://[^\s"&|<>^]+$'))
-        if ((-not $okUrl) -and (-not $okPage)) { $script:CatalogSkipped++; continue }
+        # a direct app needs an installer link: ending in .exe/.zip, or with a "file" name that does (Overwolf)
+        $okUrl = ([string]$e.url -match '^https://[^\s"&|<>^]+\.(exe|zip)$') -or (([string]$e.url -match '^https://[^\s"&|<>^]+$') -and ([string]$e.file -match '^[A-Za-z0-9._-]+\.(exe|zip)$'))
+        if (-not $okUrl) { $script:CatalogSkipped++; continue }
     }
     if ([string]$e.source -eq 'portable') {
         # GitHub release archive that is unpacked into %LocalAppData%\<dir> (values end up in paths and a regex, so keep them strict)
@@ -1339,7 +1338,6 @@ foreach ($e in $catalog.apps) {
     }
     if ($e.url) { $a.Url = [string]$e.url }
     if ($e.file) { $a.FileName = [string]$e.file }
-    if ($e.page -and ([string]$e.page -match '^https://[^\s"&|<>^]+$')) { $a.Page = [string]$e.page }
     if ($e.dir) { $a.Dir = [string]$e.dir }
     if ($e.repo) { $a.Repo = [string]$e.repo }
     if ($e.asset) { $a.Asset = [string]$e.asset }
@@ -3932,7 +3930,7 @@ function Load-Vendors {
                 $url = [string]$m.url; $web = [string]$m.web; $good = $false; $h = ''
                 try {
                     if ($url -and ($url -match '^https://[A-Za-z0-9.\-]+/[A-Za-z0-9_./%+()&=,~!@\-]+\.(zip|rar|7z|exe)(\?[A-Za-z0-9_=&.%+:,~!@()\-]*)?$')) { $h = ([uri]$url).Host.ToLowerInvariant(); $good = ($hosts -contains $h) }
-                    elseif ($web -and ($web -match '^https://[A-Za-z0-9.\-]+(/[^\s"&|<>^]*)?$')) { $h = ([uri]$web).Host.ToLowerInvariant(); $good = ($hosts -contains $h) }
+                    # models that only have a web configurator ("web") are not listed: MeshalBox installs files, it does not open websites
                 } catch { $good = $false }
                 if ((-not $good) -or (-not [string]$m.name)) { $bad++; continue }
                 $maker = [string]$m.maker; if (-not $maker) { $maker = [string]$v.name }
@@ -5635,7 +5633,6 @@ $worker = {
         function Get-DirectExe($app) {
             $dirName = ([string]$app.Dir -replace '[^A-Za-z0-9._-]', '')
             if (-not $dirName) { $dirName = (([string]$app.Name) -replace '[^A-Za-z0-9._-]', '') }
-            if ((-not $app.Url) -and (-not $app.FileName)) { return '' }   # page-only app (DaVinci Resolve): its exe is found by Find-AppExe
             $leafName = [string]$app.FileName
             if (-not $leafName) { $leafName = [System.IO.Path]::GetFileName(([uri]$app.Url).AbsolutePath) }
             return (Join-Path (Join-Path $env:LOCALAPPDATA $dirName) $leafName)
@@ -5867,11 +5864,6 @@ $worker = {
                 }
             }
             if ((-not $goOld) -and (& $testArp)) { return -1978335135 }
-            if (-not $app.Url) {
-                # no public direct link (the maker hands the installer out only through its own download page): open that page
-                $q.Enqueue("log|$id|This program has no direct download link - opening its official download page.")
-                return $null
-            }
 
             $dirName = ([string]$app.Dir -replace '[^A-Za-z0-9._-]', '')
             if (-not $dirName) { $dirName = ($name -replace '[^A-Za-z0-9._-]', '') }
@@ -6507,9 +6499,9 @@ $worker = {
                 catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)"); $code = -1 }
                 if ($sync.Cancel -and (@(0, 3010, -1978335135) -notcontains $code)) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 if ($null -eq $code) {
-                    # could not download automatically: fall back to opening the official page
-                    try { Start-Process 'https://www.nvidia.com/en-us/software/nvidia-app/' } catch { }
-                    $sync.Queue.Enqueue("manual|$($app.Id)|")
+                    # could not download automatically: reported as failed (MeshalBox never sends the user to a website)
+                    $sync.Queue.Enqueue("log|$($app.Id)|The automatic download did not work.")
+                    $sync.Queue.Enqueue("done|$($app.Id)|-1")
                     continue
                 }
                 if (@(0, 3010, -1978335135) -contains $code) {
@@ -6530,9 +6522,9 @@ $worker = {
                 catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)"); $code = -1 }
                 if ($sync.Cancel -and (@(0, 3010, -1978335135) -notcontains $code)) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 if ($null -eq $code) {
-                    # could not install automatically: fall back to opening the official page
-                    try { if ($app.Page) { Start-Process ([string]$app.Page) } elseif ($app.Domain) { Start-Process ('https://' + $app.Domain + '/') } } catch { }
-                    $sync.Queue.Enqueue("manual|$($app.Id)|")
+                    # could not install automatically: reported as failed (MeshalBox never sends the user to a website)
+                    $sync.Queue.Enqueue("log|$($app.Id)|The automatic installation did not work.")
+                    $sync.Queue.Enqueue("done|$($app.Id)|-1")
                     continue
                 }
                 if ((@(0, 3010, -1978335135) -contains $code) -and ($app.Id -ne 'TCHelicon.GoXLRDriver')) {   # a driver gets no desktop shortcut
@@ -6553,9 +6545,9 @@ $worker = {
                 catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)"); $code = -1 }
                 if ($sync.Cancel -and (@(0, 3010, -1978335135) -notcontains $code)) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 if ($null -eq $code) {
-                    # could not install automatically: fall back to opening the official page
-                    try { if ($app.Domain) { Start-Process ('https://' + $app.Domain + '/') } } catch { }
-                    $sync.Queue.Enqueue("manual|$($app.Id)|")
+                    # could not install automatically: reported as failed (MeshalBox never sends the user to a website)
+                    $sync.Queue.Enqueue("log|$($app.Id)|The automatic installation did not work.")
+                    $sync.Queue.Enqueue("done|$($app.Id)|-1")
                     continue
                 }
                 if (@(0, 3010, -1978335135) -contains $code) {
@@ -6665,9 +6657,9 @@ $worker = {
                     $sync.Queue.Enqueue("manual|$($app.Id)|$saved")
                 }
                 else {
-                    # no direct file: the maker's official page is the fallback
-                    try { if ($app.Domain) { Start-Process ('https://' + $app.Domain + '/') } } catch { }
-                    $sync.Queue.Enqueue("manual|$($app.Id)|")
+                    # the driver file could not be downloaded: reported as failed (MeshalBox never sends the user to a website)
+                    $sync.Queue.Enqueue("log|$($app.Id)|The driver could not be downloaded.")
+                    $sync.Queue.Enqueue("done|$($app.Id)|-1")
                 }
                 continue
             }
@@ -6689,8 +6681,9 @@ $worker = {
                 continue
             }
             if ($app.Source -eq 'web') {
-                try { Start-Process $app.Id; $sync.Queue.Enqueue("manual|$($app.Id)|") }
-                catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)"); $sync.Queue.Enqueue("done|$($app.Id)|-1") }
+                # nothing to install automatically (e.g. a device whose software was not found): no website is opened
+                $sync.Queue.Enqueue("log|$($app.Id)|No automatic download is available for this item.")
+                $sync.Queue.Enqueue("skip|$($app.Id)|")
                 continue
             }
             $sync.Queue.Enqueue("start|$($app.Id)|")
@@ -9223,7 +9216,7 @@ function Start-Work {
     $script:Sync.Left = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
 
     $list = @()
-    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; FileName = $_.FileName; Page = $_.Page; Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
+    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; FileName = $_.FileName; Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
 
     $rs = [runspacefactory]::CreateRunspace()
     $rs.ApartmentState = 'MTA'
