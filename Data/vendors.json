@@ -18,6 +18,9 @@
       "hosts": [
         "download.attackshark.pro"
       ],
+      "webHosts": [
+        "usevia.app"
+      ],
       "aliases": [
         "attackshark",
         "attack-shark",
@@ -28,6 +31,11 @@
         "اتاك شارق"
       ],
       "models": [
+        {
+          "name": "X75",
+          "kind": "keyboard",
+          "web": "https://usevia.app/"
+        },
         {
           "name": "R86 HE",
           "kind": "keyboard",
@@ -367,6 +375,26 @@
       "page": "https://www.a-jazz.com/en/h-col-159.html",
       "hosts": [
         "download.s21i.co99.net"
+      ],
+      "webHosts": [
+        "hj.sparklinkplayjoy.com",
+        "139v2mc.yjx2012.com",
+        "qmk.top",
+        "ajazz.driveall.cn",
+        "l0a91.yjx2012.com",
+        "www.illumipc.com",
+        "ajazz.yjx2012.com",
+        "ajazz.mkbms.cn",
+        "controlhub.top",
+        "ajazz.r-z.co",
+        "ajazz.szslxd-tech.com",
+        "ajazz.x.isparkchip.com",
+        "nacodex.hsgaming.cn",
+        "nacodex.yjx2012.com",
+        "ajazz.shinetek-ic.net",
+        "ajazz.xcgaming.net",
+        "www.sdcx-tech.com",
+        "www.ajazz-hub.com"
       ],
       "aliases": [
         "a-jazz",
@@ -1576,6 +1604,649 @@
           "url": "https://download.s21i.co99.net/25789609/0/0/ABUIABBQGAAgoZPw1wYojOmdpgc.rar",
           "alt": [
             "ak980"
+          ]
+        },
+        {
+          "name": "AK680MAX Dual 1K+0.08mm Magnetic Switch Single Mode RGB",
+          "kind": "keyboard",
+          "web": "https://hj.sparklinkplayjoy.com/connect",
+          "alt": [
+            "ak680max"
+          ]
+        },
+        {
+          "name": "ALUX60 TITAN Magnetic Switch Single Mode RGB",
+          "kind": "keyboard",
+          "web": "https://hj.sparklinkplayjoy.com/connect",
+          "alt": [
+            "alux60titan"
+          ]
+        },
+        {
+          "name": "AJ139 V2 MC",
+          "kind": "mouse",
+          "web": "https://139v2mc.yjx2012.com/"
+        },
+        {
+          "name": "AK820 MAX Magnetic Switch Tri-mode with Screen RGB",
+          "kind": "keyboard",
+          "web": "http://qmk.top/",
+          "alt": [
+            "ak820max"
+          ]
+        },
+        {
+          "name": "AK680 MAX Magnetic Switch Single Mode No Light",
+          "kind": "keyboard",
+          "web": "http://qmk.top/",
+          "alt": [
+            "ak680max"
+          ]
+        },
+        {
+          "name": "AK680 MAX Magnetic Switch Tri-mode No Light",
+          "kind": "keyboard",
+          "web": "http://qmk.top/",
+          "alt": [
+            "ak680max"
+          ]
+        },
+        {
+          "name": "AK680 MAX Magnetic Switch Tri-mode RGB",
+          "kind": "keyboard",
+          "web": "http://qmk.top/",
+          "alt": [
+            "ak680max"
+          ]
+        },
+        {
+          "name": "ALUX68 Magnetic Switch Single Mode RGB",
+          "kind": "keyboard",
+          "web": "http://qmk.top/",
+          "alt": [
+            "alux68"
+          ]
+        },
+        {
+          "name": "ALUX60 Magnetic Switch Wired No Light",
+          "kind": "keyboard",
+          "web": "http://qmk.top/",
+          "alt": [
+            "alux60"
+          ]
+        },
+        {
+          "name": "ALUX60 Magnetic Switch Wired RGB",
+          "kind": "keyboard",
+          "web": "http://qmk.top/",
+          "alt": [
+            "alux60"
+          ]
+        },
+        {
+          "name": "AJ159 PRO",
+          "kind": "mouse",
+          "web": "http://qmk.top/"
+        },
+        {
+          "name": "AJ159 APEX",
+          "kind": "mouse",
+          "web": "http://qmk.top/"
+        },
+        {
+          "name": "AJ179 PRO",
+          "kind": "mouse",
+          "web": "http://qmk.top/"
+        },
+        {
+          "name": "AJ179 APEX",
+          "kind": "mouse",
+          "web": "http://qmk.top/"
+        },
+        {
+          "name": "AJ159P MC PRO",
+          "kind": "mouse",
+          "web": "http://qmk.top/"
+        },
+        {
+          "name": "AJ179P MC PRO",
+          "kind": "mouse",
+          "web": "http://qmk.top/"
+        },
+        {
+          "name": "AK980 MAX Magnetic Switch Wired RGB",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak980max"
+          ]
+        },
+        {
+          "name": "AK980 V2 PRO Dual 8K",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak980v2pro"
+          ]
+        },
+        {
+          "name": "SK98",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/"
+        },
+        {
+          "name": "AK820 MAX Magnetic Switch Single Mode RGB",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak820max"
+          ]
+        },
+        {
+          "name": "AK820 MAX Magnetic Switch Tri-mode No Light",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak820max"
+          ]
+        },
+        {
+          "name": "AK820 MAX Magnetic Switch Tri-mode RGB",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak820max"
+          ]
+        },
+        {
+          "name": "AK820 MAX Magnetic Switch Single Mode No Light",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak820max"
+          ]
+        },
+        {
+          "name": "AK820 MAX Ultra Series",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak820maxultra"
+          ]
+        },
+        {
+          "name": "AK820 V2 PRO Tri-mode RGB with Screen Edition",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak820v2pro"
+          ]
+        },
+        {
+          "name": "AK820 V2 Tri-mode RGB with Screen Edition",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak820v2"
+          ]
+        },
+        {
+          "name": "AK680 MAX Magnetic Switch Wired RGB",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak680max"
+          ]
+        },
+        {
+          "name": "AK680 MAX Wired Magnetic Keyboard (No Backlight)",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak680max"
+          ]
+        },
+        {
+          "name": "AK680 V2 Wired RGB",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak680v2"
+          ]
+        },
+        {
+          "name": "AK029 Magnetic Switch Wired RGB",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak029"
+          ]
+        },
+        {
+          "name": "AK039 Wired Magnetic Switch RGB",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak039"
+          ]
+        },
+        {
+          "name": "AK029 RGB Wired Edition",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "ak029"
+          ]
+        },
+        {
+          "name": "MK87 PRO Tri-mode RGB with Screen Edition",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "mk87pro"
+          ]
+        },
+        {
+          "name": "MK87 Tri-mode RGB with Screen Edition",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "mk87"
+          ]
+        },
+        {
+          "name": "MK87 Tri-mode RGB",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "mk87"
+          ]
+        },
+        {
+          "name": "Pixel68 Tri-mode Dot Matrix Screen RGB",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/",
+          "alt": [
+            "pixel68"
+          ]
+        },
+        {
+          "name": "T520",
+          "kind": "mouse",
+          "web": "https://l0a91.yjx2012.com/"
+        },
+        {
+          "name": "AJ199 Carbon Fiber Edition",
+          "kind": "mouse",
+          "web": "https://l0a91.yjx2012.com/",
+          "alt": [
+            "aj199"
+          ]
+        },
+        {
+          "name": "AJ199 MAX Carbon Fiber Edition",
+          "kind": "mouse",
+          "web": "https://ajazz.yjx2012.com/",
+          "alt": [
+            "aj199max"
+          ]
+        },
+        {
+          "name": "T520 MAX",
+          "kind": "mouse",
+          "web": "https://ajazz.yjx2012.com/"
+        },
+        {
+          "name": "AJ139P V3 MC",
+          "kind": "mouse",
+          "web": "https://ajazz.yjx2012.com/"
+        },
+        {
+          "name": "AJ139P V3 MAX",
+          "kind": "mouse",
+          "web": "https://ajazz.yjx2012.com/"
+        },
+        {
+          "name": "AF82 Tri-mode Digital Screen RGB",
+          "kind": "keyboard",
+          "web": "https://ajazz.mkbms.cn/",
+          "alt": [
+            "af82"
+          ]
+        },
+        {
+          "name": "T520 PRO",
+          "kind": "mouse",
+          "web": "https://controlhub.top/AJAZZ/"
+        },
+        {
+          "name": "Blue67 Ceramic Keycaps RGB Wired",
+          "kind": "keyboard",
+          "web": "https://hj.sparklinkplayjoy.com/v2/device",
+          "alt": [
+            "blue67"
+          ]
+        },
+        {
+          "name": "AK820 V2 Magnetic Switch RGB Wired",
+          "kind": "keyboard",
+          "web": "https://hj.sparklinkplayjoy.com/v2/device",
+          "alt": [
+            "ak820v2"
+          ]
+        },
+        {
+          "name": "AK980 MAX V2 Magnetic Switch RGB Wired",
+          "kind": "keyboard",
+          "web": "https://hj.sparklinkplayjoy.com/v2/device",
+          "alt": [
+            "ak980maxv2"
+          ]
+        },
+        {
+          "name": "AK680 V3 Magnetic Switch RGB Wired",
+          "kind": "keyboard",
+          "web": "https://hj.sparklinkplayjoy.com/v2/device",
+          "alt": [
+            "ak680v3"
+          ]
+        },
+        {
+          "name": "AK029 ULTRA RGB Wired Edition",
+          "kind": "keyboard",
+          "web": "https://hj.sparklinkplayjoy.com/v2/device",
+          "alt": [
+            "ak029ultra"
+          ]
+        },
+        {
+          "name": "AJ139 NL V3 Pro+",
+          "kind": "mouse",
+          "web": "https://ajazz.r-z.co/#/Device"
+        },
+        {
+          "name": "AJ139P NL V3 Ultra",
+          "kind": "mouse",
+          "web": "https://ajazz.r-z.co/#/Device"
+        },
+        {
+          "name": "AJ159 V2",
+          "kind": "mouse",
+          "web": "http://ajazz.szslxd-tech.com/"
+        },
+        {
+          "name": "AJ159 V2 MC",
+          "kind": "mouse",
+          "web": "http://ajazz.szslxd-tech.com/"
+        },
+        {
+          "name": "AJ159 V2 MC PRO",
+          "kind": "mouse",
+          "web": "http://ajazz.szslxd-tech.com/"
+        },
+        {
+          "name": "AJ159 V2 MAX PRO",
+          "kind": "mouse",
+          "web": "http://ajazz.szslxd-tech.com/"
+        },
+        {
+          "name": "AJ159 V2 Ultra",
+          "kind": "mouse",
+          "web": "http://ajazz.szslxd-tech.com/"
+        },
+        {
+          "name": "AJ200 NL AI MC",
+          "kind": "mouse",
+          "web": "https://ajazz.x.isparkchip.com/#/"
+        },
+        {
+          "name": "AJ200 P NL AI MC",
+          "kind": "mouse",
+          "web": "https://ajazz.x.isparkchip.com/#/"
+        },
+        {
+          "name": "AJ200 NL AI PRO+",
+          "kind": "mouse",
+          "web": "https://ajazz.x.isparkchip.com/#/"
+        },
+        {
+          "name": "AJ200 P NL AI Ultra",
+          "kind": "mouse",
+          "web": "https://ajazz.x.isparkchip.com/#/"
+        },
+        {
+          "name": "AJ200 P AI Master",
+          "kind": "mouse",
+          "web": "https://ajazz.x.isparkchip.com/#/"
+        },
+        {
+          "name": "T520 AI",
+          "kind": "mouse",
+          "web": "https://ajazz.x.isparkchip.com/#/"
+        },
+        {
+          "name": "AJ199 AI",
+          "kind": "mouse",
+          "web": "https://ajazz.x.isparkchip.com/#/"
+        },
+        {
+          "name": "AJ159 V2 SE",
+          "kind": "mouse",
+          "web": "https://ajazz.x.isparkchip.com/#/"
+        },
+        {
+          "name": "AJ139 AI SE",
+          "kind": "mouse",
+          "web": "https://ajazz.x.isparkchip.com/#/"
+        },
+        {
+          "name": "NACODEX NK61 RGB Wired Edition",
+          "kind": "keyboard",
+          "web": "https://nacodex.hsgaming.cn/",
+          "alt": [
+            "nk61"
+          ]
+        },
+        {
+          "name": "NACODEX NJ07",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj07"
+          ]
+        },
+        {
+          "name": "NACODEX NJ07 MC",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj07mc"
+          ]
+        },
+        {
+          "name": "NACODEX NJ07 Ultra",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj07ultra"
+          ]
+        },
+        {
+          "name": "NACODEX NJ07 V2",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj07v2"
+          ]
+        },
+        {
+          "name": "NACODEX NJ08",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj08"
+          ]
+        },
+        {
+          "name": "NACODEX NJ08 MC",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj08mc"
+          ]
+        },
+        {
+          "name": "NACODEX NJ08 Ultra",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj08ultra"
+          ]
+        },
+        {
+          "name": "NACODEX NJ08 V2",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj08v2"
+          ]
+        },
+        {
+          "name": "NACODEX NJ08P V2 SE",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj08pv2se"
+          ]
+        },
+        {
+          "name": "NACODEX NJ08P SE",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj08pse"
+          ]
+        },
+        {
+          "name": "NACODEX NJ09",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj09"
+          ]
+        },
+        {
+          "name": "NACODEX NJ11",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj11"
+          ]
+        },
+        {
+          "name": "NACODEX NJ11 MC",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj11mc"
+          ]
+        },
+        {
+          "name": "NACODEX NJ11 ULTRA",
+          "kind": "mouse",
+          "web": "https://nacodex.yjx2012.com/",
+          "alt": [
+            "nj11ultra"
+          ]
+        },
+        {
+          "name": "AK108 Tri-mode RGB Dot Matrix Screen",
+          "kind": "keyboard",
+          "web": "https://ajazz.shinetek-ic.net/",
+          "alt": [
+            "ak108"
+          ]
+        },
+        {
+          "name": "AK820 V2 Tri-mode RGB",
+          "kind": "keyboard",
+          "web": "https://ajazz.shinetek-ic.net/",
+          "alt": [
+            "ak820v2"
+          ]
+        },
+        {
+          "name": "AK820 Single Backlight Wired Edition",
+          "kind": "keyboard",
+          "web": "https://ajazz.shinetek-ic.net/",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK820 Single Backlight Wired Edition Russian Version",
+          "kind": "keyboard",
+          "web": "https://ajazz.shinetek-ic.net/",
+          "alt": [
+            "ak820"
+          ]
+        },
+        {
+          "name": "AK820 MAX Tri-mode RGB",
+          "kind": "keyboard",
+          "web": "https://ajazz.shinetek-ic.net/",
+          "alt": [
+            "ak820max"
+          ]
+        },
+        {
+          "name": "AJ159P-3950",
+          "kind": "mouse",
+          "web": "https://ajazz.xcgaming.net/"
+        },
+        {
+          "name": "AJ179P-3950",
+          "kind": "mouse",
+          "web": "https://ajazz.xcgaming.net/"
+        },
+        {
+          "name": "NACODEX NK82 RGB Wired",
+          "kind": "keyboard",
+          "web": "https://www.sdcx-tech.com/",
+          "alt": [
+            "nk82"
+          ]
+        },
+        {
+          "name": "AK980 Tri-mode with Screen RGB DIY",
+          "kind": "keyboard",
+          "web": "https://www.ajazz-hub.com/",
+          "alt": [
+            "ak980"
+          ]
+        },
+        {
+          "name": "AK980 Tri-mode RGB DIY",
+          "kind": "keyboard",
+          "web": "https://www.ajazz-hub.com/",
+          "alt": [
+            "ak980"
+          ]
+        },
+        {
+          "name": "AK980 RGB DIY Wired Edition",
+          "kind": "keyboard",
+          "web": "https://www.ajazz-hub.com/",
+          "alt": [
+            "ak980"
+          ]
+        },
+        {
+          "name": "MK87 Tri-mode with Screen RGB DIY",
+          "kind": "keyboard",
+          "web": "https://www.ajazz-hub.com/",
+          "alt": [
+            "mk87"
           ]
         }
       ]
