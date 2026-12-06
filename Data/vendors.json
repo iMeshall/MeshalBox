@@ -2266,6 +2266,73 @@
           ]
         }
       ]
+    },
+    {
+      "id": "madlions",
+      "name": "MADLIONS",
+      "domain": "f.gg",
+      "page": "https://f.gg/pages/fgg-hub",
+      "hosts": [],
+      "webHosts": [
+        "hub.f.gg"
+      ],
+      "aliases": [
+        "madlions",
+        "mad lions",
+        "fgg",
+        "f.gg",
+        "مادلاينز",
+        "ماد لاينز",
+        "مادليونز",
+        "ماد ليونز"
+      ],
+      "models": [
+        {
+          "name": "MAD60 HE",
+          "kind": "keyboard",
+          "web": "https://hub.f.gg/"
+        },
+        {
+          "name": "MAD68 HE",
+          "kind": "keyboard",
+          "web": "https://hub.f.gg/"
+        },
+        {
+          "name": "MAD60 V2",
+          "kind": "keyboard",
+          "web": "https://hub.f.gg/"
+        },
+        {
+          "name": "MAD68 V2",
+          "kind": "keyboard",
+          "web": "https://hub.f.gg/"
+        },
+        {
+          "name": "MAD LIGHT 60HE",
+          "kind": "keyboard",
+          "web": "https://hub.f.gg/"
+        },
+        {
+          "name": "TITAN 75 TURBO",
+          "kind": "keyboard",
+          "web": "https://hub.f.gg/"
+        },
+        {
+          "name": "NANO68",
+          "kind": "keyboard",
+          "web": "https://hub.f.gg/"
+        },
+        {
+          "name": "NANO68 V2",
+          "kind": "keyboard",
+          "web": "https://hub.f.gg/"
+        },
+        {
+          "name": "MAD G",
+          "kind": "mouse",
+          "web": "https://hub.f.gg/"
+        }
+      ]
     }
   ],
   "providersNote": "Official software providers for Device Software Discovery. NOTHING here is claimed to work until the diagnostic report confirms it: a provider runs only when status is 'verified' (or 'experimental'/'unverified' while AllowUnverified is on). resolvers: page-scan (pages + linkPattern/followPattern), json-api (url template with {model} {modelkey} {maker} {vid} {pid}; items/urlField/nameField/versionField/sha256Field/modelsField), github-release (repo + assetPattern), direct-url (url). Every download hop must be https and on 'hosts'. signers = exact legal names of the Authenticode signer; silent.args only if the maker documents it.",
