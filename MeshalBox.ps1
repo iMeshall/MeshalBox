@@ -2399,13 +2399,13 @@ try {
             </Border>
             <Button x:Name="btnProfiles" Style="{StaticResource Btn}" Margin="0,0,6,0" Visibility="Collapsed"
                     Padding="0" MinWidth="46" Height="{Binding ActualHeight, ElementName=btnSelectVisible}">
-              <!-- saved-setup icon (floppy disk) in the theme colour, drawn here so it looks the same on every Windows version -->
+              <!-- saved-setup icon (floppy disk): body in the theme colour, shutter and label always white; drawn here so it looks the same on every Windows version -->
               <Viewbox Width="20" Height="20">
                 <Canvas Width="24" Height="24">
                   <Rectangle Canvas.Left="2.5" Canvas.Top="2.5" Width="19" Height="19" RadiusX="2.5" RadiusY="2.5" Fill="{DynamicResource Accent}"/>
-                  <Rectangle Canvas.Left="7" Canvas.Top="2.5" Width="10" Height="6.5" RadiusX="1" RadiusY="1" Fill="{DynamicResource OnAccent}" Opacity="0.62"/>
+                  <Rectangle Canvas.Left="7" Canvas.Top="2.5" Width="10" Height="6.5" RadiusX="1" RadiusY="1" Fill="#9EFFFFFF" Stroke="#33000000" StrokeThickness="0.6"/>
                   <Rectangle Canvas.Left="13.3" Canvas.Top="3.8" Width="1.6" Height="3.4" Fill="{DynamicResource Accent}"/>
-                  <Rectangle Canvas.Left="6.5" Canvas.Top="13" Width="11" Height="8.5" RadiusX="1" RadiusY="1" Fill="{DynamicResource OnAccent}"/>
+                  <Rectangle Canvas.Left="6.5" Canvas.Top="13" Width="11" Height="8.5" RadiusX="1" RadiusY="1" Fill="#FFFFFF" Stroke="#33000000" StrokeThickness="0.6"/>
                 </Canvas>
               </Viewbox>
             </Button>
