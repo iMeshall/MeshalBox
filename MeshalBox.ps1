@@ -4080,7 +4080,7 @@ function Refresh-Grid {
     foreach ($a in $script:Apps) {
         if ($a.IsDevice -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected')) { continue }
         if ($a.DeviceOnly -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected') -and ($cat -ne 'Installed')) { continue }
-        if (($a.IsWinget -or $a.IsVendor) -and (-not (($cat -eq 'Installed') -and $a.IsWinget -and $script:InstalledIds.ContainsKey($a.Id))) -and (-not (($cat -eq 'Selected') -and $a.IsSelected)) -and (-not (($a.IsVendor -or $a.IsWinget) -and ($cat -eq 'MyPeripherals') -and $script:DetectedIds.ContainsKey($a.Id)))) { continue }   # these cards only come from the searches below
+        if (($a.IsWinget -or $a.IsVendor) -and (-not (($cat -eq 'Installed') -and ($a.IsWinget -or $a.IsVendor) -and $script:InstalledIds.ContainsKey($a.Id))) -and (-not (($cat -eq 'Selected') -and $a.IsSelected)) -and (-not (($a.IsVendor -or $a.IsWinget) -and ($cat -eq 'MyPeripherals') -and $script:DetectedIds.ContainsKey($a.Id)))) { continue }   # these cards only come from the searches below
         if ($cat -eq 'Selected') { if (-not $a.IsSelected) { continue } }
         elseif ($cat -eq 'Installed') { if (-not $script:InstalledIds.ContainsKey($a.Id)) { continue } }
         elseif ($cat -eq 'MyPeripherals') { if ((-not $a.IsDevice) -and (-not $script:DetectedIds.ContainsKey($a.Id))) { continue } }
@@ -4138,6 +4138,82 @@ function Set-InstalledFlag {
     if ($Value) { $script:InstalledIds[$Id] = $true } else { [void]$script:InstalledIds.Remove($Id) }
     Update-InstalledCount
     if ($script:Cat -eq 'Installed') { Refresh-Grid }
+}
+
+# Drivers / web tools from vendors.json are temporary cards (made by the search or Device Detection). What was installed
+# through MeshalBox is remembered in vendor-installed.json with a way to check it is still there (Programs-and-Features
+# name, program file or desktop shortcut), so it is listed under "Installed" after a restart too.
+$script:VendorInstFile = Join-Path $SettingsDir 'vendor-installed.json'
+function Get-VendorInstalled {
+    $h = @{}
+    try {
+        if (Test-Path -LiteralPath $script:VendorInstFile) {
+            $j = [System.IO.File]::ReadAllText($script:VendorInstFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+            foreach ($e in @($j)) { if ($e.id) { $h[[string]$e.id] = $e } }
+        }
+    } catch { }
+    return $h
+}
+function Set-VendorInstalledFile($h) {
+    try {
+        $arr = @($h.Values)
+        $json = ConvertTo-Json -InputObject $arr -Depth 4
+        if ($arr.Count -eq 0) { $json = '[]' }
+        [System.IO.File]::WriteAllText($script:VendorInstFile, $json, (New-Object System.Text.UTF8Encoding($false)))
+    } catch { Write-DebugLog ('vendor-installed.json: ' + $_.Exception.Message) }
+}
+function Save-VendorInstalled($item, [string]$info) {
+    $pp = $info -split '\|', 2
+    if ($pp.Count -lt 2) { return }
+    $m = $item.VendorRef
+    $h = Get-VendorInstalled
+    $h[$item.Id] = [pscustomobject]@{ id = $item.Id; maker = [string]$m.Maker; name = [string]$m.Name; check = [string]$pp[0]; value = @(([string]$pp[1]) -split [char]31) }
+    Set-VendorInstalledFile $h
+}
+function Remove-VendorInstalled([string]$Id) {
+    $h = Get-VendorInstalled
+    if ($h.ContainsKey($Id)) { [void]$h.Remove($Id); Set-VendorInstalledFile $h }
+}
+function Get-ArpNamesUi {
+    $set = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($spec in @(@([Microsoft.Win32.Registry]::LocalMachine, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'),
+                        @([Microsoft.Win32.Registry]::LocalMachine, 'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'),
+                        @([Microsoft.Win32.Registry]::CurrentUser, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'))) {
+        $root = $null
+        try { $root = $spec[0].OpenSubKey([string]$spec[1], $false) } catch { }
+        if (-not $root) { continue }
+        try {
+            foreach ($sn in $root.GetSubKeyNames()) {
+                try { $k = $root.OpenSubKey($sn, $false); if ($k) { $dn = $k.GetValue('DisplayName'); if ($dn) { [void]$set.Add([string]$dn) }; $k.Close() } } catch { }
+            }
+        } finally { $root.Close() }
+    }
+    return ,$set
+}
+function Restore-VendorInstalled($set) {
+    $h = Get-VendorInstalled
+    if ($h.Count -eq 0) { return }
+    $arp = $null; $gone = @()
+    foreach ($e in @($h.Values)) {
+        $ok = $false
+        switch ([string]$e.check) {
+            'arp' { if ($null -eq $arp) { $arp = Get-ArpNamesUi }; foreach ($v in @($e.value)) { if ($v -and $arp.Contains([string]$v)) { $ok = $true; break } } }
+            default { foreach ($v in @($e.value)) { if ($v -and (Test-Path -LiteralPath ([string]$v))) { $ok = $true; break } } }
+        }
+        if (-not $ok) { $gone += [string]$e.id; continue }                 # removed outside MeshalBox: forgotten
+        $card = $null
+        if ($script:ById.ContainsKey([string]$e.id)) { $card = $script:ById[[string]$e.id] }
+        else {
+            foreach ($m in $script:VendorModels) {
+                if (([string]$m.Maker -eq [string]$e.maker) -and ([string]$m.Name -eq [string]$e.name)) {
+                    $cid = $m.Url; if ($m.Web) { $cid = 'web-' + (Normalize-WgKey ([string]$m.Maker + ' ' + [string]$m.Name)) }
+                    if ($cid -eq [string]$e.id) { $card = Get-VendorCard $m; break }
+                }
+            }
+        }
+        if ($card) { $set[$card.Id] = $true }
+    }
+    if ($gone.Count -gt 0) { foreach ($g in $gone) { [void]$h.Remove($g) }; Set-VendorInstalledFile $h }
 }
 
 function Update-Selection {
@@ -6121,7 +6197,8 @@ $worker = {
                 try { $made = @(Ensure-DesktopShortcut $app $before) } catch { }
                 if ($made.Count -gt 0) { $q.Enqueue("shortcut|$id|$($made -join ', ')") }
                 if (($newArp.Count -gt 0) -or ($made.Count -gt 0)) {
-                    if ($newArp.Count -gt 0) { $q.Enqueue("log|$id|Installed: $($newArp -join ', ')") }
+                    if ($newArp.Count -gt 0) { $q.Enqueue("log|$id|Installed: $($newArp -join ', ')"); $q.Enqueue("vinfo|$id|arp|" + ($newArp -join [char]31)) }
+                    elseif ($made.Count -gt 0) { $q.Enqueue("vinfo|$id|lnk|" + (Join-Path $desktop ($made[0] + '.lnk'))) }
                     try { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue } catch { }   # the installer is no longer needed
                     return 0
                 }
@@ -6137,6 +6214,7 @@ $worker = {
             try { $made = @(New-DirectShortcut $app $main.FullName) } catch { }
             if ($made.Count -gt 0) { $q.Enqueue("shortcut|$id|$($made -join ', ')") }
             $q.Enqueue("log|$id|Ready to use (no installer needed): $($main.FullName)")
+            $q.Enqueue("vinfo|$id|exe|" + $main.FullName)
             return 0
         }
 
@@ -6912,6 +6990,7 @@ $worker = {
                     if (Test-Path -LiteralPath $lnkPath) {
                         $code = 0
                         $sync.Queue.Enqueue("log|$($app.Id)|Desktop shortcut created: $leaf (opens $($app.Url))")
+                        $sync.Queue.Enqueue("vinfo|$($app.Id)|lnk|$lnkPath")
                         $sync.Queue.Enqueue("shortcut|$($app.Id)|$([string]$app.Name)")
                         try { Update-ShellIcons } catch { }
                     }
@@ -7210,6 +7289,7 @@ function Finish-InstalledScan {
             if ($wc) { $set[$wc.Id] = $true }
         }
     } catch { Write-DebugLog ('WinGet installed cards: ' + $_.Exception.Message) }
+    try { Restore-VendorInstalled $set } catch { Write-DebugLog ('vendor installed: ' + $_.Exception.Message) }
     $script:InstalledIds = $set
     foreach ($a in $script:Apps) { if ($a.StatusKey -eq 'st_installed' -and (-not $set.ContainsKey($a.Id))) { Set-Status $a '' } }
     try { if ($script:ScanResult.Names) { Set-Content -Path (Join-Path $script:SettingsDir 'installed_names.txt') -Value @($script:ScanResult.Names) -Encoding UTF8 } } catch { }
@@ -9408,6 +9488,7 @@ function Read-WorkQueue {
             }
             'upcount' { try { $r.ok = [int]$txt } catch { } }
             'shortcut' { Write-Log ($script:T.shortcutLog -f $txt) }
+            'vinfo'    { if ($item -and $item.IsVendor) { try { Save-VendorInstalled $item $txt } catch { Write-DebugLog ('vendor installed: ' + $_.Exception.Message) } } }
             'log' { Write-Log ('     ' + $txt) -Plain }
             'skip' {
                 # cancelled: no badge on the card (back to its normal state, or "Installed" if it was already on the PC)
@@ -9430,6 +9511,7 @@ function Read-WorkQueue {
                         Set-Status $item 'st_removed'; $r.ok++
                         Write-Log ([string][char]0x2714 + ' ' + $item.NameEn + ' - removed')
                         Set-InstalledFlag $item.Id $false
+                        if ($item.IsVendor) { try { Remove-VendorInstalled $item.Id } catch { } }
                     }
                     else {
                         Set-Status $item 'st_failed'; $r.fail++
