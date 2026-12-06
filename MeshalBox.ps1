@@ -5894,6 +5894,7 @@ $worker = {
                 $exe  = Join-Path $work $file
             }
             $part = $exe + '.part'
+            $zipLate = $false
             try { [void](New-Item -ItemType Directory -Path $dir -Force) } catch { $q.Enqueue("log|$id|$($_.Exception.Message)"); return $null }
 
             $q.Enqueue("log|$id|Downloading: $($app.Url)")
@@ -5927,7 +5928,11 @@ $worker = {
                     $fs = [System.IO.File]::OpenRead($part)
                     try {
                         $b0 = $fs.ReadByte(); $b1 = $fs.ReadByte()
-                        if ($isZip) { $valid = (($b0 -eq 0x50) -and ($b1 -eq 0x4B)) } else { $valid = (($b0 -eq 0x4D) -and ($b1 -eq 0x5A)) }
+                        if ($isZip) { $valid = (($b0 -eq 0x50) -and ($b1 -eq 0x4B)) }
+                        else {
+                            $valid = (($b0 -eq 0x4D) -and ($b1 -eq 0x5A))
+                            if ((-not $valid) -and ($b0 -eq 0x50) -and ($b1 -eq 0x4B)) { $valid = $true; $zipLate = $true }   # the link gave a ZIP after all
+                        }
                     } finally { $fs.Close() }
                 }
             } catch { }
@@ -5935,6 +5940,14 @@ $worker = {
                 Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
                 $q.Enqueue("log|$id|The downloaded file is not a valid installer.")
                 return $null
+            }
+            if ($zipLate) {
+                # unpacked like any ZIP download: moved to its own temp folder first
+                $work = Join-Path $env:TEMP ('meshalbox_' + [guid]::NewGuid().ToString('N'))
+                try { [void](New-Item -ItemType Directory -Path $work -Force) } catch { }
+                $file = [IO.Path]::GetFileNameWithoutExtension($file) + '.zip'
+                $exe = Join-Path $work $file
+                $isZip = $true
             }
             try { Move-Item -LiteralPath $part -Destination $exe -Force } catch { $q.Enqueue("log|$id|$($_.Exception.Message)"); return $null }
             if ($isZip) {
@@ -5951,6 +5964,16 @@ $worker = {
                 catch { $q.Enqueue("log|$id|Could not unpack the download: $($_.Exception.Message)"); return $null }
             }
 
+            # entries that exist before the installer runs: a NEW entry carrying the maker's name also counts as "installed"
+            # (FIFINE's installers do not always name their entry like the card, e.g. "fifine HT6" for "FIFINE Soundlink")
+            $arpBefore = New-Object 'System.Collections.Generic.HashSet[string]'
+            try { foreach ($it in (Get-ArpFast)) { if ($it.DisplayName) { [void]$arpBefore.Add([string]$it.DisplayName) } } } catch { }
+            $makerKey = Get-Norm ((([string]$name).Trim() -split '\s+')[0])
+            $testArpNew = {
+                if ($makerKey.Length -lt 3) { return $false }
+                try { foreach ($it in (Get-ArpFast)) { $dn = [string]$it.DisplayName; if ($dn -and (-not $arpBefore.Contains($dn)) -and ((Get-Norm $dn).Contains($makerKey))) { return $true } } } catch { }
+                return $false
+            }
             # explorer.exe starts the installer WITHOUT administrator rights (these launchers expect a normal user session)
             $q.Enqueue("log|$id|Starting the official installer ($file). It installs for your user - keep its window open until it finishes.")
             try { Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $exe + '"') } catch { $q.Enqueue("log|$id|$($_.Exception.Message)"); return $null }
@@ -5958,7 +5981,7 @@ $worker = {
             while ($sw.Elapsed.TotalMinutes -lt 10) {
                 if ($sync.Cancel) { return -1 }
                 Start-Sleep -Milliseconds 1500
-                if ($goOld) { $isDone = Test-GoXLRAppCurrent (Get-GoXLRAppEntry) $goNeed } else { $isDone = & $testArp }
+                if ($goOld) { $isDone = Test-GoXLRAppCurrent (Get-GoXLRAppEntry) $goNeed } else { $isDone = (& $testArp) -or (& $testArpNew) }
                 if ($isDone) { $hits++ } else { $hits = 0 }
                 if ($hits -ge 2) {
                     if ($work) { try { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
