@@ -5333,6 +5333,57 @@
       "domain": "dell.com",
       "desc": "Keeps the drivers and BIOS of Dell PCs up to date.",
       "descAr": "يحدّث تعريفات وبايوس أجهزة ديل."
+    },
+    {
+      "id": "FIFINE.Genie",
+      "en": "FIFINE Genie",
+      "ar": "فايفاين جيني",
+      "category": "Peripherals",
+      "detect": {"kw": ["FIFINE"]},
+      "domain": "fifinemicrophone.com",
+      "source": "direct",
+      "url": "https://genie.fifinedesign.com/windows/fifine%20Genie%202-Setup.exe",
+      "file": "FIFINE_Genie_2_Setup.exe",
+      "dir": "FIFINEGenie",
+      "desc": "FIFINE's control app for AM8PROT, SC8, H13, BM38, H19 microphones and lighting of GK8 and D6.",
+      "descAr": "تطبيق فايفاين للتحكم بمايكات AM8PROT وSC8 وH13 وBM38 وH19، وإضاءة GK8 وD6."
+    },
+    {
+      "id": "FIFINE.Soundlink",
+      "en": "FIFINE Soundlink",
+      "ar": "فايفاين ساوندلينك",
+      "category": "Peripherals",
+      "domain": "fifinemicrophone.com",
+      "source": "direct",
+      "url": "https://audio.fifinedesign.com/download/fifine_HT6_Setup.exe",
+      "dir": "FIFINESoundlink",
+      "desc": "Software for the FIFINE HT6 headset: EQ, sound effects and microphone settings.",
+      "descAr": "برنامج سماعة فايفاين HT6: معادل الصوت والمؤثرات وإعدادات المايك."
+    },
+    {
+      "id": "FIFINE.GK1",
+      "en": "FIFINE GK1",
+      "ar": "فايفاين GK1",
+      "category": "Peripherals",
+      "domain": "fifinemicrophone.com",
+      "source": "direct",
+      "url": "https://cdn.shopify.com/s/files/1/0064/7557/9457/files/fifine_GK1_Setup_v1.0_20251010.exe",
+      "dir": "FIFINEGK1",
+      "desc": "Software for the FIFINE GK1 keyboard: keys, lighting and macros.",
+      "descAr": "برنامج كيبورد فايفاين GK1: تخصيص المفاتيح والإضاءة والماكرو."
+    },
+    {
+      "id": "FIFINE.D6",
+      "en": "FIFINE D6",
+      "ar": "فايفاين D6",
+      "category": "Peripherals",
+      "domain": "fifinemicrophone.com",
+      "source": "direct",
+      "url": "https://fifine.key123.vip/win",
+      "file": "FIFINE_D6_Setup.exe",
+      "dir": "FIFINED6",
+      "desc": "Required app for the FIFINE AmpliGame D6 stream controller: keys, macros and game hotkeys.",
+      "descAr": "التطبيق اللازم لوحدة تحكم البث فايفاين AmpliGame D6: المفاتيح والماكرو واختصارات الألعاب."
     }
 
   ]
