@@ -4951,6 +4951,83 @@
       "descAr": "الطريقة الرسمية من جوجل لتشغيل ألعاب أندرويد على الكمبيوتر (يتطلب تفعيل المحاكاة الافتراضية)."
     },
     {
+      "id": "TASEmulators.BizHawk",
+      "en": "BizHawk",
+      "ar": "بيز هوك",
+      "category": "Emulators",
+      "domain": "tasvideos.org",
+      "desc": "Multi-system emulator for NES, SNES, Game Boy, GBA, N64, Genesis, PS1 and more, with TAS and rewind tools.",
+      "descAr": "محاكي لعدة أجهزة: NES وSNES وGame Boy وGBA وN64 وGenesis وPS1 وغيرها، مع أدوات الترجيع والتسجيل."
+    },
+    {
+      "id": "VisualBoyAdvance-M.VisualBoyAdvance-M",
+      "en": "VisualBoyAdvance-M",
+      "ar": "فيجوال بوي أدفانس",
+      "category": "Emulators",
+      "domain": "visualboyadvance-m.org",
+      "desc": "Classic Game Boy, Game Boy Color and Game Boy Advance emulator.",
+      "descAr": "محاكي Game Boy وGame Boy Color وGame Boy Advance الكلاسيكي."
+    },
+    {
+      "id": "ePSXe.ePSXe",
+      "en": "ePSXe",
+      "ar": "إي بي إس إكس إي",
+      "category": "Emulators",
+      "domain": "epsxe.com",
+      "extras": {
+        "folder": "ePSXe BIOS",
+        "readme": [
+          "ePSXe BIOS",
+          "==========",
+          "",
+          "[العربية]",
+          "محاكي ePSXe يحتاج ملف BIOS الخاص بجهاز PlayStation 1.",
+          "ملفات BIOS محمية بحقوق النشر ولا توجد نسخة رسمية للتنزيل، لذلك لا يستطيع البرنامج تنزيلها لك.",
+          "الطريقة القانونية: استخرج ملف BIOS من جهاز PS1 الذي تملكه.",
+          "1) انسخ ملف BIOS (امتداد .bin) إلى هذا المجلد.",
+          "2) افتح ePSXe ثم Config ثم Wizard Guide، واختر ملف BIOS من هذا المجلد.",
+          "",
+          "[English]",
+          "ePSXe needs a PlayStation 1 BIOS. BIOS files are copyrighted and there is no official download, so MeshalBox cannot fetch one.",
+          "The legal way is to dump the BIOS from a PS1 console you own.",
+          "1) Copy the BIOS file (.bin) into this folder.",
+          "2) Open ePSXe > Config > Wizard Guide and pick the BIOS file from this folder."
+        ]
+      },
+      "desc": "Long-standing PlayStation 1 emulator with plugin support.",
+      "descAr": "محاكي بلايستيشن 1 العريق مع دعم الإضافات."
+    },
+    {
+      "id": "Hydr8gon.NooDS",
+      "en": "NooDS",
+      "ar": "نو دي إس",
+      "category": "Emulators",
+      "domain": "github.com",
+      "source": "portable",
+      "dir": "NooDS",
+      "repo": "Hydr8gon/NooDS",
+      "asset": "windows\\.zip$",
+      "exe": "noods.exe",
+      "keep": [],
+      "desc": "Fast Nintendo DS and Game Boy Advance emulator.",
+      "descAr": "محاكي Nintendo DS وGame Boy Advance السريع."
+    },
+    {
+      "id": "skylersaleh.SkyEmu",
+      "en": "SkyEmu",
+      "ar": "سكاي إيمو",
+      "category": "Emulators",
+      "domain": "github.com",
+      "source": "portable",
+      "dir": "SkyEmu",
+      "repo": "skylersaleh/SkyEmu",
+      "asset": "Windows\\.exe$",
+      "exe": "SkyEmu.exe",
+      "keep": [],
+      "desc": "Accurate Game Boy, Game Boy Color, GBA and Nintendo DS emulator with a modern interface.",
+      "descAr": "محاكي دقيق لـ Game Boy وGame Boy Color وGBA وNintendo DS بواجهة حديثة."
+    },
+    {
       "id": "Microsoft.Sysinternals.Autologon",
       "en": "Autologon",
       "ar": "أوتولوجون",
