@@ -11,8 +11,8 @@
       "en": "Gamer",
       "ar": "قيمر",
       "glyph": "E7FC",
-      "desc": "Brave, Steam, Discord, your graphics card's app, the runtimes games need, and the software for your own mouse, keyboard and headset.",
-      "descAr": "بريف وستيم وديسكورد وبرنامج كرت الشاشة والـ Runtimes التي تحتاجها الألعاب، وبرامج ماوسك وكيبوردك وسماعتك.",
+      "desc": "Brave, WinRAR, Steam, Discord, your graphics card's app, the runtimes games need, and the software for your own mouse, keyboard and headset.",
+      "descAr": "بريف ووينرار وستيم وديسكورد وبرنامج كرت الشاشة والـ Runtimes التي تحتاجها الألعاب، وبرامج ماوسك وكيبوردك وسماعتك.",
       "apps": [
         "Microsoft.VCRedist.2005.x86",
         "Microsoft.VCRedist.2005.x64",
@@ -31,6 +31,7 @@
         "Microsoft.DotNet.DesktopRuntime.10",
         "Microsoft.DirectX",
         "Brave.Brave",
+        "RARLab.WinRAR",
         "Valve.Steam",
         "Discord.Discord"
       ],
