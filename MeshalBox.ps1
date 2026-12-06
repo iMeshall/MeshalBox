@@ -729,6 +729,66 @@ public static class MeshalDwm
         catch { }
     }
 }
+// Classic Win32 buttons of uninstaller windows (Opera's "Uninstall", "Yes" in a confirm box...). Some of them are not
+// reachable through UI Automation; they are listed here and "pressed" with a Space key message, which works where a
+// simulated mouse click does not.
+public static class MeshalWinButtons
+{
+    private delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc cb, IntPtr l);
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr p, EnumProc cb, IntPtr l);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, System.Text.StringBuilder sb, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, System.Text.StringBuilder sb, int n);
+    [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr h, int idx);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+
+    private static string Cls(IntPtr h) { var sb = new System.Text.StringBuilder(256); GetClassName(h, sb, 256); return sb.ToString(); }
+    private static string Txt(IntPtr h) { var sb = new System.Text.StringBuilder(512); GetWindowText(h, sb, 512); return sb.ToString(); }
+
+    // One line per push button of a visible window: hwnd TAB pid TAB windowClass TAB windowTitle TAB buttonText.
+    // Check boxes, radio buttons and group boxes are left out (they are never pressed).
+    public static string[] ListButtons()
+    {
+        var res = new System.Collections.Generic.List<string>();
+        EnumProc top = delegate (IntPtr w, IntPtr l)
+        {
+            if (!IsWindowVisible(w)) return true;
+            uint pid; GetWindowThreadProcessId(w, out pid);
+            string wc = Cls(w), wt = Txt(w);
+            EnumProc child = delegate (IntPtr c, IntPtr l2)
+            {
+                try
+                {
+                    if (!IsWindowVisible(c) || !IsWindowEnabled(c)) return true;
+                    if (!string.Equals(Cls(c), "Button", StringComparison.OrdinalIgnoreCase)) return true;
+                    int type = GetWindowLong(c, -16) & 0x0F;
+                    if (type != 0 && type != 1 && type != 0x0B && type != 0x0E && type != 0x0F) return true;
+                    string t = Txt(c);
+                    if (t.Length == 0) return true;
+                    res.Add(c.ToInt64() + "\t" + pid + "\t" + wc + "\t" + wt.Replace('\t', ' ') + "\t" + t.Replace('\t', ' '));
+                }
+                catch { }
+                return true;
+            };
+            EnumChildWindows(w, child, IntPtr.Zero);
+            GC.KeepAlive(child);
+            return true;
+        };
+        EnumWindows(top, IntPtr.Zero);
+        GC.KeepAlive(top);
+        return res.ToArray();
+    }
+
+    public static void Press(long hwnd)
+    {
+        IntPtr h = new IntPtr(hwnd);
+        PostMessage(h, 0x0100, (IntPtr)0x20, (IntPtr)0x00390001);                 // WM_KEYDOWN  Space
+        PostMessage(h, 0x0101, (IntPtr)0x20, (IntPtr)unchecked((int)0xC0390001)); // WM_KEYUP    Space
+    }
+}
 '@
     # Windows PowerShell 5.1 compiles Add-Type code with csc.exe on EVERY start (about 1-2 s before the window can appear).
     # The compiled DLL is kept in %LOCALAPPDATA%\MeshalBox\typecache and loaded directly on the next starts. Its file name
@@ -5357,6 +5417,33 @@ $worker = {
             if (-not $pidsBefore) { return }
             try {
                 if ($null -eq $uiaState.Ready) { try { Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes; $uiaState.Ready = $true } catch { $uiaState.Ready = $false } }
+                # 1) classic Win32 buttons (Opera's uninstaller and most old-style dialogs)
+                try {
+                    if (-not $uiaState.Pressed) { $uiaState.Pressed = @{} }
+                    $byWin = @{}
+                    foreach ($ln in @([MeshalWinButtons]::ListButtons())) {
+                        $f = $ln -split "`t"
+                        if ($f.Count -lt 5) { continue }
+                        $bpid = [int]$f[1]
+                        if (($bpid -eq $PID) -or $pidsBefore.Contains($bpid)) { continue }
+                        $bt = ([string]$f[4]).Replace('&', '').Trim()
+                        if ($bt -match "(?i)\b(no|cancel|don'?t|not|restart|reboot|back|later|keep|re-?install|repair|modify)\b|^لا|إلغاء|إعادة") { continue }
+                        if ($bt -notmatch '(?i)^\W*(yes|uninstall|remove|ok|next|finish|close|continue|done)\b|^نعم|^إزالة|^موافق|^التالي|^إنهاء|^إغلاق') { continue }
+                        $wkey = [string]$f[1] + '|' + [string]$f[2] + '|' + [string]$f[3]
+                        if (-not $byWin.ContainsKey($wkey)) { $byWin[$wkey] = @{ H = [long]$f[0]; T = $bt; Pid = $bpid; Title = [string]$f[3] } }
+                    }
+                    foreach ($wk in $byWin.Keys) {
+                        $bw = $byWin[$wk]
+                        $last = $uiaState.Pressed[[string]$bw.H]
+                        if ($last -and (((Get-Date) - $last).TotalSeconds -lt 3)) { continue }   # give the window time to react
+                        $pnW = ''; try { $pnW = (Get-Process -Id $bw.Pid -ErrorAction Stop).ProcessName } catch { continue }
+                        if ($pnW -match '(?i)^(explorer|meshalbox|powershell|pwsh)$') { continue }
+                        [MeshalWinButtons]::Press([long]$bw.H)
+                        $uiaState.Pressed[[string]$bw.H] = Get-Date
+                        $sync.Queue.Enqueue("log||Answered the uninstaller's question for you: '$($bw.T)' ($pnW).")
+                    }
+                } catch { }
+                # 2) UI Automation (modern dialogs)
                 if (-not $uiaState.Ready) { return }
                 $AE = [System.Windows.Automation.AutomationElement]
                 $btnCond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
@@ -5371,7 +5458,7 @@ $worker = {
                         $bn = ''; try { $bn = ([string]$b.Current.Name).Trim() } catch { }
                         if (-not $bn) { continue }
                         if ($bn -match "(?i)\b(no|cancel|don'?t|not|restart|reboot|back|later|keep)\b|^لا|إلغاء|إعادة التشغيل") { continue }
-                        if ($bn -match '(?i)^\W*(yes|uninstall|remove|delete|ok|next|finish|close|continue|done)\b|^نعم|^إزالة|^حذف|^موافق|^التالي|^إنهاء|^إغلاق') { $pick = $b; break }
+                        if ($bn -match '(?i)^\W*(yes|uninstall|remove|ok|next|finish|close|continue|done)\b|^نعم|^إزالة|^موافق|^التالي|^إنهاء|^إغلاق') { $pick = $b; break }
                     }
                     if ((-not $pick) -and ($allBtn.Count -gt 0)) {
                         # nothing safe to press: the buttons are written to the log (helps to support this uninstaller later)
@@ -6570,9 +6657,19 @@ $worker = {
                 $tail = ''
                 $parts = @($id -split '\.')
                 if ($parts.Count -ge 2) { $tail = (($parts | Select-Object -Skip 1) -join '') }
-                if ($tail.Length -ge 6) {
-                    $pk = @(Get-AppxPackage -Name ('*' + $tail + '*') -ErrorAction SilentlyContinue)
-                    if ($pk.Count -gt 0) {
+                $pk = @()
+                if ($tail.Length -ge 6) { $pk = @(Get-AppxPackage -Name ('*' + $tail + '*') -ErrorAction SilentlyContinue) }
+                if ($pk.Count -eq 0) {
+                    # Store ids such as 9P7BP5VNWKX5 say nothing about the package: its name is matched instead
+                    # ("Quick Assist" -> MicrosoftCorporationII.QuickAssist). Only one clear match is removed.
+                    $nk = Get-Norm ([string]$app.Name)
+                    if ($nk.Length -ge 6) {
+                        $pk = @(Get-AppxPackage -ErrorAction SilentlyContinue | Where-Object { (-not $_.IsFramework) -and ((Get-Norm ([string]$_.Name)).EndsWith($nk) -or (Get-Norm (([string]$_.Name) -replace '^[^.]+\.', '')) -eq $nk) })
+                        if (@($pk | Select-Object -ExpandProperty Name -Unique).Count -gt 1) { $pk = @() }
+                    }
+                }
+                if ($pk.Count -gt 0) {
+                    if ($true) {
                         $sync.Queue.Enqueue("log|$id|Found it as a Store package - removing it...")
                         foreach ($pkg in $pk) { Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction Stop }
                         return 0
@@ -6947,6 +7044,11 @@ $worker = {
                     $sync.Queue.Enqueue("log|$($app.Id)|User-scope app - retrying the removal without administrator rights...")
                     $code = Run-Winget $ucmd $app.Id 'install' $true
                 }
+                # Store apps (Quick Assist...): winget often cannot remove them by their Store id - the package is removed directly
+                if (($app.Source -eq 'msstore') -and (@(0, 3010, -1978334967, -1978335212) -notcontains $code) -and -not $sync.Cancel) {
+                    $sync.Queue.Enqueue("log|$($app.Id)|winget could not remove the Store app - removing its package directly...")
+                    $code = -1978335212
+                }
                 # winget could not match the installed program to this package id (0x8A150014): try the other ways of removing it
                 if (($code -eq -1978335212) -and -not $sync.Cancel) {
                     $fb = Remove-ByFallback $app (($app.Source -ne 'direct') -and ($app.Source -ne 'nvapp'))
@@ -7246,9 +7348,9 @@ $worker = {
             $wcmd = 'winget install --id ' + $app.Id + ' --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity'
             # installers that have a switch for "do not start the program when done" get it (passed through winget --custom)
             $noLaunch = @{
-                'Opera.Opera'   = '--launchopera=0 --setdefaultbrowser=0'
-                'Opera.OperaGX' = '--launchopera=0 --setdefaultbrowser=0'
-                'Opera.OperaAir' = '--launchopera=0 --setdefaultbrowser=0'
+                'Opera.Opera'    = '/launchopera=0 /setdefaultbrowser=0'
+                'Opera.OperaGX'  = '/launchopera=0 /setdefaultbrowser=0'
+                'Opera.OperaAir' = '/launchopera=0 /setdefaultbrowser=0'
             }
             if ($noLaunch.ContainsKey([string]$app.Id)) { $wcmd += ' --custom "' + $noLaunch[[string]$app.Id] + '"' }
             # the program is watched from the start: a window it opens during the install is closed at once
@@ -9501,9 +9603,12 @@ function Complete-DD {
     else {
         $card.DiscRef.State = 'notfound'
         if ($r) { $card.DiscRef.Checked = @($r.Checked); $card.DiscRef.Weak = @($r.Weak); $card.DiscRef.WgState = [string]$r.WingetState; if ($r.Device) { $card.DiscRef.Chip = [string]$r.Device.ChipVendor } }
-        Set-Status $card ''
         Set-DiscCardText $card
+        # nothing to install for this device (no program, no web tool): its card is removed - a card with nothing to offer
+        # only gets in the way. The reason stays in the log and in the device list (F5 / devices.txt).
         Write-Log ($label + ': ' + [string]$card.Tip)
+        [void]$script:ById.Remove($card.Id); [void]$script:Apps.Remove($card)
+        try { if ($card.IsSelected) { $card.IsSelected = $false; Update-Selection } } catch { }
     }
     Update-DetectedCount
     if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
