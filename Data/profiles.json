@@ -38,6 +38,113 @@
         "intel": "Intel.IntelDriverAndSupportAssistant"
       },
       "devices": true
+    },
+    {
+      "id": "streamer",
+      "en": "Streamer & Creator",
+      "ar": "ستريمر وصانع محتوى",
+      "glyph": "E714",
+      "desc": "Stream, record and edit: OBS, audio mixer, Twitch chat, screenshots and video editing.",
+      "descAr": "للبث والتسجيل والمونتاج: OBS ومكسر الصوت وشات تويتش والتصوير وتعديل الفيديو.",
+      "apps": [
+        "OBSProject.OBSStudio",
+        "VB-Audio.Voicemeeter.Banana",
+        "Discord.Discord",
+        "ChatterinoTeam.Chatterino",
+        "ShareX.ShareX",
+        "ByteDance.CapCut"
+      ],
+      "devices": true
+    },
+    {
+      "id": "developer",
+      "en": "Developer",
+      "ar": "مبرمج",
+      "glyph": "E943",
+      "desc": "VS Code, Git, GitHub Desktop, Node.js, Python, Windows Terminal, PowerShell 7 and Postman.",
+      "descAr": "VS Code وGit وGitHub Desktop وNode.js وPython وWindows Terminal وPowerShell 7 وPostman.",
+      "apps": [
+        "Microsoft.VisualStudioCode",
+        "Git.Git",
+        "GitHub.GitHubDesktop",
+        "OpenJS.NodeJS.LTS",
+        "Python.Python.3.14",
+        "Microsoft.WindowsTerminal",
+        "Microsoft.PowerShell",
+        "Postman.Postman",
+        "Notepad++.Notepad++"
+      ]
+    },
+    {
+      "id": "essentials",
+      "en": "New PC essentials",
+      "ar": "أساسيات الجهاز الجديد",
+      "glyph": "E80F",
+      "desc": "What every new PC needs: 7-Zip, VLC, Everything search, PowerToys and the common runtimes.",
+      "descAr": "ما يحتاجه كل جهاز جديد: 7-Zip وVLC والبحث السريع Everything وPowerToys والـ Runtimes الأساسية.",
+      "apps": [
+        "7zip.7zip",
+        "VideoLAN.VLC",
+        "voidtools.Everything",
+        "Microsoft.PowerToys",
+        "SumatraPDF.SumatraPDF",
+        "Microsoft.VCRedist.2015+.x64",
+        "Microsoft.VCRedist.2015+.x86",
+        "Microsoft.DotNet.DesktopRuntime.8",
+        "Microsoft.EdgeWebView2Runtime"
+      ]
+    },
+    {
+      "id": "checkup",
+      "en": "PC health check",
+      "ar": "فحص صحة الجهاز",
+      "glyph": "E9D9",
+      "desc": "For a new or used PC: hardware info, temperatures, disk health and speed, stress test and internet speed.",
+      "descAr": "لجهاز جديد أو مستعمل: معلومات القطع والحرارة وصحة وسرعة الهارد واختبار الثبات وسرعة الإنترنت.",
+      "apps": [
+        "REALiX.HWiNFO",
+        "CPUID.CPU-Z",
+        "TechPowerUp.GPU-Z",
+        "ALCPU.CoreTemp",
+        "CrystalDewWorld.CrystalDiskInfo",
+        "CrystalDewWorld.CrystalDiskMark",
+        "OCBase.OCCT.Personal",
+        "Maxon.CinebenchR23",
+        "Ookla.Speedtest.Desktop"
+      ]
+    },
+    {
+      "id": "office",
+      "en": "Student & Office",
+      "ar": "طالب ومكتب",
+      "glyph": "E8A5",
+      "desc": "Documents, PDFs, notes, online classes and meetings, cloud storage and translation.",
+      "descAr": "المستندات وملفات PDF والملاحظات والمحاضرات والاجتماعات والتخزين السحابي والترجمة.",
+      "apps": [
+        "TheDocumentFoundation.LibreOffice",
+        "SumatraPDF.SumatraPDF",
+        "Obsidian.Obsidian",
+        "Zoom.Zoom",
+        "Microsoft.Teams",
+        "Google.GoogleDrive",
+        "DeepL.DeepL"
+      ]
+    },
+    {
+      "id": "designer",
+      "en": "Designer",
+      "ar": "مصمم",
+      "glyph": "E790",
+      "desc": "Photo editing, drawing, vector design, 3D and video editing.",
+      "descAr": "تعديل الصور والرسم والتصميم المتجهي والـ 3D ومونتاج الفيديو.",
+      "apps": [
+        "GIMP.GIMP.3",
+        "KDE.Krita",
+        "Inkscape.Inkscape",
+        "BlenderFoundation.Blender",
+        "Figma.Figma",
+        "KDE.Kdenlive"
+      ]
     }
   ]
 }
