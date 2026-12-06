@@ -5652,8 +5652,11 @@ $worker = {
                 if ($made.Count -eq 0) { $made = @(New-DesktopShortcuts $app $before) }
                 if (($made.Count -eq 0) -and ($app.Source -ne 'msstore')) {
                     if (Test-DesktopHas $app) { return @() }            # there already is one (made earlier, by the installer, or by the user)
-                    Start-Sleep -Seconds 4                               # some installers write their Start Menu entry a little late
-                    $made = @(New-DesktopShortcuts $app $before)
+                    # some installers write their Start Menu entry a little late: checked every half second, at most 4 s
+                    for ($w = 0; ($w -lt 8) -and ($made.Count -eq 0); $w++) {
+                        Start-Sleep -Milliseconds 500
+                        $made = @(New-DesktopShortcuts $app $before)
+                    }
                     if (($made.Count -eq 0) -and (-not (Test-DesktopHas $app))) { $made = @(New-DirectShortcut $app) }
                     if (($made.Count -eq 0) -and (-not (Test-DesktopHas $app))) { $sync.Queue.Enqueue("log|$($app.Id)|No desktop shortcut could be made: the program file was not found.") }
                 }
@@ -7042,7 +7045,8 @@ $worker = {
                 } catch { }
             }
             $wcmd = 'winget install --id ' + $app.Id + ' --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity'
-            if ($app.Source) { $wcmd += ' --source ' + $app.Source }
+            # always name the source: without it winget also asks the Microsoft Store source about every WinGet package (seconds per app)
+            if ($app.Source) { $wcmd += ' --source ' + $app.Source } else { $wcmd += ' --source winget' }
             $wId = ''; if ($app.Lingers) { $wId = $app.Id }
             $code = Run-Winget $wcmd $app.Id 'install' $false $wId 'present' ([string]$app.Name)
 
@@ -7065,7 +7069,7 @@ $worker = {
             # Installed (or already installed) -> make sure the app has a shortcut on the desktop
             if (@(0, 3010, -1978334967, -1978335135, -1978335189) -contains $code) {
                 try {
-                    if ($code -ne -1978335135 -and $code -ne -1978335189) { Start-Sleep -Milliseconds 1500 }
+                    if ($code -ne -1978335135 -and $code -ne -1978335189) { Start-Sleep -Milliseconds 500 }   # the shortcut step below waits more only if needed
                     $made = @(Ensure-DesktopShortcut $app $before)
                     if ($made.Count -gt 0) { $sync.Queue.Enqueue("shortcut|$($app.Id)|$($made -join ', ')") }
                 } catch { }
@@ -9569,8 +9573,33 @@ function Read-WorkQueue {
     }
 }
 
+# WinGet downloads through Windows' Delivery Optimization by default, which is slow or stalls on many networks.
+# Its official "network.downloader" setting = "wininet" downloads directly. Set once, only when the person has not
+# chosen a downloader themselves; every other WinGet setting is kept.
+function Set-WingetFastDownloader {
+    if ($script:WgDownloaderDone) { return }
+    $script:WgDownloaderDone = $true
+    try {
+        $f = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\settings.json'
+        $cfg = $null
+        if (Test-Path -LiteralPath $f) {
+            $raw = [System.IO.File]::ReadAllText($f)
+            $clean = [regex]::Replace($raw, '(?m)^\s*//.*$', '')           # WinGet allows // comment lines
+            if ($clean.Trim()) { $cfg = $clean | ConvertFrom-Json -ErrorAction Stop }
+        }
+        if (-not $cfg) { $cfg = [pscustomobject]@{ '$schema' = 'https://aka.ms/winget-settings.schema.json' } }
+        if ($cfg.network -and $cfg.network.downloader) { return }          # already chosen: left as it is
+        if (-not $cfg.network) { $cfg | Add-Member -NotePropertyName network -NotePropertyValue ([pscustomobject]@{}) -Force }
+        $cfg.network | Add-Member -NotePropertyName downloader -NotePropertyValue 'wininet' -Force
+        [void](New-Item -ItemType Directory -Path (Split-Path -Parent $f) -Force)
+        [System.IO.File]::WriteAllText($f, ($cfg | ConvertTo-Json -Depth 10), (New-Object System.Text.UTF8Encoding($false)))
+        Write-DebugLog 'WinGet: network.downloader set to wininet'
+    } catch { Write-DebugLog ('WinGet downloader setting: ' + $_.Exception.Message) }
+}
+
 function Start-Work {
     param([string]$Mode, $Sel)
+    if (($Mode -ne 'uninstall')) { Set-WingetFastDownloader }
     $script:Mode = $Mode
     $script:Busy = $true
     $total = 1
