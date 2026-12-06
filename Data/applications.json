@@ -242,7 +242,7 @@
       "id": "Guru3D.Afterburner",
       "en": "MSI Afterburner",
       "ar": "إم إس آي أفتربيرنر",
-      "category": "Gaming",
+      "category": "Benchmark",
       "domain": "msi.com",
       "desc": "The popular GPU tool for overclocking, fan curves, and on-screen stats.",
       "descAr": "أشهر أداة لرفع تردد كرت الشاشة وضبط المراوح وعرض الأداء المباشر على الشاشة."
@@ -3070,7 +3070,7 @@
       "id": "Guru3D.RTSS",
       "en": "RivaTuner Statistics Server",
       "ar": "ريفا تيونر RTSS",
-      "category": "Gaming",
+      "category": "Benchmark",
       "domain": "guru3d.com",
       "desc": "The FPS counter and frame limiter behind the MSI Afterburner overlay.",
       "descAr": "عدّاد FPS ومحدّد الإطارات الذي يعمل خلف ظهور MSI Afterburner داخل اللعبة."
@@ -4629,6 +4629,42 @@
       "domain": "resplendence.com",
       "desc": "Explains blue screen (BSOD) crashes and the driver that caused them.",
       "descAr": "يشرح سبب الشاشة الزرقاء والتعريف المسبب لها."
+    },
+    {
+      "id": "UserBenchmark.UserBenchmark",
+      "en": "UserBenchmark",
+      "ar": "يوزر بنش مارك",
+      "category": "Benchmark",
+      "domain": "userbenchmark.com",
+      "desc": "Quick check of CPU, GPU, RAM and disk against thousands of identical PCs - spots parts running below their normal speed.",
+      "descAr": "فحص سريع للمعالج وكرت الشاشة والذاكرة والقرص ومقارنتها بآلاف الأجهزة المماثلة، ويكشف القطعة التي تعمل أقل من سرعتها الطبيعية."
+    },
+    {
+      "id": "Intel.ProcessorDiagnosticTool",
+      "en": "Intel Processor Diagnostic Tool",
+      "ar": "أداة فحص معالجات إنتل",
+      "category": "Benchmark",
+      "domain": "intel.com",
+      "desc": "Official Intel test that checks the processor works correctly (Intel CPUs only).",
+      "descAr": "الفحص الرسمي من إنتل للتأكد أن المعالج يعمل بشكل سليم (لمعالجات إنتل فقط)."
+    },
+    {
+      "id": "Nvidia.FrameView",
+      "en": "NVIDIA FrameView",
+      "ar": "إنفيديا فريم فيو",
+      "category": "Benchmark",
+      "domain": "nvidia.com",
+      "desc": "Measure FPS, frame times, latency and GPU power use in games.",
+      "descAr": "قياس الإطارات وزمن الإطار والتأخير واستهلاك طاقة كرت الشاشة في الألعاب."
+    },
+    {
+      "id": "leeter.WinMTR",
+      "en": "WinMTR",
+      "ar": "وين إم تي آر",
+      "category": "Benchmark",
+      "domain": "winmtr.net",
+      "desc": "Network latency test: ping and packet loss on every hop to a game server or website.",
+      "descAr": "قياس تأخير الشبكة: البنق وفقدان الحزم في كل نقطة حتى سيرفر اللعبة أو الموقع."
     },
     {
       "id": "CGSecurity.TestDisk",
