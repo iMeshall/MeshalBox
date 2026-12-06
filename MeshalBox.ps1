@@ -2461,30 +2461,6 @@ foreach ($n in 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIco
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
-# ---- Idle CPU: the animated header logo and the title shine are endless 60 fps animations. They kept WPF drawing frames
-# (and the title's opacity mask being re-rendered) even while the window was minimized or behind other windows.
-# They are paused while MeshalBox is minimized or not the active window, and continue where they stopped when it is
-# active again. Nothing changes while the person is looking at / using the window.
-$script:HeaderAnimPaused = $false
-function Set-HeaderAnimPaused {
-    param([bool]$Pause)
-    if ($Pause -eq $script:HeaderAnimPaused) { return }
-    $script:HeaderAnimPaused = $Pause
-    foreach ($pair in @(@('sbLogoLoop', $script:imgLogo), @('sbShineLoop', $script:txtTitleShine))) {
-        try {
-            $bs = $window.FindName([string]$pair[0])
-            if ($bs -and $bs.Storyboard -and $pair[1]) {
-                if ($Pause) { $bs.Storyboard.Pause($pair[1]) } else { $bs.Storyboard.Resume($pair[1]) }
-            }
-        } catch { }
-    }
-}
-$window.Add_Deactivated({ Set-HeaderAnimPaused $true })
-$window.Add_Activated({ Set-HeaderAnimPaused $false })
-$window.Add_StateChanged({
-        if ($window.WindowState -eq [System.Windows.WindowState]::Minimized) { Set-HeaderAnimPaused $true }
-        elseif ($window.IsActive) { Set-HeaderAnimPaused $false }
-    })
 
 # ----------------------------------------------------------------------------
 # 6. Helper functions
