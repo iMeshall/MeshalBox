@@ -216,7 +216,6 @@
       "source": "direct",
       "url": "https://download.overwolf.com/install/Download",
       "file": "OverwolfInstaller.exe",
-      "page": "https://www.overwolf.com/",
       "dir": "OverwolfSetup",
       "desc": "A platform for in-game apps that add overlays, stats, and tools.",
       "descAr": "منصة لتطبيقات وإضافات داخل الألعاب تضيف واجهات وإحصائيات وأدوات للألعاب الشهيرة."
@@ -953,17 +952,6 @@
       "domain": "figma.com",
       "desc": "A collaborative design tool for UI/UX, prototypes, and graphics.",
       "descAr": "أداة تصميم تعاونية لواجهات المستخدم والنماذج الأولية والرسومات."
-    },
-    {
-      "id": "BlackmagicDesign.DaVinciResolve",
-      "en": "DaVinci Resolve",
-      "ar": "دافنشي ريزولف",
-      "category": "Design",
-      "domain": "blackmagicdesign.com",
-      "source": "direct",
-      "page": "https://www.blackmagicdesign.com/products/davinciresolve",
-      "desc": "A pro video editor with color grading and effects. Free version available.",
-      "descAr": "محرر فيديو احترافي مع تصحيح ألوان وصوت وتأثيرات. تتوفر نسخة مجانية."
     },
     {
       "id": "Meltytech.Shotcut",
@@ -2825,29 +2813,6 @@
       "dir": "GloriousCORE",
       "desc": "One app to configure most Glorious mice and keyboards: macros, RGB, DPI, polling rate and firmware.",
       "descAr": "برنامج واحد يضبط معظم ماوسات ولوحات مفاتيح Glorious: الماكرو والإضاءة وDPI ومعدل الاستطلاع والبرنامج الثابت."
-    },
-    {
-      "id": "https://wooting.io/wootility",
-      "en": "Wootility",
-      "ar": "ووتيليتي",
-      "category": "Peripherals",
-      "detect": {"kw": ["Wooting"], "vid": ["31E3"]},
-      "domain": "wooting.io",
-      "source": "web",
-      "webtool": true,
-      "desc": "Wootility configures Wooting analog keyboards. (Opens the web app.)",
-      "descAr": "Wootility يضبط لوحات مفاتيح Wooting التناظرية. (يفتح تطبيق الويب.)"
-    },
-    {
-      "id": "https://usevia.app",
-      "en": "VIA",
-      "ar": "في آي إيه (VIA)",
-      "category": "Peripherals",
-      "domain": "usevia.app",
-      "source": "web",
-      "webtool": true,
-      "desc": "VIA is a web tool to remap compatible keyboards. (Opens the web app.)",
-      "descAr": "VIA أداة ويب لإعادة تعيين وتخصيص لوحات المفاتيح المتوافقة. (يفتح تطبيق الويب.)"
     },
     {
       "id": "QMK.QMKToolbox",
@@ -5247,40 +5212,6 @@
       "domain": "vgnlab.com.cn",
       "desc": "Device management software for VGN gaming mice and keyboards.",
       "descAr": "برنامج إدارة أجهزة VGN (ماوسات ولوحات مفاتيح الألعاب)."
-    },
-    {
-      "id": "https://attackshark.com/pages/driver-download",
-      "en": "ATTACK SHARK Driver",
-      "ar": "درايفر ATTACK SHARK",
-      "category": "Peripherals",
-      "detect": {"kw": ["Attack Shark", "ATTACKSHARK"]},
-      "domain": "attackshark.com",
-      "source": "web",
-      "desc": "Opens ATTACK SHARK's official driver page: pick your mouse or keyboard model (many models use a browser-based driver, so there is no single installer).",
-      "descAr": "يفتح صفحة التعريفات الرسمية لـ ATTACK SHARK: اختر موديل الماوس أو لوحة المفاتيح (كثير من الموديلات تستخدم تعريفاً يعمل في المتصفح فلا يوجد مثبّت واحد)."
-    },
-    {
-      "id": "https://www.a-jazz.com/",
-      "en": "AJAZZ Driver",
-      "ar": "درايفر AJAZZ",
-      "category": "Peripherals",
-      "detect": {"kw": ["AJAZZ"]},
-      "domain": "a-jazz.com",
-      "source": "web",
-      "desc": "Opens AJAZZ's official website: pick your keyboard, mouse or Stream Dock model and download its driver.",
-      "descAr": "يفتح موقع AJAZZ الرسمي: اختر موديل لوحة المفاتيح أو الماوس أو Stream Dock ونزّل تعريفه."
-    },
-    {
-      "id": "https://ajazz.driveall.cn/#/",
-      "en": "AJAZZ Web Driver",
-      "ar": "درايفر AJAZZ (ويب)",
-      "category": "Peripherals",
-      "detect": {"kw": ["AK820"]},
-      "domain": "a-jazz.com",
-      "source": "web",
-      "webtool": true,
-      "desc": "Web configurator for AJAZZ keyboards such as the AK820 series: remap keys, lighting and macros in the browser, no software to install. (Opens the web app.)",
-      "descAr": "أداة ويب لضبط كيبوردات AJAZZ مثل سلسلة AK820: إعادة تعيين الأزرار والإضاءة والماكرو من المتصفح بدون تثبيت برنامج. (يفتح تطبيق الويب.)"
     },
     {
       "id": "Asus.GpuTweak3.Stable",
