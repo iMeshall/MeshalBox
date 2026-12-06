@@ -2054,6 +2054,60 @@ try {
       </Setter>
     </Style>
 
+    <!-- Profiles menu row: hover / keyboard focus shows a tinted row with an accent bar; Tag="on" marks the profile whose selection is in place -->
+    <Style x:Key="ProfBtn" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="0,1"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border x:Name="b" CornerRadius="9" Background="Transparent" BorderThickness="1" BorderBrush="Transparent"/>
+              <Border x:Name="tint" CornerRadius="9" Background="{DynamicResource Accent}" Opacity="0"/>
+              <Border x:Name="bar" Width="3.5" CornerRadius="2" Margin="3,9" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Opacity="0"/>
+              <Grid Margin="16,10,12,10">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+                <Border x:Name="chk" Grid.Column="1" Width="20" Height="20" CornerRadius="10" Margin="10,0,0,0" VerticalAlignment="Center"
+                        Background="{DynamicResource Accent}" Visibility="Collapsed">
+                  <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Foreground="{DynamicResource OnAccent}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+              </Grid>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Tag" Value="on">
+                <Setter TargetName="chk" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="tint" Property="Opacity" Value="0.10"/>
+                <Setter TargetName="bar" Property="Opacity" Value="1"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" To="0.16" Duration="0:0:0.12"/>
+                  <DoubleAnimation Storyboard.TargetName="bar" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="bar" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="tint" Property="Opacity" Value="0.16"/>
+                <Setter TargetName="bar" Property="Opacity" Value="1"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="tint" Property="Opacity" Value="0.26"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- Appearance panel button (mode + colour choices); Tag="sel" marks the active one -->
     <Style x:Key="PalBtn" TargetType="Button">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
@@ -10693,6 +10747,8 @@ $lstCats.Add_SelectionChanged({
         if ($sel) {
             $script:Cat = $sel.Key
             $script:WgExpandedQ = $null        # leaving a category folds WinGet results back behind the button
+            # first opening: the scan runs in front of the person with the radar - also when a profile already scanned quietly
+            # (that quiet result is simply checked again here, which is quick, so the section always opens the same way)
             if (($script:Cat -eq 'MyPeripherals') -and $script:DevFirstOpen) { $script:DevFirstOpen = $false; Start-DeviceScan -Show }
             Refresh-Grid
             # every category opens at its beginning, not where the previous one was scrolled to
@@ -10765,8 +10821,9 @@ function Build-ProfileMenu {
     $ar = ($script:Lang -eq 'ar')
     foreach ($p in $script:Profiles) {
         $b = New-Object System.Windows.Controls.Button
-        $b.Style = $window.FindResource('MenuBtn')
-        $b.Tag = [string]$p.id
+        $b.Style = $window.FindResource('ProfBtn')
+        $b.Uid = [string]$p.id
+        $b.Tag = ''
         $b.HorizontalContentAlignment = 'Stretch'
         $sp = New-Object System.Windows.Controls.StackPanel
         $h = New-Object System.Windows.Controls.StackPanel; $h.Orientation = 'Horizontal'
@@ -10775,6 +10832,7 @@ function Build-ProfileMenu {
             $g.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe Fluent Icons, Segoe MDL2 Assets')
             try { $g.Text = [string][char]([Convert]::ToInt32([string]$p.glyph, 16)) } catch { }
             $g.FontSize = 16; $g.Margin = New-Object System.Windows.Thickness(0, 1, 10, 0); $g.VerticalAlignment = 'Center'
+            $g.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'Accent')
             [void]$h.Children.Add($g)
         }
         $tt = New-Object System.Windows.Controls.TextBlock
@@ -10789,8 +10847,23 @@ function Build-ProfileMenu {
             [void]$sp.Children.Add($d)
         }
         $b.Content = $sp
-        $b.Add_Click({ param($s, $e) $script:popProfiles.IsOpen = $false; Invoke-Profile ([string]$s.Tag) })
+        $b.Add_Click({ param($s, $e) $script:popProfiles.IsOpen = $false; Invoke-Profile ([string]$s.Uid) })
         [void]$script:profList.Children.Add($b)
+    }
+}
+
+# The profile whose selection is still in place gets a tick (and an accent frame) in the menu:
+# every program it selected is still selected. Undo, clearing the selection or installing them removes the tick.
+$script:ProfileSel = @{}
+function Update-ProfileMarks {
+    foreach ($b in $script:profList.Children) {
+        $on = $false
+        $ids = $script:ProfileSel[[string]$b.Uid]
+        if ($ids -and (@($ids).Count -gt 0)) {
+            $on = $true
+            foreach ($i in $ids) { if ((-not $script:ById.ContainsKey($i)) -or (-not $script:ById[$i].IsSelected)) { $on = $false; break } }
+        }
+        $b.Tag = $(if ($on) { 'on' } else { '' })
     }
 }
 
@@ -10822,7 +10895,7 @@ function Invoke-Profile([string]$Id) {
         $gm = Get-GpuMakers
         foreach ($k in @($gm.Keys)) { $gid = [string]$p.gpu.$k; if ($gid) { $ids.Add($gid) }; $gpuNames += $k }
     }
-    $run = @{ Name = $name; Added = 0; Installed = 0; Ambiguous = 0; Ids = (New-Object System.Collections.Generic.List[string]); InstNames = (New-Object System.Collections.Generic.List[string]) }
+    $run = @{ Id = [string]$p.id; Name = $name; Added = 0; Installed = 0; Ambiguous = 0; Ids = (New-Object System.Collections.Generic.List[string]); InstNames = (New-Object System.Collections.Generic.List[string]) }
     foreach ($i in $ids) {
         if (-not $script:ById.ContainsKey($i)) { continue }
         $a = $script:ById[$i]
@@ -10837,7 +10910,7 @@ function Invoke-Profile([string]$Id) {
         else {
             Update-Selection
             $script:ProfileWaitDevices = $true
-            $script:DevFirstOpen = $false       # Device Detection will open straight on these results
+            # the scan runs quietly: Device Detection keeps showing 0 and still plays its radar the first time it is opened
             if (-not $script:DevBusy) { Start-DeviceScan }
             Show-Notice -Kind info -Text ($script:T.profScanning -f $name, (Format-Apps $run.Added))
             return
@@ -10907,6 +10980,8 @@ function Complete-Profile {
     if ($script:Cat -eq 'Selected') { Refresh-Grid }
     # Undo un-selects exactly what the profile selected
     $script:UndoIds = $run.Ids.ToArray()
+    $script:ProfileSel.Clear()                    # one profile at a time carries the tick: the latest one
+    if ($run.Id) { $script:ProfileSel[[string]$run.Id] = $run.Ids.ToArray() }
     $undo = {
         foreach ($id in $script:UndoIds) { if ($script:ById.ContainsKey($id)) { $script:ById[$id].IsSelected = $false } }
         Update-Selection
@@ -10936,6 +11011,7 @@ $window.Add_Activated({
 $btnProfiles.Add_Click({
         $script:menuLayer.Visibility = 'Collapsed'
         $script:popProfiles.FlowDirection = $window.FlowDirection
+        if (-not $script:popProfiles.IsOpen) { try { Update-ProfileMarks } catch { } }
         $script:popProfiles.IsOpen = (-not $script:popProfiles.IsOpen)
     })
 
