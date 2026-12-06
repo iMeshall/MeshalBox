@@ -174,6 +174,7 @@ public class MeshalApp : INotifyPropertyChanged
     public string Category { get; set; }
     public string[] DetectKw { get; set; }   // MyPeripherals: words in a device name / maker that make this program show up
     public string[] DetectVid { get; set; }  // MyPeripherals: USB vendor ids (4 hex digits) that do the same
+    public string[] DetectIds { get; set; }  // MyPeripherals: exact USB ids "VVVV:PPPP" (or "VVVV:*"): a sure match that beats maker-only matches
     public bool WebTool { get; set; }        // web-based configurator (VIA, AJAZZ web driver...): opening it is the whole job, nothing to install
     public string DetectGroup { get; set; }  // software family (e.g. "logitech"): programs of one family compete for a device, only the most relevant is shown
     public string[] DetectModels { get; set; } // regex list: device names this program officially supports (a model match beats a maker-only match)
@@ -1331,6 +1332,7 @@ foreach ($e in $catalog.apps) {
     if ($e.detect) {
         if ($e.detect.kw)  { $a.DetectKw  = [string[]]@($e.detect.kw  | ForEach-Object { [string]$_ }) }
         if ($e.detect.vid) { $a.DetectVid = [string[]]@($e.detect.vid | ForEach-Object { ([string]$_).ToUpper() }) }
+        if ($e.detect.ids) { $a.DetectIds = [string[]]@($e.detect.ids | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}:([0-9A-Fa-f]{4}|\*)$' } | ForEach-Object { ([string]$_).ToUpper() }) }
         if ($e.detect.group) { $a.DetectGroup = [string]$e.detect.group }
         if ($e.detect.models) { $a.DetectModels = [string[]]@($e.detect.models | ForEach-Object { [string]$_ }) }
         if ($e.detect.priority) { $a.DetectPriority = [int]$e.detect.priority }
@@ -3932,7 +3934,7 @@ function Load-Vendors {
                     $n0 = Normalize-SearchKey ([string]$nm)
                     if (($n0.Length -ge 2) -and (-not $sk.Contains($n0))) { $sk.Add($n0) }
                 }
-                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Ids = @(@($m.ids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }); Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray() })
+                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Ids = @(@($m.ids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }); Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray(); Vids = @(@($v.vids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }) })
                 $ok++
             }
         }
@@ -5350,7 +5352,7 @@ $worker = {
         # the person already chose "Remove" in MeshalBox. Only windows of processes that started after the removal began are
         # looked at, and only a button that confirms (Yes / Uninstall / Remove / OK / Next / Finish / Close) is pressed -
         # never No / Cancel / Don't / Restart / Reboot.
-        $uiaState = @{ Ready = $null }                                  # UI Automation loaded once
+        $uiaState = @{ Ready = $null; Seen = @{} }                      # UI Automation loaded once; windows already reported
         function Invoke-AutoConfirm($pidsBefore) {
             if (-not $pidsBefore) { return }
             try {
@@ -5364,11 +5366,21 @@ $worker = {
                     $pn = ''; try { $pn = (Get-Process -Id $wp -ErrorAction Stop).ProcessName } catch { continue }
                     if ($pn -match '(?i)^(explorer|meshalbox|powershell|pwsh|searchhost|startmenuexperiencehost|shellexperiencehost|textinputhost)$') { continue }
                     $pick = $null
-                    foreach ($b in @($w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond))) {
+                    $allBtn = @($w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond))
+                    foreach ($b in $allBtn) {
                         $bn = ''; try { $bn = ([string]$b.Current.Name).Trim() } catch { }
                         if (-not $bn) { continue }
                         if ($bn -match "(?i)\b(no|cancel|don'?t|not|restart|reboot|back|later|keep)\b|^لا|إلغاء|إعادة التشغيل") { continue }
                         if ($bn -match '(?i)^\W*(yes|uninstall|remove|delete|ok|next|finish|close|continue|done)\b|^نعم|^إزالة|^حذف|^موافق|^التالي|^إنهاء|^إغلاق') { $pick = $b; break }
+                    }
+                    if ((-not $pick) -and ($allBtn.Count -gt 0)) {
+                        # nothing safe to press: the buttons are written to the log (helps to support this uninstaller later)
+                        $wk = [string]$wp + ':' + [string]$w.Current.Name
+                        if (-not $uiaState.Seen.ContainsKey($wk)) {
+                            $uiaState.Seen[$wk] = $true
+                            $names = @($allBtn | ForEach-Object { try { ([string]$_.Current.Name).Trim() } catch { '' } } | Where-Object { $_ }) -join ' / '
+                            $sync.Queue.Enqueue("log||A window of $pn is waiting ('$([string]$w.Current.Name)': $names) - MeshalBox did not answer it.")
+                        }
                     }
                     if ($pick) {
                         $inv = $null
@@ -5381,22 +5393,73 @@ $worker = {
                 }
             } catch { }
         }
+        # Known uninstallers with their quiet switches. Returns 0 when the program is gone, $null when this does not apply
+        # (then winget is used as usual).
+        function Invoke-KnownQuietUninstall($app) {
+            $entries = @(Get-ArpEntries $app | Where-Object { $_.UninstallString })
+            if ($entries.Count -eq 0) { return $null }
+            $want = Get-Norm ([string]$app.Name)
+            $exact = @($entries | Where-Object { (Get-Norm ([string]$_.DisplayName)) -eq $want })
+            if ($exact.Count -eq 0) { return $null }                                        # only an entry with exactly this name (never "Discord" for "Discord PTB")
+            $entries = $exact
+            $ran = $false
+            foreach ($e in $entries) {
+                $u = ([string]$e.UninstallString).Trim()
+                $cmd = $null
+                if (($u -match '(?i)opera[^"]*\\(launcher|opera|installer)\.exe') -and ($u -match '(?i)--uninstall')) {
+                    $cmd = $u
+                    if ($cmd -notmatch '(?i)--runimmediately') { $cmd += ' --runimmediately' }
+                    if ($cmd -notmatch '(?i)--deleteuserprofile') { $cmd += ' --deleteuserprofile=0' }    # the person's bookmarks / data are kept
+                }
+                elseif ($u -match '(?i)\\Update\.exe"?\s+--uninstall') {                     # Squirrel (Discord and others)
+                    $cmd = $u; if ($cmd -notmatch '(?i)\s-s(\s|$)') { $cmd += ' -s' }
+                }
+                if (-not $cmd) { continue }
+                $sync.Queue.Enqueue("log|$($app.Id)|Removing $([string]$e.DisplayName) with its own uninstaller (quiet)...")
+                $acB = $null; try { $acB = Get-PidSet } catch { }
+                $psi = New-Object System.Diagnostics.ProcessStartInfo
+                $psi.FileName = $env:ComSpec
+                $psi.Arguments = '/d /c "' + $cmd + '"'
+                $psi.UseShellExecute = $false
+                $psi.CreateNoWindow = $true
+                $p = [System.Diagnostics.Process]::Start($psi)
+                $sw = [System.Diagnostics.Stopwatch]::StartNew()
+                while ((-not $p.WaitForExit(700)) -and ($sw.Elapsed.TotalMinutes -lt 10)) {
+                    Invoke-AutoConfirm $acB
+                    if ($sync.Cancel) { Stop-Tree $p.Id; return $null }
+                }
+                $ran = $true
+            }
+            if (-not $ran) { return $null }
+            # the uninstaller may hand over to a helper and return early: wait up to 60 s for its entry to disappear
+            for ($i = 0; $i -lt 60; $i++) {
+                $left = @(Get-ArpEntries $app | Where-Object { (Get-Norm ([string]$_.DisplayName)) -eq $want })
+                if ($left.Count -eq 0) { return 0 }
+                Start-Sleep -Milliseconds 1000
+            }
+            return $null                                                                    # still there: winget gets its turn
+        }
         function Get-PidSet {
             $h = New-Object 'System.Collections.Generic.HashSet[int]'
             foreach ($pp0 in @(Get-Process -ErrorAction SilentlyContinue)) { [void]$h.Add([int]$pp0.Id) }
             return ,$h
         }
-        function Add-LaunchWatch($app, $pidsBefore) {
+        function Add-LaunchWatch($app, $pidsBefore, $exclude = @()) {
             if ((-not $pidsBefore) -or ($app.Cli) -or ([string]$app.Id -like 'CitizenFX.*')) { return }   # FiveM / RedM: their launcher IS the setup
             $keys = @()
             $nm = Get-Norm ([string]$app.Name); if ($nm.Length -ge 4) { $keys += $nm }
             # (not the first word alone: "Microsoft Teams" must never close other Microsoft programs)
             $idp = @(([string]$app.Id) -split '\.'); if ($idp.Count -ge 2) { $tl = Get-Norm (($idp | Select-Object -Skip 1) -join ''); if (($tl.Length -ge 5) -and ($keys -notcontains $tl)) { $keys += $tl } }
             $dirs = @(); try { $dirs = @((Get-AppFootprint $app).Dirs) } catch { }
-            [void]$launchWatch.Add(@{ Id = [string]$app.Id; Name = [string]$app.Name; Keys = $keys; Dirs = $dirs; Before = $pidsBefore; Until = (Get-Date).AddSeconds(90) })
+            foreach ($old in @($launchWatch)) { if ($old.Id -eq [string]$app.Id) { $launchWatch.Remove($old) } }
+            [void]$launchWatch.Add(@{ Id = [string]$app.Id; Name = [string]$app.Name; Keys = $keys; Dirs = $dirs; Exclude = @($exclude | Where-Object { $_ }); Before = $pidsBefore; Until = (Get-Date).AddMinutes(30) })
         }
-        function Invoke-LaunchWatch([int]$waitMs = 0) {
+        # -Live: called WHILE the installer runs (every ~0.7 s). A window the installer opens is killed at once, before it is
+        # in the way; the watch stays on (the program may start again a moment later). Only processes that show a window,
+        # do not run from the temp folder (where installers unpack themselves) and are not installers are touched.
+        function Invoke-LaunchWatch([int]$waitMs = 0, [switch]$Live) {
             if ($launchWatch.Count -eq 0) { return }
+            $tmpDir = [string]$env:TEMP
             $skipRxL = '(?i)setup|install|unins|update|updater|crash|helper|service|svc|winget|msiexec|powershell|pwsh|cmd|conhost|explorer|meshalbox|rundll32|dllhost|werfault|elevat'
             $winDir = [string]$env:WINDIR
             $sw0 = [System.Diagnostics.Stopwatch]::StartNew()
@@ -5411,9 +5474,21 @@ $worker = {
                         if ($pr.ProcessName -match $skipRxL) { continue }
                         $pth = ''; try { $pth = [string]$pr.Path } catch { }
                         if ((-not $pth) -or ($winDir -and $pth.StartsWith($winDir, [StringComparison]::OrdinalIgnoreCase))) { continue }
+                        if ($w.Exclude -and (Test-InDirs $pth $w.Exclude)) { continue }   # the installer MeshalBox downloaded
+                        if ($Live) {
+                            if ($tmpDir -and $pth.StartsWith($tmpDir, [StringComparison]::OrdinalIgnoreCase)) { continue }
+                            $hw = [IntPtr]::Zero; try { $hw = $pr.MainWindowHandle } catch { }
+                            if ($hw -eq [IntPtr]::Zero) { continue }
+                        }
                         $own = (Test-InDirs $pth $w.Dirs)
                         if (-not $own) { $np = Get-Norm $pth; foreach ($k in $w.Keys) { if ($np.Contains($k)) { $own = $true; break } } }
                         if ($own) { $hit += $pr }
+                    }
+                    if ($hit.Count -gt 0 -and $Live) {
+                        # the program's window appeared while it was being installed: closed right away (with its other processes)
+                        foreach ($pr in $hit) { try { Stop-Tree $pr.Id } catch { try { Stop-Process -Id $pr.Id -Force -ErrorAction SilentlyContinue } catch { } } }
+                        if (-not $w.Logged) { $w.Logged = $true; $sync.Queue.Enqueue("log|$($w.Id)|Stopped $($w.Name) from opening by itself during the install.") }
+                        continue
                     }
                     if ($hit.Count -gt 0) {
                         foreach ($pr in $hit) { try { if ($pr.MainWindowHandle -ne [IntPtr]::Zero) { [void]$pr.CloseMainWindow() } } catch { } }
@@ -5423,7 +5498,7 @@ $worker = {
                         $launchWatch.Remove($w)
                     }
                 }
-                if ($sw0.ElapsedMilliseconds -ge $waitMs) { break }
+                if ($Live -or ($sw0.ElapsedMilliseconds -ge $waitMs)) { break }
                 Start-Sleep -Milliseconds 500
             } while ($launchWatch.Count -gt 0)
         }
@@ -6184,6 +6259,7 @@ $worker = {
             while ($sw.Elapsed.TotalMinutes -lt 10) {
                 if ($sync.Cancel) { return -1 }
                 Start-Sleep -Milliseconds 1500
+                try { Invoke-LaunchWatch 0 -Live } catch { }
                 if ($goOld) { $isDone = Test-GoXLRAppCurrent (Get-GoXLRAppEntry) $goNeed } else { $isDone = (& $testArp) -or (& $testArpNew) }
                 if ($isDone) { $hits++ } else { $hits = 0 }
                 if ($hits -ge 2) {
@@ -6229,6 +6305,7 @@ $worker = {
 
             if ($setup) {
                 $pidsBeforeV = Get-PidSet
+                try { Add-LaunchWatch $app $pidsBeforeV @($dir) } catch { }
                 $before = Get-StartLnks
                 $arpBefore = New-Object 'System.Collections.Generic.HashSet[string]'
                 try { foreach ($it in (Get-ArpFast)) { if ($it.DisplayName) { [void]$arpBefore.Add([string]$it.DisplayName) } } } catch { }
@@ -6254,15 +6331,17 @@ $worker = {
                 $sw = [System.Diagnostics.Stopwatch]::StartNew()
                 while ((-not $p.HasExited) -and ($sw.Elapsed.TotalMinutes -lt 20)) {
                     if ($sync.Cancel) { return -1 }
-                    Start-Sleep -Milliseconds 1000
+                    Start-Sleep -Milliseconds 700
+                    try { Invoke-LaunchWatch 0 -Live } catch { }
                 }
+                foreach ($lw in @($launchWatch)) { if ($lw.Id -eq [string]$app.Id) { $lw.Until = (Get-Date).AddSeconds(8) } }
                 Start-Sleep -Milliseconds 1500
                 $newArp = @()
                 try { foreach ($it in (Get-ArpFast)) { $dn = [string]$it.DisplayName; if ($dn -and (-not $arpBefore.Contains($dn))) { $newArp += $dn } } } catch { }
                 $made = @()
                 try { $made = @(Ensure-DesktopShortcut $app $before) } catch { }
                 if ($made.Count -gt 0) { $q.Enqueue("shortcut|$id|$($made -join ', ')") }
-                try { Add-LaunchWatch $app $pidsBeforeV; Invoke-LaunchWatch 0 } catch { }
+                try { Invoke-LaunchWatch 0 } catch { }
                 if (($newArp.Count -gt 0) -or ($made.Count -gt 0)) {
                     if ($newArp.Count -gt 0) { $q.Enqueue("log|$id|Installed: $($newArp -join ', ')"); $lnkV = @($made | ForEach-Object { Join-Path $desktop ([string]$_ + '.lnk') }); $q.Enqueue("vinfo|$id|arp|" + ((@($newArp) + $lnkV) -join [char]31)) }
                     elseif ($made.Count -gt 0) { $q.Enqueue("vinfo|$id|lnk|" + (Join-Path $desktop ($made[0] + '.lnk'))) }
@@ -6608,10 +6687,11 @@ $worker = {
                 $timedOut = $false
                 $pos = 0L
                 $sb = New-Object System.Text.StringBuilder
-                $acBefore = $null; $acLast = 0L
+                $acBefore = $null; $acLast = 0L; $lwLast = 0L
                 if ($wcmd -like 'winget uninstall*') { try { $acBefore = Get-PidSet } catch { } }
                 while ($true) {
                     if ($acBefore -and (($swRun.ElapsedMilliseconds - $acLast) -ge 1200)) { $acLast = $swRun.ElapsedMilliseconds; Invoke-AutoConfirm $acBefore }
+                    if (($wcmd -like 'winget install*') -and ($launchWatch.Count -gt 0) -and (($swRun.ElapsedMilliseconds - $lwLast) -ge 700)) { $lwLast = $swRun.ElapsedMilliseconds; try { Invoke-LaunchWatch 0 -Live } catch { } }
                     if ($limited) {
                         $exited = Test-Path -LiteralPath $codeFile
                         if (-not $exited) {
@@ -6839,7 +6919,14 @@ $worker = {
                 try { if ($fpLite) { Stop-AppProcesses @($fpLite.Dirs) } } catch { }                                       # close its tray / background programs first
                 if ($sync.Deep) { $fp = $fpLite }                                               # deep clean: note what the program owns before it is gone
                 $wId = ''; if ($app.Lingers) { $wId = $app.Id }
-                if ($app.Id -eq 'TCHelicon.GoXLRDriver') { $code = -1978335212 }   # removed by its own uninstaller (fallback below)
+                $quietDone = $false
+                if ($app.Id -ne 'TCHelicon.GoXLRDriver') {
+                    # uninstallers known to ask questions even when winget says "silent" (Opera: "Uninstall / Re-install",
+                    # Squirrel apps such as Discord) are run directly with their own quiet switches instead
+                    try { $qc = Invoke-KnownQuietUninstall $app; if ($null -ne $qc) { $code = [int]$qc; $quietDone = $true } } catch { }
+                }
+                if ($quietDone) { }
+                elseif ($app.Id -eq 'TCHelicon.GoXLRDriver') { $code = -1978335212 }   # removed by its own uninstaller (fallback below)
                 else { $code = Run-Winget $ucmd $app.Id 'install' $false $wId 'absent' ([string]$app.Name) }
                 # winget matched several installed entries to this package (0x8A150016, e.g. Discord PTB next to Discord).
                 # "--all-versions" could take the other one too, so only the Programs-and-Features entry whose name is
@@ -6932,8 +7019,10 @@ $worker = {
                 $pidsBefore = Get-PidSet
                 $before = Get-StartLnks
                 $code = -1
+                try { $exD = @(); if ([string]$app.Dir) { $exD = @((Join-Path $env:LOCALAPPDATA ([string]$app.Dir))) }; Add-LaunchWatch $app $pidsBefore $exD } catch { }
                 try { $res = Install-DirectApp $app; if ($null -eq $res) { $code = $null } else { $code = [int]$res } }
                 catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)"); $code = -1 }
+                foreach ($lw in @($launchWatch)) { if ($lw.Id -eq [string]$app.Id) { $lw.Until = (Get-Date).AddSeconds(8) } }
                 if ($sync.Cancel -and (@(0, 3010, -1978335135) -notcontains $code)) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 if ($null -eq $code) {
                     # could not install automatically: reported as failed (MeshalBox never sends the user to a website)
@@ -6947,7 +7036,7 @@ $worker = {
                         $made = @(Ensure-DesktopShortcut $app $before (Get-DirectExe $app))
                         if ($made.Count -gt 0) { $sync.Queue.Enqueue("shortcut|$($app.Id)|$($made -join ', ')") }
                     } catch { }
-                    if ($code -ne -1978335135) { try { Add-LaunchWatch $app $pidsBefore; Invoke-LaunchWatch 0 } catch { } }
+                    if ($code -ne -1978335135) { try { Invoke-LaunchWatch 0 } catch { } }
                 }
                 $sync.Queue.Enqueue("done|$($app.Id)|$code")
                 continue
@@ -7155,6 +7244,15 @@ $worker = {
                 } catch { }
             }
             $wcmd = 'winget install --id ' + $app.Id + ' --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity'
+            # installers that have a switch for "do not start the program when done" get it (passed through winget --custom)
+            $noLaunch = @{
+                'Opera.Opera'   = '--launchopera=0 --setdefaultbrowser=0'
+                'Opera.OperaGX' = '--launchopera=0 --setdefaultbrowser=0'
+                'Opera.OperaAir' = '--launchopera=0 --setdefaultbrowser=0'
+            }
+            if ($noLaunch.ContainsKey([string]$app.Id)) { $wcmd += ' --custom "' + $noLaunch[[string]$app.Id] + '"' }
+            # the program is watched from the start: a window it opens during the install is closed at once
+            try { Add-LaunchWatch $app $pidsBefore } catch { }
             # always name the source: without it winget also asks the Microsoft Store source about every WinGet package (seconds per app)
             if ($app.Source) { $wcmd += ' --source ' + $app.Source } else { $wcmd += ' --source winget' }
             $wId = ''; if ($app.Lingers) { $wId = $app.Id }
@@ -7171,6 +7269,8 @@ $worker = {
                 $code = Run-Winget ($wcmd + ' --location "' + $loc + '"') $app.Id 'install'
             }
 
+            # whatever the result, the watch on this program ends a few seconds after its install (never 90 s while the person may open it)
+            foreach ($lw in @($launchWatch)) { if ($lw.Id -eq [string]$app.Id) { $lw.Until = (Get-Date).AddSeconds(8) } }
             # Stop was pressed while this app was running -> report it as cancelled (unless it had already succeeded)
             if ($sync.Cancel -and (@(0, 3010, -1978334967, -1978335135, -1978335189) -notcontains $code)) {
                 $sync.Queue.Enqueue("skip|$($app.Id)|"); continue
@@ -7184,7 +7284,9 @@ $worker = {
                     if ($made.Count -gt 0) { $sync.Queue.Enqueue("shortcut|$($app.Id)|$($made -join ', ')") }
                 } catch { }
                 try { Add-EmulatorExtras $app } catch { }
-                if (@(-1978335135, -1978335189) -notcontains $code) { try { Add-LaunchWatch $app $pidsBefore; Invoke-LaunchWatch 0 } catch { } }
+                # keep watching a few seconds after the install (some programs open a moment later), then let go
+                foreach ($lw in @($launchWatch)) { if ($lw.Id -eq [string]$app.Id) { $lw.Until = (Get-Date).AddSeconds(8) } }
+                try { Invoke-LaunchWatch 0 } catch { }
             }
             $sync.Queue.Enqueue("done|$($app.Id)|$code")
         }
@@ -8880,7 +8982,8 @@ function Get-DeviceVendorModel {
     foreach ($m in $script:VendorModels) {
         if ([bool]$m.Web -ne $Web) { continue }                    # downloads and web tools are matched separately
         $maker = $false
-        foreach ($vk in $m.VKeys) { if ($vk -and $compact.Contains($vk)) { $maker = $true; break } }
+        if (@($m.Vids) -contains ([string]$d.Vid).ToUpperInvariant()) { $maker = $true }   # the maker's own USB vendor id
+        if (-not $maker) { foreach ($vk in $m.VKeys) { if ($vk -and $compact.Contains($vk)) { $maker = $true; break } } }
         if (-not $maker) { foreach ($c in $keep) { if ($m.Domain -and ([string]$c.App.Domain -eq $m.Domain)) { $maker = $true; break } } }
         foreach ($k in $m.Keys) {
             if ((-not $k) -or ($k.Length -lt 2) -or ($k.Length -lt $bestLen) -or (($k.Length -eq $bestLen) -and (-not $All))) { continue }
@@ -8912,6 +9015,30 @@ function Get-DeviceVendorModel {
             }
         }
     }
+    # nothing matched exactly: the device may report a shorter model name than the catalog ("MAD68" for "MAD68 HE").
+    # Accepted only when the name is a distinctive model code (4+ characters, letters and digits) and every model that
+    # starts with it belongs to ONE maker. For web tools they normally share the same page; downloads are offered all
+    # (at most 4), each card named after its model, so the person picks theirs instead of MeshalBox guessing.
+    if ($bestAll.Count -eq 0) {
+        $pre = New-Object System.Collections.Generic.List[object]; $preMakers = @{}
+        foreach ($t in $tok) {
+            if (($t.Length -lt 4) -or ($t -notmatch '[a-z]') -or ($t -notmatch '[0-9]')) { continue }
+            foreach ($m in $script:VendorModels) {
+                if ([bool]$m.Web -ne $Web) { continue }
+                foreach ($k in $m.Keys) {
+                    if ($k -and ($k.Length -gt $t.Length) -and $k.StartsWith($t) -and ($k.Length -le ($t.Length + 6))) {
+                        if (-not $pre.Contains($m)) { $pre.Add($m) }
+                        $preMakers[([string]$m.Maker).ToLowerInvariant()] = $true
+                        break
+                    }
+                }
+            }
+        }
+        if (($pre.Count -gt 0) -and ($preMakers.Count -eq 1) -and ($Web -or ($pre.Count -le 4))) {
+            if ($All) { return ,$pre }
+            if ($pre.Count -eq 1) { return $pre[0] }
+        }
+    }
     if ($All) { return ,$bestAll }
     return $best
 }
@@ -8924,15 +9051,19 @@ function Add-DeviceResult {
     $text = [string]$d.Text
     $cands = New-Object System.Collections.Generic.List[object]
     foreach ($a in $script:Apps) {
-        if ((-not $a.DetectKw) -and (-not $a.DetectVid)) { continue }
-        $ok = $false
-        if ($a.DetectVid -and ($a.DetectVid -contains [string]$d.Vid)) { $ok = $true }
+        if ((-not $a.DetectKw) -and (-not $a.DetectVid) -and (-not $a.DetectIds)) { continue }
+        $ok = $false; $byId = $false
+        if ($a.DetectIds) {
+            $vidU = ([string]$d.Vid).ToUpper(); $usbU = ($vidU + ':' + ([string]$d.ProdId).ToUpper())
+            if (($a.DetectIds -contains $usbU) -or ($a.DetectIds -contains ($vidU + ':*'))) { $ok = $true; $byId = $true }
+        }
+        if ((-not $ok) -and $a.DetectVid -and ($a.DetectVid -contains [string]$d.Vid)) { $ok = $true }
         if ((-not $ok) -and $a.DetectKw) {
             foreach ($k in $a.DetectKw) { if ($text.IndexOf($k, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $ok = $true; break } }
         }
         if (-not $ok) { continue }
-        $isSpec = $false
-        if ($a.DetectModels) {
+        $isSpec = $byId                                            # an exact USB id is as sure as a listed model
+        if ((-not $isSpec) -and $a.DetectModels) {
             foreach ($rx in $a.DetectModels) {
                 try { if ([regex]::IsMatch($text, $rx, 'IgnoreCase')) { $isSpec = $true; break } } catch { }
             }
@@ -8954,6 +9085,13 @@ function Add-DeviceResult {
     # a model listed in vendors.json beats the maker's general web page: the person gets that model's driver download itself
     $vm = $null
     try { $vm = Get-DeviceVendorModel $d $keep } catch { Write-DebugLog ('Get-DeviceVendorModel: ' + $_.Exception.Message) }
+    if (-not $vm) {
+        # several downloads fit a short device name: each one is offered (named after its model) - no guessing
+        $vmAll = $null; try { $vmAll = Get-DeviceVendorModel $d $keep $false $true } catch { }
+        if ($vmAll -and ($vmAll.Count -gt 1)) {
+            foreach ($cm in $vmAll) { try { $cc = Get-VendorCard $cm; $keep.Add([pscustomobject]@{ App = $cc; Spec = $true }) } catch { } }
+        }
+    }
     if ($vm) {
         $rest = New-Object System.Collections.Generic.List[object]
         foreach ($c in $keep) { if (-not (($c.App.Source -eq 'web') -and ($c.App.Category -eq 'Peripherals') -and (-not $c.App.IsVendor))) { $rest.Add($c) } }
@@ -9138,7 +9276,7 @@ function Start-DeviceScan {
     for ($i = $script:Apps.Count - 1; $i -ge 0; $i--) {
         if ($script:Apps[$i].IsDevice) { [void]$script:ById.Remove($script:Apps[$i].Id); $script:Apps.RemoveAt($i) }
     }
-    foreach ($a in $script:Apps) { if (($a.DetectKw) -or ($a.DetectVid)) { Set-AppTip $a } }
+    foreach ($a in $script:Apps) { if (($a.DetectKw) -or ($a.DetectVid) -or ($a.DetectIds)) { Set-AppTip $a } }
     Update-DetectedCount
     Update-Selection
     $script:DevResult = [hashtable]::Synchronized(@{ Done = $false; Total = 0; Items = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) })
