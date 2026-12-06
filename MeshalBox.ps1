@@ -5413,7 +5413,54 @@ $worker = {
         # looked at, and only a button that confirms (Yes / Uninstall / Remove / OK / Next / Finish / Close) is pressed -
         # never No / Cancel / Don't / Restart / Reboot.
         $uiaState = @{ Ready = $null; Seen = @{} }                      # UI Automation loaded once; windows already reported
+        # After a program is removed, many uninstallers open a "sorry to see you go" web page (Opera, antivirus...).
+        # MeshalBox never opens web pages: a NEW browser window that appears within 12 s of a removal is closed, and
+        # Windows' "Internet Explorer 11 is no longer supported - search the Store?" box (shown when no browser is
+        # left to open that page) is answered "No". Browsers that were already running are never touched.
+        $postUnWatch = New-Object System.Collections.ArrayList
+        function Add-PostUninstallWatch($app, $pidsBefore) {
+            if (-not $pidsBefore) { return }
+            [void]$postUnWatch.Add(@{ Id = [string]$app.Id; Name = [string]$app.Name; Before = $pidsBefore; Until = (Get-Date).AddSeconds(12); Logged = $false })
+        }
+        function Invoke-PostUninstallWatch {
+            if ($postUnWatch.Count -eq 0) { return }
+            $now = Get-Date
+            foreach ($w in @($postUnWatch)) { if ($now -gt $w.Until) { $postUnWatch.Remove($w) } }
+            if ($postUnWatch.Count -eq 0) { return }
+            $w = $postUnWatch[$postUnWatch.Count - 1]
+            $browserRx = '(?i)^(iexplore|msedge|chrome|firefox|opera|launcher|brave|vivaldi|browser|openwith|thorium|arc)$'
+            # 1) the "Application Unavailable / Internet Explorer 11 is no longer supported" box: press "No"
+            try {
+                foreach ($ln in @([MeshalWinButtons]::ListButtons())) {
+                    $f = $ln -split "`t"; if ($f.Count -lt 5) { continue }
+                    $bpid = [int]$f[1]; if ($bpid -eq $PID) { continue }
+                    $ttl = [string]$f[3]; $bt = ([string]$f[4]).Replace('&', '').Trim()
+                    $pnB = ''; try { $pnB = (Get-Process -Id $bpid -ErrorAction Stop).ProcessName } catch { }
+                    $isIeBox = ($ttl -match '(?i)^Application Unavailable$') -or (($pnB -match '(?i)^iexplore$') -and -not $w.Before.Contains($bpid))
+                    if ($isIeBox -and ($bt -match '(?i)^(no|لا)$')) {
+                        [MeshalWinButtons]::Press([long]$f[0])
+                        if (-not $w.Logged) { $w.Logged = $true; $sync.Queue.Enqueue("log|$($w.Id)|Closed the web page $($w.Name)'s uninstaller tried to open (Windows asked to search the Store - answered No).") }
+                    }
+                }
+            } catch { }
+            # 2) a browser window started by the uninstaller (the browser was not running before): closed
+            foreach ($pr in @(Get-Process -ErrorAction SilentlyContinue)) {
+                if (($pr.Id -eq $PID) -or ($pr.ProcessName -notmatch $browserRx)) { continue }
+                $isNew = $true; foreach ($pw in @($postUnWatch)) { if ($pw.Before.Contains([int]$pr.Id)) { $isNew = $false; break } }
+                if (-not $isNew) { continue }
+                $pth = ''; try { $pth = [string]$pr.Path } catch { }
+                if (($pr.ProcessName -match '(?i)^(launcher|browser)$') -and ($pth -notmatch '(?i)opera|yandex')) { continue }
+                $hw = [IntPtr]::Zero; try { $hw = $pr.MainWindowHandle } catch { }
+                if ($hw -eq [IntPtr]::Zero) { continue }
+                # a browser the person opens (from the taskbar / Start: its parent is explorer) is never closed
+                $par = $null; try { $par = (Get-CimInstance Win32_Process -Filter "ProcessId=$([int]$pr.Id)" -ErrorAction Stop).ParentProcessId } catch { }
+                if ($par) { $parName = ''; try { $parName = (Get-Process -Id ([int]$par) -ErrorAction Stop).ProcessName } catch { }; if ($parName -match '(?i)^(explorer|sihost|startmenuexperiencehost|searchhost)$') { continue } }
+                try { Stop-Tree $pr.Id } catch { try { Stop-Process -Id $pr.Id -Force -ErrorAction SilentlyContinue } catch { } }
+                if (-not $w.Logged) { $w.Logged = $true; $sync.Queue.Enqueue("log|$($w.Id)|Closed the web page $($w.Name)'s uninstaller opened ($($pr.ProcessName).exe) - MeshalBox never opens websites.") }
+            }
+        }
         function Invoke-AutoConfirm($pidsBefore) {
+            try { Invoke-PostUninstallWatch } catch { }
             if (-not $pidsBefore) { return }
             try {
                 if ($null -eq $uiaState.Ready) { try { Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes; $uiaState.Ready = $true } catch { $uiaState.Ready = $false } }
@@ -5429,6 +5476,7 @@ $worker = {
                         $bt = ([string]$f[4]).Replace('&', '').Trim()
                         if ($bt -match "(?i)\b(no|cancel|don'?t|not|restart|reboot|back|later|keep|re-?install|repair|modify)\b|^لا|إلغاء|إعادة") { continue }
                         if ($bt -notmatch '(?i)^\W*(yes|uninstall|remove|ok|next|finish|close|continue|done)\b|^نعم|^إزالة|^موافق|^التالي|^إنهاء|^إغلاق') { continue }
+                        if (([string]$f[3]) -match '(?i)^Application Unavailable$') { continue }   # the IE box: only ever "No" (above)
                         $wkey = [string]$f[1] + '|' + [string]$f[2] + '|' + [string]$f[3]
                         if (-not $byWin.ContainsKey($wkey)) { $byWin[$wkey] = @{ H = [long]$f[0]; T = $bt; Pid = $bpid; Title = [string]$f[3] } }
                     }
@@ -5437,7 +5485,7 @@ $worker = {
                         $last = $uiaState.Pressed[[string]$bw.H]
                         if ($last -and (((Get-Date) - $last).TotalSeconds -lt 3)) { continue }   # give the window time to react
                         $pnW = ''; try { $pnW = (Get-Process -Id $bw.Pid -ErrorAction Stop).ProcessName } catch { continue }
-                        if ($pnW -match '(?i)^(explorer|meshalbox|powershell|pwsh)$') { continue }
+                        if ($pnW -match '(?i)^(explorer|meshalbox|powershell|pwsh|iexplore|openwith)$') { continue }
                         [MeshalWinButtons]::Press([long]$bw.H)
                         $uiaState.Pressed[[string]$bw.H] = Get-Date
                         $sync.Queue.Enqueue("log||Answered the uninstaller's question for you: '$($bw.T)' ($pnW).")
@@ -5451,7 +5499,8 @@ $worker = {
                     $wp = 0; try { $wp = [int]$w.Current.ProcessId } catch { continue }
                     if (($wp -eq $PID) -or $pidsBefore.Contains($wp)) { continue }
                     $pn = ''; try { $pn = (Get-Process -Id $wp -ErrorAction Stop).ProcessName } catch { continue }
-                    if ($pn -match '(?i)^(explorer|meshalbox|powershell|pwsh|searchhost|startmenuexperiencehost|shellexperiencehost|textinputhost)$') { continue }
+                    if ($pn -match '(?i)^(explorer|meshalbox|powershell|pwsh|searchhost|startmenuexperiencehost|shellexperiencehost|textinputhost|iexplore|openwith)$') { continue }
+                    try { if (([string]$w.Current.Name) -match '(?i)^Application Unavailable$') { continue } } catch { }
                     $pick = $null
                     $allBtn = @($w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond))
                     foreach ($b in $allBtn) {
@@ -5583,14 +5632,22 @@ $worker = {
                     if ($hit.Count -gt 0 -and $Live) {
                         # the program's window appeared while it was being installed: closed right away (with its other processes)
                         foreach ($pr in $hit) { try { Stop-Tree $pr.Id } catch { try { Stop-Process -Id $pr.Id -Force -ErrorAction SilentlyContinue } catch { } } }
-                        if (-not $w.Logged) { $w.Logged = $true; $sync.Queue.Enqueue("log|$($w.Id)|Stopped $($w.Name) from opening by itself during the install.") }
+                        if (-not $w.Logged) { $w.Logged = $true; $sync.Queue.Enqueue("log|$($w.Id)|Stopped $($w.Name) from opening by itself during the install ($((@($hit | ForEach-Object { [string]$_.ProcessName + '.exe' }) | Select-Object -Unique) -join ', ')).") }
                         continue
                     }
                     if ($hit.Count -gt 0) {
-                        foreach ($pr in $hit) { try { if ($pr.MainWindowHandle -ne [IntPtr]::Zero) { [void]$pr.CloseMainWindow() } } catch { } }
+                        $winNames = @(); $bgNames = @()
+                        foreach ($pr in $hit) {
+                            $hw0 = [IntPtr]::Zero; try { $hw0 = $pr.MainWindowHandle } catch { }
+                            $pn0 = ([string]$pr.ProcessName + '.exe')
+                            if ($hw0 -ne [IntPtr]::Zero) { if ($winNames -notcontains $pn0) { $winNames += $pn0 }; try { [void]$pr.CloseMainWindow() } catch { } }
+                            elseif ($bgNames -notcontains $pn0) { $bgNames += $pn0 }
+                        }
                         Start-Sleep -Milliseconds 1200
                         foreach ($pr in $hit) { try { $pr.Refresh(); if (-not $pr.HasExited) { Stop-Process -Id $pr.Id -Force -ErrorAction SilentlyContinue } } catch { } }
-                        $sync.Queue.Enqueue("log|$($w.Id)|Closed $($w.Name) - its installer opened it; open it from the desktop when you want.")
+                        # the log names the processes: a window the person saw, or only a background helper nobody saw
+                        if ($winNames.Count -gt 0) { $sync.Queue.Enqueue("log|$($w.Id)|Closed $($w.Name) ($($winNames -join ', ')) - its installer opened it; open it from the desktop when you want.") }
+                        else { $sync.Queue.Enqueue("log|$($w.Id)|Stopped a background helper of $($w.Name) that its installer started (no window): $($bgNames -join ', ')") }
                         $launchWatch.Remove($w)
                     }
                 }
@@ -7099,9 +7156,10 @@ $worker = {
                 }
                 if ($sync.Cancel -and (@(0, 3010, -1978334967) -notcontains $code)) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 if (@(0, 3010, -1978334967) -contains $code) {
+                    try { Add-PostUninstallWatch $app $unPids } catch { }   # its "goodbye" web page is closed if it opens
                     # the program is gone: take its leftover desktop shortcut with it
                     try {
-                        Start-Sleep -Milliseconds 800
+                        for ($pq = 0; $pq -lt 4; $pq++) { try { Invoke-PostUninstallWatch } catch { }; Start-Sleep -Milliseconds 200 }
                         $fdirs = @(); if ($fpLite) { $fdirs = @($fpLite.Dirs) }
                         $gone = @(); if ($app.Id -ne 'TCHelicon.GoXLRDriver') { $gone = @(Remove-AppResidue $app $fdirs $snap) }   # never touch the GoXLR app's shortcuts
                         if ($gone.Count -gt 0) { $sync.Queue.Enqueue("log|$($app.Id)|Removed leftover shortcuts / startup entries: $($gone -join ', ')") }
@@ -7423,7 +7481,11 @@ $worker = {
             # Installed (or already installed) -> make sure the app has a shortcut on the desktop
             if (@(0, 3010, -1978334967, -1978335135, -1978335189) -contains $code) {
                 try {
-                    if ($code -ne -1978335135 -and $code -ne -1978335189) { Start-Sleep -Milliseconds 500 }   # the shortcut step below waits more only if needed
+                    if ($code -ne -1978335135 -and $code -ne -1978335189) {
+                        # many installers start the program in their very last second, after winget already returned:
+                        # keep closing new windows of it at once for ~2 s (instead of a plain wait), before anyone sees them
+                        for ($lq = 0; $lq -lt 5; $lq++) { try { Invoke-LaunchWatch -Live } catch { }; Start-Sleep -Milliseconds 400 }
+                    }   # the shortcut step below waits more only if needed
                     $made = @(Ensure-DesktopShortcut $app $before)
                     if ($made.Count -gt 0) { $sync.Queue.Enqueue("shortcut|$($app.Id)|$($made -join ', ')") }
                 } catch { }
@@ -7436,6 +7498,7 @@ $worker = {
         }
         # programs that open a moment after their installer finished (the last app of the list especially)
         if ($mode -ne 'uninstall') { try { Invoke-LaunchWatch 5000 } catch { } }
+        while (($postUnWatch.Count -gt 0) -and -not $sync.Cancel) { try { Invoke-PostUninstallWatch } catch { break }; Start-Sleep -Milliseconds 400 }
     }
     finally {
         $sync.Queue.Enqueue('finished||')
