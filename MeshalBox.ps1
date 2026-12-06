@@ -37,8 +37,12 @@ param(
     [switch]$NoElevate,
     [switch]$NoUpdateCheck,
     [string]$AppsFile = '',
-    [string]$SignalFile = ''     # set by the launcher: the window stays hidden until everything is loaded, then this file is written
+    [string]$SignalFile = '',    # set by the launcher: the window stays hidden until everything is loaded, then this file is written
+    [string]$StatusFile = ''     # set by the launcher: each start-up step is written here, so its console can show a loading bar
 )
+# start-up step for the launcher's loading bar (types -> catalog -> window -> ready)
+function Set-LaunchStep([string]$Step) { if ($StatusFile) { try { [System.IO.File]::WriteAllText($StatusFile, $Step) } catch { } } }
+Set-LaunchStep 'start'
 
 $ErrorActionPreference = 'Stop'
 
@@ -110,6 +114,7 @@ if ($PSCommandPath -and (-not $IsCompiledExe) -and ((-not $isSta) -or ((-not $is
         if ($NoElevate) { $argList += ' -NoElevate' }
         if ($NoUpdateCheck) { $argList += ' -NoUpdateCheck' }
         if ($SignalFile) { $argList += " -SignalFile `"$SignalFile`"" }
+        if ($StatusFile) { $argList += " -StatusFile `"$StatusFile`"" }
         if ($isAdmin)   { $child = Start-Process -FilePath $exe -ArgumentList $argList -PassThru }
         else            { $child = Start-Process -FilePath $exe -ArgumentList $argList -Verb RunAs -PassThru }
         if ($script:ConsoleOutput -and $child) {
@@ -140,6 +145,7 @@ if ($IsCompiledExe -and (-not $isAdmin) -and (-not $NoElevate)) {
 }
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
+Set-LaunchStep 'types'
 
 # ----------------------------------------------------------------------------
 # 1. Data classes (INotifyPropertyChanged so the grid updates live)
@@ -1409,6 +1415,7 @@ $script:ById = @{}
 $script:CatalogSkipped = 0
 $palette = @('#3B82F6', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981', '#06B6D4', '#EF4444', '#6366F1', '#14B8A6', '#F97316')
 
+Set-LaunchStep 'catalog'
 # Catalog source: embedded copy (portable EXE) or applications.json next to the script (or -AppsFile).
 $catalog = $null
 if ($EmbeddedCatalogB64.Length -gt 100) {
@@ -2639,6 +2646,7 @@ try {
 
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
+Set-LaunchStep 'window'
 foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'bdSearchCount', 'txtSearchCount',
                 'btnClear', 'txtCatTitle', 'txtCatCount', 'icApps', 'svApps', 'txtEmpty', 'txtSelected', 'pbar', 'txtProgress', 'btnCancel', 'btnInstall', 'btnUpgrade', 'btnUninstall', 'txtLog', 'btnLog', 'txtPercent', 'btnClearSearch', 'btnTheme', 'btnUpdate', 'btnRefresh',
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
@@ -11334,6 +11342,7 @@ try {
             try { Set-ThinScrollBars $window } catch { }
             if ($script:Started) { return }
             $script:Started = $true
+            Set-LaunchStep 'ready'
             if ($SignalFile) { $script:GateSw.Restart(); Set-StartupStatus 'logos' }
             try { Start-StoreLogos } catch { Write-DebugLog ('Start-StoreLogos: ' + $_.Exception.Message) }
             [void](Load-CachedIcons)
