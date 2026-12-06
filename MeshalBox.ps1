@@ -4964,7 +4964,7 @@ $worker = {
                         try {
                             $k = $root.OpenSubKey($sn, $false)
                             if (-not $k) { continue }
-                            $out.Add([pscustomobject]@{ DisplayName = [string]$k.GetValue('DisplayName'); DisplayVersion = [string]$k.GetValue('DisplayVersion'); UninstallString = [string]$k.GetValue('UninstallString') })
+                            $out.Add([pscustomobject]@{ DisplayName = [string]$k.GetValue('DisplayName'); DisplayVersion = [string]$k.GetValue('DisplayVersion'); UninstallString = [string]$k.GetValue('UninstallString'); DisplayIcon = [string]$k.GetValue('DisplayIcon'); InstallLocation = [string]$k.GetValue('InstallLocation') })
                         } catch { } finally { if ($k) { $k.Close() } }
                     }
                 } finally { $root.Close() }
@@ -5485,18 +5485,18 @@ $worker = {
         function Invoke-KnownQuietUninstall($app) {
             $entries = @(Get-ArpEntries $app | Where-Object { $_.UninstallString })
             if ($entries.Count -eq 0) { return $null }
-            $want = Get-Norm ([string]$app.Name)
-            $exact = @($entries | Where-Object { (Get-Norm ([string]$_.DisplayName)) -eq $want })
+            $want = Get-NameCore ([string]$app.Name)
+            $exact = @($entries | Where-Object { (Get-NameCore ([string]$_.DisplayName)) -eq $want })
             if ($exact.Count -eq 0) { return $null }                                        # only an entry with exactly this name (never "Discord" for "Discord PTB")
             $entries = $exact
-            $ran = $false
+            $ran = $false; $acB = $null; try { $acB = Get-PidSet } catch { }
             foreach ($e in $entries) {
                 $u = ([string]$e.UninstallString).Trim()
                 $cmd = $null
-                if (($u -match '(?i)opera[^"]*\\(launcher|opera|installer)\.exe') -and ($u -match '(?i)--uninstall')) {
+                if (($u -match '(?i)opera[^"]*\\(launcher|opera|installer)\.exe') -and ($u -match '(?i)(--|/)uninstall')) {
+                    # Opera's uninstaller has no quiet mode (Chocolatey answers its window too): it is started here and its
+                    # "Uninstall" / "Yes" buttons are pressed by Invoke-AutoConfirm below; "Delete my user data" is never ticked
                     $cmd = $u
-                    if ($cmd -notmatch '(?i)--runimmediately') { $cmd += ' --runimmediately' }
-                    if ($cmd -notmatch '(?i)--deleteuserprofile') { $cmd += ' --deleteuserprofile=0' }    # the person's bookmarks / data are kept
                 }
                 elseif ($u -match '(?i)\\Update\.exe"?\s+--uninstall') {                     # Squirrel (Discord and others)
                     $cmd = $u; if ($cmd -notmatch '(?i)\s-s(\s|$)') { $cmd += ' -s' }
@@ -5520,11 +5520,20 @@ $worker = {
             if (-not $ran) { return $null }
             # the uninstaller may hand over to a helper and return early: wait up to 60 s for its entry to disappear
             for ($i = 0; $i -lt 60; $i++) {
-                $left = @(Get-ArpEntries $app | Where-Object { (Get-Norm ([string]$_.DisplayName)) -eq $want })
+                $left = @(Get-ArpEntries $app | Where-Object { (Get-NameCore ([string]$_.DisplayName)) -eq $want })
                 if ($left.Count -eq 0) { return 0 }
+                Invoke-AutoConfirm $acB                                                     # its window may appear only now
                 Start-Sleep -Milliseconds 1000
             }
             return $null                                                                    # still there: winget gets its turn
+        }
+        # A program's name without its version / channel words: "Opera Stable 141.0.6089.33" -> "opera", but
+        # "Opera GX Stable 120.0" -> "operagx" (a different program stays different).
+        function Get-NameCore([string]$n) {
+            $t = ([string]$n).ToLowerInvariant()
+            $t = [regex]::Replace($t, '\(?\b(v(ersion)?\s*)?\d+(\.\d+)+\b\)?', ' ')
+            $t = [regex]::Replace($t, '\b(stable|x64|x86|64-bit|32-bit|\(x64\)|\(x86\)|for windows|windows)\b', ' ')
+            return (Get-Norm $t)
         }
         function Get-PidSet {
             $h = New-Object 'System.Collections.Generic.HashSet[int]'
@@ -6423,10 +6432,26 @@ $worker = {
                 }
                 foreach ($lw in @($launchWatch)) { if ($lw.Id -eq [string]$app.Id) { $lw.Until = (Get-Date).AddSeconds(8) } }
                 Start-Sleep -Milliseconds 1500
-                $newArp = @()
-                try { foreach ($it in (Get-ArpFast)) { $dn = [string]$it.DisplayName; if ($dn -and (-not $arpBefore.Contains($dn))) { $newArp += $dn } } } catch { }
+                $newArp = @(); $newArpE = @()
+                try { foreach ($it in (Get-ArpFast)) { $dn = [string]$it.DisplayName; if ($dn -and (-not $arpBefore.Contains($dn))) { $newArp += $dn; $newArpE += $it } } } catch { }
                 $made = @()
                 try { $made = @(Ensure-DesktopShortcut $app $before) } catch { }
+                if (($made.Count -eq 0) -and ($newArpE.Count -gt 0)) {
+                    # silent installs often skip the Start Menu: the program file comes from its Programs-and-Features entry
+                    # (its icon is usually the program itself; else the biggest program in its install folder)
+                    $exeV = $null
+                    foreach ($ne in $newArpE) {
+                        $ic = ([string]$ne.DisplayIcon -replace ',\s*-?\d+$', '').Trim('"', ' ')
+                        if ($ic -and ($ic -match '(?i)\.exe$') -and ($ic -notmatch '(?i)unins|uninst') -and (Test-Path -LiteralPath $ic)) { $exeV = $ic; break }
+                        $loc = ([string]$ne.InstallLocation).Trim('"', ' ')
+                        if ((-not $loc) -and $ne.UninstallString) { try { $loc = Split-Path -Parent (([string]$ne.UninstallString -replace '^"([^"]+)".*$', '$1') -replace '\s+/.*$', '') } catch { } }
+                        if ($loc -and (Test-Path -LiteralPath $loc)) {
+                            $cand = Get-ChildItem -LiteralPath $loc -Filter *.exe -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '(?i)unins|uninst|update|crash|helper|setup|install' } | Sort-Object Length -Descending | Select-Object -First 1
+                            if ($cand) { $exeV = $cand.FullName; break }
+                        }
+                    }
+                    if ($exeV) { try { $made = @(New-DirectShortcut $app $exeV) } catch { } }
+                }
                 if ($made.Count -gt 0) { $q.Enqueue("shortcut|$id|$($made -join ', ')") }
                 try { Invoke-LaunchWatch 0 } catch { }
                 if (($newArp.Count -gt 0) -or ($made.Count -gt 0)) {
@@ -7016,6 +7041,7 @@ $worker = {
                 try { if ($fpLite) { Stop-AppProcesses @($fpLite.Dirs) } } catch { }                                       # close its tray / background programs first
                 if ($sync.Deep) { $fp = $fpLite }                                               # deep clean: note what the program owns before it is gone
                 $wId = ''; if ($app.Lingers) { $wId = $app.Id }
+                $unPids = $null; try { $unPids = Get-PidSet } catch { }
                 $quietDone = $false
                 if ($app.Id -ne 'TCHelicon.GoXLRDriver') {
                     # uninstallers known to ask questions even when winget says "silent" (Opera: "Uninstall / Re-install",
@@ -7054,6 +7080,22 @@ $worker = {
                     $fb = Remove-ByFallback $app (($app.Source -ne 'direct') -and ($app.Source -ne 'nvapp'))
                     if ($null -ne $fb) { $code = [int]$fb }
                     else { $sync.Queue.Enqueue("log|$($app.Id)|Nothing to remove was found (winget, Store packages and Programs and Features) - it may already be gone. Press F5 to re-scan.") }
+                }
+                # Some uninstallers (Opera...) start their own window and hand back at once: winget then says "uninstalled"
+                # while that window still waits for an answer. MeshalBox keeps answering it (up to 90 s) until the program
+                # has really left Programs and Features.
+                if ((@(0, 3010) -contains $code) -and $unPids -and -not $sync.Cancel) {
+                    $core = Get-NameCore ([string]$app.Name)
+                    $swU = [System.Diagnostics.Stopwatch]::StartNew()
+                    while ($swU.Elapsed.TotalSeconds -lt 90) {
+                        $still = @()
+                        try { $still = @(Get-ArpFast | Where-Object { $_.DisplayName -and ((Get-NameCore ([string]$_.DisplayName)) -eq $core) }) } catch { }
+                        if ($still.Count -eq 0) { break }
+                        if ($swU.Elapsed.TotalSeconds -lt 1) { $sync.Queue.Enqueue("log|$($app.Id)|Waiting for its uninstaller to finish...") }
+                        Invoke-AutoConfirm $unPids
+                        if ($sync.Cancel) { break }
+                        Start-Sleep -Milliseconds 800
+                    }
                 }
                 if ($sync.Cancel -and (@(0, 3010, -1978334967) -notcontains $code)) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 if (@(0, 3010, -1978334967) -contains $code) {
