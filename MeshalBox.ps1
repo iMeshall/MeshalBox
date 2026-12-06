@@ -194,6 +194,8 @@ public class MeshalApp : INotifyPropertyChanged
     public string Domain { get; set; }
     public string Source { get; set; }
     public string Url { get; set; }          // 'direct' apps: official installer link
+    public string FileName { get; set; }     // 'direct' apps: name to save the download as, when the link does not end in .exe/.zip (Overwolf)
+    public string Page { get; set; }         // 'direct' apps: official download page, opened when there is no direct link (DaVinci Resolve) or the download fails
     public string Dir { get; set; }          // 'direct'/'portable' apps: folder under %LocalAppData%
     public string Repo { get; set; }         // 'portable' apps: GitHub owner/name that publishes the release archive
     public string Asset { get; set; }        // 'portable' apps: regex that picks the right file of the latest release
@@ -1302,7 +1304,12 @@ foreach ($e in $catalog.apps) {
     # Safety: ids are placed into a cmd.exe command line, so only allow winget-style ids (or https links for 'web' entries)
     if ([string]$e.source -eq 'web') { if ([string]$e.id -notmatch '^https://[^\s"&|<>^]+$') { $script:CatalogSkipped++; continue } }
     elseif ([string]$e.id -notmatch '^[A-Za-z0-9][A-Za-z0-9.\-_+]*$') { $script:CatalogSkipped++; continue }
-    if ([string]$e.source -eq 'direct') { if ([string]$e.url -notmatch '^https://[^\s"&|<>^]+\.(exe|zip)$') { $script:CatalogSkipped++; continue } }
+    if ([string]$e.source -eq 'direct') {
+        # a direct app needs an installer link (ending in .exe/.zip, or with a "file" name that does) or, without a link, its official download page
+        $okUrl  = ([string]$e.url -match '^https://[^\s"&|<>^]+\.(exe|zip)$') -or (([string]$e.url -match '^https://[^\s"&|<>^]+$') -and ([string]$e.file -match '^[A-Za-z0-9._-]+\.(exe|zip)$'))
+        $okPage = ((-not $e.url) -and ([string]$e.page -match '^https://[^\s"&|<>^]+$'))
+        if ((-not $okUrl) -and (-not $okPage)) { $script:CatalogSkipped++; continue }
+    }
     if ([string]$e.source -eq 'portable') {
         # GitHub release archive that is unpacked into %LocalAppData%\<dir> (values end up in paths and a regex, so keep them strict)
         if (([string]$e.repo -notmatch '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') -or ([string]$e.asset -notmatch '^[A-Za-z0-9_.\-\\*+?|()\[\]^$]+$') -or ([string]$e.dir -notmatch '^[A-Za-z0-9._-]+$') -or ([string]$e.exe -notmatch '^[A-Za-z0-9._-]+\.exe$')) { $script:CatalogSkipped++; continue }
@@ -1331,6 +1338,8 @@ foreach ($e in $catalog.apps) {
         if ($e.installed.paths) { $a.InstPaths = [string[]]@($e.installed.paths | ForEach-Object { [string]$_ }) }
     }
     if ($e.url) { $a.Url = [string]$e.url }
+    if ($e.file) { $a.FileName = [string]$e.file }
+    if ($e.page -and ([string]$e.page -match '^https://[^\s"&|<>^]+$')) { $a.Page = [string]$e.page }
     if ($e.dir) { $a.Dir = [string]$e.dir }
     if ($e.repo) { $a.Repo = [string]$e.repo }
     if ($e.asset) { $a.Asset = [string]$e.asset }
@@ -5626,7 +5635,10 @@ $worker = {
         function Get-DirectExe($app) {
             $dirName = ([string]$app.Dir -replace '[^A-Za-z0-9._-]', '')
             if (-not $dirName) { $dirName = (([string]$app.Name) -replace '[^A-Za-z0-9._-]', '') }
-            return (Join-Path (Join-Path $env:LOCALAPPDATA $dirName) ([System.IO.Path]::GetFileName(([uri]$app.Url).AbsolutePath)))
+            if ((-not $app.Url) -and (-not $app.FileName)) { return '' }   # page-only app (DaVinci Resolve): its exe is found by Find-AppExe
+            $leafName = [string]$app.FileName
+            if (-not $leafName) { $leafName = [System.IO.Path]::GetFileName(([uri]$app.Url).AbsolutePath) }
+            return (Join-Path (Join-Path $env:LOCALAPPDATA $dirName) $leafName)
         }
         function New-DirectShortcut($app, [string]$exeOverride = '') {
             $made = @()
@@ -5855,11 +5867,17 @@ $worker = {
                 }
             }
             if ((-not $goOld) -and (& $testArp)) { return -1978335135 }
+            if (-not $app.Url) {
+                # no public direct link (the maker hands the installer out only through its own download page): open that page
+                $q.Enqueue("log|$id|This program has no direct download link - opening its official download page.")
+                return $null
+            }
 
             $dirName = ([string]$app.Dir -replace '[^A-Za-z0-9._-]', '')
             if (-not $dirName) { $dirName = ($name -replace '[^A-Za-z0-9._-]', '') }
             $dir  = Join-Path $env:LOCALAPPDATA $dirName
-            $file = [System.IO.Path]::GetFileName(([uri]$app.Url).AbsolutePath)
+            $file = [string]$app.FileName
+            if (-not $file) { $file = [System.IO.Path]::GetFileName(([uri]$app.Url).AbsolutePath) }
             $exe  = Join-Path $dir $file
             $isZip = ($file -match '\.zip$')
             $work = $null
@@ -6513,7 +6531,7 @@ $worker = {
                 if ($sync.Cancel -and (@(0, 3010, -1978335135) -notcontains $code)) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 if ($null -eq $code) {
                     # could not install automatically: fall back to opening the official page
-                    try { if ($app.Domain) { Start-Process ('https://' + $app.Domain + '/') } } catch { }
+                    try { if ($app.Page) { Start-Process ([string]$app.Page) } elseif ($app.Domain) { Start-Process ('https://' + $app.Domain + '/') } } catch { }
                     $sync.Queue.Enqueue("manual|$($app.Id)|")
                     continue
                 }
@@ -9205,7 +9223,7 @@ function Start-Work {
     $script:Sync.Left = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
 
     $list = @()
-    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
+    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; FileName = $_.FileName; Page = $_.Page; Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
 
     $rs = [runspacefactory]::CreateRunspace()
     $rs.ApartmentState = 'MTA'
