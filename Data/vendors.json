@@ -1615,6 +1615,14 @@
           ]
         },
         {
+          "name": "AK820 MAX",
+          "kind": "keyboard",
+          "web": "https://ajazz.driveall.cn/#/",
+          "ids": [
+            "0C45:8033"
+          ]
+        },
+        {
           "name": "AK680MAX Dual 1K+0.08mm Magnetic Switch Single Mode RGB",
           "kind": "keyboard",
           "web": "https://hj.sparklinkplayjoy.com/connect",
@@ -2299,5 +2307,6 @@
         }
       ]
     }
-  ]
+  ],
+  "idsNote": "\"ids\" on a model: exact USB VID:PID of a device that was checked by hand. Device Detection then shows that model only (no guessing between editions)."
 }
