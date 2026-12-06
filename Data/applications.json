@@ -5384,6 +5384,32 @@
       "dir": "FIFINED6",
       "desc": "Required app for the FIFINE AmpliGame D6 stream controller: keys, macros and game hotkeys.",
       "descAr": "التطبيق اللازم لوحدة تحكم البث فايفاين AmpliGame D6: المفاتيح والماكرو واختصارات الألعاب."
+    },
+    {
+      "id": "Wooting.Wootility",
+      "en": "Wootility",
+      "ar": "ووتيليتي",
+      "category": "Peripherals",
+      "detect": {"kw": ["Wooting"], "vid": ["31E3"]},
+      "domain": "wooting.io",
+      "source": "webtool",
+      "web": "https://wooting.io/wootility",
+      "desc": "Wooting's official web configurator: Install puts a desktop shortcut that opens it in your browser.",
+      "descAr": "أداة ضبط كيبوردات Wooting الرسمية على الويب: التثبيت يضع اختصارًا على سطح المكتب يفتحها في المتصفح."
+    },
+    {
+      "id": "AJAZZ.StreamDock",
+      "en": "AJAZZ Stream Dock",
+      "ar": "أجاز ستريم دوك",
+      "category": "Peripherals",
+      "detect": {"kw": ["Stream Dock", "AKP153", "AKP815", "AKP01", "AKP03", "AKP05"]},
+      "domain": "a-jazz.com",
+      "source": "direct",
+      "url": "https://ajazz.key123.vip/win",
+      "file": "AJAZZ_StreamDock_Setup.exe",
+      "dir": "AJAZZStreamDock",
+      "desc": "Software for AJAZZ Stream Dock controllers (AKP153, AKP815, AKP01, AKP03, AKP05, N1).",
+      "descAr": "برنامج وحدات التحكم AJAZZ Stream Dock (AKP153 وAKP815 وAKP01 وAKP03 وAKP05 وN1)."
     }
 
   ]
