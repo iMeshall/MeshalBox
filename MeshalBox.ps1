@@ -4040,7 +4040,6 @@ function Get-VendorResults {
     $modelHits = New-Object System.Collections.ArrayList
     $brandHits = New-Object System.Collections.ArrayList
     foreach ($m in $script:VendorModels) {
-        if ($m.Web) { continue }                                   # web configurators appear only in Device Detection
         # 1) model name, alone or after the brand name (Latin or any alias)
         $cands = @()
         if ($qn.Length -ge 2) { $cands += $qn }
