@@ -6197,7 +6197,7 @@ $worker = {
                 try { $made = @(Ensure-DesktopShortcut $app $before) } catch { }
                 if ($made.Count -gt 0) { $q.Enqueue("shortcut|$id|$($made -join ', ')") }
                 if (($newArp.Count -gt 0) -or ($made.Count -gt 0)) {
-                    if ($newArp.Count -gt 0) { $q.Enqueue("log|$id|Installed: $($newArp -join ', ')"); $q.Enqueue("vinfo|$id|arp|" + ($newArp -join [char]31)) }
+                    if ($newArp.Count -gt 0) { $q.Enqueue("log|$id|Installed: $($newArp -join ', ')"); $lnkV = @($made | ForEach-Object { Join-Path $desktop ([string]$_ + '.lnk') }); $q.Enqueue("vinfo|$id|arp|" + ((@($newArp) + $lnkV) -join [char]31)) }
                     elseif ($made.Count -gt 0) { $q.Enqueue("vinfo|$id|lnk|" + (Join-Path $desktop ($made[0] + '.lnk'))) }
                     try { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue } catch { }   # the installer is no longer needed
                     return 0
@@ -6445,6 +6445,7 @@ $worker = {
                 if ($q) { $cmd = $q }
                 elseif ($u -match '(?i)msiexec(\.exe)?\s+.*?(\{[0-9A-F-]{36}\})') { $cmd = 'msiexec.exe /x ' + $Matches[2] + ' /qn /norestart' }
                 elseif ($u -match '(?i)unins\d*\.exe') { $cmd = $u + ' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART' }   # Inno Setup
+                elseif ($u -match '(?i)\\(uninst|uninstall)\.exe') { $cmd = $u + ' /S' }                                # NSIS
                 else { $cmd = $u }                                                                                      # unknown type: it may show its own window
                 $sync.Queue.Enqueue("log|$id|Using the program's own uninstaller ($([string]$it.DisplayName))...")
                 $psi = New-Object System.Diagnostics.ProcessStartInfo
@@ -6697,6 +6698,55 @@ $worker = {
                     try { $ico = Join-Path $env:LOCALAPPDATA ('MeshalBox\webicons\' + ([regex]::Replace([string]$app.Id, '[^A-Za-z0-9._\-]', '_')) + '.ico'); if (Test-Path -LiteralPath $ico) { Remove-Item -LiteralPath $ico -Force -ErrorAction SilentlyContinue } } catch { }
                     if ($gone) { $sync.Queue.Enqueue("log|$($app.Id)|Desktop shortcut removed: $leaf"); try { Update-ShellIcons } catch { } }
                     $sync.Queue.Enqueue("done|$($app.Id)|0")
+                    continue
+                }
+                if ($app.Source -eq 'vendor') {
+                    # a maker driver installed by MeshalBox: removed the way it was installed (recorded in vendor-installed.json)
+                    $sync.Queue.Enqueue("start|$($app.Id)|")
+                    $code = -1
+                    $vals = @($app.VValues | Where-Object { $_ })
+                    try {
+                        switch ([string]$app.VCheck) {
+                            'arp' {
+                                # its own uninstaller from Programs and Features (silent when the type is known)
+                                $okAll = $true
+                                foreach ($an in @($vals | Where-Object { ([string]$_) -notlike '*.lnk' })) {
+                                    if ($sync.Cancel) { break }
+                                    $fake = [pscustomobject]@{ Id = $app.Id; Name = [string]$an; Source = 'direct' }
+                                    $c = Remove-ByFallback $fake $true
+                                    if (($null -ne $c) -and (@(0, 3010, -1978334967) -notcontains [int]$c)) { $okAll = $false }
+                                }
+                                if ($okAll) { $code = 0 }
+                            }
+                            'exe' {
+                                # no installer: its folder under MeshalBox\Drivers and its desktop shortcut are deleted
+                                $root = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'MeshalBox\Drivers')).TrimEnd('\') + '\'
+                                foreach ($ex in $vals) {
+                                    $full = [IO.Path]::GetFullPath([string]$ex)
+                                    if (-not $full.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { continue }   # never outside our folder
+                                    $top = Join-Path $root (($full.Substring($root.Length) -split '\\')[0])
+                                    try { Stop-AppProcesses @($top) } catch { }
+                                    Start-Sleep -Milliseconds 500
+                                    if (Test-Path -LiteralPath $top) { Remove-Item -LiteralPath $top -Recurse -Force -ErrorAction Stop }
+                                }
+                                $code = 0
+                            }
+                            'lnk' { $code = 0 }
+                            default { $sync.Queue.Enqueue("log|$($app.Id)|MeshalBox did not install this driver itself, so it does not know how to remove it."); $code = -1 }
+                        }
+                        if ($code -eq 0) {
+                            # its desktop shortcut(s)
+                            $leafV = ((([string]$app.Name) -replace '[\\/:*?"<>|]', '_')) + '.lnk'
+                            foreach ($dk in @($desktop, $publicDesktop)) {
+                                if (-not $dk) { continue }
+                                foreach ($lp in @((Join-Path $dk $leafV)) + @($vals | Where-Object { ([string]$_) -like '*.lnk' })) {
+                                    if ($lp -and (Test-Path -LiteralPath $lp)) { try { Remove-Item -LiteralPath $lp -Force -ErrorAction Stop; $sync.Queue.Enqueue("log|$($app.Id)|Removed the desktop shortcut $([IO.Path]::GetFileName($lp))") } catch { } }
+                                }
+                            }
+                            try { Update-ShellIcons } catch { }
+                        }
+                    } catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)"); $code = -1 }
+                    $sync.Queue.Enqueue("done|$($app.Id)|$code")
                     continue
                 }
                 if (($app.Source -eq 'web') -or ($app.Source -eq 'vendor') -or ($app.Source -eq 'discovered')) { $sync.Queue.Enqueue("log|$($app.Id)|Cannot remove automatically - uninstall it from Windows Settings."); $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
@@ -9568,7 +9618,8 @@ function Start-Work {
     $script:Sync.Left = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
 
     $list = @()
-    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; FileName = $_.FileName; IconFile = $(if ($_.Source -eq 'webtool') { Save-WebToolIcon $_ } else { '' }); Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
+    $vInst = @{}; try { $vInst = Get-VendorInstalled } catch { }
+    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; FileName = $_.FileName; IconFile = $(if ($_.Source -eq 'webtool') { Save-WebToolIcon $_ } else { '' }); VCheck = $(if ($_.IsVendor -and $vInst.ContainsKey($_.Id)) { [string]$vInst[$_.Id].check } else { '' }); VValues = $(if ($_.IsVendor -and $vInst.ContainsKey($_.Id)) { @($vInst[$_.Id].value) } else { @() }); Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
 
     $rs = [runspacefactory]::CreateRunspace()
     $rs.ApartmentState = 'MTA'
