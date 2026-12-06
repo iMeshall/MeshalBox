@@ -615,7 +615,7 @@
       "id": "CPUID.CPU-Z",
       "en": "CPU-Z",
       "ar": "سي بي يو زد",
-      "category": "Utilities",
+      "category": "Benchmark",
       "domain": "cpuid.com",
       "desc": "Shows detailed information about your processor, memory, and motherboard.",
       "descAr": "يعرض معلومات تفصيلية عن المعالج والذاكرة واللوحة الأم."
@@ -624,7 +624,7 @@
       "id": "TechPowerUp.GPU-Z",
       "en": "GPU-Z",
       "ar": "جي بي يو زد",
-      "category": "Utilities",
+      "category": "Benchmark",
       "domain": "techpowerup.com",
       "desc": "Shows detailed graphics card information and live sensor readings.",
       "descAr": "يعرض معلومات تفصيلية عن كرت الشاشة وقراءات الحساسات المباشرة."
@@ -633,7 +633,7 @@
       "id": "REALiX.HWiNFO",
       "en": "HWiNFO",
       "ar": "إتش دبليو إنفو",
-      "category": "Utilities",
+      "category": "Benchmark",
       "domain": "hwinfo.com",
       "desc": "Deep hardware information and real-time monitoring of temperatures and sensors.",
       "descAr": "معلومات عميقة عن العتاد ومراقبة مباشرة للحرارة والحساسات."
@@ -642,7 +642,7 @@
       "id": "CrystalDewWorld.CrystalDiskInfo",
       "en": "CrystalDiskInfo",
       "ar": "كريستال ديسك إنفو",
-      "category": "Utilities",
+      "category": "Benchmark",
       "domain": "crystalmark.info",
       "desc": "Checks the health, temperature, and S.M.A.R.T. status of your drives.",
       "descAr": "يفحص صحة الأقراص وحرارتها وحالة S.M.A.R.T."
@@ -1745,7 +1745,7 @@
       "id": "CrystalDewWorld.CrystalDiskMark",
       "en": "Crystal Disk Mark",
       "ar": "كريستال ديسك مارك",
-      "category": "Utilities",
+      "category": "Benchmark",
       "domain": "crystalmark.info",
       "desc": "Benchmarks the read and write speed of your drives.",
       "descAr": "يقيس سرعة قراءة وكتابة أقراصك."
@@ -2186,7 +2186,7 @@
       "id": "Maxon.CinebenchR23",
       "en": "Cinebench R23",
       "ar": "سينيبنش R23",
-      "category": "ProTools",
+      "category": "Benchmark",
       "domain": "maxon.net",
       "desc": "A CPU benchmark that measures processor performance.",
       "descAr": "اختبار أداء يقيس قوة المعالج."
@@ -2195,7 +2195,7 @@
       "id": "gerardog.gsudo",
       "en": "gsudo",
       "ar": "جي سودو",
-      "category": "ProTools",
+      "category": "Utilities",
       "domain": "gerardog.github.io",
       "desc": "A sudo for Windows: run commands as administrator from the terminal.",
       "descAr": "أمر sudo لويندوز: شغّل الأوامر كمسؤول من الطرفية."
@@ -2204,7 +2204,7 @@
       "id": "CPUID.HWMonitor",
       "en": "HWMonitor",
       "ar": "إتش دبليو مونيتور",
-      "category": "ProTools",
+      "category": "Benchmark",
       "domain": "cpuid.com",
       "desc": "Monitors temperatures, voltages, and fan speeds of your hardware.",
       "descAr": "يراقب حرارة وجهد وسرعة مراوح العتاد."
@@ -3622,7 +3622,7 @@
       "id": "Piriform.Speccy",
       "en": "Speccy",
       "ar": "سبيكي",
-      "category": "Utilities",
+      "category": "Benchmark",
       "domain": "ccleaner.com",
       "desc": "Detailed hardware and temperature information about your PC.",
       "descAr": "معلومات تفصيلية عن مكونات جهازك وحرارته."
@@ -4428,7 +4428,7 @@
       "id": "OCBase.OCCT.Personal",
       "en": "OCCT",
       "ar": "أو سي سي تي",
-      "category": "ProTools",
+      "category": "Benchmark",
       "domain": "ocbase.com",
       "desc": "Stress-test CPU, GPU, memory and power supply for stability.",
       "descAr": "اختبار إجهاد للمعالج والكرت والذاكرة ومزود الطاقة للتأكد من الاستقرار."
@@ -4437,7 +4437,7 @@
       "id": "mersenne.prime95",
       "en": "Prime95",
       "ar": "برايم 95",
-      "category": "ProTools",
+      "category": "Benchmark",
       "domain": "mersenne.org",
       "desc": "Classic CPU stress test used by overclockers.",
       "descAr": "اختبار إجهاد كلاسيكي للمعالج يستخدمه محبو الأوفركلوك."
@@ -4446,7 +4446,7 @@
       "id": "Geeks3D.FurMark.2",
       "en": "FurMark 2",
       "ar": "فيرمارك 2",
-      "category": "ProTools",
+      "category": "Benchmark",
       "domain": "geeks3d.com",
       "desc": "GPU stress test and benchmark to check temperatures.",
       "descAr": "اختبار إجهاد وأداء لكرت الشاشة لفحص الحرارة."
@@ -4455,7 +4455,7 @@
       "id": "FinalWire.AIDA64.Extreme",
       "en": "AIDA64 Extreme",
       "ar": "أيدا 64",
-      "category": "ProTools",
+      "category": "Benchmark",
       "domain": "aida64.com",
       "desc": "In-depth hardware information, sensors and benchmarks (trial).",
       "descAr": "معلومات عتاد معمّقة وحساسات واختبارات أداء (نسخة تجريبية)."
@@ -4464,7 +4464,7 @@
       "id": "ALCPU.CoreTemp",
       "en": "Core Temp",
       "ar": "كور تيمب",
-      "category": "ProTools",
+      "category": "Benchmark",
       "domain": "alcpu.com",
       "desc": "Per-core CPU temperature monitor.",
       "descAr": "مراقب حرارة المعالج لكل نواة."
@@ -4473,7 +4473,7 @@
       "id": "CXWorld.CapFrameX",
       "en": "CapFrameX",
       "ar": "كاب فريم إكس",
-      "category": "ProTools",
+      "category": "Benchmark",
       "domain": "capframex.com",
       "desc": "Capture and analyze FPS and frame times in games.",
       "descAr": "التقط وحلّل الـ FPS وزمن الإطارات في الألعاب."
@@ -4482,7 +4482,7 @@
       "id": "TechPowerUp.ThrottleStop",
       "en": "ThrottleStop",
       "ar": "ثروتل ستوب",
-      "category": "ProTools",
+      "category": "Utilities",
       "domain": "techpowerup.com",
       "desc": "Monitor and tune CPU throttling and power limits on laptops.",
       "descAr": "راقب وعدّل خنق المعالج وحدود الطاقة في اللابتوبات."
@@ -4491,16 +4491,150 @@
       "id": "Unigine.SuperpositionBenchmark",
       "en": "Unigine Superposition",
       "ar": "يونيجين سوبربوزيشن",
-      "category": "ProTools",
+      "category": "Benchmark",
       "domain": "unigine.com",
       "desc": "Popular GPU benchmark and stability test.",
       "descAr": "اختبار أداء واستقرار شائع لكرت الشاشة."
     },
     {
+      "id": "PrimateLabs.Geekbench.6",
+      "en": "Geekbench 6",
+      "ar": "جيك بنش 6",
+      "category": "Benchmark",
+      "domain": "geekbench.com",
+      "icon": "https://i.postimg.cc/BnRGNY1Y/Geekbench6.png",
+      "desc": "Cross-platform CPU and GPU benchmark - compare your score with other devices online.",
+      "descAr": "اختبار أداء المعالج وكرت الشاشة، وقارن نتيجتك بالأجهزة الأخرى على الإنترنت."
+    },
+    {
+      "id": "PassMark.PerformanceTest",
+      "en": "PassMark PerformanceTest",
+      "ar": "باس مارك",
+      "category": "Benchmark",
+      "domain": "passmark.com",
+      "icon": "https://community.chocolatey.org/content/packageimages/performancetest.10.2.1006.0.png",
+      "desc": "Full PC benchmark: CPU, graphics, memory and disk, with a world score database (trial).",
+      "descAr": "اختبار أداء شامل للمعالج والرسوميات والذاكرة والقرص مع قاعدة نتائج عالمية (نسخة تجريبية)."
+    },
+    {
+      "id": "NovabenchInc.Novabench",
+      "en": "Novabench",
+      "ar": "نوفا بنش",
+      "category": "Benchmark",
+      "domain": "novabench.com",
+      "desc": "Quick free all-in-one benchmark for CPU, GPU, RAM and disk.",
+      "descAr": "اختبار أداء سريع ومجاني للمعالج وكرت الشاشة والذاكرة والقرص."
+    },
+    {
+      "id": "Unigine.HeavenBenchmark",
+      "en": "Unigine Heaven",
+      "ar": "يونيجين هيفن",
+      "category": "Benchmark",
+      "domain": "benchmark.unigine.com",
+      "icon": "https://i.postimg.cc/sx9rvdBX/heaven.png",
+      "desc": "Classic GPU benchmark and stability test.",
+      "descAr": "اختبار أداء وثبات كرت الشاشة الكلاسيكي."
+    },
+    {
+      "id": "Unigine.ValleyBenchmark",
+      "en": "Unigine Valley",
+      "ar": "يونيجين فالي",
+      "category": "Benchmark",
+      "domain": "benchmark.unigine.com",
+      "desc": "GPU benchmark and stability test with an open-world scene.",
+      "descAr": "اختبار أداء وثبات كرت الشاشة بمشهد طبيعي مفتوح."
+    },
+    {
+      "id": "MSI.Kombustor.4",
+      "en": "MSI Kombustor 4",
+      "ar": "إم إس آي كومبستور",
+      "category": "Benchmark",
+      "domain": "msi.com",
+      "desc": "GPU stress test and benchmark (FurMark engine).",
+      "descAr": "اختبار ضغط وأداء كرت الشاشة."
+    },
+    {
+      "id": "CrystalDewWorld.CrystalMarkRetro",
+      "en": "CrystalMark Retro",
+      "ar": "كريستال مارك ريترو",
+      "category": "Benchmark",
+      "domain": "crystalmark.info",
+      "desc": "Simple overall PC benchmark from the makers of CrystalDiskMark.",
+      "descAr": "اختبار أداء عام للجهاز من صانع CrystalDiskMark."
+    },
+    {
+      "id": "Victoria.Victoria",
+      "en": "Victoria",
+      "ar": "فيكتوريا",
+      "category": "Benchmark",
+      "domain": "hdd.by",
+      "icon": "https://i.postimg.cc/1zLrVmLp/image.png",
+      "desc": "Hard drive and SSD health check with surface scan for bad sectors.",
+      "descAr": "فحص صحة الهارد والـ SSD والبحث عن القطاعات التالفة."
+    },
+    {
+      "id": "LibreHardwareMonitor.LibreHardwareMonitor",
+      "en": "Libre Hardware Monitor",
+      "ar": "ليبري هاردوير مونيتور",
+      "category": "Benchmark",
+      "domain": "github.com",
+      "icon": "https://community.chocolatey.org/content/packageimages/librehardwaremonitor.0.9.1.png",
+      "desc": "Open-source monitor for temperatures, fan speeds, voltages and load.",
+      "descAr": "مراقبة مفتوحة المصدر للحرارة وسرعة المراوح والجهد والحمل."
+    },
+    {
+      "id": "Resplendence.LatencyMon",
+      "en": "LatencyMon",
+      "ar": "لاتنسي مون",
+      "category": "Benchmark",
+      "domain": "resplendence.com",
+      "icon": "https://community.chocolatey.org/content/packageimages/latencymon.7.20.png",
+      "desc": "Finds drivers that cause audio crackles, stutter and lag.",
+      "descAr": "يكشف التعريفات التي تسبب تقطيع الصوت والتهنيق."
+    },
+    {
+      "id": "Intel.PresentMon",
+      "en": "Intel PresentMon",
+      "ar": "إنتل بريزنت مون",
+      "category": "Benchmark",
+      "domain": "intel.com",
+      "desc": "Measure FPS, frame times and latency in games with an overlay.",
+      "descAr": "قياس الإطارات وزمن الإطار والتأخير في الألعاب مع عرض على الشاشة."
+    },
+    {
+      "id": "Ookla.Speedtest.Desktop",
+      "en": "Speedtest by Ookla",
+      "ar": "سبيد تست",
+      "category": "Benchmark",
+      "domain": "speedtest.net",
+      "icon": "ookla-speedtest",
+      "desc": "Test your internet download, upload and ping.",
+      "descAr": "اختبار سرعة الإنترنت: التحميل والرفع والبنق."
+    },
+    {
+      "id": "NirSoft.BatteryInfoView",
+      "en": "BatteryInfoView",
+      "ar": "باتري إنفو فيو",
+      "category": "Benchmark",
+      "domain": "nirsoft.net",
+      "icon": "https://community.chocolatey.org/content/packageimages/batteryinfoview.1.23.png",
+      "desc": "Laptop battery health: capacity, wear level and charge cycles.",
+      "descAr": "صحة بطارية اللابتوب: السعة ونسبة التآكل ودورات الشحن."
+    },
+    {
+      "id": "Resplendence.WhoCrashed",
+      "en": "WhoCrashed",
+      "ar": "هو كراشد",
+      "category": "Benchmark",
+      "domain": "resplendence.com",
+      "desc": "Explains blue screen (BSOD) crashes and the driver that caused them.",
+      "descAr": "يشرح سبب الشاشة الزرقاء والتعريف المسبب لها."
+    },
+    {
       "id": "CGSecurity.TestDisk",
       "en": "TestDisk & PhotoRec",
       "ar": "تست ديسك وفوتوريك",
-      "category": "ProTools",
+      "category": "Utilities",
       "domain": "cgsecurity.org",
       "desc": "Recover lost partitions and files from damaged drives.",
       "descAr": "استرجع الأقسام والملفات المفقودة من الأقراص التالفة."
