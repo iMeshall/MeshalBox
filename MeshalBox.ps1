@@ -917,6 +917,14 @@ $Strings = @{
         searchCount1  = '1 result'
         searchCount   = '{0} results'
         searchNone    = 'No results'
+        statApps      = '{0} apps'
+        statInst      = '{0} installed'
+        statUpd       = '{0} updates'
+        statUpd1      = '1 update'
+        statAppsTip   = 'Every program in MeshalBox - open All apps'
+        statInstTip   = 'Programs found on this PC - open Installed'
+        statUpdTip    = 'Installed programs with a newer version - press Upgrade all to update them'
+        statUpdNote   = '{0} of your programs have a newer version. Press Upgrade all at the bottom to update them.'
         profilesTip   = 'Ready-made sets: one click selects what a kind of user needs. Nothing installs until you press Install.'
         profDone      = '{0}: {1} selected{2}. Check them here, then press Install.'
         profInstalled = ' ({0} already installed: {1})'
@@ -1156,6 +1164,14 @@ $Strings = @{
         searchCount1  = 'نتيجة واحدة'
         searchCount   = '{0} نتيجة'
         searchNone    = 'لا نتائج'
+        statApps      = '{0} برنامج'
+        statInst      = '{0} مثبت'
+        statUpd       = '{0} تحديث'
+        statUpd1      = 'تحديث واحد'
+        statAppsTip   = 'كل البرامج في MeshalBox - افتح كل البرامج'
+        statInstTip   = 'البرامج الموجودة في جهازك - افتح المثبتة'
+        statUpdTip    = 'برامج مثبتة لها إصدار أحدث - اضغط تحديث الكل لتحديثها'
+        statUpdNote   = '{0} من برامجك لها إصدار أحدث. اضغط تحديث الكل في الأسفل لتحديثها.'
         profilesTip   = 'مجموعات جاهزة: ضغطة واحدة تحدد ما يحتاجه كل نوع من المستخدمين. لا يُثبَّت شيء حتى تضغط تثبيت.'
         profDone      = '{0}: تم تحديد {1}{2}. راجعها هنا ثم اضغط تثبيت.'
         profInstalled = ' ({0} مثبتة عندك مسبقًا: {1})'
@@ -2041,6 +2057,26 @@ try {
       </Setter>
     </Style>
 
+    <!-- one part of the statistics bar in the header (apps / installed / updates) -->
+    <Style x:Key="StatBtn" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" CornerRadius="14" Padding="9,0" Height="28" Background="Transparent">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- Appearance panel button (mode + colour choices); Tag="sel" marks the active one -->
     <Style x:Key="PalBtn" TargetType="Button">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
@@ -2354,6 +2390,32 @@ try {
                     VerticalAlignment="Center" Margin="0,0,9,0" Visibility="Collapsed"/>
           </Grid>
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <!-- statistics bar: apps in MeshalBox / installed on this PC / updates available (each part opens its section) -->
+            <Border x:Name="bdStats" CornerRadius="18" Height="36" Padding="3,0" Margin="0,0,10,0" VerticalAlignment="Center"
+                    Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="btnStatApps" Style="{StaticResource StatBtn}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE71D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock x:Name="txtStatApps" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+                <TextBlock Text="&#x2022;" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="1,0"/>
+                <Button x:Name="btnStatInst" Style="{StaticResource StatBtn}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE930;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource StOkFg}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock x:Name="txtStatInst" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+                <TextBlock x:Name="dotStatUpd" Text="&#x2022;" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="1,0" Visibility="Collapsed"/>
+                <Button x:Name="btnStatUpd" Style="{StaticResource StatBtn}" Visibility="Collapsed">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE898;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource StWarnFg}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock x:Name="txtStatUpd" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Border>
             <Button x:Name="btnUpdate" Style="{StaticResource BtnPrimary}" Padding="14,9" FontSize="13" Visibility="Collapsed"/>
             <Button x:Name="btnTheme" Style="{StaticResource Btn}" Background="Transparent" Padding="0" Width="44" Height="42"
                     Foreground="{DynamicResource TextPrimary}">
@@ -2633,7 +2695,7 @@ try {
 
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
-foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'bdSearchCount', 'txtSearchCount',
+foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'bdSearchCount', 'txtSearchCount', 'bdStats', 'btnStatApps', 'btnStatInst', 'btnStatUpd', 'dotStatUpd', 'txtStatApps', 'txtStatInst', 'txtStatUpd',
                 'btnClear', 'txtCatTitle', 'txtCatCount', 'icApps', 'svApps', 'txtEmpty', 'txtSelected', 'pbar', 'txtProgress', 'btnCancel', 'btnInstall', 'btnUpgrade', 'btnUninstall', 'txtLog', 'btnLog', 'txtPercent', 'btnClearSearch', 'btnTheme', 'btnUpdate', 'btnRefresh',
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
@@ -4365,8 +4427,32 @@ function Refresh-Grid {
     if ($offerMore) { $script:btnMoreWg.Visibility = 'Visible' } else { $script:btnMoreWg.Visibility = 'Collapsed' }
 }
 
+$script:UpgradeCount = -1      # -1 = not known yet
 function Update-InstalledCount {
     if ($script:CatMap.ContainsKey('Installed')) { $script:CatMap['Installed'].Count = $script:InstalledIds.Count }
+    try { Update-StatsBar } catch { }
+}
+
+function Update-StatsBar {
+    if (-not $script:txtStatApps) { return }
+    $t = $script:T
+    $nApps = 0; if ($script:CatMap.ContainsKey('All')) { $nApps = [int]$script:CatMap['All'].Count }
+    $script:txtStatApps.Text = ([string]$t.statApps -f $nApps)
+    $script:txtStatInst.Text = ([string]$t.statInst -f $script:InstalledIds.Count)
+    $script:btnStatApps.ToolTip = $t.statAppsTip
+    $script:btnStatInst.ToolTip = $t.statInstTip
+    $script:btnStatUpd.ToolTip = $t.statUpdTip
+    if ($script:UpgradeCount -gt 0) {
+        if ($script:UpgradeCount -eq 1) { $script:txtStatUpd.Text = [string]$t.statUpd1 } else { $script:txtStatUpd.Text = ([string]$t.statUpd -f $script:UpgradeCount) }
+        $script:btnStatUpd.Visibility = 'Visible'; $script:dotStatUpd.Visibility = 'Visible'
+    }
+    else { $script:btnStatUpd.Visibility = 'Collapsed'; $script:dotStatUpd.Visibility = 'Collapsed' }
+    Update-StatsVisibility
+}
+function Update-StatsVisibility {
+    # a narrow window keeps its room for the search box
+    if (-not $script:bdStats) { return }
+    if ($window.ActualWidth -gt 0 -and $window.ActualWidth -lt 1180) { $script:bdStats.Visibility = 'Collapsed' } else { $script:bdStats.Visibility = 'Visible' }
 }
 
 function Set-InstalledFlag {
@@ -4551,6 +4637,7 @@ function Apply-Language {
     $script:btnProfiles.ToolTip = $t.profilesBtn + ' - ' + $t.profilesTip
     [System.Windows.Automation.AutomationProperties]::SetName($script:btnProfiles, [string]$t.profilesBtn)
     try { Build-ProfileMenu } catch { }
+    try { Update-StatsBar } catch { }
     $script:btnClear.Content  = $t.clearSel
     $script:btnInstall.Content = $t.install
     $script:btnCancel.Content = $t.cancel
@@ -7764,6 +7851,27 @@ $scanWorker = {
                 $result.WgRows = $wgRows.ToArray()
             }
         } catch { }
+        # programs with a newer version: "winget list" adds an "Available" column (4th of 5) only when there are some
+        try {
+            $up = 0
+            if ($text) {
+                $ls = @($text -split "`r?`n"); $si = -1
+                for ($q = 1; $q -lt $ls.Count; $q++) { if ($ls[$q] -match '^-{8,}\s*$') { $si = $q; break } }
+                if ($si -ge 1) {
+                    $cp = @([regex]::Matches($ls[$si - 1], '\S+(?: \S+)*') | ForEach-Object { $_.Index })
+                    if ($cp.Count -ge 5) {
+                        $aP = [int]$cp[3]; $sP = [int]$cp[4]
+                        for ($q = $si + 1; $q -lt $ls.Count; $q++) {
+                            $ln = $ls[$q]
+                            if ($ln.Length -le $aP) { continue }
+                            $av = $ln.Substring($aP, [Math]::Min($sP, $ln.Length) - $aP).Trim()
+                            if ($av -match '^[vV]?\d') { $up++ }
+                        }
+                    }
+                }
+            }
+            $result.Upgrades = $up
+        } catch { }
 
         # names of everything registered in "Programs and Features" (machine + current user)
         $names = New-Object 'System.Collections.Generic.HashSet[string]'
@@ -7904,7 +8012,7 @@ function Start-InstalledScan {
     Write-Log $script:T.scanStart
     if (-not $script:Busy) { $script:txtProgress.Text = $script:T.scanStart }
     if ($script:Cat -eq 'Installed') { Refresh-Grid }
-    $script:ScanResult = [hashtable]::Synchronized(@{ Done = $false; Ids = @(); WgRows = @() })
+    $script:ScanResult = [hashtable]::Synchronized(@{ Done = $false; Ids = @(); WgRows = @(); Upgrades = -1 })
     $list = @($script:Apps | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Dir = $_.Dir; Exe = $_.Exe; InstNames = $_.InstNames; InstPaths = $_.InstPaths } })
     $rs = [runspacefactory]::CreateRunspace()
     $rs.ApartmentState = 'MTA'
@@ -7957,6 +8065,7 @@ function Finish-InstalledScan {
     $script:InstalledIds = $set
     foreach ($a in $script:Apps) { if ($a.StatusKey -eq 'st_installed' -and (-not $set.ContainsKey($a.Id))) { Set-Status $a '' } }
     try { if ($script:ScanResult.Names) { Set-Content -Path (Join-Path $script:SettingsDir 'installed_names.txt') -Value @($script:ScanResult.Names) -Encoding UTF8 } } catch { }
+    try { $script:UpgradeCount = [int]$script:ScanResult.Upgrades } catch { $script:UpgradeCount = -1 }
     Mark-Installed
     Update-InstalledCount
     Update-Selection
@@ -10816,6 +10925,14 @@ function Complete-Profile {
 
 try { Build-ProfileMenu } catch { Write-DebugLog ('Profiles menu: ' + $_.Exception.Message) }
 
+$btnStatApps.Add_Click({ try { $script:lstCats.SelectedItem = $script:CatMap['All'] } catch { } })
+$btnStatInst.Add_Click({ try { $script:lstCats.SelectedItem = $script:CatMap['Installed'] } catch { } })
+$btnStatUpd.Add_Click({
+        try { $script:lstCats.SelectedItem = $script:CatMap['Installed'] } catch { }
+        Show-Notice -Kind info -Text ([string]$script:T.statUpdNote -f $script:UpgradeCount)
+    })
+$window.Add_SizeChanged({ try { Update-StatsVisibility } catch { } })
+
 $btnProfiles.Add_Click({
         $script:menuLayer.Visibility = 'Collapsed'
         $script:popProfiles.FlowDirection = $window.FlowDirection
@@ -11200,6 +11317,7 @@ try {
     Import-LogoPack
     [void](Apply-BundledLogos)
     Initialize-Categories
+    try { Update-StatsBar } catch { }
     Set-Theme $script:Theme
     Apply-Language
     Set-ViewMode $script:SavedView
