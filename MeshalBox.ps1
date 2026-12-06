@@ -3008,8 +3008,37 @@ $script:WarmTimer.Add_Tick({
                 foreach ($m in 'dark', 'light') { foreach ($k in $Palettes.Keys) { $script:WarmQueue.Enqueue(@($m, [string]$k)) } }
                 return
             }
-            if ($script:WarmQueue.Count -gt 0) { $it = $script:WarmQueue.Dequeue(); [void](Get-ThemeTableCached $it[0] $it[1]) }
-            else { $script:WarmTimer.Stop() }
+            if ($script:WarmQueue.Count -gt 0) {
+                # theme table of one mode/palette + all its colours parsed once (the first click no longer parses them)
+                $it = $script:WarmQueue.Dequeue()
+                $tw = Get-ThemeTableCached $it[0] $it[1]
+                foreach ($v in @($tw.Values)) { foreach ($hx in @($v)) { try { if (([string]$hx).StartsWith('#')) { [void](Get-ThemeColorObj ([string]$hx)) } } catch { } } }
+                return
+            }
+            # The first theme switches were slow, later ones smooth: PowerShell runs a function slowly (interpreted) the first
+            # times and only then compiles it, and .NET prepares the snapshot/animation code on first use. So the switch is
+            # rehearsed here, while the window is idle: the CURRENT theme is applied again (same colours - nothing changes on
+            # screen) a few times, and the window picture code runs once on a tiny element.
+            if ($script:WarmStep -lt 5) {
+                $script:WarmStep++
+                if (($null -ne $script:DwmFade) -or ($script:imgThemeFade -and $script:imgThemeFade.Visibility -eq 'Visible')) { $script:WarmStep--; return }   # a real switch is running: try again on the next tick
+                $swW = [System.Diagnostics.Stopwatch]::StartNew()
+                Set-Theme $script:Theme
+                if ($script:WarmStep -eq 2) {
+                    try {
+                        $bx2 = New-Object System.Windows.Controls.Border
+                        $bx2.Width = 8; $bx2.Height = 8; $bx2.Background = [System.Windows.Media.Brushes]::Black
+                        $bx2.Measure((New-Object System.Windows.Size(8, 8))); $bx2.Arrange((New-Object System.Windows.Rect(0, 0, 8, 8)))
+                        [void][MeshalSnap]::Capture($bx2, $null, $null, 8, 8, 96, 96)
+                        $tb2 = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.Colors]::Black)
+                        for ($wi = 0; $wi -lt 20; $wi++) { Set-BrushColor $tb2 ([System.Windows.Media.SolidColorBrush]::ColorProperty) ([System.Windows.Media.Colors]::White) $true }
+                        $tb2.BeginAnimation([System.Windows.Media.SolidColorBrush]::ColorProperty, $null)
+                    } catch { }
+                }
+                Write-DebugLog ("Theme warm-up $($script:WarmStep - 1): $($swW.ElapsedMilliseconds) ms")
+                return
+            }
+            $script:WarmTimer.Stop()
         }
         catch { $script:WarmTimer.Stop() }
     })
