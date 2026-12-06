@@ -916,7 +916,7 @@ $Strings = @{
         profilesBtn   = 'Profiles'
         profilesTip   = 'Ready-made sets: one click selects what a kind of user needs. Nothing installs until you press Install.'
         profDone      = '{0}: {1} selected{2}. Check them here, then press Install.'
-        profInstalled = ', {0} already installed'
+        profInstalled = ' ({0} already installed: {1})'
         profAmbig     = ', {0} device(s) have several programs - choose them in Device Detection'
         profNothing   = '{0}: everything is already installed.'
         profScanning  = '{0}: {1} selected - now looking for your devices...'
@@ -1152,7 +1152,7 @@ $Strings = @{
         profilesBtn   = 'بروفايلات'
         profilesTip   = 'مجموعات جاهزة: ضغطة واحدة تحدد ما يحتاجه كل نوع من المستخدمين. لا يُثبَّت شيء حتى تضغط تثبيت.'
         profDone      = '{0}: تم تحديد {1}{2}. راجعها هنا ثم اضغط تثبيت.'
-        profInstalled = '، و{0} مثبتة مسبقًا'
+        profInstalled = ' ({0} مثبتة عندك مسبقًا: {1})'
         profAmbig     = '، و{0} من أجهزتك لها أكثر من برنامج - اخترها من كشف الأجهزة'
         profNothing   = '{0}: كل البرامج مثبتة مسبقًا.'
         profScanning  = '{0}: تم تحديد {1} - جارٍ البحث عن أجهزتك...'
@@ -2397,7 +2397,8 @@ try {
                 <Button x:Name="btnViewList" Style="{StaticResource ViewBtn}" Content="&#xE8FD;"/>
               </StackPanel>
             </Border>
-            <Button x:Name="btnProfiles" Style="{StaticResource Btn}" Margin="0,0,6,0" Visibility="Collapsed"/>
+            <Button x:Name="btnProfiles" Style="{StaticResource Btn}" Margin="0,0,6,0" Visibility="Collapsed" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Content="&#xE77B;"
+                    Padding="0" MinWidth="46" Height="{Binding ActualHeight, ElementName=btnSelectVisible}"/>
             <Popup x:Name="popProfiles" PlacementTarget="{Binding ElementName=btnProfiles}" Placement="Bottom" VerticalOffset="6"
                    StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
               <Border CornerRadius="12" Padding="6" Margin="0,0,14,14" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
@@ -4470,8 +4471,8 @@ function Apply-Language {
     $script:btnViewList.ToolTip = $t.viewList
     Update-ThemeButton
     $script:btnSelectVisible.Content = $t.selectVisible
-    $script:btnProfiles.Content = $t.profilesBtn
-    $script:btnProfiles.ToolTip = $t.profilesTip
+    $script:btnProfiles.ToolTip = $t.profilesBtn + ' - ' + $t.profilesTip
+    [System.Windows.Automation.AutomationProperties]::SetName($script:btnProfiles, [string]$t.profilesBtn)
     try { Build-ProfileMenu } catch { }
     $script:btnClear.Content  = $t.clearSel
     $script:btnInstall.Content = $t.install
@@ -10642,11 +10643,11 @@ function Invoke-Profile([string]$Id) {
         $gm = Get-GpuMakers
         foreach ($k in @($gm.Keys)) { $gid = [string]$p.gpu.$k; if ($gid) { $ids.Add($gid) }; $gpuNames += $k }
     }
-    $run = @{ Name = $name; Added = 0; Installed = 0; Ambiguous = 0; Ids = (New-Object System.Collections.Generic.List[string]) }
+    $run = @{ Name = $name; Added = 0; Installed = 0; Ambiguous = 0; Ids = (New-Object System.Collections.Generic.List[string]); InstNames = (New-Object System.Collections.Generic.List[string]) }
     foreach ($i in $ids) {
         if (-not $script:ById.ContainsKey($i)) { continue }
         $a = $script:ById[$i]
-        if ($script:InstalledIds.ContainsKey($i)) { $run.Installed++; continue }
+        if ($script:InstalledIds.ContainsKey($i)) { $run.Installed++; $run.InstNames.Add([string]$a.DisplayName); continue }
         if (-not $a.IsSelected) { $a.IsSelected = $true }
         if (-not $run.Ids.Contains($i)) { $run.Ids.Add($i); $run.Added++ }
     }
@@ -10677,15 +10678,25 @@ function Add-ProfileDevices {
             if (-not $byLabel[$lb].Contains([string]$k)) { $byLabel[$lb].Add([string]$k) }
         }
     }
+    # a device is already served when one of its programs is installed (e.g. HyperX NGENUITY installed -> the Legacy one is not needed)
+    $served = @{}
+    foreach ($lb in @($byLabel.Keys)) { foreach ($k in $byLabel[$lb]) { if ($script:InstalledIds.ContainsKey([string]$k)) { $served[$lb] = $true } } }
     $amb = @{}
+    $doneDev = @{}
     foreach ($k in @($script:DetectedIds.Keys)) {
         if (-not $script:ById.ContainsKey([string]$k)) { continue }
         $a = $script:ById[[string]$k]
         if ($a.IsDevice -or $a.IsDiscovered -or $a.IsDiscovery) { continue }
+        $labels = @([string]$script:DetectedIds[$k] -split ', ')
+        if ($script:InstalledIds.ContainsKey([string]$k)) {
+            if (-not $doneDev.ContainsKey([string]$k)) { $doneDev[[string]$k] = $true; $run.Installed++; $run.InstNames.Add([string]$a.DisplayName) }
+            continue
+        }
+        $need = @($labels | Where-Object { -not $served.ContainsKey($_) })
+        if ($need.Count -eq 0) { continue }                       # every device of this program already has its software
         $unique = $false
-        foreach ($lb in ([string]$script:DetectedIds[$k] -split ', ')) { if ($byLabel[$lb].Count -eq 1) { $unique = $true } else { $amb[$lb] = $true } }
+        foreach ($lb in $need) { if ($byLabel[$lb].Count -eq 1) { $unique = $true } else { $amb[$lb] = $true } }
         if (-not $unique) { continue }
-        if ($script:InstalledIds.ContainsKey([string]$k)) { $run.Installed++; continue }
         if (-not $a.IsSelected) { $a.IsSelected = $true }
         if (-not $run.Ids.Contains([string]$k)) { $run.Ids.Add([string]$k); $run.Added++ }
     }
@@ -10699,13 +10710,20 @@ function Complete-Profile {
     $t = $script:T
     if ($run.Added -eq 0) {
         $txt = ($t.profNothing -f $run.Name)
+        Write-Log ('Already installed: ' + (@($run.InstNames | Select-Object -Unique) -join ', '))
         if ($run.Ambiguous -gt 0) { $txt += ($t.profAmbig -f $run.Ambiguous) }
         Show-Notice -Kind ok -Text $txt
         return
     }
     $extra = ''
-    if ($run.Installed -gt 0) { $extra += ($t.profInstalled -f $run.Installed) }
+    if ($run.Installed -gt 0) {
+        $nm = @($run.InstNames | Where-Object { $_ } | Select-Object -Unique)
+        $lst = (@($nm | Select-Object -First 4) -join ', ')
+        if ($nm.Count -gt 4) { $lst += ' +' + ($nm.Count - 4) }
+        $extra += ($t.profInstalled -f $run.Installed, $lst)
+    }
     if ($run.Ambiguous -gt 0) { $extra += ($t.profAmbig -f $run.Ambiguous) }
+    if ($run.InstNames.Count -gt 0) { Write-Log ('Already installed (not selected): ' + (@($run.InstNames | Select-Object -Unique) -join ', ')) }
     try { $script:lstCats.SelectedItem = $script:CatMap['Selected'] } catch { }
     if ($script:Cat -eq 'Selected') { Refresh-Grid }
     # Undo un-selects exactly what the profile selected
