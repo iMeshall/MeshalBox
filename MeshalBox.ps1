@@ -958,7 +958,7 @@ $Strings = @{
         emptyNoMatch  = 'No apps match "{0}"'
         wgMore        = 'More from WinGet'
         vdDescDl      = 'Official driver for {0} ({1} file, direct from the maker). Downloads it, unpacks it into its own folder on your desktop and opens that folder - run the setup inside.'
-        vdDescWeb     = 'Official web tool for {0}: Install puts a shortcut on your desktop that opens it in your browser.'
+        vdDescWeb     = 'Official web tool ({1}) for {0}: Install puts a shortcut on your desktop that opens it in your browser.'
         vdKeyboard    = 'keyboard'; vdMouse = 'mouse'; vdHeadset = 'headset'; vdOther = 'device'
         vdSaved       = [string][char]0x2193 + ' Unpacked to the desktop'
         vdLog         = 'Driver unpacked to: {0}'
@@ -1186,7 +1186,7 @@ $Strings = @{
         emptyNoMatch  = 'لا توجد برامج تطابق "{0}"'
         wgMore        = 'المزيد من WinGet'
         vdDescDl      = 'التعريف الرسمي لـ {0} (ملف {1}، مباشرة من الشركة). يُنزَّل ويُفكّ ضغطه في مجلد خاص على سطح المكتب ويُفتح - شغّل المثبّت بداخله.'
-        vdDescWeb     = 'الأداة الرسمية على الويب لـ {0}: التثبيت يضع اختصارًا على سطح المكتب يفتحها في المتصفح.'
+        vdDescWeb     = 'الأداة الرسمية على الويب ({1}) لـ {0}: التثبيت يضع اختصارًا على سطح المكتب يفتحها في المتصفح.'
         vdKeyboard    = 'لوحة مفاتيح'; vdMouse = 'ماوس'; vdHeadset = 'سماعة'; vdOther = 'جهاز'
         vdSaved       = [string][char]0x2193 + ' فُكّ الضغط على سطح المكتب'
         vdLog         = 'تم فك ضغط التعريف في: {0}'
@@ -3992,7 +3992,7 @@ function Set-VendorCardText {
     $kind = [string]$script:T.vdOther
     switch ($m.Kind) { 'keyboard' { $kind = [string]$script:T.vdKeyboard } 'mouse' { $kind = [string]$script:T.vdMouse } 'headset' { $kind = [string]$script:T.vdHeadset } }
     $what = ('{0} {1}' -f $m.Maker, $m.Name)
-    if ($m.Web) { $tip = ($script:T.vdDescWeb -f ($what + ' ' + $kind)) }
+    if ($m.Web) { $hostW = ''; try { $hostW = ([uri][string]$m.Web).Host } catch { }; $tip = ($script:T.vdDescWeb -f ($what + ' ' + $kind), $hostW) }
     else { $tip = ($script:T.vdDescDl -f ($what + ' ' + $kind), ([System.IO.Path]::GetExtension($m.Url).TrimStart('.').ToUpper())) }
     $a.DescEn = $tip; $a.DescAr = $tip; $a.Tip = $tip
     $a.DisplayName = $what
@@ -8612,8 +8612,8 @@ function Add-DeviceResult {
     # the maker's web configurator for this model (if any): its own card, next to the download
     # (one model name can belong to several editions with different web tools: one card per web tool, the person picks theirs)
     $vw = $null; $webUrls = @{}
-    try { $vw = @(Get-DeviceVendorModel $d $keep $true $true) } catch { Write-DebugLog ('Get-DeviceVendorModel web: ' + $_.Exception.Message) }
-    foreach ($wm in @($vw)) {
+    try { $vw = Get-DeviceVendorModel $d $keep $true $true } catch { Write-DebugLog ('Get-DeviceVendorModel web: ' + $_.Exception.Message) }
+    foreach ($wm in $vw) {                                         # $vw is the list itself (wrapping it in @() made ONE card of all models)
         if ((-not $wm) -or $webUrls.ContainsKey([string]$wm.Web)) { continue }
         $webUrls[[string]$wm.Web] = $true
         try { $wc = Get-VendorCard $wm; $keep.Add([pscustomobject]@{ App = $wc; Spec = $true }) } catch { Write-DebugLog ('Get-VendorCard web: ' + $_.Exception.Message) }
