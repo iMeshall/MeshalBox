@@ -957,7 +957,7 @@ $Strings = @{
         shortcutRows  = @('Ctrl+K / Ctrl+F|Search apps', 'Esc|Clear the search, or close a menu', 'F5|Rescan this PC', 'Ctrl+S|Export selection', 'Ctrl+O|Import selection', 'Tab|Jump between sidebar, apps and actions', 'Arrow keys|Move between apps', 'Space|Select or unselect the focused app')
         emptyNoMatch  = 'No apps match "{0}"'
         wgMore        = 'More from WinGet'
-        vdDescDl      = 'Official driver for {0} ({1} file, direct from the maker). Downloads it, unpacks it into its own folder on your desktop and opens that folder - run the setup inside.'
+        vdDescDl      = 'Official driver for {0} ({1} file, direct from the maker). Downloaded, installed automatically and placed on your desktop ready to use.'
         vdDescWeb     = 'Official web tool ({1}) for {0}: Install puts a shortcut on your desktop that opens it in your browser.'
         vdKeyboard    = 'keyboard'; vdMouse = 'mouse'; vdHeadset = 'headset'; vdOther = 'device'
         vdSaved       = [string][char]0x2193 + ' Unpacked to the desktop'
@@ -1185,7 +1185,7 @@ $Strings = @{
         shortcutRows  = @('Ctrl+K / Ctrl+F|بحث عن برنامج', 'Esc|مسح البحث أو إغلاق قائمة', 'F5|إعادة فحص الجهاز', 'Ctrl+S|تصدير التحديد', 'Ctrl+O|استيراد التحديد', 'Tab|الانتقال بين القائمة الجانبية والبرامج والأزرار', 'مفاتيح الأسهم|التنقل بين البرامج', 'Space|تحديد البرنامج المُركَّز عليه أو إلغاء تحديده')
         emptyNoMatch  = 'لا توجد برامج تطابق "{0}"'
         wgMore        = 'المزيد من WinGet'
-        vdDescDl      = 'التعريف الرسمي لـ {0} (ملف {1}، مباشرة من الشركة). يُنزَّل ويُفكّ ضغطه في مجلد خاص على سطح المكتب ويُفتح - شغّل المثبّت بداخله.'
+        vdDescDl      = 'التعريف الرسمي لـ {0} (ملف {1}، مباشرة من الشركة). يُنزَّل ويُثبَّت تلقائيًا ويوضع على سطح المكتب جاهزًا للاستخدام.'
         vdDescWeb     = 'الأداة الرسمية على الويب ({1}) لـ {0}: التثبيت يضع اختصارًا على سطح المكتب يفتحها في المتصفح.'
         vdKeyboard    = 'لوحة مفاتيح'; vdMouse = 'ماوس'; vdHeadset = 'سماعة'; vdOther = 'جهاز'
         vdSaved       = [string][char]0x2193 + ' فُكّ الضغط على سطح المكتب'
@@ -5790,7 +5790,10 @@ $worker = {
                 if (-not $pick) { $pick = $cands | Sort-Object Length -Descending | Select-Object -First 1 }
                 if (-not $pick) { $q.Enqueue("log|$id|No installer was found inside the $dname download."); Save-DriverToDesktop $app $unz $dname; return $false }
                 $q.Enqueue("log|$id|Starting the $dname installer ($($pick.Name)). Accept the Windows prompt and keep its window open until it finishes.")
-                if ($pick.Extension -eq '.msi') { Start-Process -FilePath 'msiexec.exe' -ArgumentList ('/i "' + $pick.FullName + '"') }
+                $kDrv = ''; try { $kDrv = Get-InstallerKind $pick.FullName } catch { }   # known installer type: silent, no window
+                if ($pick.Extension -eq '.msi') { Start-Process -FilePath 'msiexec.exe' -ArgumentList ('/i "' + $pick.FullName + '" /qn /norestart') -WindowStyle Hidden }
+                elseif ($kDrv -eq 'inno') { Start-Process -FilePath $pick.FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -WorkingDirectory $pick.DirectoryName }
+                elseif ($kDrv -eq 'nsis') { Start-Process -FilePath $pick.FullName -ArgumentList '/S' -WorkingDirectory $pick.DirectoryName }
                 else { Start-Process -FilePath $pick.FullName -WorkingDirectory $pick.DirectoryName }
                 $pn = [System.IO.Path]::GetFileNameWithoutExtension($pick.Name)
                 $sw = [System.Diagnostics.Stopwatch]::StartNew(); $seen = $false; $hits = 0
@@ -6016,9 +6019,27 @@ $worker = {
                 try { foreach ($it in (Get-ArpFast)) { $dn = [string]$it.DisplayName; if ($dn -and (-not $arpBefore.Contains($dn)) -and ((Get-Norm $dn).Contains($makerKey))) { return $true } } } catch { }
                 return $false
             }
-            # explorer.exe starts the installer WITHOUT administrator rights (these launchers expect a normal user session)
-            $q.Enqueue("log|$id|Starting the official installer ($file). It installs for your user - keep its window open until it finishes.")
-            try { Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $exe + '"') } catch { $q.Enqueue("log|$id|$($_.Exception.Message)"); return $null }
+            # A known installer type (Inno Setup / NSIS / MSI) is installed silently, without its window. FiveM / RedM are launchers
+            # that must start as the normal user, and an unknown installer keeps its own window: explorer.exe starts those
+            # WITHOUT administrator rights.
+            $kindD = ''
+            if ($id -notlike 'CitizenFX.*') { try { $kindD = Get-InstallerKind $exe } catch { $kindD = '' } }
+            $silentD = ''
+            switch ($kindD) { 'inno' { $silentD = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' } 'nsis' { $silentD = '/S' } }
+            try {
+                if ($kindD -eq 'msi') {
+                    $q.Enqueue("log|$id|Installing $file silently (MSI)...")
+                    [void](Start-Process -FilePath 'msiexec.exe' -ArgumentList ('/i "' + $exe + '" /qn /norestart') -PassThru -WindowStyle Hidden)
+                }
+                elseif ($silentD) {
+                    $q.Enqueue("log|$id|Installing $file silently ($kindD installer)...")
+                    [void](Start-Process -FilePath $exe -ArgumentList $silentD -WorkingDirectory (Split-Path -Parent $exe) -PassThru)
+                }
+                else {
+                    $q.Enqueue("log|$id|Starting the official installer ($file). It installs for your user - keep its window open until it finishes.")
+                    Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $exe + '"')
+                }
+            } catch { $q.Enqueue("log|$id|$($_.Exception.Message)"); return $null }
             $sw = [System.Diagnostics.Stopwatch]::StartNew(); $hits = 0
             while ($sw.Elapsed.TotalMinutes -lt 10) {
                 if ($sync.Cancel) { return -1 }
@@ -6032,6 +6053,92 @@ $worker = {
             }
             $q.Enqueue("log|$id|The installer did not finish within 10 minutes.")
             return $null
+        }
+
+        # ---- maker drivers from vendors.json: after the download is unpacked into $dir ----------------------------------
+        # An installer (setup/install name, or an Inno Setup / NSIS / MSI package) is run - silently when its type is known -
+        # and its new Start Menu shortcut is copied to the desktop. A program that needs no installer stays in $dir and gets
+        # a desktop shortcut. Returns 0 = done, -1 = failed.
+        function Get-InstallerKind([string]$path) {
+            if ($path -match '(?i)\.msi$') { return 'msi' }
+            try {
+                $fs = [System.IO.File]::OpenRead($path)
+                try {
+                    $n = [int][Math]::Min($fs.Length, 4MB); $buf = New-Object byte[] $n; [void]$fs.Read($buf, 0, $n)
+                } finally { $fs.Close() }
+                $txt = [System.Text.Encoding]::ASCII.GetString($buf)
+                if ($txt.Contains('Inno Setup')) { return 'inno' }
+                if ($txt.Contains('Nullsoft') -or $txt.Contains('NSIS Error')) { return 'nsis' }
+                if ($txt.Contains('InstallShield')) { return 'installshield' }
+            } catch { }
+            return ''
+        }
+        function Install-VendorPackage($app, [string]$dir) {
+            $q = $sync.Queue; $id = $app.Id
+            $files = @(Get-ChildItem -LiteralPath $dir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @('.exe', '.msi') })
+            if ($files.Count -eq 0) { $q.Enqueue("log|$id|No program was found in the download."); return -1 }
+            $skip = '(?i)uninst|unins\d|vcredist|vc_redist|dotnet|directx|dxsetup|driver_?update|updater|crash|helper|7z|winrar'
+            $cands = @($files | Where-Object { $_.Name -notmatch $skip })
+            if ($cands.Count -eq 0) { $cands = $files }
+            $setup = $cands | Where-Object { ($_.Extension -eq '.msi') -or ($_.Name -match '(?i)setup|install') } | Sort-Object Length -Descending | Select-Object -First 1
+            $kind = ''
+            if (-not $setup) {
+                foreach ($f in ($cands | Sort-Object Length -Descending)) { $k = Get-InstallerKind $f.FullName; if ($k) { $setup = $f; $kind = $k; break } }
+            }
+            elseif (-not $kind) { $kind = Get-InstallerKind $setup.FullName }
+
+            if ($setup) {
+                $before = Get-StartLnks
+                $arpBefore = New-Object 'System.Collections.Generic.HashSet[string]'
+                try { foreach ($it in (Get-ArpFast)) { if ($it.DisplayName) { [void]$arpBefore.Add([string]$it.DisplayName) } } } catch { }
+                $silentArgs = ''
+                switch ($kind) {
+                    'inno' { $silentArgs = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' }
+                    'nsis' { $silentArgs = '/S' }
+                }
+                try {
+                    if ($kind -eq 'msi') {
+                        $q.Enqueue("log|$id|Installing $($setup.Name) silently...")
+                        $p = Start-Process -FilePath 'msiexec.exe' -ArgumentList ('/i "' + $setup.FullName + '" /qn /norestart') -PassThru -WindowStyle Hidden
+                    }
+                    elseif ($silentArgs) {
+                        $q.Enqueue("log|$id|Installing $($setup.Name) silently ($kind installer)...")
+                        $p = Start-Process -FilePath $setup.FullName -ArgumentList $silentArgs -WorkingDirectory $setup.DirectoryName -PassThru
+                    }
+                    else {
+                        $q.Enqueue("log|$id|Starting the installer $($setup.Name) - finish its steps; MeshalBox waits for it.")
+                        $p = Start-Process -FilePath $setup.FullName -WorkingDirectory $setup.DirectoryName -PassThru
+                    }
+                } catch { $q.Enqueue("log|$id|The installer could not be started: $($_.Exception.Message)"); return -1 }
+                $sw = [System.Diagnostics.Stopwatch]::StartNew()
+                while ((-not $p.HasExited) -and ($sw.Elapsed.TotalMinutes -lt 20)) {
+                    if ($sync.Cancel) { return -1 }
+                    Start-Sleep -Milliseconds 1000
+                }
+                Start-Sleep -Milliseconds 1500
+                $newArp = @()
+                try { foreach ($it in (Get-ArpFast)) { $dn = [string]$it.DisplayName; if ($dn -and (-not $arpBefore.Contains($dn))) { $newArp += $dn } } } catch { }
+                $made = @()
+                try { $made = @(Ensure-DesktopShortcut $app $before) } catch { }
+                if ($made.Count -gt 0) { $q.Enqueue("shortcut|$id|$($made -join ', ')") }
+                if (($newArp.Count -gt 0) -or ($made.Count -gt 0)) {
+                    if ($newArp.Count -gt 0) { $q.Enqueue("log|$id|Installed: $($newArp -join ', ')") }
+                    try { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue } catch { }   # the installer is no longer needed
+                    return 0
+                }
+                if ($p.HasExited -and (@(0, 3010) -contains $p.ExitCode)) { return 0 }
+                $q.Enqueue("log|$id|The installer finished without installing anything (exit code $($p.ExitCode)).")
+                return -1
+            }
+
+            # no installer: the program runs from MeshalBox's folder; the biggest program file is the main one
+            $main = $cands | Where-Object { $_.Extension -eq '.exe' } | Sort-Object Length -Descending | Select-Object -First 1
+            if (-not $main) { $q.Enqueue("log|$id|No program was found in the download."); return -1 }
+            $made = @()
+            try { $made = @(New-DirectShortcut $app $main.FullName) } catch { }
+            if ($made.Count -gt 0) { $q.Enqueue("shortcut|$id|$($made -join ', ')") }
+            $q.Enqueue("log|$id|Ready to use (no installer needed): $($main.FullName)")
+            return 0
         }
 
         # ---- 'portable' apps (RPCS3): the latest GitHub release archive is downloaded and unpacked into %LocalAppData%\<dir> ----
@@ -6654,7 +6761,7 @@ $worker = {
                 continue
             }
             if ($app.Source -eq 'vendor') {
-                # official maker driver: the archive is saved in a folder on the desktop (temp download is deleted) (nothing is run automatically)
+                # official maker driver: downloaded, unpacked, installed (silently when the installer type is known) and put on the desktop
                 $sync.Queue.Enqueue("start|$($app.Id)|")
                 $saved = $null
                 try {
@@ -6662,11 +6769,11 @@ $worker = {
                     # the archive is downloaded to a temp folder, unpacked into its own folder on the desktop, and the temp archive is deleted
                     $vdir = Join-Path ([IO.Path]::GetTempPath()) 'MeshalBox_driver'
                     if (-not (Test-Path -LiteralPath $vdir)) { [void](New-Item -ItemType Directory -Path $vdir -Force) }
-                    $deskRoot = $desktop
-                    if ((-not $deskRoot) -or (-not (Test-Path -LiteralPath $deskRoot))) { $deskRoot = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Desktop' }
-                    $outName = ([string]$app.NameEn -replace '[\\/:*?"<>|]', ' ').Trim()
+                    # unpacked into MeshalBox's own folder (a program that needs no installer runs from there)
+                    $outName = ([string]$app.Name -replace '[\\/:*?"<>|]', ' ').Trim()
                     if (-not $outName) { $outName = 'Driver' }
-                    $outDir = Join-Path $deskRoot $outName
+                    $outDir = Join-Path $env:LOCALAPPDATA ('MeshalBox\Drivers\' + $outName)
+                    if (Test-Path -LiteralPath $outDir) { try { Remove-Item -LiteralPath $outDir -Recurse -Force -ErrorAction Stop } catch { } }
                     $vfile = ([System.IO.Path]::GetFileName(([uri]$app.Url).AbsolutePath) -replace '[^A-Za-z0-9._ -]', '_')
                     $vdest = Join-Path $vdir $vfile
                     $vpart = $vdest + '.part'
@@ -6730,6 +6837,21 @@ $worker = {
                                 if (($tp.ExitCode -eq 0) -and (@(Get-ChildItem -LiteralPath $outDir -Recurse -File -ErrorAction SilentlyContinue).Count -gt 0)) { $unpacked = $true }
                             }
                         } catch { }
+                        if (-not $unpacked) {
+                            # newer RAR files: 7-Zip (installed through WinGet when missing)
+                            try {
+                                $sz = Find-SevenZip
+                                if (-not $sz) {
+                                    $sync.Queue.Enqueue("log|$($app.Id)|7-Zip is needed to unpack this download - installing it first...")
+                                    try { $null = & winget install --id 7zip.7zip --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 } catch { }
+                                    $sz = Find-SevenZip
+                                }
+                                if ($sz) {
+                                    $null = & $sz x $vdest ('-o' + $outDir) -y 2>&1
+                                    if (($LASTEXITCODE -eq 0) -and (@(Get-ChildItem -LiteralPath $outDir -Recurse -File -ErrorAction SilentlyContinue).Count -gt 0)) { $unpacked = $true }
+                                }
+                            } catch { }
+                        }
                     }
                     if ($unpacked) { Remove-Item -LiteralPath $vdest -Force -ErrorAction SilentlyContinue }
                     else {
@@ -6746,8 +6868,9 @@ $worker = {
                 if ($sync.Cancel -and (-not $saved)) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 if ($saved) {
                     $sync.Queue.Enqueue("prog|$($app.Id)|1")
-                    try { Start-Process explorer.exe -ArgumentList ('"' + $saved + '"') } catch { }
-                    $sync.Queue.Enqueue("manual|$($app.Id)|$saved")
+                    $vCode = -1
+                    try { $vCode = [int](Install-VendorPackage $app $saved) } catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)"); $vCode = -1 }
+                    $sync.Queue.Enqueue("done|$($app.Id)|$vCode")
                 }
                 else {
                     # the driver file could not be downloaded: reported as failed (MeshalBox never sends the user to a website)
