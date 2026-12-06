@@ -789,6 +789,59 @@ public static class MeshalWinButtons
         PostMessage(h, 0x0101, (IntPtr)0x20, (IntPtr)unchecked((int)0xC0390001)); // WM_KEYUP    Space
     }
 }
+// Theme switch: picture of the window for the circular reveal. RenderTargetBitmap draws in software and would also draw every
+// card of the (non-virtualized) list that is scrolled out of view; those cards are made invisible (opacity 0, no layout change)
+// for the moment of the picture, so only what is on screen is drawn.
+public static class MeshalSnap
+{
+    public static System.Windows.Media.Imaging.RenderTargetBitmap Capture(System.Windows.FrameworkElement root, System.Windows.Controls.ItemsControl ic, System.Windows.Controls.ScrollViewer sv, int pw, int ph, double dpiX, double dpiY)
+    {
+        var hidden = new System.Collections.Generic.List<System.Tuple<System.Windows.UIElement, object>>();
+        try
+        {
+            if (ic != null && sv != null && sv.IsVisible)
+            {
+                var view = new System.Windows.Rect(0, 0, sv.ActualWidth, sv.ActualHeight);
+                int n = ic.Items.Count;
+                for (int i = 0; i < n; i++)
+                {
+                    var c = ic.ItemContainerGenerator.ContainerFromIndex(i) as System.Windows.FrameworkElement;
+                    if (c == null || !c.IsVisible) continue;
+                    bool onScreen = true;
+                    try
+                    {
+                        var r = c.TransformToAncestor(sv).TransformBounds(new System.Windows.Rect(0, 0, c.ActualWidth, c.ActualHeight));
+                        onScreen = r.IntersectsWith(view);
+                    }
+                    catch { onScreen = true; }
+                    if (onScreen) continue;
+                    hidden.Add(System.Tuple.Create((System.Windows.UIElement)c, c.ReadLocalValue(System.Windows.UIElement.OpacityProperty)));
+                    c.Opacity = 0.0;
+                }
+            }
+        }
+        catch { }
+        try
+        {
+            var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(pw, ph, dpiX, dpiY, System.Windows.Media.PixelFormats.Pbgra32);
+            rtb.Render(root);
+            rtb.Freeze();
+            return rtb;
+        }
+        finally
+        {
+            foreach (var h in hidden)
+            {
+                try
+                {
+                    if (h.Item2 == System.Windows.DependencyProperty.UnsetValue) h.Item1.ClearValue(System.Windows.UIElement.OpacityProperty);
+                    else h.Item1.SetValue(System.Windows.UIElement.OpacityProperty, h.Item2);
+                }
+                catch { }
+            }
+        }
+    }
+}
 '@
     # Windows PowerShell 5.1 compiles Add-Type code with csc.exe on EVERY start (about 1-2 s before the window can appear).
     # The compiled DLL is kept in %LOCALAPPDATA%\MeshalBox\typecache and loaded directly on the next starts. Its file name
@@ -2870,9 +2923,15 @@ function Invoke-ThemeChange {
             $dpi = [System.Windows.Media.VisualTreeHelper]::GetDpi($root)
             $pw = [int][Math]::Ceiling($w * $dpi.DpiScaleX)
             $ph = [int][Math]::Ceiling($h * $dpi.DpiScaleY)
-            $rtb = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($pw, $ph, $dpi.PixelsPerInchX, $dpi.PixelsPerInchY, [System.Windows.Media.PixelFormats]::Pbgra32)
-            $rtb.Render($root)
-            $rtb.Freeze()
+            $swSnap = [System.Diagnostics.Stopwatch]::StartNew()
+            $rtb = $null
+            try { $rtb = [MeshalSnap]::Capture($root, $script:icApps, $script:svApps, $pw, $ph, $dpi.PixelsPerInchX, $dpi.PixelsPerInchY) } catch { $rtb = $null }
+            if ($null -eq $rtb) {
+                $rtb = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($pw, $ph, $dpi.PixelsPerInchX, $dpi.PixelsPerInchY, [System.Windows.Media.PixelFormats]::Pbgra32)
+                $rtb.Render($root)
+                $rtb.Freeze()
+            }
+            $snapMs = $swSnap.ElapsedMilliseconds
 
             # picture of the old look, with a circular hole (radius 0 now) through which the new look shows
             $ell = New-Object System.Windows.Media.EllipseGeometry
@@ -2889,7 +2948,10 @@ function Invoke-ThemeChange {
         catch { $ok = $false; try { $fade.Visibility = 'Collapsed' } catch { } }
     }
 
+    $swSet = [System.Diagnostics.Stopwatch]::StartNew()
     if ($ok) { Set-Theme $Name -Reveal } else { Set-Theme $Name -Animate }
+    $setMs = $swSet.ElapsedMilliseconds
+    if (-not $ok) { Write-DebugLog ("Theme change ($Name/$($script:Palette)): fade, colours set in $setMs ms") }
 
     if ($ok) {
         try {
@@ -2907,7 +2969,11 @@ function Invoke-ThemeChange {
                     try { if ($state.Id -eq $id) { $fade.Visibility = 'Collapsed'; $fade.Source = $null; $fade.Clip = $null } } catch { }
                 }.GetNewClosure())
             # start once the new look has been laid out and drawn, so the first frames are not eaten by that work
+            $swAll = [System.Diagnostics.Stopwatch]::StartNew()
+            $logQ = $script:DebugLogQ
+            $logLine = "Theme change ($Name/$($script:Palette)): picture $snapMs ms, colours $setMs ms, "
             $start = {
+                try { [void]$logQ.Add(('[{0:yyyy-MM-dd HH:mm:ss}] {1}' -f (Get-Date), ($logLine + "circle started after $($swAll.ElapsedMilliseconds) ms"))) } catch { }
                 try {
                     $ell.BeginAnimation([System.Windows.Media.EllipseGeometry]::RadiusXProperty, $ax)
                     $ell.BeginAnimation([System.Windows.Media.EllipseGeometry]::RadiusYProperty, $ay)
