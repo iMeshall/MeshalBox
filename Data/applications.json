@@ -2742,7 +2742,7 @@
       "en": "Logitech G HUB",
       "ar": "لوجيتك G HUB",
       "category": "Peripherals",
-      "detect": {"kw": ["Logitech"], "group": "logitech", "models": ["\\bG ?\\d{2,3}[A-Z]?\\b", "\\bG ?PRO\\b", "SUPERLIGHT", "POWERPLAY", "LIGHTSPEED", "\\bG ?CLOUD\\b"], "priority": 1},
+      "detect": {"kw": ["Logitech"], "group": "logitech", "models": ["\\bG ?\\d{2,3}[A-Z]?\\b", "\\bG ?PRO\\b", "SUPERLIGHT", "POWERPLAY", "LIGHTSPEED", "\\bG ?CLOUD\\b", "ASTRO"], "priority": 1, "ids": ["046D:C539", "046D:C53A", "046D:C53F", "046D:C541", "046D:C545", "046D:C547", "046D:C54D", "046D:C232", "9886:*"]},
       "domain": "logitechg.com",
       "desc": "Logitech G's software for gaming mice, keyboards, headsets, and lighting.",
       "descAr": "برنامج Logitech G لفأرات ولوحات مفاتيح وسماعات وإضاءة الألعاب."
@@ -4336,6 +4336,7 @@
       "en": "ASUS Armoury Crate",
       "ar": "أسوس أرموري كريت",
       "category": "Peripherals",
+      "detect": {"kw": ["ASUS", "ROG ", "AURA LED"], "ids": ["0B05:*"]},
       "domain": "asus.com",
       "desc": "Manage ASUS ROG hardware, RGB lighting and performance modes.",
       "descAr": "إدارة عتاد ASUS ROG والإضاءة وأوضاع الأداء."
