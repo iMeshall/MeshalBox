@@ -1065,7 +1065,7 @@
       "id": "Oracle.JavaRuntimeEnvironment",
       "en": "Java Runtime (JRE)",
       "ar": "بيئة جافا JRE",
-      "category": "Development",
+      "category": "Runtimes",
       "domain": "java.com",
       "icon": "java",
       "desc": "Java Runtime needed to run Java-based programs.",
@@ -4416,7 +4416,7 @@
       "id": "EclipseAdoptium.Temurin.8.JRE",
       "en": "Java 8 JRE (Temurin)",
       "ar": "بيئة جافا 8 (Temurin)",
-      "category": "Development",
+      "category": "Runtimes",
       "domain": "adoptium.net",
       "desc": "Java 8 runtime for older apps and Minecraft versions.",
       "descAr": "بيئة جافا 8 للبرامج وإصدارات ماينكرافت الأقدم."
