@@ -15,9 +15,6 @@
       "hosts": [
         "download.attackshark.pro"
       ],
-      "webHosts": [
-        "usevia.app"
-      ],
       "aliases": [
         "attackshark",
         "attack-shark",
@@ -150,11 +147,6 @@
           "name": "X87",
           "kind": "keyboard",
           "url": "https://download.attackshark.pro/ATTACKSHARK/X87/ATTACKSHARKX87.zip"
-        },
-        {
-          "name": "X75",
-          "kind": "keyboard",
-          "web": "https://usevia.app/"
         },
         {
           "name": "X98",
