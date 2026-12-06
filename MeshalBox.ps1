@@ -149,7 +149,8 @@ if (-not ('MeshalApp' -as [type])) {
     $wpfRefs = @('System.dll', 'System.Drawing.dll',
                  [System.Windows.Media.Imaging.BitmapSource].Assembly.Location,
                  [System.Windows.DependencyObject].Assembly.Location,
-                 [System.Windows.Markup.IUriContext].Assembly.Location)      # System.Xaml: BitmapFrame (used by MeshalImg.LoadBitmap) implements IUriContext
+                 [System.Windows.Markup.IUriContext].Assembly.Location,
+                 [System.Windows.FrameworkElement].Assembly.Location)      # PresentationFramework: MeshalSnap (theme switch picture). System.Xaml: BitmapFrame (used by MeshalImg.LoadBitmap) implements IUriContext
     $MeshalTypesSrc = @'
 using System;
 using System.ComponentModel;
