@@ -2397,7 +2397,7 @@ try {
                 <Button x:Name="btnViewList" Style="{StaticResource ViewBtn}" Content="&#xE8FD;"/>
               </StackPanel>
             </Border>
-            <Button x:Name="btnProfiles" Style="{StaticResource Btn}" Margin="0,0,6,0" Visibility="Collapsed" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Content="&#xE77B;"
+            <Button x:Name="btnProfiles" Style="{StaticResource Btn}" Margin="0,0,6,0" Visibility="Collapsed" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Content="&#xE779;"
                     Padding="0" MinWidth="46" Height="{Binding ActualHeight, ElementName=btnSelectVisible}"/>
             <Popup x:Name="popProfiles" PlacementTarget="{Binding ElementName=btnProfiles}" Placement="Bottom" VerticalOffset="6"
                    StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
