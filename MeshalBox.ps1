@@ -931,7 +931,7 @@ $Strings = @{
         cat_Communication = 'Communication'; cat_Media = 'Media'; cat_Development = 'Development'
         cat_Utilities = 'Utilities'; cat_Security = 'Security'; cat_Productivity = 'Productivity'
         cat_Design = 'Design'; cat_Cloud = 'Cloud'; cat_Runtimes = 'Runtimes'
-        cat_ProTools = 'Pro Tools'; cat_Microsoft = 'Microsoft'; cat_Selfhosted = 'Self-hosted'; cat_Store = 'Store Apps'
+        cat_Benchmark = 'Benchmark'; cat_Microsoft = 'Microsoft'; cat_Selfhosted = 'Self-hosted'; cat_Store = 'Store Apps'
         cat_Peripherals = 'Peripherals'; cat_Installed = 'Installed'; cat_Emulators = 'Emulators'
         cat_MyPeripherals = 'Device Detection'
         emptyDev      = 'No supported devices detected'
@@ -1159,7 +1159,7 @@ $Strings = @{
         cat_Communication = 'التواصل'; cat_Media = 'الوسائط'; cat_Development = 'البرمجة'
         cat_Utilities = 'الأدوات'; cat_Security = 'الأمان'; cat_Productivity = 'الإنتاجية'
         cat_Design = 'التصميم'; cat_Cloud = 'السحابة'; cat_Runtimes = 'المكتبات'
-        cat_ProTools = 'أدوات احترافية'; cat_Microsoft = 'مايكروسوفت'; cat_Selfhosted = 'استضافة ذاتية'; cat_Store = 'تطبيقات المتجر'
+        cat_Benchmark = 'فحص الأداء'; cat_Microsoft = 'مايكروسوفت'; cat_Selfhosted = 'استضافة ذاتية'; cat_Store = 'تطبيقات المتجر'
         cat_Peripherals = 'الملحقات'; cat_Installed = 'المثبّتة'; cat_Emulators = 'المحاكيات'
         cat_MyPeripherals = 'كشف الأجهزة'
         emptyDev      = 'لم يتم التعرّف على أجهزة مدعومة'
@@ -1342,8 +1342,8 @@ $Strings = @{
 #    (add  "source": "msstore"  for Store apps).  Find ids with:  winget search <name>
 # ----------------------------------------------------------------------------
 $CategoryOrder = @('All', 'Selected', 'Installed', 'Browsers', 'Gaming', 'Emulators', 'Peripherals', 'MyPeripherals', 'Communication', 'Media', 'Development',
-                   'Utilities', 'Security', 'Productivity', 'Design', 'Cloud', 'Runtimes',
-                   'ProTools', 'Microsoft', 'Selfhosted', 'Store')
+                   'Utilities', 'Benchmark', 'Security', 'Productivity', 'Design', 'Cloud', 'Runtimes',
+                   'Microsoft', 'Selfhosted', 'Store')
 $CategoryGlyph = @{
     # Monochrome Segoe Fluent / MDL2 icon glyphs (same colour as the text, no coloured emoji)
     All = [string][char]0xE8A9; Selected = [string][char]0xE73E; Installed = [string][char]0xE7B8
@@ -1354,7 +1354,7 @@ $CategoryGlyph = @{
     Security = [string][char]0xEA18; Productivity = [string][char]0xE8A5
     Design = [string][char]0xE70F; Cloud = [string][char]0xE753
     Runtimes = [string][char]0xE950
-    ProTools = [string][char]0xE90F; Microsoft = [string][char]0xE737
+    Benchmark = [string][char]0xEC4A; Microsoft = [string][char]0xE737
     Selfhosted = [string][char]0xEDA2; Store = [string][char]0xE719
 }
 
@@ -1364,7 +1364,7 @@ $CategoryColor = @{
     Communication = '#34D399'; Media = '#F472B6'; Development = '#38BDF8'; Utilities = '#FBBF24'
     Security = '#F87171'; Productivity = '#A3E635'; Design = '#FB923C'; Cloud = '#7DD3FC'
     Runtimes = '#CBD5E1'
-    ProTools = '#FCA5A5'; Microsoft = '#93C5FD'; Selfhosted = '#86EFAC'; Store = '#FDE68A'
+    Benchmark = '#FCA5A5'; Microsoft = '#93C5FD'; Selfhosted = '#86EFAC'; Store = '#FDE68A'
 }
 
 # Darker versions of the same colours so the icons stay readable on the light background
@@ -1373,7 +1373,7 @@ $CategoryColorLight = @{
     Communication = '#059669'; Media = '#BE185D'; Development = '#0284C7'; Utilities = '#D97706'
     Security = '#DC2626'; Productivity = '#65A30D'; Design = '#EA580C'; Cloud = '#0891B2'
     Runtimes = '#64748B'
-    ProTools = '#E11D48'; Microsoft = '#1D4ED8'; Selfhosted = '#15803D'; Store = '#CA8A04'
+    Benchmark = '#E11D48'; Microsoft = '#1D4ED8'; Selfhosted = '#15803D'; Store = '#CA8A04'
 }
 
 $script:Apps = New-Object System.Collections.Generic.List[MeshalApp]
