@@ -929,7 +929,10 @@ $Strings = @{
         clearSearch   = 'Clear search'
         install       = 'Install'
         installNone   = 'Install apps'
-        allInstalled  = 'all already installed'
+        allInstalled  = 'all installed - ready to remove'
+        selRemoving   = 'Removing: {0}'
+        selInstalling = 'Installing: {0}'
+        selUpdating   = 'Updating apps...'
         selectedNone  = 'No apps selected. Click a card to select it.'
         mixedShort    = 'Install is off: your selection includes installed apps'
         mixedSel      = 'Install is off because your selection mixes apps that are already installed with new ones. Select only new apps to install them, or only installed apps to uninstall them.'
@@ -1168,7 +1171,10 @@ $Strings = @{
         clearSearch   = 'مسح البحث'
         install       = 'تثبيت'
         installNone   = 'تثبيت البرامج'
-        allInstalled  = 'كلها مثبّتة بالفعل'
+        allInstalled  = 'كلها مثبّتة - جاهزة للإزالة'
+        selRemoving   = 'جارٍ الحذف: {0}'
+        selInstalling = 'جارٍ التثبيت: {0}'
+        selUpdating   = 'جارٍ تحديث البرامج...'
         selectedNone  = 'لم تحدد أي برنامج. اضغط على بطاقة لتحديدها.'
         mixedShort    = 'التثبيت متوقف: تحديدك يضم برامج مثبّتة'
         mixedSel      = 'التثبيت متوقف لأن تحديدك يجمع برامج مثبّتة بالفعل مع برامج جديدة. حدّد برامج جديدة فقط لتثبيتها، أو برامج مثبّتة فقط لإزالتها.'
@@ -4512,7 +4518,10 @@ function Update-Selection {
     # the reason a button is off is written on screen (not only in a tooltip)
     $nNew = $n - $ni          # selected apps that are not on this PC yet (the only ones Install can add)
     $mixed = ($nNew -gt 0) -and ($ni -gt 0)      # new apps AND installed apps selected together: Install is switched off
-    if ($n -gt 0) {
+    if ($script:Busy -and ($script:Mode -eq 'uninstall')) { $script:txtSelected.Text = ($t.selRemoving -f [int]$script:Res.total) }      # the words follow what is happening
+    elseif ($script:Busy -and ($script:Mode -eq 'upgradeall')) { $script:txtSelected.Text = $t.selUpdating }
+    elseif ($script:Busy) { $script:txtSelected.Text = ($t.selInstalling -f [int]$script:Res.total) }
+    elseif ($n -gt 0) {
         $script:txtSelected.Text = ($t.selected -f $n)
         if ($nNew -eq 0) { $script:txtSelected.Text += ' - ' + $t.allInstalled }
         elseif ($mixed) { $script:txtSelected.Text += ' - ' + $t.mixedShort }
@@ -10048,8 +10057,9 @@ function Finish-Install {
     $script:InstallTimer.Stop()
     # the finished cards were left in the list (showing "Installed" / "Removed") while the others ran: now they are
     # unselected, but stay on screen with their status until the view changes
-    try { foreach ($di in @($script:DoneItems)) { $di.IsSelected = $false }; $script:DoneItems.Clear(); Update-Selection } catch { }
+    try { foreach ($di in @($script:DoneItems)) { $di.IsSelected = $false }; $script:DoneItems.Clear() } catch { }
     $script:Busy = $false
+    try { Update-Selection } catch { }
     $script:btnCancel.Visibility = 'Collapsed'
     $script:btnCancel.IsEnabled = $true
     $r = $script:Res
@@ -10393,6 +10403,7 @@ function Start-Work {
     $total = 1
     if ($Mode -ne 'upgradeall') { $total = @($Sel).Count }
     $script:Res = @{ ok = 0; already = 0; fail = 0; cancel = 0; manual = 0; done = 0; total = $total }
+    try { Update-Selection } catch { }      # "Removing: 1" / "Installing: 3" instead of the selection summary
     $script:ResetTimer.Stop()
     $script:AppFrac = 0.0; $script:AppActive = $false
     $script:pbar.Value = 0
