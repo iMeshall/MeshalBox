@@ -5341,6 +5341,92 @@ $worker = {
             try { return (-not (Test-Path -LiteralPath $p)) } catch { return $false }
         }
         # programs of the removed app that are still running keep their files (and their tray icon): close them before removing
+        # ---- programs that their installer opens by itself (Opera, Battle.net, Discord...) are closed again --------------
+        # MeshalBox delivers the program ready on the desktop; opening it is the person's choice. Only processes that did
+        # not exist before that app's install started, that run from the app's own folder (or whose path carries the app's
+        # name), and that are not installers / updaters / services are closed - first politely, then forced.
+        $launchWatch = New-Object System.Collections.ArrayList
+        # ---- uninstallers that ask "Are you sure?" even when told to be silent (Battle.net...) are answered for the person:
+        # the person already chose "Remove" in MeshalBox. Only windows of processes that started after the removal began are
+        # looked at, and only a button that confirms (Yes / Uninstall / Remove / OK / Next / Finish / Close) is pressed -
+        # never No / Cancel / Don't / Restart / Reboot.
+        $uiaState = @{ Ready = $null }                                  # UI Automation loaded once
+        function Invoke-AutoConfirm($pidsBefore) {
+            if (-not $pidsBefore) { return }
+            try {
+                if ($null -eq $uiaState.Ready) { try { Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes; $uiaState.Ready = $true } catch { $uiaState.Ready = $false } }
+                if (-not $uiaState.Ready) { return }
+                $AE = [System.Windows.Automation.AutomationElement]
+                $btnCond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+                foreach ($w in @($AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition))) {
+                    $wp = 0; try { $wp = [int]$w.Current.ProcessId } catch { continue }
+                    if (($wp -eq $PID) -or $pidsBefore.Contains($wp)) { continue }
+                    $pn = ''; try { $pn = (Get-Process -Id $wp -ErrorAction Stop).ProcessName } catch { continue }
+                    if ($pn -match '(?i)^(explorer|meshalbox|powershell|pwsh|searchhost|startmenuexperiencehost|shellexperiencehost|textinputhost)$') { continue }
+                    $pick = $null
+                    foreach ($b in @($w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond))) {
+                        $bn = ''; try { $bn = ([string]$b.Current.Name).Trim() } catch { }
+                        if (-not $bn) { continue }
+                        if ($bn -match "(?i)\b(no|cancel|don'?t|not|restart|reboot|back|later|keep)\b|^لا|إلغاء|إعادة التشغيل") { continue }
+                        if ($bn -match '(?i)^\W*(yes|uninstall|remove|delete|ok|next|finish|close|continue|done)\b|^نعم|^إزالة|^حذف|^موافق|^التالي|^إنهاء|^إغلاق') { $pick = $b; break }
+                    }
+                    if ($pick) {
+                        $inv = $null
+                        try { $inv = $pick.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern) } catch { }
+                        if ($inv) {
+                            $inv.Invoke()
+                            $sync.Queue.Enqueue("log||Answered the uninstaller's question for you: '$([string]$pick.Current.Name)' ($pn).")
+                        }
+                    }
+                }
+            } catch { }
+        }
+        function Get-PidSet {
+            $h = New-Object 'System.Collections.Generic.HashSet[int]'
+            foreach ($pp0 in @(Get-Process -ErrorAction SilentlyContinue)) { [void]$h.Add([int]$pp0.Id) }
+            return ,$h
+        }
+        function Add-LaunchWatch($app, $pidsBefore) {
+            if ((-not $pidsBefore) -or ($app.Cli) -or ([string]$app.Id -like 'CitizenFX.*')) { return }   # FiveM / RedM: their launcher IS the setup
+            $keys = @()
+            $nm = Get-Norm ([string]$app.Name); if ($nm.Length -ge 4) { $keys += $nm }
+            # (not the first word alone: "Microsoft Teams" must never close other Microsoft programs)
+            $idp = @(([string]$app.Id) -split '\.'); if ($idp.Count -ge 2) { $tl = Get-Norm (($idp | Select-Object -Skip 1) -join ''); if (($tl.Length -ge 5) -and ($keys -notcontains $tl)) { $keys += $tl } }
+            $dirs = @(); try { $dirs = @((Get-AppFootprint $app).Dirs) } catch { }
+            [void]$launchWatch.Add(@{ Id = [string]$app.Id; Name = [string]$app.Name; Keys = $keys; Dirs = $dirs; Before = $pidsBefore; Until = (Get-Date).AddSeconds(90) })
+        }
+        function Invoke-LaunchWatch([int]$waitMs = 0) {
+            if ($launchWatch.Count -eq 0) { return }
+            $skipRxL = '(?i)setup|install|unins|update|updater|crash|helper|service|svc|winget|msiexec|powershell|pwsh|cmd|conhost|explorer|meshalbox|rundll32|dllhost|werfault|elevat'
+            $winDir = [string]$env:WINDIR
+            $sw0 = [System.Diagnostics.Stopwatch]::StartNew()
+            do {
+                $now = Get-Date
+                foreach ($w in @($launchWatch)) {
+                    if ($now -gt $w.Until) { $launchWatch.Remove($w); continue }
+                    $hit = @()
+                    foreach ($pr in @(Get-Process -ErrorAction SilentlyContinue)) {
+                        if ($w.Before.Contains([int]$pr.Id) -or ($pr.Id -eq $PID)) { continue }
+                        try { if ($pr.SessionId -eq 0) { continue } } catch { }
+                        if ($pr.ProcessName -match $skipRxL) { continue }
+                        $pth = ''; try { $pth = [string]$pr.Path } catch { }
+                        if ((-not $pth) -or ($winDir -and $pth.StartsWith($winDir, [StringComparison]::OrdinalIgnoreCase))) { continue }
+                        $own = (Test-InDirs $pth $w.Dirs)
+                        if (-not $own) { $np = Get-Norm $pth; foreach ($k in $w.Keys) { if ($np.Contains($k)) { $own = $true; break } } }
+                        if ($own) { $hit += $pr }
+                    }
+                    if ($hit.Count -gt 0) {
+                        foreach ($pr in $hit) { try { if ($pr.MainWindowHandle -ne [IntPtr]::Zero) { [void]$pr.CloseMainWindow() } } catch { } }
+                        Start-Sleep -Milliseconds 1200
+                        foreach ($pr in $hit) { try { $pr.Refresh(); if (-not $pr.HasExited) { Stop-Process -Id $pr.Id -Force -ErrorAction SilentlyContinue } } catch { } }
+                        $sync.Queue.Enqueue("log|$($w.Id)|Closed $($w.Name) - its installer opened it; open it from the desktop when you want.")
+                        $launchWatch.Remove($w)
+                    }
+                }
+                if ($sw0.ElapsedMilliseconds -ge $waitMs) { break }
+                Start-Sleep -Milliseconds 500
+            } while ($launchWatch.Count -gt 0)
+        }
         function Stop-AppProcesses($dirs) {
             try {
                 $safe = @(@($dirs) | Where-Object { $_ -and (Test-SafeLeftDir ([string]$_) @()) })
@@ -6142,6 +6228,7 @@ $worker = {
             elseif (-not $kind) { $kind = Get-InstallerKind $setup.FullName }
 
             if ($setup) {
+                $pidsBeforeV = Get-PidSet
                 $before = Get-StartLnks
                 $arpBefore = New-Object 'System.Collections.Generic.HashSet[string]'
                 try { foreach ($it in (Get-ArpFast)) { if ($it.DisplayName) { [void]$arpBefore.Add([string]$it.DisplayName) } } } catch { }
@@ -6175,6 +6262,7 @@ $worker = {
                 $made = @()
                 try { $made = @(Ensure-DesktopShortcut $app $before) } catch { }
                 if ($made.Count -gt 0) { $q.Enqueue("shortcut|$id|$($made -join ', ')") }
+                try { Add-LaunchWatch $app $pidsBeforeV; Invoke-LaunchWatch 0 } catch { }
                 if (($newArp.Count -gt 0) -or ($made.Count -gt 0)) {
                     if ($newArp.Count -gt 0) { $q.Enqueue("log|$id|Installed: $($newArp -join ', ')"); $lnkV = @($made | ForEach-Object { Join-Path $desktop ([string]$_ + '.lnk') }); $q.Enqueue("vinfo|$id|arp|" + ((@($newArp) + $lnkV) -join [char]31)) }
                     elseif ($made.Count -gt 0) { $q.Enqueue("vinfo|$id|lnk|" + (Join-Path $desktop ($made[0] + '.lnk'))) }
@@ -6432,10 +6520,12 @@ $worker = {
                 $psi.Arguments = '/d /s /c "' + $cmd + '"'
                 $psi.UseShellExecute = $false
                 $psi.CreateNoWindow = $true
+                $acB = $null; try { $acB = Get-PidSet } catch { }
                 $p = [System.Diagnostics.Process]::Start($psi)
                 $sync.Proc = $p
                 $sw = [System.Diagnostics.Stopwatch]::StartNew()
                 while (-not $p.WaitForExit(500)) {
+                    Invoke-AutoConfirm $acB
                     if ($sync.Cancel) { Stop-Tree $p.Id; return -1 }
                     if ($sw.Elapsed.TotalMinutes -gt 20) { Stop-Tree $p.Id; return -1 }
                 }
@@ -6518,7 +6608,10 @@ $worker = {
                 $timedOut = $false
                 $pos = 0L
                 $sb = New-Object System.Text.StringBuilder
+                $acBefore = $null; $acLast = 0L
+                if ($wcmd -like 'winget uninstall*') { try { $acBefore = Get-PidSet } catch { } }
                 while ($true) {
+                    if ($acBefore -and (($swRun.ElapsedMilliseconds - $acLast) -ge 1200)) { $acLast = $swRun.ElapsedMilliseconds; Invoke-AutoConfirm $acBefore }
                     if ($limited) {
                         $exited = Test-Path -LiteralPath $codeFile
                         if (-not $exited) {
@@ -6748,6 +6841,20 @@ $worker = {
                 $wId = ''; if ($app.Lingers) { $wId = $app.Id }
                 if ($app.Id -eq 'TCHelicon.GoXLRDriver') { $code = -1978335212 }   # removed by its own uninstaller (fallback below)
                 else { $code = Run-Winget $ucmd $app.Id 'install' $false $wId 'absent' ([string]$app.Name) }
+                # winget matched several installed entries to this package (0x8A150016, e.g. Discord PTB next to Discord).
+                # "--all-versions" could take the other one too, so only the Programs-and-Features entry whose name is
+                # EXACTLY this program's name is removed, with its own uninstaller. Nothing else is touched.
+                if (($code -eq -1978335210) -and -not $sync.Cancel) {
+                    $want = Get-Norm ([string]$app.Name)
+                    $exactE = @(@(Get-ArpEntries $app) | Where-Object { (Get-Norm ([string]$_.DisplayName)) -eq $want })
+                    if ($exactE.Count -gt 0) {
+                        $sync.Queue.Enqueue("log|$($app.Id)|winget found more than one match - removing only '$([string]$exactE[0].DisplayName)' with its own uninstaller...")
+                        $fakeE = [pscustomobject]@{ Id = $app.Id; Name = [string]$exactE[0].DisplayName; Source = 'direct' }
+                        $fbE = Remove-ByFallback $fakeE $false
+                        if ($null -ne $fbE) { $code = [int]$fbE }
+                    }
+                    else { $sync.Queue.Enqueue("log|$($app.Id)|winget found more than one match and none carries exactly this name - nothing was removed, to keep your other programs safe.") }
+                }
                 # user-scope package + elevated session -> winget refuses (0x8A15007D-style error); retry without admin rights
                 if (($code -eq -1978335107) -and -not $sync.Cancel) {
                     $sync.Queue.Enqueue("log|$($app.Id)|User-scope app - retrying the removal without administrator rights...")
@@ -6822,6 +6929,7 @@ $worker = {
             }
             if ($app.Source -eq 'direct') {
                 $sync.Queue.Enqueue("start|$($app.Id)|")
+                $pidsBefore = Get-PidSet
                 $before = Get-StartLnks
                 $code = -1
                 try { $res = Install-DirectApp $app; if ($null -eq $res) { $code = $null } else { $code = [int]$res } }
@@ -6839,6 +6947,7 @@ $worker = {
                         $made = @(Ensure-DesktopShortcut $app $before (Get-DirectExe $app))
                         if ($made.Count -gt 0) { $sync.Queue.Enqueue("shortcut|$($app.Id)|$($made -join ', ')") }
                     } catch { }
+                    if ($code -ne -1978335135) { try { Add-LaunchWatch $app $pidsBefore; Invoke-LaunchWatch 0 } catch { } }
                 }
                 $sync.Queue.Enqueue("done|$($app.Id)|$code")
                 continue
@@ -7035,6 +7144,7 @@ $worker = {
             }
             $sync.Queue.Enqueue("start|$($app.Id)|")
             $code = -1
+            $pidsBefore = Get-PidSet
             $before = Get-StartLnks
             $beforeSA = Get-StoreAppIds
             if ($app.Id -eq 'Microsoft.Edge') {
@@ -7074,9 +7184,12 @@ $worker = {
                     if ($made.Count -gt 0) { $sync.Queue.Enqueue("shortcut|$($app.Id)|$($made -join ', ')") }
                 } catch { }
                 try { Add-EmulatorExtras $app } catch { }
+                if (@(-1978335135, -1978335189) -notcontains $code) { try { Add-LaunchWatch $app $pidsBefore; Invoke-LaunchWatch 0 } catch { } }
             }
             $sync.Queue.Enqueue("done|$($app.Id)|$code")
         }
+        # programs that open a moment after their installer finished (the last app of the list especially)
+        if ($mode -ne 'uninstall') { try { Invoke-LaunchWatch 5000 } catch { } }
     }
     finally {
         $sync.Queue.Enqueue('finished||')
@@ -9293,6 +9406,9 @@ $script:DDTimer.Add_Tick({ Step-DD })
 
 function Finish-Install {
     $script:InstallTimer.Stop()
+    # the finished cards were left in the list (showing "Installed" / "Removed") while the others ran: now they are
+    # unselected, but stay on screen with their status until the view changes
+    try { foreach ($di in @($script:DoneItems)) { $di.IsSelected = $false }; $script:DoneItems.Clear(); Update-Selection } catch { }
     $script:Busy = $false
     $script:btnCancel.Visibility = 'Collapsed'
     $script:btnCancel.IsEnabled = $true
@@ -9335,6 +9451,32 @@ function Finish-Install {
 }
 
 # True when a leftover item is already gone (an earlier item of the same clean-up can take it with it, e.g. a parent registry key).
+# Deletes a registry key with .NET (both registry views). Remove-Item fails with "Cannot delete a subkey tree because
+# the subkey does not exist" on keys whose sub-keys have names PowerShell cannot address (e.g. containing "/" or "*").
+function Remove-RegTreeNet([string]$target) {
+    try {
+        $m = [regex]::Match($target, '^(?i)(HKEY_LOCAL_MACHINE|HKEY_CURRENT_USER|HKEY_CLASSES_ROOT|HKEY_USERS)\\(.+)$')
+        if (-not $m.Success) { return $false }
+        $hive = switch ($m.Groups[1].Value.ToUpperInvariant()) {
+            'HKEY_LOCAL_MACHINE' { [Microsoft.Win32.RegistryHive]::LocalMachine }
+            'HKEY_CURRENT_USER'  { [Microsoft.Win32.RegistryHive]::CurrentUser }
+            'HKEY_CLASSES_ROOT'  { [Microsoft.Win32.RegistryHive]::ClassesRoot }
+            default              { [Microsoft.Win32.RegistryHive]::Users }
+        }
+        $sub = $m.Groups[2].Value.TrimEnd('\')
+        $left = $false
+        foreach ($view in @([Microsoft.Win32.RegistryView]::Registry64, [Microsoft.Win32.RegistryView]::Registry32)) {
+            $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey($hive, $view)
+            try {
+                $base.DeleteSubKeyTree($sub, $false)
+                $chk = $base.OpenSubKey($sub, $false)
+                if ($chk) { $chk.Close(); $left = $true }
+            } finally { $base.Close() }
+        }
+        return (-not $left)
+    } catch { return $false }
+}
+
 function Test-LeftoverGone {
     param($it)
     try {
@@ -9387,7 +9529,8 @@ function Remove-Leftovers {
                             if (Test-LeftoverGone $it) { $ok++; continue }
                             throw 'the registry backup could not be written, so the key was not deleted'
                         }
-                        Remove-Item -LiteralPath ('Registry::' + [string]$it.Target) -Recurse -Force -ErrorAction Stop
+                        try { Remove-Item -LiteralPath ('Registry::' + [string]$it.Target) -Recurse -Force -ErrorAction Stop }
+                        catch { if (-not (Remove-RegTreeNet ([string]$it.Target))) { throw } }
                         $ok++
                     }
                 }
@@ -9418,6 +9561,7 @@ function Remove-Leftovers {
         }
         catch {
             if (Test-LeftoverGone $it) { $ok++ }      # it disappeared while we were working on it: that is what we wanted
+            elseif (([string]$it.Kind -eq 'Registry') -and ([string]$_.Exception.Message -match '(?i)does not exist')) { $ok++ }   # nothing there to delete
             else { $fail++; Write-Log ('{0}: {1}' -f $it.Display, $_.Exception.Message) }
         }
     }
@@ -9444,6 +9588,7 @@ function Show-Leftovers {
     Remove-Leftovers $sel
 }
 
+$script:DoneItems = New-Object System.Collections.ArrayList
 function Clear-Finished {
     param([MeshalApp]$Item)
     if (-not $Item) { return }
@@ -9549,7 +9694,7 @@ function Read-WorkQueue {
                     }
                     $r.done++
                     $script:AppActive = $false; $script:AppFrac = 0.0; Update-Bar
-                    if ($item -and $item.StatusKey -eq 'st_removed') { Clear-Finished $item }
+                    if ($item -and $item.StatusKey -eq 'st_removed') { [void]$script:DoneItems.Add($item) }
                 }
                 else {
                 switch ($code) {
@@ -9565,7 +9710,7 @@ function Read-WorkQueue {
                 $r.done++
                 $script:AppActive = $false; $script:AppFrac = 0.0; Update-Bar
                 # installed / already installed -> remove it from the selected list (failed ones stay so you can retry)
-                if ($item -and ($item.StatusKey -eq 'st_done' -or $item.StatusKey -eq 'st_already')) { Set-InstalledFlag $item.Id $true; Clear-Finished $item }
+                if ($item -and ($item.StatusKey -eq 'st_done' -or $item.StatusKey -eq 'st_already')) { Set-InstalledFlag $item.Id $true; [void]$script:DoneItems.Add($item) }   # stays in view with "Installed" until the whole list is done
                 }
             }
             'finished' { Flush-LogBatch; Finish-Install }      # the log is complete before the summary / dialogs appear
