@@ -3922,6 +3922,10 @@ function Load-Vendors {
         # "makerAliases": { "AJAZZ": ["اجاز", ...] } - other spellings of a maker whose models are listed under another vendor
         $makerAliases = @{}
         if ($j.makerAliases) { foreach ($pr in $j.makerAliases.PSObject.Properties) { $makerAliases[[string]$pr.Name] = @($pr.Value) } }
+        # "makerDomains": { "AJAZZ": "a-jazz.com" } - logo of a maker whose models are listed under another vendor
+        # (without it such a model would show the listing vendor's logo, e.g. ATTACK SHARK on an AJAZZ keyboard)
+        $makerDomains = @{}
+        if ($j.makerDomains) { foreach ($pr in $j.makerDomains.PSObject.Properties) { if ([string]$pr.Value -match '^[A-Za-z0-9.-]+$') { $makerDomains[[string]$pr.Name] = [string]$pr.Value } } }
         $ok = 0; $bad = 0
         foreach ($v in @($j.vendors)) {
             $hosts = @(@($v.hosts) + @($v.webHosts) | ForEach-Object { ([string]$_).ToLowerInvariant() })
@@ -3934,6 +3938,8 @@ function Load-Vendors {
                 } catch { $good = $false }
                 if ((-not $good) -or (-not [string]$m.name)) { $bad++; continue }
                 $maker = [string]$m.maker; if (-not $maker) { $maker = [string]$v.name }
+                $mDomain = [string]$v.domain
+                if ($maker -ne [string]$v.name) { $mDomain = [string]$makerDomains[$maker] }   # another maker: its own logo, or its first letter - never the vendor's
                 $keys = New-Object 'System.Collections.Generic.List[string]'
                 $keys.Add((Normalize-WgKey ([string]$m.name)))
                 foreach ($a in @($m.alt)) { if ($a) { $keys.Add((Normalize-WgKey ([string]$a))) } }
@@ -3945,7 +3951,7 @@ function Load-Vendors {
                     $n0 = Normalize-SearchKey ([string]$nm)
                     if (($n0.Length -ge 2) -and (-not $sk.Contains($n0))) { $sk.Add($n0) }
                 }
-                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Domain = [string]$v.domain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray() })
+                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray() })
                 $ok++
             }
         }
