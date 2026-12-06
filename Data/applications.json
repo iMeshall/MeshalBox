@@ -242,7 +242,7 @@
       "id": "Guru3D.Afterburner",
       "en": "MSI Afterburner",
       "ar": "إم إس آي أفتربيرنر",
-      "category": "Benchmark",
+      "category": "Utilities",
       "domain": "msi.com",
       "desc": "The popular GPU tool for overclocking, fan curves, and on-screen stats.",
       "descAr": "أشهر أداة لرفع تردد كرت الشاشة وضبط المراوح وعرض الأداء المباشر على الشاشة."
@@ -1065,7 +1065,7 @@
       "id": "Oracle.JavaRuntimeEnvironment",
       "en": "Java Runtime (JRE)",
       "ar": "بيئة جافا JRE",
-      "category": "Runtimes",
+      "category": "Development",
       "domain": "java.com",
       "icon": "java",
       "desc": "Java Runtime needed to run Java-based programs.",
@@ -1637,7 +1637,7 @@
       "id": "WinsiderSS.SystemInformer",
       "en": "System Informer",
       "ar": "سيستم إنفورمر",
-      "category": "Development",
+      "category": "Utilities",
       "domain": "systeminformer.com",
       "desc": "An advanced task manager to monitor processes, services, and network usage.",
       "descAr": "مدير مهام متقدم لمراقبة العمليات والخدمات واستخدام الشبكة."
@@ -1808,7 +1808,7 @@
       "id": "MHNexus.HxD",
       "en": "HxD Hex Editor",
       "ar": "محرر HxD",
-      "category": "Utilities",
+      "category": "Development",
       "domain": "mh-nexus.de",
       "desc": "A fast hex editor for viewing and editing files and disk contents.",
       "descAr": "محرر هكس سريع لعرض وتعديل الملفات ومحتوى الأقراص."
@@ -1826,7 +1826,7 @@
       "id": "sylikc.JPEGView",
       "en": "JPEG View",
       "ar": "عارض JPEG",
-      "category": "Utilities",
+      "category": "Design",
       "domain": "",
       "desc": "A tiny, fast image viewer for JPEG and other formats.",
       "descAr": "عارض صور صغير وسريع لصيغة JPEG وغيرها."
@@ -2366,7 +2366,7 @@
       "id": "LocalSend.LocalSend",
       "en": "LocalSend",
       "ar": "لوكال سيند",
-      "category": "Selfhosted",
+      "category": "Utilities",
       "domain": "localsend.org",
       "desc": "Share files with nearby devices over your local network, no internet needed.",
       "descAr": "شارك الملفات مع الأجهزة القريبة عبر شبكتك المحلية دون إنترنت."
@@ -3070,7 +3070,7 @@
       "id": "Guru3D.RTSS",
       "en": "RivaTuner Statistics Server",
       "ar": "ريفا تيونر RTSS",
-      "category": "Benchmark",
+      "category": "Utilities",
       "domain": "guru3d.com",
       "desc": "The FPS counter and frame limiter behind the MSI Afterburner overlay.",
       "descAr": "عدّاد FPS ومحدّد الإطارات الذي يعمل خلف ظهور MSI Afterburner داخل اللعبة."
@@ -3280,7 +3280,7 @@
       "id": "Greenshot.Greenshot",
       "en": "Greenshot",
       "ar": "جرين شوت",
-      "category": "Media",
+      "category": "Utilities",
       "domain": "getgreenshot.org",
       "desc": "A light screenshot tool with quick annotation.",
       "descAr": "أداة خفيفة لتصوير الشاشة مع الكتابة على الصورة."
@@ -4314,10 +4314,109 @@
       "descAr": "مكتبة رسوميات Vulkan التي تستخدمها الألعاب الحديثة والمحاكيات."
     },
     {
+      "id": "Microsoft.DotNet.Framework.Runtime",
+      "en": ".NET Framework 4.8.1",
+      "ar": "دوت نت فريم ورك 4.8.1",
+      "category": "Runtimes",
+      "domain": "dotnet.microsoft.com",
+      "desc": "The classic .NET Framework needed by many older Windows programs.",
+      "descAr": "إطار .NET الكلاسيكي الذي تحتاجه برامج Windows القديمة."
+    },
+    {
+      "id": "Microsoft.DotNet.DesktopRuntime.11",
+      "en": ".NET Desktop Runtime 11",
+      "ar": "دوت نت ديسكتوب 11",
+      "category": "Runtimes",
+      "domain": "dotnet.microsoft.com",
+      "desc": "Runs desktop apps built with .NET 11.",
+      "descAr": "لتشغيل برامج سطح المكتب المبنية على .NET 11."
+    },
+    {
+      "id": "Microsoft.DotNet.DesktopRuntime.7",
+      "en": ".NET Desktop Runtime 7",
+      "ar": "دوت نت ديسكتوب 7",
+      "category": "Runtimes",
+      "domain": "dotnet.microsoft.com",
+      "desc": "Runs desktop apps built with .NET 7.",
+      "descAr": "لتشغيل برامج سطح المكتب المبنية على .NET 7."
+    },
+    {
+      "id": "Microsoft.DotNet.DesktopRuntime.5",
+      "en": ".NET Desktop Runtime 5",
+      "ar": "دوت نت ديسكتوب 5",
+      "category": "Runtimes",
+      "domain": "dotnet.microsoft.com",
+      "desc": "Runs desktop apps built with .NET 5.",
+      "descAr": "لتشغيل برامج سطح المكتب المبنية على .NET 5."
+    },
+    {
+      "id": "Microsoft.DotNet.DesktopRuntime.3_1",
+      "en": ".NET Core Desktop Runtime 3.1",
+      "ar": "دوت نت كور ديسكتوب 3.1",
+      "category": "Runtimes",
+      "domain": "dotnet.microsoft.com",
+      "desc": "Runs older desktop apps built with .NET Core 3.1.",
+      "descAr": "لتشغيل برامج سطح المكتب القديمة المبنية على .NET Core 3.1."
+    },
+    {
+      "id": "Microsoft.DotNet.AspNetCore.8",
+      "en": "ASP.NET Core Runtime 8",
+      "ar": "إيه إس بي دوت نت كور 8",
+      "category": "Runtimes",
+      "domain": "dotnet.microsoft.com",
+      "desc": "Needed by programs with a built-in web server or web interface (.NET 8).",
+      "descAr": "تحتاجه البرامج التي فيها خادم أو واجهة ويب داخلية (.NET 8)."
+    },
+    {
+      "id": "Microsoft.DotNet.AspNetCore.10",
+      "en": "ASP.NET Core Runtime 10",
+      "ar": "إيه إس بي دوت نت كور 10",
+      "category": "Runtimes",
+      "domain": "dotnet.microsoft.com",
+      "desc": "Needed by programs with a built-in web server or web interface (.NET 10).",
+      "descAr": "تحتاجه البرامج التي فيها خادم أو واجهة ويب داخلية (.NET 10)."
+    },
+    {
+      "id": "Microsoft.VCRedist.2015+.arm64",
+      "en": "Visual C++ Redist ARM64",
+      "ar": "فيجوال سي++ ARM64",
+      "category": "Runtimes",
+      "domain": "microsoft.com",
+      "desc": "Visual C++ 2015-2022 runtime for ARM laptops (Snapdragon).",
+      "descAr": "مكتبات Visual C++ لأجهزة ARM مثل لابتوبات Snapdragon."
+    },
+    {
+      "id": "Microsoft.WindowsAppRuntime.1.8",
+      "en": "Windows App Runtime 1.8",
+      "ar": "ويندوز آب رن تايم 1.8",
+      "category": "Runtimes",
+      "domain": "microsoft.com",
+      "desc": "Needed by modern Windows apps built with the Windows App SDK.",
+      "descAr": "تحتاجه برامج Windows الحديثة المبنية على Windows App SDK."
+    },
+    {
+      "id": "Nvidia.PhysXLegacy",
+      "en": "NVIDIA PhysX (Legacy)",
+      "ar": "إنفيديا فيزكس القديم",
+      "category": "Runtimes",
+      "domain": "nvidia.com",
+      "desc": "PhysX for older games (Mirror's Edge, Batman Arkham and others).",
+      "descAr": "فيزكس للألعاب القديمة مثل Mirror's Edge وسلسلة Batman Arkham."
+    },
+    {
+      "id": "HARMAN.AdobeAIR",
+      "en": "Adobe AIR",
+      "ar": "أدوبي إير",
+      "category": "Runtimes",
+      "domain": "airsdk.harman.com",
+      "desc": "Runtime needed by some older games and apps built with Adobe AIR.",
+      "descAr": "تحتاجه بعض الألعاب والبرامج القديمة المبنية على Adobe AIR."
+    },
+    {
       "id": "EclipseAdoptium.Temurin.8.JRE",
       "en": "Java 8 JRE (Temurin)",
       "ar": "بيئة جافا 8 (Temurin)",
-      "category": "Runtimes",
+      "category": "Development",
       "domain": "adoptium.net",
       "desc": "Java 8 runtime for older apps and Minecraft versions.",
       "descAr": "بيئة جافا 8 للبرامج وإصدارات ماينكرافت الأقدم."
