@@ -836,7 +836,7 @@ $Strings = @{
         ddStepVerify  = 'Checking the results'
         ddStepPrepare = 'Preparing the result'
         ddQueued      = 'Waiting to search for this device''s software...'
-        ddNotFound    = 'No compatible software was found automatically (checked: {0}). Selecting this opens a web search for it instead.'
+        ddNotFound    = 'No compatible software was found automatically (checked: {0}).'
         ddNotFoundNone = 'nothing could be checked'
         ddWeakNote    = ' Only maker-wide programs exist and they may not support this model: {0}.'
         ddMatch       = '{0}% match - {1}'
@@ -848,7 +848,7 @@ $Strings = @{
         ddConfirmNote = 'Programs found by device discovery are downloaded from the maker''s own site. MeshalBox checks the file (type, digital signature, publisher) before running it, and installs nothing it cannot verify.'
         ddBlockedLog  = 'blocked: the installer could not be verified, so nothing was installed'
         ddNotConfirmedLog = 'the installer finished but the program was not found in Windows - check it manually'
-        ddNotSearched = 'Its software could not be searched for automatically. Selecting this opens a web search for it instead.'
+        ddNotSearched = 'Its software could not be searched for automatically.'
         ddWgNoQuery   = ' WinGet was not searched: the device reports no brand or model name to search for.'
         ddWgUnavailable = ' WinGet was not searched: winget is not available on this PC.'
         ddWgTimeout   = ' WinGet did not answer in time - try Rescan later.'
@@ -1064,7 +1064,7 @@ $Strings = @{
         ddStepVerify  = 'فحص النتائج'
         ddStepPrepare = 'تجهيز النتيجة'
         ddQueued      = 'بانتظار البحث عن برنامج هذا الجهاز...'
-        ddNotFound    = 'لم يُعثر تلقائيًا على برنامج متوافق (تم فحص: {0}). اختيار هذه البطاقة يفتح بحثًا في الويب بدلًا من ذلك.'
+        ddNotFound    = 'لم يُعثر تلقائيًا على برنامج متوافق (تم فحص: {0}).'
         ddNotFoundNone = 'لم يمكن فحص أي مصدر'
         ddWeakNote    = ' توجد فقط برامج عامة للشركة وقد لا تدعم هذا الطراز: {0}.'
         ddMatch       = 'تطابق {0}% - {1}'
@@ -1076,7 +1076,7 @@ $Strings = @{
         ddConfirmNote = 'البرامج التي يعثر عليها اكتشاف الأجهزة تُنزَّل من موقع الشركة نفسها. يفحص MeshalBox الملف (النوع والتوقيع الرقمي والناشر) قبل تشغيله، ولا يثبّت أي شيء لا يستطيع التحقق منه.'
         ddBlockedLog  = 'محظور: تعذر التحقق من المثبّت فلم يُثبَّت شيء'
         ddNotConfirmedLog = 'انتهى المثبّت لكن البرنامج لم يظهر في Windows - تحقق منه يدويًا'
-        ddNotSearched = 'تعذّر البحث عن برنامجه تلقائيًا. اختيار هذه البطاقة يفتح بحثًا في الويب بدلًا من ذلك.'
+        ddNotSearched = 'تعذّر البحث عن برنامجه تلقائيًا.'
         ddWgNoQuery   = ' لم يُبحث في WinGet: الجهاز لا يذكر اسم علامة أو طراز يمكن البحث به.'
         ddWgUnavailable = ' لم يُبحث في WinGet: أداة winget غير متوفرة على هذا الجهاز.'
         ddWgTimeout   = ' لم يرد WinGet في الوقت المحدد - أعد الفحص لاحقًا.'
@@ -3961,11 +3961,18 @@ function Load-Vendors {
             }
         }
         Write-DebugLog ('vendors.json: {0} models loaded, {1} skipped' -f $ok, $bad)
-        # how many models use each key (Get-DeviceVendorModel needs "listed once"): counted once here instead of for every device
+        # how many MAKERS use each key (Get-DeviceVendorModel: a model code without the maker's name must point to one maker).
+        # Several editions of one maker may share a code ("AK820MAX": qmk.top, driveall, shinetek): still one maker, so it counts.
         $script:VendorKeyCount = @{}
+        $keyMakers = @{}
         foreach ($vm0 in $script:VendorModels) {
-            foreach ($vk0 in @($vm0.Keys | Select-Object -Unique)) { if ($vk0) { if ($script:VendorKeyCount.ContainsKey($vk0)) { $script:VendorKeyCount[$vk0]++ } else { $script:VendorKeyCount[$vk0] = 1 } } }
+            foreach ($vk0 in @($vm0.Keys | Select-Object -Unique)) {
+                if (-not $vk0) { continue }
+                if (-not $keyMakers.ContainsKey($vk0)) { $keyMakers[$vk0] = @{} }
+                $keyMakers[$vk0][([string]$vm0.Maker).ToLowerInvariant()] = $true
+            }
         }
+        foreach ($kk in $keyMakers.Keys) { $script:VendorKeyCount[$kk] = $keyMakers[$kk].Count }
         $script:DDProviders.Clear()
         $pOk = 0; $pBad = 0
         foreach ($pv in @($j.providers)) {
@@ -8490,8 +8497,8 @@ function New-DeviceCard {
     if ($script:ById.ContainsKey($a.Id)) { return $null }
     $a.NameEn = $en; $a.NameAr = $ar
     $a.Category = 'MyPeripherals'; $a.Source = 'web'; $a.IsDevice = $true
-    $a.DescEn = 'Not in the catalog yet. Opening this searches the web for its official software.'
-    $a.DescAr = 'غير موجود في الكتالوج بعد. فتح هذه البطاقة يبحث في الويب عن برنامجه الرسمي.'
+    $a.DescEn = 'Not in the catalog yet: MeshalBox is looking for its official software.'
+    $a.DescAr = 'غير موجود في الكتالوج بعد: يبحث MeshalBox عن برنامجه الرسمي.'
     $a.Initial = '?'
     $sum = 0; foreach ($ch in $a.Id.ToCharArray()) { $sum += [int]$ch }
     $a.Color = $palette[$sum % $palette.Count]
@@ -8526,12 +8533,12 @@ function Get-DeviceVendorModel {
         if (-not $maker) { foreach ($c in $keep) { if ($m.Domain -and ([string]$c.App.Domain -eq $m.Domain)) { $maker = $true; break } } }
         foreach ($k in $m.Keys) {
             if ((-not $k) -or ($k.Length -lt 2) -or ($k.Length -lt $bestLen) -or (($k.Length -eq $bestLen) -and (-not $All))) { continue }
-            # without the maker's name only a distinctive model code counts: 4+ characters, letters AND digits, listed once ("R85HE" yes, "X3" no)
+            # without the maker's name only a distinctive model code counts: 4+ characters, letters AND digits, used by one maker only ("R85HE" yes, "X3" no)
             if (-not $maker) {
                 if (($k.Length -lt 4) -or ($k -notmatch '[a-z]') -or ($k -notmatch '[0-9]')) { continue }
                 $dup = 0
                 if ($script:VendorKeyCount) { $dup = [int]$script:VendorKeyCount[$k] }
-                else { foreach ($o in $script:VendorModels) { if ($o.Keys -contains $k) { $dup++ } } }
+                else { $mk0 = @{}; foreach ($o in $script:VendorModels) { if ($o.Keys -contains $k) { $mk0[([string]$o.Maker).ToLowerInvariant()] = $true } }; $dup = $mk0.Count }
                 if ($dup -ne 1) { continue }
             }
             $hit = $false
