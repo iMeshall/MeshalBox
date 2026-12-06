@@ -914,6 +914,9 @@ $Strings = @{
         updFail       = 'The update failed:{0}{1}'
         selectVisible = 'Select shown'
         profilesBtn   = 'Profiles'
+        searchCount1  = '1 result'
+        searchCount   = '{0} results'
+        searchNone    = 'No results'
         profilesTip   = 'Ready-made sets: one click selects what a kind of user needs. Nothing installs until you press Install.'
         profDone      = '{0}: {1} selected{2}. Check them here, then press Install.'
         profInstalled = ' ({0} already installed: {1})'
@@ -1150,6 +1153,9 @@ $Strings = @{
         updFail       = 'فشل التحديث:{0}{1}'
         selectVisible = 'تحديد المعروض'
         profilesBtn   = 'بروفايلات'
+        searchCount1  = 'نتيجة واحدة'
+        searchCount   = '{0} نتيجة'
+        searchNone    = 'لا نتائج'
         profilesTip   = 'مجموعات جاهزة: ضغطة واحدة تحدد ما يحتاجه كل نوع من المستخدمين. لا يُثبَّت شيء حتى تضغط تثبيت.'
         profDone      = '{0}: تم تحديد {1}{2}. راجعها هنا ثم اضغط تثبيت.'
         profInstalled = ' ({0} مثبتة عندك مسبقًا: {1})'
@@ -1785,13 +1791,33 @@ try {
       <Setter Property="Padding" Value="40,10,38,10"/>
       <Setter Property="Template">
         <Setter.Value>
+          <!-- inset field (darker well + soft inner shadow at the top) with a border that fades from the theme colour to grey;
+               while typing the theme colour fills the whole border -->
           <ControlTemplate TargetType="TextBox">
-            <Border x:Name="bd" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource SearchBorder}" BorderThickness="1" CornerRadius="10" Padding="0,10,0,10" SnapsToDevicePixels="True" UseLayoutRounding="True">
-              <ScrollViewer x:Name="PART_ContentHost"/>
-            </Border>
+            <Grid SnapsToDevicePixels="True" UseLayoutRounding="True">
+              <Border Background="{DynamicResource SearchWell}" CornerRadius="12" Margin="1"/>
+              <Border Background="{DynamicResource SearchInset}" CornerRadius="12" Margin="1" IsHitTestVisible="False">
+                <Border.OpacityMask>
+                  <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#FF000000" Offset="0"/>
+                    <GradientStop Color="#00000000" Offset="0.5"/>
+                  </LinearGradientBrush>
+                </Border.OpacityMask>
+              </Border>
+              <Border x:Name="bdBase" BorderBrush="{DynamicResource SearchBorder}" BorderThickness="1.5" CornerRadius="12"/>
+              <Border x:Name="bdAcc" BorderBrush="{DynamicResource Accent}" BorderThickness="1.5" CornerRadius="12">
+                <Border.OpacityMask>
+                  <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#FF000000" Offset="0"/>
+                    <GradientStop Color="#00000000" Offset="0.72"/>
+                  </LinearGradientBrush>
+                </Border.OpacityMask>
+              </Border>
+              <Border Padding="0,10,0,10"><ScrollViewer x:Name="PART_ContentHost"/></Border>
+            </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource SearchBorderHover}"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="bd" Property="Background" Value="{DynamicResource InputBgFocus}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bdBase" Property="BorderBrush" Value="{DynamicResource SearchBorderHover}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bdAcc" Property="OpacityMask" Value="{x:Null}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -2320,6 +2346,10 @@ try {
                     Background="{DynamicResource BadgeBg}" IsHitTestVisible="False">
               <TextBlock Text="Ctrl K" FontSize="11.5" Foreground="{DynamicResource TextSoft}" FlowDirection="LeftToRight"/>
             </Border>
+            <Border x:Name="bdSearchCount" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,42,0" CornerRadius="10" Padding="9,2,9,3"
+                    Visibility="Collapsed" IsHitTestVisible="False" Background="{DynamicResource Accent}">
+              <TextBlock x:Name="txtSearchCount" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/>
+            </Border>
             <Button x:Name="btnClearSearch" Style="{StaticResource IconBtn}" HorizontalAlignment="Right"
                     VerticalAlignment="Center" Margin="0,0,9,0" Visibility="Collapsed"/>
           </Grid>
@@ -2603,7 +2633,7 @@ try {
 
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
-foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList',
+foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'bdSearchCount', 'txtSearchCount',
                 'btnClear', 'txtCatTitle', 'txtCatCount', 'icApps', 'svApps', 'txtEmpty', 'txtSelected', 'pbar', 'txtProgress', 'btnCancel', 'btnInstall', 'btnUpgrade', 'btnUninstall', 'txtLog', 'btnLog', 'txtPercent', 'btnClearSearch', 'btnTheme', 'btnUpdate', 'btnRefresh',
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
@@ -2912,6 +2942,12 @@ function Set-Theme {
         $cc2 = [System.Windows.Media.Color]::FromRgb([byte][Math]::Round($cEdge.R + ($cText.R - $cEdge.R) * $f), [byte][Math]::Round($cEdge.G + ($cText.G - $cEdge.G) * $f), [byte][Math]::Round($cEdge.B + ($cText.B - $cEdge.B) * $f))
         Set-ThemeColor ([string]$sb[0]) ('#{0:X2}{1:X2}{2:X2}' -f $cc2.R, $cc2.G, $cc2.B) $anim
     }
+
+    # search field "well": a little deeper than the window, with a soft inner shadow at the top
+    try {
+        if ($Name -eq 'dark') { Set-ThemeColor 'SearchWell' (Get-Mix ([string]$pal.BgWindow) '#000000' 0.45) $anim; Set-ThemeColor 'SearchInset' '#B0000000' $false }
+        else { Set-ThemeColor 'SearchWell' (Get-Mix ([string]$pal.BgWindow) '#000000' 0.045) $anim; Set-ThemeColor 'SearchInset' '#26000000' $false }
+    } catch { }
 
     # category icon colours (plain strings bound in the list, so they are set per theme)
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
@@ -4243,6 +4279,32 @@ function Get-VendorResults {
     return ,$res
 }
 
+# live result count inside the search field (shown while a search is active)
+function Update-SearchCount([bool]$On, [int]$N) {
+    $b = $script:bdSearchCount; $tx = $script:txtSearchCount
+    if ((-not $b) -or (-not $tx)) { return }
+    if (-not $On) {
+        $b.Visibility = 'Collapsed'
+        $script:txtSearch.Padding = New-Object System.Windows.Thickness(40, 10, 38, 10)
+        return
+    }
+    if ($N -gt 0) {
+        if ($N -eq 1) { $tx.Text = [string]$script:T.searchCount1 } else { $tx.Text = ([string]$script:T.searchCount -f $N) }
+        $b.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'Accent')
+        $tx.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'OnAccent')
+    }
+    else {
+        $tx.Text = [string]$script:T.searchNone
+        $b.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BadgeBg')
+        $tx.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSoft')
+    }
+    $b.Visibility = 'Visible'
+    # keep the typed text clear of the badge and the clear button
+    $tx.Measure((New-Object System.Windows.Size([double]::PositiveInfinity, [double]::PositiveInfinity)))
+    $right = 42 + $tx.DesiredSize.Width + 18 + 8
+    $script:txtSearch.Padding = New-Object System.Windows.Thickness(40, 10, $right, 10)
+}
+
 function Refresh-Grid {
     $q = $script:txtSearch.Text.Trim()
     $cat = $script:Cat
@@ -4293,6 +4355,7 @@ function Refresh-Grid {
     }
     elseif ($cat -eq 'MyPeripherals') { $script:txtCatCount.Text = ($script:T.devSummary -f $script:DevFound, $list.Count) }
     else { $script:txtCatCount.Text = (Format-Apps $list.Count) }
+    Update-SearchCount ([bool]$hasQ) ([int]$list.Count)
     Update-CatCountBadge
     Update-EmptyText
     # while the scan is running the scanning panel is the feedback, so the "nothing found" message waits for the end
