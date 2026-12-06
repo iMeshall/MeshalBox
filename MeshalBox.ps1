@@ -913,6 +913,14 @@ $Strings = @{
         updDownloading = 'Downloading the update...'
         updFail       = 'The update failed:{0}{1}'
         selectVisible = 'Select shown'
+        profilesBtn   = 'Profiles'
+        profilesTip   = 'Ready-made sets: one click selects what a kind of user needs. Nothing installs until you press Install.'
+        profDone      = '{0}: {1} selected{2}. Check them here, then press Install.'
+        profInstalled = ', {0} already installed'
+        profAmbig     = ', {0} device(s) have several programs - choose them in Device Detection'
+        profNothing   = '{0}: everything is already installed.'
+        profScanning  = '{0}: {1} selected - now looking for your devices...'
+        profWait      = 'Still checking which programs are installed - try the profile again in a moment.'
         clearAll      = 'Clear'
         clearSel      = 'Clear selection'
         clearSearch   = 'Clear search'
@@ -1141,6 +1149,14 @@ $Strings = @{
         updDownloading = 'جارٍ تحميل التحديث...'
         updFail       = 'فشل التحديث:{0}{1}'
         selectVisible = 'تحديد المعروض'
+        profilesBtn   = 'بروفايلات'
+        profilesTip   = 'مجموعات جاهزة: ضغطة واحدة تحدد ما يحتاجه كل نوع من المستخدمين. لا يُثبَّت شيء حتى تضغط تثبيت.'
+        profDone      = '{0}: تم تحديد {1}{2}. راجعها هنا ثم اضغط تثبيت.'
+        profInstalled = '، و{0} مثبتة مسبقًا'
+        profAmbig     = '، و{0} من أجهزتك لها أكثر من برنامج - اخترها من كشف الأجهزة'
+        profNothing   = '{0}: كل البرامج مثبتة مسبقًا.'
+        profScanning  = '{0}: تم تحديد {1} - جارٍ البحث عن أجهزتك...'
+        profWait      = 'ما زال البرنامج يفحص البرامج المثبتة - جرّب البروفايل بعد لحظات.'
         clearAll      = 'مسح'
         clearSel      = 'إلغاء التحديد'
         clearSearch   = 'مسح البحث'
@@ -2381,6 +2397,14 @@ try {
                 <Button x:Name="btnViewList" Style="{StaticResource ViewBtn}" Content="&#xE8FD;"/>
               </StackPanel>
             </Border>
+            <Button x:Name="btnProfiles" Style="{StaticResource Btn}" Margin="0,0,6,0" Visibility="Collapsed"/>
+            <Popup x:Name="popProfiles" PlacementTarget="{Binding ElementName=btnProfiles}" Placement="Bottom" VerticalOffset="6"
+                   StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+              <Border CornerRadius="12" Padding="6" Margin="0,0,14,14" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
+                <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.4" BlurRadius="18" ShadowDepth="5" Direction="270"/></Border.Effect>
+                <StackPanel x:Name="profList" Width="300"/>
+              </Border>
+            </Popup>
             <Button x:Name="btnSelectVisible" Style="{StaticResource Btn}" Margin="0,0,6,0"/>
             <Button x:Name="btnClear" Style="{StaticResource Btn}" Margin="0"/>
           </StackPanel>
@@ -2568,7 +2592,7 @@ try {
 
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
-foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible',
+foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList',
                 'btnClear', 'txtCatTitle', 'txtCatCount', 'icApps', 'svApps', 'txtEmpty', 'txtSelected', 'pbar', 'txtProgress', 'btnCancel', 'btnInstall', 'btnUpgrade', 'btnUninstall', 'txtLog', 'btnLog', 'txtPercent', 'btnClearSearch', 'btnTheme', 'btnUpdate', 'btnRefresh',
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
@@ -4446,6 +4470,9 @@ function Apply-Language {
     $script:btnViewList.ToolTip = $t.viewList
     Update-ThemeButton
     $script:btnSelectVisible.Content = $t.selectVisible
+    $script:btnProfiles.Content = $t.profilesBtn
+    $script:btnProfiles.ToolTip = $t.profilesTip
+    try { Build-ProfileMenu } catch { }
     $script:btnClear.Content  = $t.clearSel
     $script:btnInstall.Content = $t.install
     $script:btnCancel.Content = $t.cancel
@@ -9654,6 +9681,7 @@ function Finish-DeviceScan {
     Update-DetectedCount
     Update-DevScanUi
     if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
+    if ($script:ProfileWaitDevices) { $script:ProfileWaitDevices = $false; try { Add-ProfileDevices; Complete-Profile } catch { Write-DebugLog ('Profile devices: ' + $_.Exception.Message) } }
 }
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -10518,6 +10546,185 @@ $pbar.Add_ValueChanged({
 
 $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
     [System.Windows.RoutedEventHandler]{ Update-Selection })
+
+# ----------------------------------------------------------------------------------------------------------------
+# Profiles ("profiles" in applications.json): one click SELECTS the programs a kind of user needs - nothing is installed
+# until Install is pressed. Programs already on this PC are not selected (Install would be switched off by a mixed
+# selection). "gpu" adds the graphics-card program of the card(s) in this PC; "devices" adds the programs of the
+# person's own peripherals from Device Detection (only when a device matches exactly one program).
+# ----------------------------------------------------------------------------------------------------------------
+$script:Profiles = @()
+function Load-Profiles {
+    # Data\profiles.json - found the same way as vendors.json (next to the catalog, or in a Data\ folder)
+    $src = $null
+    try {
+        $dir = $PSScriptRoot
+        if ($AppsFile) { $dir = Split-Path -Parent $AppsFile }
+        if (-not $dir) { $dir = (Get-Location).Path }
+        $f = Join-Path $dir 'profiles.json'
+        if (-not (Test-Path -LiteralPath $f)) {
+            foreach ($c in @((Join-Path $dir 'Data\profiles.json'), (Join-Path (Split-Path -Parent $dir) 'Data\profiles.json'), (Join-Path $PSScriptRoot 'Data\profiles.json'))) {
+                if ($c -and (Test-Path -LiteralPath $c)) { $f = $c; break }
+            }
+        }
+        if (Test-Path -LiteralPath $f) { $src = (Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json).profiles }
+        else { Write-DebugLog 'profiles.json: not found (Profiles button hidden)' }
+    } catch { Write-DebugLog ('profiles.json: ' + $_.Exception.Message) }
+    if (-not $src) { try { $src = $catalog.profiles } catch { } }      # older layout: "profiles" inside applications.json
+    foreach ($pr0 in @($src)) { if ($pr0 -and $pr0.id -and $pr0.en) { $script:Profiles += $pr0 } }
+    Write-DebugLog ('profiles.json: {0} profile(s) loaded' -f $script:Profiles.Count)
+}
+Load-Profiles
+$script:ProfileWaitDevices = $false
+$script:ProfileRun = $null
+
+function Build-ProfileMenu {
+    $script:profList.Children.Clear()
+    if ($script:Profiles.Count -eq 0) { $script:btnProfiles.Visibility = 'Collapsed'; return }
+    $script:btnProfiles.Visibility = 'Visible'
+    $ar = ($script:Lang -eq 'ar')
+    foreach ($p in $script:Profiles) {
+        $b = New-Object System.Windows.Controls.Button
+        $b.Style = $window.FindResource('MenuBtn')
+        $b.Tag = [string]$p.id
+        $b.HorizontalContentAlignment = 'Stretch'
+        $sp = New-Object System.Windows.Controls.StackPanel
+        $h = New-Object System.Windows.Controls.StackPanel; $h.Orientation = 'Horizontal'
+        if ($p.glyph) {
+            $g = New-Object System.Windows.Controls.TextBlock
+            $g.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe Fluent Icons, Segoe MDL2 Assets')
+            try { $g.Text = [string][char]([Convert]::ToInt32([string]$p.glyph, 16)) } catch { }
+            $g.FontSize = 16; $g.Margin = New-Object System.Windows.Thickness(0, 1, 10, 0); $g.VerticalAlignment = 'Center'
+            [void]$h.Children.Add($g)
+        }
+        $tt = New-Object System.Windows.Controls.TextBlock
+        $tt.Text = $(if ($ar -and $p.ar) { [string]$p.ar } else { [string]$p.en }); $tt.FontWeight = 'SemiBold'; $tt.FontSize = 14
+        [void]$h.Children.Add($tt)
+        [void]$sp.Children.Add($h)
+        $dsc = $(if ($ar -and $p.descAr) { [string]$p.descAr } else { [string]$p.desc })
+        if ($dsc) {
+            $d = New-Object System.Windows.Controls.TextBlock
+            $d.Text = $dsc; $d.TextWrapping = 'Wrap'; $d.FontSize = 12; $d.Margin = New-Object System.Windows.Thickness(0, 3, 0, 0)
+            $d.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted')
+            [void]$sp.Children.Add($d)
+        }
+        $b.Content = $sp
+        $b.Add_Click({ param($s, $e) $script:popProfiles.IsOpen = $false; Invoke-Profile ([string]$s.Tag) })
+        [void]$script:profList.Children.Add($b)
+    }
+}
+
+function Get-GpuMakers {
+    # the real graphics cards of this PC (virtual / remote-desktop adapters are ignored)
+    $m = @{}
+    try {
+        foreach ($g in @(Get-CimInstance -ClassName Win32_VideoController -ErrorAction Stop)) {
+            $n = ([string]$g.Name + ' ' + [string]$g.AdapterCompatibility)
+            if ($n -match '(?i)virtual|basic (display|render)|remote|parsec|citrix|vmware|hyper-v|indirect|meta|spacedesk|duet') { continue }
+            if ($n -match '(?i)nvidia|geforce|quadro') { $m['nvidia'] = $true }
+            elseif ($n -match '(?i)\bamd\b|radeon|advanced micro') { $m['amd'] = $true }
+            elseif ($n -match '(?i)intel') { $m['intel'] = $true }
+        }
+    } catch { }
+    return $m
+}
+
+function Invoke-Profile([string]$Id) {
+    if ($script:Busy) { return }
+    if ($script:ScanBusy) { Show-Notice -Kind info -Text $script:T.profWait; return }   # installed programs must be known first
+    $p = $null; foreach ($x in $script:Profiles) { if ([string]$x.id -eq $Id) { $p = $x; break } }
+    if (-not $p) { return }
+    $name = $(if (($script:Lang -eq 'ar') -and $p.ar) { [string]$p.ar } else { [string]$p.en })
+    $ids = New-Object System.Collections.Generic.List[string]
+    foreach ($i in @($p.apps)) { if ($i) { $ids.Add([string]$i) } }
+    $gpuNames = @()
+    if ($p.gpu) {
+        $gm = Get-GpuMakers
+        foreach ($k in @($gm.Keys)) { $gid = [string]$p.gpu.$k; if ($gid) { $ids.Add($gid) }; $gpuNames += $k }
+    }
+    $run = @{ Name = $name; Added = 0; Installed = 0; Ambiguous = 0; Ids = (New-Object System.Collections.Generic.List[string]) }
+    foreach ($i in $ids) {
+        if (-not $script:ById.ContainsKey($i)) { continue }
+        $a = $script:ById[$i]
+        if ($script:InstalledIds.ContainsKey($i)) { $run.Installed++; continue }
+        if (-not $a.IsSelected) { $a.IsSelected = $true }
+        if (-not $run.Ids.Contains($i)) { $run.Ids.Add($i); $run.Added++ }
+    }
+    $script:ProfileRun = $run
+    Write-Log ('Profile ' + [string]$p.en + ': ' + $run.Added + ' selected, ' + $run.Installed + ' already installed' + $(if ($p.gpu) { ', graphics: ' + $(if ($gpuNames.Count) { $gpuNames -join '+' } else { 'none found' }) } else { '' }))
+    if ($p.devices) {
+        if ($script:DevScanned -and (-not $script:DevBusy)) { Add-ProfileDevices }
+        else {
+            Update-Selection
+            $script:ProfileWaitDevices = $true
+            $script:DevFirstOpen = $false       # Device Detection will open straight on these results
+            if (-not $script:DevBusy) { Start-DeviceScan }
+            Show-Notice -Kind info -Text ($script:T.profScanning -f $name, (Format-Apps $run.Added))
+            return
+        }
+    }
+    Complete-Profile
+}
+
+function Add-ProfileDevices {
+    $run = $script:ProfileRun
+    if (-not $run) { return }
+    # one program per device: a device that matches several programs is left for the person to choose
+    $byLabel = @{}
+    foreach ($k in @($script:DetectedIds.Keys)) {
+        foreach ($lb in ([string]$script:DetectedIds[$k] -split ', ')) {
+            if (-not $byLabel.ContainsKey($lb)) { $byLabel[$lb] = New-Object System.Collections.Generic.List[string] }
+            if (-not $byLabel[$lb].Contains([string]$k)) { $byLabel[$lb].Add([string]$k) }
+        }
+    }
+    $amb = @{}
+    foreach ($k in @($script:DetectedIds.Keys)) {
+        if (-not $script:ById.ContainsKey([string]$k)) { continue }
+        $a = $script:ById[[string]$k]
+        if ($a.IsDevice -or $a.IsDiscovered -or $a.IsDiscovery) { continue }
+        $unique = $false
+        foreach ($lb in ([string]$script:DetectedIds[$k] -split ', ')) { if ($byLabel[$lb].Count -eq 1) { $unique = $true } else { $amb[$lb] = $true } }
+        if (-not $unique) { continue }
+        if ($script:InstalledIds.ContainsKey([string]$k)) { $run.Installed++; continue }
+        if (-not $a.IsSelected) { $a.IsSelected = $true }
+        if (-not $run.Ids.Contains([string]$k)) { $run.Ids.Add([string]$k); $run.Added++ }
+    }
+    $run.Ambiguous = $amb.Count
+}
+
+function Complete-Profile {
+    $run = $script:ProfileRun
+    if (-not $run) { return }
+    Update-Selection
+    $t = $script:T
+    if ($run.Added -eq 0) {
+        $txt = ($t.profNothing -f $run.Name)
+        if ($run.Ambiguous -gt 0) { $txt += ($t.profAmbig -f $run.Ambiguous) }
+        Show-Notice -Kind ok -Text $txt
+        return
+    }
+    $extra = ''
+    if ($run.Installed -gt 0) { $extra += ($t.profInstalled -f $run.Installed) }
+    if ($run.Ambiguous -gt 0) { $extra += ($t.profAmbig -f $run.Ambiguous) }
+    try { $script:lstCats.SelectedItem = $script:CatMap['Selected'] } catch { }
+    if ($script:Cat -eq 'Selected') { Refresh-Grid }
+    # Undo un-selects exactly what the profile selected
+    $script:UndoIds = $run.Ids.ToArray()
+    $undo = {
+        foreach ($id in $script:UndoIds) { if ($script:ById.ContainsKey($id)) { $script:ById[$id].IsSelected = $false } }
+        Update-Selection
+        if ($script:Cat -eq 'Selected') { Refresh-Grid }
+    }
+    Show-Notice -Kind ok -Text ($t.profDone -f $run.Name, (Format-Apps $run.Added), $extra) -ActionText $t.undo -Action $undo
+}
+
+try { Build-ProfileMenu } catch { Write-DebugLog ('Profiles menu: ' + $_.Exception.Message) }
+
+$btnProfiles.Add_Click({
+        $script:menuLayer.Visibility = 'Collapsed'
+        $script:popProfiles.FlowDirection = $window.FlowDirection
+        $script:popProfiles.IsOpen = (-not $script:popProfiles.IsOpen)
+    })
 
 $btnSelectVisible.Add_Click({
         foreach ($i in $script:CurrentList) { $i.IsSelected = $true }
