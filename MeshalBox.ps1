@@ -2397,8 +2397,18 @@ try {
                 <Button x:Name="btnViewList" Style="{StaticResource ViewBtn}" Content="&#xE8FD;"/>
               </StackPanel>
             </Border>
-            <Button x:Name="btnProfiles" Style="{StaticResource Btn}" Margin="0,0,6,0" Visibility="Collapsed" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Content="&#xE779;"
-                    Padding="0" MinWidth="46" Height="{Binding ActualHeight, ElementName=btnSelectVisible}"/>
+            <Button x:Name="btnProfiles" Style="{StaticResource Btn}" Margin="0,0,6,0" Visibility="Collapsed"
+                    Padding="0" MinWidth="46" Height="{Binding ActualHeight, ElementName=btnSelectVisible}">
+              <!-- saved-setup icon (floppy disk) in the theme colour, drawn here so it looks the same on every Windows version -->
+              <Viewbox Width="20" Height="20">
+                <Canvas Width="24" Height="24">
+                  <Rectangle Canvas.Left="2.5" Canvas.Top="2.5" Width="19" Height="19" RadiusX="2.5" RadiusY="2.5" Fill="{DynamicResource Accent}"/>
+                  <Rectangle Canvas.Left="7" Canvas.Top="2.5" Width="10" Height="6.5" RadiusX="1" RadiusY="1" Fill="{DynamicResource OnAccent}" Opacity="0.62"/>
+                  <Rectangle Canvas.Left="13.3" Canvas.Top="3.8" Width="1.6" Height="3.4" Fill="{DynamicResource Accent}"/>
+                  <Rectangle Canvas.Left="6.5" Canvas.Top="13" Width="11" Height="8.5" RadiusX="1" RadiusY="1" Fill="{DynamicResource OnAccent}"/>
+                </Canvas>
+              </Viewbox>
+            </Button>
             <Popup x:Name="popProfiles" PlacementTarget="{Binding ElementName=btnProfiles}" Placement="Bottom" VerticalOffset="6"
                    StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
               <Border CornerRadius="12" Padding="6" Margin="0,0,14,14" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
@@ -10393,9 +10403,10 @@ function Invoke-ListSwap {
 }
 
 function Update-ViewButtons {
-    $on = $window.Resources['CatSelected']
-    if ($script:ViewMode -eq 'grid') { $script:btnViewGrid.Background = $on; $script:btnViewList.Background = [System.Windows.Media.Brushes]::Transparent }
-    else { $script:btnViewList.Background = $on; $script:btnViewGrid.Background = [System.Windows.Media.Brushes]::Transparent }
+    # a resource REFERENCE (not the brush object itself): when the theme changes and its brush is replaced, the button follows
+    $bp = [System.Windows.Controls.Control]::BackgroundProperty
+    if ($script:ViewMode -eq 'grid') { $script:btnViewGrid.SetResourceReference($bp, 'CatSelected'); $script:btnViewList.Background = [System.Windows.Media.Brushes]::Transparent }
+    else { $script:btnViewList.SetResourceReference($bp, 'CatSelected'); $script:btnViewGrid.Background = [System.Windows.Media.Brushes]::Transparent }
 }
 
 function Set-ViewMode {
