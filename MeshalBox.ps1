@@ -3997,6 +3997,10 @@ function Get-VendorCard {
     if ($m.Web) { $a.Source = 'web'; $a.WebTool = $true } else { $a.Source = 'vendor'; $a.Url = $m.Url }
     $a.Domain = $m.Domain
     if ($m.Domain) { $a.IconHost = $m.Domain; $a.IconKey = $m.Domain }
+    # bundled logo of the maker (logos\@<domain>.png): used as is, nothing is downloaded for it
+    if ($m.Domain -and $script:DomainLogoBytes -and $script:DomainLogoBytes.ContainsKey(([string]$m.Domain).ToLowerInvariant())) {
+        try { $a.Icon = Load-CardIcon -Bytes $script:DomainLogoBytes[([string]$m.Domain).ToLowerInvariant()]; $a.IconSize = 32; $a.IconKey = $null } catch { Write-DebugLog ('maker logo: ' + $_.Exception.Message) }
+    }
     $ch = $m.Maker.Substring(0, 1).ToUpper(); if ($ch -notmatch '[A-Z0-9]') { $ch = '?' }
     $a.Initial = $ch
     $sum = 0; foreach ($c in $id.ToCharArray()) { $sum += [int]$c }
@@ -4330,6 +4334,10 @@ function Apply-BundledLogos {
     if ($cacheNew -or ($keep.Count -ne $cache.Count)) {
         try { [System.IO.File]::WriteAllLines($script:ColorCacheFile, $keep.ToArray(), (New-Object System.Text.UTF8Encoding($false))) } catch { }
     }
+    # logos named "@<domain>.png" (e.g. logos\@a-jazz.com.png) belong to a maker, not to one program: kept for the
+    # driver cards of vendors.json, which are created later (search / device detection) and use the maker's domain
+    $script:DomainLogoBytes = @{}
+    foreach ($k in @($script:LogoBytes.Keys)) { if (([string]$k).StartsWith('@')) { $script:DomainLogoBytes[([string]$k).Substring(1).ToLowerInvariant()] = $script:LogoBytes[$k] } }
     # the PNG bytes were only needed for this step: they are released (several MB for ~500 logos)
     $script:LogoBytes = @{}
     return $n
