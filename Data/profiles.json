@@ -1,0 +1,43 @@
+{
+  "_readme": [
+    "MeshalBox profiles: one click selects the programs a kind of user needs (nothing installs until Install is pressed).",
+    "apps: catalog ids from applications.json. gpu: program per graphics-card maker (nvidia / amd / intel), chosen from the card(s) in the PC.",
+    "devices: true = also select the software of the user's own peripherals found by Device Detection (only devices with exactly one program).",
+    "glyph: Segoe Fluent icon code (hex). en/ar: name. desc/descAr: one line under the name."
+  ],
+  "profiles": [
+    {
+      "id": "gamer",
+      "en": "Gamer",
+      "ar": "قيمر",
+      "glyph": "E7FC",
+      "desc": "Steam, Discord, your graphics card's app, the runtimes games need, and the software for your own mouse, keyboard and headset.",
+      "descAr": "ستيم وديسكورد وبرنامج كرت الشاشة والـ Runtimes التي تحتاجها الألعاب، وبرامج ماوسك وكيبوردك وسماعتك.",
+      "apps": [
+        "Microsoft.VCRedist.2005.x86",
+        "Microsoft.VCRedist.2005.x64",
+        "Microsoft.VCRedist.2008.x86",
+        "Microsoft.VCRedist.2008.x64",
+        "Microsoft.VCRedist.2010.x86",
+        "Microsoft.VCRedist.2010.x64",
+        "Microsoft.VCRedist.2012.x86",
+        "Microsoft.VCRedist.2012.x64",
+        "Microsoft.VCRedist.2013.x86",
+        "Microsoft.VCRedist.2013.x64",
+        "Microsoft.VCRedist.2015+.x86",
+        "Microsoft.VCRedist.2015+.x64",
+        "Microsoft.DotNet.DesktopRuntime.6",
+        "Microsoft.DotNet.DesktopRuntime.8",
+        "Microsoft.DotNet.DesktopRuntime.10",
+        "Microsoft.DirectX",
+        "Valve.Steam",
+        "Discord.Discord"
+      ],
+      "gpu": {
+        "nvidia": "NVIDIA.NvidiaApp",
+        "intel": "Intel.IntelDriverAndSupportAssistant"
+      },
+      "devices": true
+    }
+  ]
+}
