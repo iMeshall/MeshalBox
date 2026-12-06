@@ -213,6 +213,11 @@
       "category": "Gaming",
       "domain": "overwolf.com",
       "icon": "overwolf",
+      "source": "direct",
+      "url": "https://download.overwolf.com/install/Download",
+      "file": "OverwolfInstaller.exe",
+      "page": "https://www.overwolf.com/",
+      "dir": "OverwolfSetup",
       "desc": "A platform for in-game apps that add overlays, stats, and tools.",
       "descAr": "منصة لتطبيقات وإضافات داخل الألعاب تضيف واجهات وإحصائيات وأدوات للألعاب الشهيرة."
     },
@@ -955,6 +960,8 @@
       "ar": "دافنشي ريزولف",
       "category": "Design",
       "domain": "blackmagicdesign.com",
+      "source": "direct",
+      "page": "https://www.blackmagicdesign.com/products/davinciresolve",
       "desc": "A pro video editor with color grading and effects. Free version available.",
       "descAr": "محرر فيديو احترافي مع تصحيح ألوان وصوت وتأثيرات. تتوفر نسخة مجانية."
     },
@@ -2955,6 +2962,33 @@
       "descAr": "متصفح اللاعبين: يحدّ استهلاك المعالج والذاكرة والشبكة ويضم VPN وشريطًا جانبيًا لديسكورد وتويتش."
     },
     {
+      "id": "TheBrowserCompany.Arc",
+      "en": "Arc",
+      "ar": "آرك",
+      "category": "Browsers",
+      "domain": "arc.net",
+      "desc": "A modern browser with spaces, a sidebar and split view.",
+      "descAr": "متصفح حديث بمساحات عمل وشريط جانبي وتقسيم للشاشة."
+    },
+    {
+      "id": "Alex313031.Thorium",
+      "en": "Thorium",
+      "ar": "ثوريوم",
+      "category": "Browsers",
+      "domain": "thorium.rocks",
+      "desc": "A Chromium-based browser tuned for speed.",
+      "descAr": "متصفح مبني على كروميوم ومحسّن للسرعة."
+    },
+    {
+      "id": "Yandex.Browser",
+      "en": "Yandex Browser",
+      "ar": "متصفح ياندكس",
+      "category": "Browsers",
+      "domain": "browser.yandex.com",
+      "desc": "Yandex's Chromium-based browser with built-in protection.",
+      "descAr": "متصفح ياندكس المبني على كروميوم مع حماية مدمجة."
+    },
+    {
       "id": "RiotGames.LeagueOfLegends.EUW",
       "en": "League of Legends (EUW)",
       "ar": "ليج أوف ليجندز (EUW)",
@@ -3149,6 +3183,16 @@
       "descAr": "دردشة صوتية مفتوحة المصدر بتأخير منخفض للألعاب."
     },
     {
+      "id": "9WZDNCRF0083",
+      "en": "Messenger",
+      "ar": "ماسنجر",
+      "category": "Communication",
+      "domain": "messenger.com",
+      "source": "msstore",
+      "desc": "Meta's Messenger app for chats and calls on your PC.",
+      "descAr": "تطبيق ماسنجر من ميتا للمحادثات والمكالمات على حاسوبك."
+    },
+    {
       "id": "MediaArea.MediaInfo.GUI",
       "en": "MediaInfo",
       "ar": "ميديا إنفو",
@@ -3229,6 +3273,88 @@
       "domain": "stremio.com",
       "desc": "Media center that organizes your movies, series and live TV add-ons.",
       "descAr": "مركز وسائط ينظّم أفلامك ومسلسلاتك وإضافات البث التلفزيوني."
+    },
+    {
+      "id": "9NM4T8B9JQZ1",
+      "en": "Apple TV",
+      "ar": "آبل تي في",
+      "category": "Media",
+      "domain": "tv.apple.com",
+      "source": "msstore",
+      "desc": "Apple's app to watch Apple TV+ series and films.",
+      "descAr": "تطبيق آبل لمشاهدة مسلسلات وأفلام Apple TV+."
+    },
+    {
+      "id": "MPC-BE.MPC-BE",
+      "en": "MPC-BE",
+      "ar": "إم بي سي بي إي",
+      "category": "Media",
+      "domain": "mpc-be.org",
+      "desc": "A light video player with built-in codecs.",
+      "descAr": "مشغّل فيديو خفيف بترميزات مدمجة."
+    },
+    {
+      "id": "VB-Audio.Voicemeeter",
+      "en": "Voicemeeter",
+      "ar": "فويس ميتر",
+      "category": "Media",
+      "domain": "vb-audio.com",
+      "desc": "Virtual audio mixer to combine microphone and app sound.",
+      "descAr": "مكسر صوت افتراضي لدمج صوت المايك والتطبيقات."
+    },
+    {
+      "id": "FxSound.FxSound",
+      "en": "FxSound",
+      "ar": "إف إكس ساوند",
+      "category": "Media",
+      "domain": "fxsound.com",
+      "desc": "Boosts and equalizes your PC sound with ready presets.",
+      "descAr": "يحسّن صوت الحاسوب ويعادله بإعدادات جاهزة."
+    },
+    {
+      "id": "Greenshot.Greenshot",
+      "en": "Greenshot",
+      "ar": "جرين شوت",
+      "category": "Media",
+      "domain": "getgreenshot.org",
+      "desc": "A light screenshot tool with quick annotation.",
+      "descAr": "أداة خفيفة لتصوير الشاشة مع الكتابة على الصورة."
+    },
+    {
+      "id": "BandicamCompany.Bandicam",
+      "en": "Bandicam",
+      "ar": "بانديكام",
+      "category": "Media",
+      "domain": "bandicam.com",
+      "desc": "Screen and game recorder (paid; the free version adds a watermark).",
+      "descAr": "مسجّل شاشة وألعاب (مدفوع، والنسخة المجانية تضيف علامة مائية)."
+    },
+    {
+      "id": "TechSmith.Camtasia",
+      "en": "Camtasia",
+      "ar": "كامتازيا",
+      "category": "Media",
+      "domain": "techsmith.com",
+      "desc": "Screen recorder and video editor for tutorials (paid).",
+      "descAr": "مسجّل شاشة ومحرر فيديو للشروحات (مدفوع)."
+    },
+    {
+      "id": "OpenMedia.4KVideoDownloaderPlus",
+      "en": "4K Video Downloader+",
+      "ar": "4K فيديو داونلودر",
+      "category": "Media",
+      "domain": "4kdownload.com",
+      "desc": "Downloads videos and playlists from YouTube and other sites.",
+      "descAr": "يحمّل الفيديوهات وقوائم التشغيل من يوتيوب ومواقع أخرى."
+    },
+    {
+      "id": "Stacher.Stacher",
+      "en": "Stacher",
+      "ar": "ستاشر",
+      "category": "Media",
+      "domain": "stacher.io",
+      "desc": "An easy interface for downloading videos with yt-dlp.",
+      "descAr": "واجهة سهلة لتحميل الفيديوهات عبر yt-dlp."
     },
     {
       "id": "JetBrains.PyCharm.Community",
@@ -3411,6 +3537,42 @@
       "descAr": "حزمة تطوير .NET 9 لبناء وتشغيل تطبيقات C#."
     },
     {
+      "id": "EclipseFoundation.Eclipse.Java",
+      "en": "Eclipse IDE for Java",
+      "ar": "إكلبس",
+      "category": "Development",
+      "domain": "eclipse.org",
+      "desc": "The classic Java development environment.",
+      "descAr": "بيئة تطوير جافا الشهيرة."
+    },
+    {
+      "id": "Apache.NetBeans",
+      "en": "Apache NetBeans",
+      "ar": "نت بينز",
+      "category": "Development",
+      "domain": "netbeans.apache.org",
+      "desc": "Development environment for Java, PHP and the web.",
+      "descAr": "بيئة تطوير لجافا وPHP والويب."
+    },
+    {
+      "id": "HeidiSQL.HeidiSQL",
+      "en": "HeidiSQL",
+      "ar": "هايدي إس كيو إل",
+      "category": "Development",
+      "domain": "heidisql.com",
+      "desc": "Light database client for MySQL, MariaDB, PostgreSQL and SQL Server.",
+      "descAr": "أداة خفيفة لإدارة قواعد بيانات MySQL وMariaDB وPostgreSQL وSQL Server."
+    },
+    {
+      "id": "Insomnia.Insomnia",
+      "en": "Insomnia",
+      "ar": "إنسومنيا",
+      "category": "Development",
+      "domain": "insomnia.rest",
+      "desc": "API client for testing REST and GraphQL.",
+      "descAr": "أداة لاختبار واجهات API من نوع REST وGraphQL."
+    },
+    {
       "id": "Rem0o.FanControl",
       "en": "Fan Control",
       "ar": "فان كونترول",
@@ -3535,6 +3697,141 @@
       "domain": "snipaste.com",
       "desc": "Screenshot tool that can also pin images as floating windows.",
       "descAr": "أداة لقطات شاشة تثبّت الصور كنوافذ عائمة فوق الشاشة."
+    },
+    {
+      "id": "OO-Software.ShutUp10",
+      "en": "O&O ShutUp10++",
+      "ar": "أو آند أو شت أب",
+      "category": "Utilities",
+      "domain": "oo-software.com",
+      "desc": "Turns off Windows tracking and privacy settings from one place.",
+      "descAr": "يوقف تتبّع ويندوز ويضبط إعدادات الخصوصية من مكان واحد."
+    },
+    {
+      "id": "winaero.tweaker",
+      "en": "Winaero Tweaker",
+      "ar": "ويناير تويكر",
+      "category": "Utilities",
+      "domain": "winaero.com",
+      "desc": "Tweaks hidden Windows settings and appearance.",
+      "descAr": "يعدّل إعدادات ويندوز المخفية والمظهر."
+    },
+    {
+      "id": "Open-Shell.Open-Shell-Menu",
+      "en": "Open-Shell",
+      "ar": "أوبن شيل",
+      "category": "Utilities",
+      "domain": "open-shell.github.io",
+      "desc": "Brings back the classic Start menu.",
+      "descAr": "يعيد قائمة ابدأ الكلاسيكية."
+    },
+    {
+      "id": "valinet.ExplorerPatcher",
+      "en": "ExplorerPatcher",
+      "ar": "إكسبلورر باتشر",
+      "category": "Utilities",
+      "domain": "github.com",
+      "desc": "Restores the Windows 10 taskbar and Start menu on Windows 11 (may break after Windows updates).",
+      "descAr": "يعيد شريط مهام وقائمة ابدأ ويندوز 10 في ويندوز 11 (قد يتعطل بعد تحديثات ويندوز)."
+    },
+    {
+      "id": "Ditto.Ditto",
+      "en": "Ditto",
+      "ar": "ديتو",
+      "category": "Utilities",
+      "domain": "ditto-cp.sourceforge.io",
+      "desc": "Clipboard manager that keeps everything you copy.",
+      "descAr": "مدير حافظة يحفظ كل ما تنسخه."
+    },
+    {
+      "id": "MilosParipovic.OneCommander",
+      "en": "OneCommander",
+      "ar": "ون كوماندر",
+      "category": "Utilities",
+      "domain": "onecommander.com",
+      "desc": "Modern dual-pane file manager.",
+      "descAr": "مدير ملفات حديث بلوحتين."
+    },
+    {
+      "id": "GPSoftware.DirectoryOpus",
+      "en": "Directory Opus",
+      "ar": "دايركتوري أوبس",
+      "category": "Utilities",
+      "domain": "gpsoft.com.au",
+      "desc": "Powerful file manager that replaces Explorer (paid).",
+      "descAr": "مدير ملفات قوي بديل لمستكشف ويندوز (مدفوع)."
+    },
+    {
+      "id": "AppWork.JDownloader",
+      "en": "JDownloader 2",
+      "ar": "جي داونلودر",
+      "category": "Utilities",
+      "domain": "jdownloader.org",
+      "desc": "Download manager for file-hosting sites and links.",
+      "descAr": "مدير تحميل لمواقع رفع الملفات والروابط."
+    },
+    {
+      "id": "agalwood.Motrix",
+      "en": "Motrix",
+      "ar": "موتريكس",
+      "category": "Utilities",
+      "domain": "motrix.app",
+      "desc": "Fast download manager with torrent support.",
+      "descAr": "مدير تحميل سريع يدعم التورنت."
+    },
+    {
+      "id": "Google.ChromeRemoteDesktopHost",
+      "en": "Chrome Remote Desktop",
+      "ar": "سطح المكتب البعيد من كروم",
+      "category": "Utilities",
+      "domain": "remotedesktop.google.com",
+      "desc": "Lets you control this PC remotely with your Google account.",
+      "descAr": "يتيح التحكم بهذا الحاسوب عن بُعد عبر حساب جوجل."
+    },
+    {
+      "id": "Famatech.RadminVPN",
+      "en": "Radmin VPN",
+      "ar": "رادمين في بي إن",
+      "category": "Utilities",
+      "domain": "radmin-vpn.com",
+      "desc": "Free virtual LAN for gaming and connecting with friends.",
+      "descAr": "شبكة محلية افتراضية مجانية للعب والاتصال بالأصدقاء."
+    },
+    {
+      "id": "LogMeIn.Hamachi",
+      "en": "Hamachi",
+      "ar": "هاماتشي",
+      "category": "Utilities",
+      "domain": "vpn.net",
+      "desc": "Virtual LAN that connects PCs over the internet.",
+      "descAr": "شبكة محلية افتراضية تربط الأجهزة عبر الإنترنت."
+    },
+    {
+      "id": "AOMEI.PartitionAssistant",
+      "en": "AOMEI Partition Assistant",
+      "ar": "أومي بارتيشن أسيستانت",
+      "category": "Utilities",
+      "domain": "aomeitech.com",
+      "desc": "Resize, merge and manage disk partitions.",
+      "descAr": "تغيير حجم أقسام القرص ودمجها وإدارتها."
+    },
+    {
+      "id": "WiseCleaner.WiseDiskCleaner",
+      "en": "Wise Disk Cleaner",
+      "ar": "وايز ديسك كلينر",
+      "category": "Utilities",
+      "domain": "wisecleaner.com",
+      "desc": "Removes junk files and frees disk space.",
+      "descAr": "يحذف الملفات غير الضرورية ويوفّر مساحة القرص."
+    },
+    {
+      "id": "Glarysoft.GlaryUtilities",
+      "en": "Glary Utilities",
+      "ar": "جلاري يوتيليتيز",
+      "category": "Utilities",
+      "domain": "glarysoft.com",
+      "desc": "System maintenance toolkit: cleanup, startup and repair.",
+      "descAr": "مجموعة أدوات صيانة: تنظيف وإدارة بدء التشغيل وإصلاح."
     },
     {
       "id": "ExpressVPN.ExpressVPN",
@@ -3699,6 +3996,79 @@
       "descAr": "محرر LaTeX سهل مع معاينة مباشرة وإكمال تلقائي."
     },
     {
+      "id": "DeepL.DeepL",
+      "en": "DeepL",
+      "ar": "ديب إل",
+      "category": "Productivity",
+      "domain": "deepl.com",
+      "desc": "Accurate AI translator for text and documents.",
+      "descAr": "مترجم دقيق بالذكاء الاصطناعي للنصوص والمستندات."
+    },
+    {
+      "id": "Grammarly.Grammarly",
+      "en": "Grammarly",
+      "ar": "جرامرلي",
+      "category": "Productivity",
+      "domain": "grammarly.com",
+      "desc": "Checks English grammar and style as you type.",
+      "descAr": "يدقق القواعد والأسلوب في الإنجليزية أثناء الكتابة."
+    },
+    {
+      "id": "Evernote.Evernote",
+      "en": "Evernote",
+      "ar": "إيفرنوت",
+      "category": "Productivity",
+      "domain": "evernote.com",
+      "desc": "Notes, to-dos and web clips synced across your devices.",
+      "descAr": "ملاحظات ومهام وقصاصات ويب متزامنة بين أجهزتك."
+    },
+    {
+      "id": "Xmind.Xmind",
+      "en": "Xmind",
+      "ar": "إكس مايند",
+      "category": "Productivity",
+      "domain": "xmind.com",
+      "desc": "Mind mapping and brainstorming tool.",
+      "descAr": "أداة خرائط ذهنية وعصف ذهني."
+    },
+    {
+      "id": "appmakes.Typora",
+      "en": "Typora",
+      "ar": "تايبورا",
+      "category": "Productivity",
+      "domain": "typora.io",
+      "desc": "Clean Markdown editor with live preview (paid after the trial).",
+      "descAr": "محرر Markdown أنيق بمعاينة فورية (مدفوع بعد الفترة التجريبية)."
+    },
+    {
+      "id": "9NBLGGH4XXVW",
+      "en": "Trello",
+      "ar": "تريلو",
+      "category": "Productivity",
+      "domain": "trello.com",
+      "source": "msstore",
+      "desc": "Boards and cards to organize projects and tasks.",
+      "descAr": "لوحات وبطاقات لتنظيم المشاريع والمهام."
+    },
+    {
+      "id": "ClickUp.ClickUp",
+      "en": "ClickUp",
+      "ar": "كليك أب",
+      "category": "Productivity",
+      "domain": "clickup.com",
+      "desc": "All-in-one workspace for tasks, docs and goals.",
+      "descAr": "مساحة عمل شاملة للمهام والمستندات والأهداف."
+    },
+    {
+      "id": "Miro.Miro",
+      "en": "Miro",
+      "ar": "ميرو",
+      "category": "Productivity",
+      "domain": "miro.com",
+      "desc": "Online whiteboard for team collaboration.",
+      "descAr": "سبورة إلكترونية للعمل الجماعي."
+    },
+    {
       "id": "Adobe.CreativeCloud",
       "en": "Adobe Creative Cloud",
       "ar": "أدوبي كرييتف كلاود",
@@ -3787,6 +4157,24 @@
       "domain": "digikam.org",
       "desc": "Professional photo manager with tagging, face detection and RAW support.",
       "descAr": "مدير صور احترافي مع وسوم وكشف وجوه ودعم RAW."
+    },
+    {
+      "id": "RawTherapee.RawTherapee",
+      "en": "RawTherapee",
+      "ar": "رو ثيرابي",
+      "category": "Design",
+      "domain": "rawtherapee.com",
+      "desc": "Free editor for RAW camera photos.",
+      "descAr": "محرر مجاني لصور الكاميرا بصيغة RAW."
+    },
+    {
+      "id": "Trimble.SketchUp.2026",
+      "en": "SketchUp 2026",
+      "ar": "سكتش أب",
+      "category": "Design",
+      "domain": "sketchup.com",
+      "desc": "3D modeling for architecture and design (paid).",
+      "descAr": "نمذجة ثلاثية الأبعاد للعمارة والتصميم (مدفوع)."
     },
     {
       "id": "pCloudAG.pCloudDrive",
@@ -4985,6 +5373,35 @@
       "domain": "meta.com",
       "desc": "Install the Meta Quest PC software to use your headset for PC VR with a cable or Air Link.",
       "descAr": "ثبّت برنامج Meta Quest للكمبيوتر لتستخدم النظارة مع ألعاب الواقع الافتراضي عبر كابل أو Air Link."
+    },
+    {
+      "id": "9WZDNCRFJ4MV",
+      "en": "Lenovo Vantage",
+      "ar": "لينوفو فانتج",
+      "category": "Peripherals",
+      "domain": "lenovo.com",
+      "source": "msstore",
+      "desc": "Updates, battery and device settings for Lenovo laptops.",
+      "descAr": "تحديثات وإعدادات البطارية والجهاز للابتوبات لينوفو."
+    },
+    {
+      "id": "9WZDNCRFHWLH",
+      "en": "HP Smart",
+      "ar": "إتش بي سمارت",
+      "category": "Peripherals",
+      "domain": "hp.com",
+      "source": "msstore",
+      "desc": "Set up HP printers, print and scan.",
+      "descAr": "تعريف طابعات HP والطباعة والمسح الضوئي."
+    },
+    {
+      "id": "Dell.CommandUpdate",
+      "en": "Dell Command Update",
+      "ar": "ديل كوماند أبديت",
+      "category": "Peripherals",
+      "domain": "dell.com",
+      "desc": "Keeps the drivers and BIOS of Dell PCs up to date.",
+      "descAr": "يحدّث تعريفات وبايوس أجهزة ديل."
     }
 
   ]
