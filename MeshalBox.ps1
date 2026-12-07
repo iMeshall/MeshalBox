@@ -2263,12 +2263,23 @@ Add-BootMark 'settings + paths'
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}"
-                    BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1">
+                    BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+              <Border.RenderTransform><ScaleTransform x:Name="bS"/></Border.RenderTransform>
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.88"/><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/></Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.7"/></Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="b" Property="Opacity" Value="0.7"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.07"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.07"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.14"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.14"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2461,7 +2472,7 @@ Add-BootMark 'settings + paths'
                   </Grid>
                   <Border x:Name="tick" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                           BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top">
-                    <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
                   </Border>
                 </Grid>
                 <TextBlock Grid.Row="1" Text="{Binding DisplayName}" Foreground="{DynamicResource TextPrimary}" FontSize="14.5" FontWeight="SemiBold"
@@ -2485,13 +2496,13 @@ Add-BootMark 'settings + paths'
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_queued"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_installing"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_uninstalling"><Setter Property="Background" Value="Transparent"/></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Background" Value="Transparent"/></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_manual"><Setter Property="Background" Value="Transparent"/></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Background" Value="Transparent"/></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_already"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Background" Value="Transparent"/></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Background" Value="Transparent"/></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_cancelled"><Setter Property="Background" Value="Transparent"/></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_cancelled"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
                         </Style.Triggers>
                       </Style>
                     </Border.Style>
@@ -2528,6 +2539,10 @@ Add-BootMark 'settings + paths'
                 <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                 <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                 <Setter TargetName="mark" Property="Visibility" Value="Visible"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="markS" Storyboard.TargetProperty="ScaleX" From="0.2" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="markS" Storyboard.TargetProperty="ScaleY" From="0.2" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2680,13 +2695,13 @@ Add-BootMark 'settings + paths'
       <Style.Triggers>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_installing"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_uninstalling"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/></DataTrigger>
-        <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_manual"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/></DataTrigger>
-        <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_already"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
-        <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Foreground" Value="{DynamicResource StErrFg}"/></DataTrigger>
-        <DataTrigger Binding="{Binding StatusKey}" Value="st_cancelled"><Setter Property="Foreground" Value="{DynamicResource StWarnFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Foreground" Value="{DynamicResource StErrFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="st_cancelled"><Setter Property="Foreground" Value="{DynamicResource StWarnFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
       </Style.Triggers>
     </Style>
 
@@ -2734,7 +2749,7 @@ Add-BootMark 'settings + paths'
                 <TextBlock Grid.Column="3" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center"/>
                 <Border x:Name="tick" Grid.Column="4" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                         BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" VerticalAlignment="Center">
-                  <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                  <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
                 </Border>
               </Grid>
             </Border>
@@ -2748,6 +2763,10 @@ Add-BootMark 'settings + paths'
                 <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                 <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                 <Setter TargetName="mark" Property="Visibility" Value="Visible"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="markS" Storyboard.TargetProperty="ScaleX" From="0.2" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="markS" Storyboard.TargetProperty="ScaleY" From="0.2" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -3072,6 +3091,7 @@ Add-BootMark 'settings + paths'
           <TextBlock x:Name="scanStatus" Margin="0,10,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
         </StackPanel>
         <ScrollViewer x:Name="svApps" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <ScrollViewer.RenderTransform><TranslateTransform x:Name="svAppsT"/></ScrollViewer.RenderTransform>
           <StackPanel>
             <ItemsControl x:Name="icApps" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
               <ItemsControl.ItemsPanel>
@@ -3169,8 +3189,9 @@ Add-BootMark 'settings + paths'
 
     <!-- Appearance panel (overlay: click outside closes it) -->
     <Grid x:Name="themeLayer" Grid.RowSpan="3" Background="#01000000" Visibility="Collapsed">
-      <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24,74,24,0" Width="320" CornerRadius="14" Padding="14"
-              Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
+      <Border x:Name="themeCard" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24,74,24,0" Width="320" CornerRadius="14" Padding="14"
+              Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" RenderTransformOrigin="1,0">
+        <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
         <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.45" BlurRadius="24" ShadowDepth="6" Direction="270"/></Border.Effect>
         <StackPanel KeyboardNavigation.TabNavigation="Cycle">
           <TextBlock x:Name="txtAppearance" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextSec}" Margin="2,0,0,10"/>
@@ -3196,8 +3217,9 @@ Add-BootMark 'settings + paths'
 
     <!-- "More" menu (overlay: click outside closes it) -->
     <Grid x:Name="menuLayer" Grid.RowSpan="3" Background="#01000000" Visibility="Collapsed">
-      <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24,74,24,0" Width="214" CornerRadius="12" Padding="6"
-              Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
+      <Border x:Name="menuCard" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24,74,24,0" Width="214" CornerRadius="12" Padding="6"
+              Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" RenderTransformOrigin="1,0">
+        <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
         <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.45" BlurRadius="24" ShadowDepth="6" Direction="270"/></Border.Effect>
         <StackPanel KeyboardNavigation.TabNavigation="Cycle">
           <Button x:Name="btnExport" Style="{StaticResource MenuBtn}"/>
@@ -3213,6 +3235,19 @@ Add-BootMark 'settings + paths'
   </Grid>
 </Window>
 '@
+
+# ---- Motion: short, GPU-only animations (opacity / move / scale). Off when Windows says "no animations" (Accessibility >
+# Animation effects), in a Remote Desktop session, or without graphics-card rendering - then everything just appears.
+$script:AnimOn = $true
+try {
+    if (-not [System.Windows.SystemParameters]::ClientAreaAnimation) { $script:AnimOn = $false }
+    if ([System.Windows.SystemParameters]::IsRemoteSession) { $script:AnimOn = $false }
+    if (([System.Windows.Media.RenderCapability]::Tier -shr 16) -lt 1) { $script:AnimOn = $false }
+} catch { }
+if (-not $script:AnimOn) {
+    # one-shot animations finish at once; the looping logo / radar keep their own timing (a zero-length loop would spin)
+    try { foreach ($n in @($xaml.SelectNodes('//*[@Duration][not(ancestor-or-self::*[@RepeatBehavior])]'))) { $n.SetAttribute('Duration', '0:0:0') } } catch { }
+}
 
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
@@ -3741,6 +3776,66 @@ $window.Add_PreviewMouseDown({ $script:LastInputAt = [DateTime]::UtcNow })
 $window.Add_PreviewKeyDown({ $script:LastInputAt = [DateTime]::UtcNow })
 $window.Add_PreviewMouseWheel({ $script:LastInputAt = [DateTime]::UtcNow })
 function Test-UserActive([int]$Ms = 700) { return ((([DateTime]::UtcNow) - $script:LastInputAt).TotalMilliseconds -lt $Ms) }
+
+# ---- Motion helpers ---------------------------------------------------------------------------------------------------
+# Only Opacity and transforms are animated (no size / margin / blur), so nothing is laid out again while it plays.
+# Every animation is short and ends by removing itself (FillBehavior Stop), leaving the element exactly as it was.
+$script:SvAppsT = $window.FindName('svAppsT')
+$script:HoldStream = $false
+$script:MotionLogged = 0
+function New-MotionAnim([double]$From, [double]$To, [int]$Ms) {
+    $a = New-Object System.Windows.Media.Animation.DoubleAnimation
+    $a.From = $From; $a.To = $To
+    $a.Duration = New-Object System.Windows.Duration ([TimeSpan]::FromMilliseconds($Ms))
+    $e = New-Object System.Windows.Media.Animation.CubicEase
+    $e.EasingMode = 'EaseOut'
+    $a.EasingFunction = $e
+    $a.FillBehavior = 'Stop'
+    return $a
+}
+function Resume-GridStream {
+    if (($script:GridPos -lt $script:CurrentList.Count) -and (-not $script:GridTimer.IsEnabled)) { $script:GridTimer.Start() }
+}
+function Stop-ContentMotion {
+    $script:svApps.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+    if ($script:SvAppsT) { $script:SvAppsT.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $null) }
+}
+function Start-ContentTransition {
+    # Called right after the first screen of cards is built. The list is held invisible until layout is done
+    # (Loaded priority), then fades in while moving up 10 px. The rest of the cards stream in after the motion,
+    # so the UI thread is free while it plays.
+    if ((-not $script:AnimOn) -or (-not $script:SvAppsT) -or (-not $script:svApps.IsHitTestVisible) -or (-not $window.IsVisible)) { Stop-ContentMotion; Resume-GridStream; return }
+    $hold = New-Object System.Windows.Media.Animation.DoubleAnimation
+    $hold.To = 0.0
+    $hold.Duration = New-Object System.Windows.Duration ([TimeSpan]::Zero)
+    $script:svApps.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $hold)
+    [void]$window.Dispatcher.BeginInvoke([Action]{ try { Invoke-ContentTransition } catch { Stop-ContentMotion; Resume-GridStream } }, [System.Windows.Threading.DispatcherPriority]::Loaded)
+}
+function Invoke-ContentTransition {
+    if (-not $script:svApps.IsHitTestVisible) { Stop-ContentMotion; Resume-GridStream; return }   # the device radar took over
+    $script:MotionWatch = [System.Diagnostics.Stopwatch]::StartNew()
+    $fa = New-MotionAnim 0.0 1.0 170
+    $ta = New-MotionAnim 10.0 0.0 200
+    $ta.Add_Completed({
+            Resume-GridStream
+            $ms = [int]$script:MotionWatch.ElapsedMilliseconds
+            # the first few, and any that ran late, go to the log so a slow machine shows up there
+            if (($script:MotionLogged -lt 3) -or ($ms -gt 320)) { $script:MotionLogged++; Write-DebugLog ('Motion: section transition {0} ms (planned 200)' -f $ms) }
+        })
+    $script:svApps.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
+    $script:SvAppsT.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $ta)
+}
+function Start-PopIn($el) {
+    # a panel opens from the corner next to its button: 96% -> 100% and transparent -> visible
+    if ((-not $script:AnimOn) -or (-not $el)) { return }
+    try {
+        $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 0.0 1.0 140))
+        $st = $el.RenderTransform
+        $sa = New-MotionAnim 0.96 1.0 160
+        $st.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $sa)
+        $st.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $sa)
+    } catch { }
+}
 
 # ---- Warm-up (idle, right after the window is shown): theme tables for every mode/palette + one tiny snapshot/animation,
 # so the first theme clicks do not pay for building and loading them.
@@ -5134,7 +5229,8 @@ function Refresh-Grid {
     $script:GridItems.Clear()
     $script:GridPos = 0
     Add-GridBatch (Get-FirstBatchCount)                # first screen appears immediately
-    if ($script:GridPos -lt $list.Count) { $script:GridTimer.Start() }   # the rest streams in without freezing the UI
+    # the rest streams in without freezing the UI (after the section transition, when one is playing)
+    if (($script:GridPos -lt $list.Count) -and (-not $script:HoldStream)) { $script:GridTimer.Start() }
     $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]
     if ($hasQ) {
         # a search is active: show "1 of 14" so a filtered list is never mistaken for the whole category
@@ -8697,7 +8793,27 @@ function Update-Bar {
     if (-not $r -or $r.total -lt 1) { return }
     $v = 100.0 * ($r.done + $script:AppFrac) / $r.total
     if ($v -gt 100) { $v = 100 }
-    if ($v -gt $script:pbar.Value) { $script:pbar.Value = $v }
+    Move-Pbar $v
+}
+function Move-Pbar([double]$v) {
+    # the bar glides to a higher value (never backwards; a reset goes through Set-PbarNow)
+    if ($v -gt $script:PbarTarget) {
+        $script:PbarTarget = $v
+        if ($script:AnimOn) {
+            $a = New-Object System.Windows.Media.Animation.DoubleAnimation
+            $a.To = $v
+            $a.Duration = New-Object System.Windows.Duration ([TimeSpan]::FromMilliseconds(280))
+            $script:pbar.BeginAnimation([System.Windows.Controls.Primitives.RangeBase]::ValueProperty, $a)
+        }
+        else { $script:pbar.Value = $v }
+    }
+}
+$script:PbarTarget = 0.0
+function Set-PbarNow([double]$v) {
+    # a jump back to 0 % drops any glide that is still running
+    $script:pbar.BeginAnimation([System.Windows.Controls.Primitives.RangeBase]::ValueProperty, $null)
+    $script:pbar.Value = $v
+    $script:PbarTarget = $v
 }
 
 # ---- Detect programs that are already installed on this PC ---------------------------
@@ -10990,13 +11106,13 @@ function Finish-Install {
     $script:FinishMsg = @{ Text = $summary; Kind = $kind }
     if ($script:Sync -and $script:Sync.Cancel) {
         # stopped by the user: clear the bar right away
-        $script:pbar.Value = 0
+        Set-PbarNow 0
         $script:FinishMsg = $null
         Show-Notice -Kind info -Text $summary
     }
     else {
         # show a full bar for a moment, then reset it to 0% and show the summary
-        $script:pbar.Value = 100
+        Move-Pbar 100
         $script:ResetTimer.Start()
     }
     # deep clean: let the user review what the removed programs left behind
@@ -11311,7 +11427,7 @@ function Start-Work {
     try { Update-Selection } catch { }      # "Removing: 1" / "Installing: 3" instead of the selection summary
     $script:ResetTimer.Stop()
     $script:AppFrac = 0.0; $script:AppActive = $false
-    $script:pbar.Value = 0
+    Set-PbarNow 0
     $script:btnInstall.IsEnabled = $false
     $script:btnUninstall.IsEnabled = $false
     $script:btnUpgrade.IsEnabled = $false
@@ -11398,7 +11514,7 @@ $script:ResetTimer.Interval = [TimeSpan]::FromMilliseconds(700)
 $script:ResetTimer.Add_Tick({
         $script:ResetTimer.Stop()
         if ($script:Busy) { return }          # a new installation already started
-        $script:pbar.Value = 0                # bar goes back to 0%
+        Set-PbarNow 0                         # bar goes back to 0%
         if ($script:FinishMsg) {
             $m = $script:FinishMsg; $script:FinishMsg = $null
             if ($m.Kind -eq 'err') { Show-Notice -Kind err -Text $m.Text -ActionText $script:T.showLog -Action { Set-LogVisible $true } }
@@ -11474,15 +11590,17 @@ function Update-ViewButtons {
 }
 
 function Set-ViewMode {
-    param([ValidateSet('grid', 'list')][string]$Mode)
+    param([ValidateSet('grid', 'list')][string]$Mode, [switch]$Animate)
     $script:ViewMode = $Mode
-    Invoke-ListSwap -ToTop {
+    $anim = [bool]($Animate -and $script:AnimOn)
+    Invoke-ListSwap -ToTop -DeferStream:$anim {
         if ($script:ViewMode -eq 'grid') { $script:icApps.ItemTemplate = [System.Windows.DataTemplate]$window.Resources['tplGrid'] }
         else { $script:icApps.ItemTemplate = [System.Windows.DataTemplate]$window.Resources['tplList'] }
         Update-ViewButtons
         $script:LastCardW = 0.0
         Update-CardWidth
     }
+    if ($anim) { Start-ContentTransition }
 }
 function Update-CardWidth {
     $avail = $svApps.ViewportWidth
@@ -11578,7 +11696,7 @@ function Build-PaletteButtons {
 function Close-ThemePanel { $script:themeLayer.Visibility = 'Collapsed'; [void]$script:btnTheme.Focus() }
 $btnTheme.Add_Click({
         if ($script:themeLayer.Visibility -eq 'Visible') { Close-ThemePanel }
-        else { $script:menuLayer.Visibility = 'Collapsed'; Update-ThemePanel; $script:themeLayer.Visibility = 'Visible'; [void]$script:btnModeDark.Focus() }
+        else { $script:menuLayer.Visibility = 'Collapsed'; Update-ThemePanel; $script:themeLayer.Visibility = 'Visible'; Start-PopIn ($window.FindName('themeCard')); [void]$script:btnModeDark.Focus() }
     })
 $themeLayer.Add_MouseDown({
         param($s, $e)
@@ -11595,10 +11713,12 @@ $lstCats.Add_SelectionChanged({
             # first opening: the scan runs in front of the person with the radar - also when a profile already scanned quietly
             # (that quiet result is simply checked again here, which is quick, so the section always opens the same way)
             if (($script:Cat -eq 'MyPeripherals') -and $script:DevFirstOpen) { $script:DevFirstOpen = $false; Start-DeviceScan -Show }
-            Refresh-Grid
+            $script:HoldStream = $script:AnimOn
+            try { Refresh-Grid } finally { $script:HoldStream = $false }
             # every category opens at its beginning, not where the previous one was scrolled to
             try { $script:svApps.ScrollToTop() } catch { }
             try { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { $script:svApps.ScrollToTop() } catch { } }, [System.Windows.Threading.DispatcherPriority]::Loaded) } catch { }
+            Start-ContentTransition
         }
     })
 
@@ -11883,12 +12003,12 @@ $btnClear.Add_Click({
     })
 
 $btnRefresh.Add_Click({ Close-Menu; if ((-not $script:Busy) -and (-not $script:ScanBusy)) { if (-not $script:DevFirstOpen) { $script:DDFreshNext = $true }; Start-InstalledScan } })
-$btnViewGrid.Add_Click({ Set-ViewMode 'grid'; Save-Settings })
-$btnViewList.Add_Click({ Set-ViewMode 'list'; Save-Settings })
+$btnViewGrid.Add_Click({ if ($script:ViewMode -ne 'grid') { Set-ViewMode 'grid' -Animate; Save-Settings } })
+$btnViewList.Add_Click({ if ($script:ViewMode -ne 'list') { Set-ViewMode 'list' -Animate; Save-Settings } })
 function Close-Menu { $script:menuLayer.Visibility = 'Collapsed'; [void]$script:btnMore.Focus() }
 $btnMore.Add_Click({
         $script:themeLayer.Visibility = 'Collapsed'
-        if ($script:menuLayer.Visibility -eq 'Visible') { Close-Menu } else { $script:menuLayer.Visibility = 'Visible'; [void]$script:btnExport.Focus() }
+        if ($script:menuLayer.Visibility -eq 'Visible') { Close-Menu } else { $script:menuLayer.Visibility = 'Visible'; Start-PopIn ($window.FindName('menuCard')); [void]$script:btnExport.Focus() }
     })
 $menuLayer.Add_MouseDown({
         param($s, $e)
