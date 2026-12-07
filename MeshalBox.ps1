@@ -782,7 +782,9 @@ public static class MeshalImg
         System.Windows.Media.Imaging.BitmapSource[] res = new System.Windows.Media.Imaging.BitmapSource[n];
         object[][] fresh = new object[n][];
         int hits = 0;
-        System.Threading.Tasks.Parallel.For(0, n, i =>
+        // on THIS thread, one after the other: every thread that makes its first WPF picture also sets up a dispatcher of its
+        // own (with a hidden window), which cost far more than the pictures themselves when spread over many threads
+        for (int i = 0; i < n; i++)
         {
             try
             {
@@ -792,19 +794,19 @@ public static class MeshalImg
                     System.Windows.Media.Imaging.BitmapSource b = System.Windows.Media.Imaging.BitmapSource.Create((int)e[0], (int)e[1], (double)e[3], (double)e[4],
                         System.Windows.Media.PixelFormats.Pbgra32, null, (byte[])e[5], (int)e[2]);
                     b.Freeze(); res[i] = b; fresh[i] = e;
-                    System.Threading.Interlocked.Increment(ref hits);
-                    return;
+                    hits++;
+                    continue;
                 }
                 System.Windows.Media.Imaging.BitmapSource d = LoadBitmap(null, data[i], max);
                 res[i] = d;
-                if (d == null) return;
+                if (d == null) continue;
                 System.Windows.Media.Imaging.FormatConvertedBitmap fc = new System.Windows.Media.Imaging.FormatConvertedBitmap(d, System.Windows.Media.PixelFormats.Pbgra32, null, 0);
                 int st = fc.PixelWidth * 4; byte[] pix = new byte[st * fc.PixelHeight];
                 fc.CopyPixels(pix, st, 0);
                 fresh[i] = new object[] { fc.PixelWidth, fc.PixelHeight, st, d.DpiX, d.DpiY, pix };
             }
             catch { if (res[i] == null) { try { res[i] = LoadBitmap(null, data[i], max); } catch { res[i] = null; } } }
-        });
+        }
         LastCacheHits = hits;
         // the file is written again only when something changed (a new or changed logo, or one that is no longer bundled)
         bool changed = (hits != n) || (cache.Count != n);
