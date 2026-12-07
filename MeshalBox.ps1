@@ -813,6 +813,41 @@ public static class MeshalWinButtons
         PostMessage(h, 0x0101, (IntPtr)0x20, (IntPtr)unchecked((int)0xC0390001)); // WM_KEYUP    Space
     }
 }
+// App icon (Assets\MeshalBox.ico): the light pixels are the app block on top of the box; they are recoloured with the
+// palette colour (top lighter, left side = the colour, right side darker), the graphite box and its outline stay as they are.
+// Works on BGRA pixels with straight alpha; edge pixels that blend into the dark outline keep their darkness.
+public static class MeshalIconTint
+{
+    public static void Tint(byte[] px, int ar, int ag, int ab)
+    {
+        for (int i = 0; i + 3 < px.Length; i += 4)
+        {
+            if (px[i + 3] == 0) continue;
+            double b = px[i] / 255.0, g = px[i + 1] / 255.0, r = px[i + 2] / 255.0;
+            double v = System.Math.Max(r, System.Math.Max(g, b));
+            double w = (v - 0.52) / 0.10;                      // the box rim (about 0.50) is never touched
+            if (w <= 0) continue;
+            if (w > 1) w = 1;
+            double sv = v < 0.66 ? 0.66 : v;
+            double tr, tg, tb;
+            if (sv >= 0.85)
+            {
+                double t = 0.45 * System.Math.Min(1.0, (sv - 0.85) / 0.12);
+                tr = ar + (255 - ar) * t; tg = ag + (255 - ag) * t; tb = ab + (255 - ab) * t;
+            }
+            else
+            {
+                double t = 0.35 * System.Math.Min(1.0, (0.85 - sv) / 0.19);
+                tr = ar * (1 - t); tg = ag * (1 - t); tb = ab * (1 - t);
+            }
+            double k = v < 0.66 ? v / 0.66 : 1.0;
+            tr *= k; tg *= k; tb *= k;
+            px[i + 2] = (byte)System.Math.Round(System.Math.Min(255.0, r * 255 * (1 - w) + tr * w));
+            px[i + 1] = (byte)System.Math.Round(System.Math.Min(255.0, g * 255 * (1 - w) + tg * w));
+            px[i] = (byte)System.Math.Round(System.Math.Min(255.0, b * 255 * (1 - w) + tb * w));
+        }
+    }
+}
 // Theme switch: picture of the window for the circular reveal. RenderTargetBitmap draws in software and would also draw every
 // card of the (non-virtualized) list that is scrolled out of view; those cards are made invisible (opacity 0, no layout change)
 // for the moment of the picture, so only what is on screen is drawn.
@@ -2738,8 +2773,61 @@ try {
     $iconStream = New-Object System.IO.MemoryStream(, [Convert]::FromBase64String($AppIconB64))
     $iconDec = [System.Windows.Media.Imaging.BitmapDecoder]::Create($iconStream, [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
     $window.Icon = $iconDec.Frames[0]
+    $script:AppIconDec = $iconDec
 }
 catch { Write-DebugLog ('App icon: ' + $_.Exception.Message) }
+
+# The icon follows the theme: the block on the box takes the palette colour (the bright one, clear on the graphite box in
+# dark and light mode). Classic keeps the icon exactly as drawn (white block). Done after the theme animation, never during it.
+$script:AppIconKey = ''
+function Update-AppIcon([switch]$Now) {
+    if (-not $script:AppIconDec) { return }
+    $hex = '#F4F4F5'
+    try { $pe = $Palettes[$script:Palette]; if ($pe -and $pe.AccentDark) { $hex = [string]$pe.AccentDark } } catch { }
+    if ($hex -eq $script:AppIconKey) { return }
+    $script:AppIconKey = $hex
+    $build = {
+        try {
+            $t0 = [DateTime]::UtcNow
+            $c = [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString($script:AppIconKey)
+            $mx = [Math]::Max($c.R, [Math]::Max($c.G, $c.B)); $mn = [Math]::Min($c.R, [Math]::Min($c.G, $c.B))
+            if (($mx - $mn) -lt 24) { $window.Icon = $script:AppIconDec.Frames[0]; Write-DebugLog ('App icon: original (' + $script:AppIconKey + ')'); return }
+            $frames = @($script:AppIconDec.Frames)
+            $pngs = New-Object System.Collections.Generic.List[byte[]]
+            $dims = New-Object System.Collections.Generic.List[int]
+            foreach ($f in $frames) {
+                $src = New-Object System.Windows.Media.Imaging.FormatConvertedBitmap($f, [System.Windows.Media.PixelFormats]::Bgra32, $null, 0)
+                $w = $src.PixelWidth; $h = $src.PixelHeight; $stride = $w * 4
+                $px = New-Object byte[] ($stride * $h)
+                $src.CopyPixels($px, $stride, 0)
+                [MeshalIconTint]::Tint($px, [int]$c.R, [int]$c.G, [int]$c.B)
+                $bmp = [System.Windows.Media.Imaging.BitmapSource]::Create($w, $h, 96, 96, [System.Windows.Media.PixelFormats]::Bgra32, $null, $px, $stride)
+                $enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
+                $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($bmp))
+                $m = New-Object System.IO.MemoryStream; $enc.Save($m); $pngs.Add($m.ToArray()); $m.Dispose()
+                $dims.Add($w)
+            }
+            # a real multi-size icon again, so Windows still picks a sharp size for the title bar and for the taskbar
+            $ms = New-Object System.IO.MemoryStream
+            $bw = New-Object System.IO.BinaryWriter($ms)
+            $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]$pngs.Count)
+            $off = 6 + 16 * $pngs.Count
+            for ($i = 0; $i -lt $pngs.Count; $i++) {
+                $d = [byte]($dims[$i] % 256)
+                $bw.Write($d); $bw.Write($d); $bw.Write([byte]0); $bw.Write([byte]0)
+                $bw.Write([uint16]1); $bw.Write([uint16]32); $bw.Write([uint32]$pngs[$i].Length); $bw.Write([uint32]$off)
+                $off += $pngs[$i].Length
+            }
+            foreach ($pb in $pngs) { $bw.Write($pb) }
+            $bw.Flush(); $ms.Position = 0
+            $dec = [System.Windows.Media.Imaging.BitmapDecoder]::Create($ms, [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+            $window.Icon = $dec.Frames[0]
+            Write-DebugLog ('App icon: {0} ({1:N0} ms)' -f $script:AppIconKey, ([DateTime]::UtcNow - $t0).TotalMilliseconds)
+        } catch { Write-DebugLog ('App icon: ' + $_.Exception.Message) }
+    }
+    if ($Now) { & $build }
+    else { [void]$window.Dispatcher.BeginInvoke([Action]$build, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle) }
+}
 
 # Themed title bar (dark or light, follows the theme button instead of the default Windows title bar).
 # Works on Windows 10 (dark mode) and Windows 11 (custom caption / text / border colours).
@@ -3047,6 +3135,7 @@ function Set-Theme {
             }
         }
     } catch { }
+    try { Update-AppIcon -Now:($script:AppIconKey -eq '') } catch { }
     Update-ThemeButton
 }
 
