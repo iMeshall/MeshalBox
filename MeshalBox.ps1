@@ -752,11 +752,16 @@ public static class MeshalImg
     // are kept in ONE file (icons_v3\bundled_pixels.bin). A logo is found there by the fingerprint of its PNG bytes, so a changed
     // logo is decoded again. Anything wrong with the file -> the logos are simply decoded as before and the file is rewritten.
     public static int LastCacheHits = 0;
+    public static string LastTiming = "";
     public static System.Windows.Media.Imaging.BitmapSource[] LoadManyBytesCached(byte[][] data, int max, string cacheFile)
     {
+        System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+        double tKeys = 0, tRead = 0, tMake = 0, tWrite = 0;
         int n = data.Length;
         string[] keys = new string[n];
         for (int i = 0; i < n; i++) keys[i] = Fingerprint(data[i]) + "|" + max.ToString();
+        System.Collections.Generic.HashSet<string> distinct = new System.Collections.Generic.HashSet<string>(keys);
+        tKeys = sw.Elapsed.TotalMilliseconds; sw.Restart();
         System.Collections.Generic.Dictionary<string, object[]> cache = new System.Collections.Generic.Dictionary<string, object[]>();
         try
         {
@@ -778,6 +783,7 @@ public static class MeshalImg
             }
         }
         catch { cache.Clear(); }
+        tRead = sw.Elapsed.TotalMilliseconds; sw.Restart();
 
         System.Windows.Media.Imaging.BitmapSource[] res = new System.Windows.Media.Imaging.BitmapSource[n];
         object[][] fresh = new object[n][];
@@ -808,8 +814,11 @@ public static class MeshalImg
             catch { if (res[i] == null) { try { res[i] = LoadBitmap(null, data[i], max); } catch { res[i] = null; } } }
         }
         LastCacheHits = hits;
-        // the file is written again only when something changed (a new or changed logo, or one that is no longer bundled)
-        bool changed = (hits != n) || (cache.Count != n);
+        tMake = sw.Elapsed.TotalMilliseconds; sw.Restart();
+        // the file is written again only when something changed (a new or changed logo, or one that is no longer bundled).
+        // Several cards can share one logo (same bytes, same key): the file holds each logo once, so it is compared with
+        // the number of DIFFERENT logos (comparing with the number of cards rewrote the file on every start).
+        bool changed = (hits != n) || (cache.Count != distinct.Count);
         if (changed)
         {
             try
@@ -836,6 +845,9 @@ public static class MeshalImg
             }
             catch { }
         }
+        tWrite = sw.Elapsed.TotalMilliseconds;
+        LastTiming = string.Format(System.Globalization.CultureInfo.InvariantCulture, "keys {0:0} | read {1:0} | pictures {2:0} | {3} {4:0}",
+            tKeys, tRead, tMake, changed ? "file written" : "file unchanged", tWrite);
         return res;
     }
 
@@ -5458,7 +5470,7 @@ function Apply-BundledLogos {
             for ($i = 0; $i -lt $la.Count; $i++) { if ($dec[$i]) { $pre[$la[$i]] = $dec[$i] } }
         }
     } catch { $pre = @{}; Write-DebugLog ('Bundled logos (all cores): ' + $_.Exception.Message) }
-    Step-Detail ('{0} logos, {1} from the pixel cache' -f $pre.Count, [MeshalImg]::LastCacheHits)
+    Step-Detail ('{0} logos, {1} from the pixel cache ({2} ms)' -f $pre.Count, [MeshalImg]::LastCacheHits, [MeshalImg]::LastTiming)
     foreach ($a in $script:Apps) {
         if ($a.HasIcon) { continue }
         $ln0 = $nameOf[$a]; if ($null -eq $ln0) { $ln0 = Get-SafeLogoName $a.Id }
