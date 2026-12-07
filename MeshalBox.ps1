@@ -691,6 +691,23 @@ public static class MeshalDwm
 
     private static int ToColorRef(int r, int g, int b) { return r | (g << 8) | (b << 16); }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WTA_OPTIONS { public uint Flags; public uint Mask; }
+    [DllImport("uxtheme.dll")]
+    private static extern int SetWindowThemeAttribute(IntPtr hwnd, int attr, ref WTA_OPTIONS opt, uint size);
+
+    // the title bar shows only the name: the small icon is not drawn there (the taskbar and Alt+Tab keep the icon)
+    public static void HideCaptionIcon(IntPtr hwnd)
+    {
+        try
+        {
+            WTA_OPTIONS o = new WTA_OPTIONS();
+            o.Flags = 0x2; o.Mask = 0x2;              // WTNCA_NODRAWICON
+            SetWindowThemeAttribute(hwnd, 1, ref o, (uint)Marshal.SizeOf(typeof(WTA_OPTIONS)));   // 1 = WTA_NONCLIENT
+        }
+        catch { }
+    }
+
     public static void Apply(IntPtr hwnd, bool dark)
     {
         int useDark = dark ? 1 : 0;
@@ -2730,6 +2747,7 @@ catch { }
 try {
     $helper = New-Object System.Windows.Interop.WindowInteropHelper($window)
     $script:Hwnd = $helper.EnsureHandle()    # the title bar colours are applied by Set-Theme
+    [MeshalDwm]::HideCaptionIcon($script:Hwnd)
 }
 catch { }
 
