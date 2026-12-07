@@ -5101,7 +5101,7 @@ function Load-Vendors {
                     $n0 = $skCache[$nms]; if ($null -eq $n0) { $n0 = Normalize-SearchKey $nms; $skCache[$nms] = $n0 }
                     if (($n0.Length -ge 2) -and (-not $sk.Contains($n0))) { $sk.Add($n0) }
                 }
-                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Ids = @($idL.ToArray()); Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray(); Vids = @(@($v.vids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }) })
+                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Ids = @($idL.ToArray()); Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray(); Inst = $v.installed; Vids = @(@($v.vids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }) })
                 $ok++
             }
         }
@@ -5167,6 +5167,9 @@ function Get-VendorCard {
     $script:Apps.Add($a)
     $script:ById[$id] = $a
     $script:VendorCards[$id] = $a
+    if ((-not $m.Web) -and $script:InstalledIds -and (-not $script:InstalledIds.ContainsKey($id)) -and ($null -ne $script:ArpNamesCache)) {
+        try { if (Test-VendorModelInstalled $m $true) { $script:InstalledIds[$id] = $true; Set-Status $a 'st_installed'; Update-InstalledCount } } catch { }
+    }
     if ($null -ne $script:IconTodo -and $a.IconKey) { $script:IconTodo.Add($a) }
     Set-WgIconDirty
     return $a
@@ -5367,7 +5370,6 @@ function Get-ArpNamesUi {
 function Restore-VendorInstalled($set) {
     Ensure-DeferredData
     $h = Get-VendorInstalled
-    if ($h.Count -eq 0) { return }
     $arp = $null; $gone = @()
     foreach ($e in @($h.Values)) {
         $ok = $false
@@ -5389,6 +5391,72 @@ function Restore-VendorInstalled($set) {
         if ($card) { $set[$card.Id] = $true }
     }
     if ($gone.Count -gt 0) { foreach ($g in $gone) { [void]$h.Remove($g) }; Set-VendorInstalledFile $h }
+    try { Find-VendorInstalledByName $set ([ref]$arp) } catch { Write-DebugLog ('vendor installed by name: ' + $_.Exception.Message) }
+}
+# Device software installed WITHOUT MeshalBox (from the maker's own site). First the maker's one program for all its devices,
+# when vendors.json names it ("installed": names in Programs and Features / program files). Otherwise it is found in Programs and Features by its model
+# name as a whole word ("X68 HE", "X68HE", "X68-HE" - but not inside "X68 PRO HE" or "AX68HE"). A short model name
+# (under 5 letters/digits, e.g. "G5") only counts together with the maker's name. Model names without a digit are skipped.
+function Find-VendorInstalledByName($set, [ref]$arpRef) {
+    if ((-not $script:VendorModels) -or ($script:VendorModels.Count -eq 0)) { return }
+    if ($null -eq $arpRef.Value) { $arpRef.Value = Get-ArpNamesUi }
+    # kept for the device cards created later (Device Detection, search): they are checked the same way when they appear
+    $script:ArpNamesCache = @($arpRef.Value)
+    $script:VendorSuiteOk = @{}
+    foreach ($m in $script:VendorModels) {
+        if ($m.Web -or (-not $m.Url)) { continue }
+        $cid = [string]$m.Url
+        if ($set.ContainsKey($cid)) { continue }
+        $onScreen = $script:ById.ContainsKey($cid)
+        $how = Test-VendorModelInstalled $m $onScreen
+        if (-not $how) { continue }
+        $card = $null
+        if ($onScreen) { $card = $script:ById[$cid] } else { try { $card = Get-VendorCard $m } catch { } }
+        if ($card) { $set[$card.Id] = $true }
+    }
+}
+# $AllowSuite: the maker's all-devices program only marks a card that is already shown (it says nothing about which model).
+function Test-VendorModelInstalled($m, [bool]$AllowSuite = $true) {
+    $names = @($script:ArpNamesCache)
+    if ($null -eq $script:VendorSuiteOk) { $script:VendorSuiteOk = @{} }
+    # 1) the maker's one program for all its devices (vendors.json "installed": e.g. "Attack Shark Driver v4")
+    if ($AllowSuite -and $m.Inst) {
+        $vkey = [string]$m.Vendor
+        if (-not $script:VendorSuiteOk.ContainsKey($vkey)) {
+            $ok = $false
+            foreach ($nm in @($m.Inst.names)) {
+                if (-not $nm) { continue }
+                foreach ($dn in $names) { if (([string]$dn).StartsWith([string]$nm, [StringComparison]::OrdinalIgnoreCase)) { $ok = $true; break } }
+                if ($ok) { break }
+            }
+            if (-not $ok) {
+                foreach ($pt in @($m.Inst.paths)) {
+                    if (-not $pt) { continue }
+                    try { if (Test-Path -LiteralPath ([Environment]::ExpandEnvironmentVariables([string]$pt))) { $ok = $true; break } } catch { }
+                }
+            }
+            $script:VendorSuiteOk[$vkey] = $ok
+        }
+        if ($script:VendorSuiteOk[$vkey]) { return 'suite' }
+    }
+    # 2) a program named after this model, as a whole word
+    if ($names.Count -eq 0) { return $null }
+    $mk = Normalize-WgKey ([string]$m.Name)
+    if (($mk.Length -lt 3) -or ($mk -notmatch '\d')) { return $null }
+    if ($null -eq $script:ArpNamesJoined -or $script:ArpNamesJoinedFor -ne $names.Count) {
+        $script:ArpNamesJoined = [string]::Join('|', @($names | ForEach-Object { Normalize-WgKey ([string]$_) })); $script:ArpNamesJoinedFor = $names.Count
+    }
+    if (-not $script:ArpNamesJoined.Contains($mk)) { return $null }      # its letters appear nowhere: no regex needed
+    $tokens = @(([string]$m.Name) -split '[^A-Za-z0-9]+' | Where-Object { $_ })
+    if ($tokens.Count -eq 0) { return $null }
+    $rx = '(?i)(?<![A-Za-z0-9])' + (($tokens | ForEach-Object { [regex]::Escape($_) }) -join '[\s_\-]*') + '(?![A-Za-z0-9])'
+    foreach ($dn in $names) {
+        if (-not ([regex]::IsMatch([string]$dn, $rx))) { continue }
+        if ($mk.Length -ge 5) { return 'model' }
+        $dk = Normalize-WgKey ([string]$dn)
+        foreach ($vk in @($m.VKeys)) { if ($vk -and ($vk.Length -ge 3) -and $dk.Contains([string]$vk)) { return 'model' } }
+    }
+    return $null
 }
 
 function Update-Selection {
