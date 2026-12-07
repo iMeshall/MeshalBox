@@ -49,6 +49,18 @@ $script:BootLast = 0.0
 $script:BootDone = $false
 $script:ProcStartMs = 0.0
 try { $script:ProcStartMs = ([DateTime]::Now - [System.Diagnostics.Process]::GetCurrentProcess().StartTime).TotalMilliseconds } catch { }
+$script:BootDetails = New-Object System.Collections.Generic.List[string]
+$script:DetailSw = [System.Diagnostics.Stopwatch]::new()
+# Step-Detail 'part': the time since the previous Step-Detail (or Start-Detail) of the same step, collected into one line
+function Start-Detail { if (-not $script:BootDone) { $script:DetailParts = New-Object System.Collections.Generic.List[string]; $script:DetailSw.Restart() } }
+function Step-Detail([string]$Part) {
+    if ($script:BootDone -or (-not $script:DetailParts)) { return }
+    $script:DetailParts.Add(('{0} {1:N0}' -f $Part, $script:DetailSw.Elapsed.TotalMilliseconds)); $script:DetailSw.Restart()
+}
+function End-Detail([string]$Step) {
+    if ($script:BootDone -or (-not $script:DetailParts)) { return }
+    $script:BootDetails.Add($Step + ': ' + ($script:DetailParts -join ' | ') + ' (ms)'); $script:DetailParts = $null
+}
 function Add-BootMark([string]$Name) {
     if ($script:BootDone) { return }
     $now = $script:BootSw.Elapsed.TotalMilliseconds
@@ -1598,6 +1610,7 @@ if (-not $catalog) {
     }
 }
 
+$script:BootDetails.Add(('app catalog: read + JSON {0:N0} ms' -f ($script:BootSw.Elapsed.TotalMilliseconds - $script:BootLast)))
 $StoreGlyph = @{
     '9WZDNCRFHVN5' = 0x1F9EE; '9WZDNCRFJBBG' = 0x1F4F7; '9WZDNCRFJ3PR' = 0x23F0;  '9N8MHTPHNGVV' = 0x1F6E0; '9NBLGGH4R32N' = 0x1F4AC
     '9PKDZBMV1H3T' = 0x2753;  '9WZDNCRFJ3PT' = 0x1F3B5; '9NTXGKQ8P7N0' = 0x1F4F1; '9WZDNCRFJ3P2' = 0x1F3AC; '9MSMLRH6LZF3' = 0x1F4DD
@@ -1627,7 +1640,7 @@ foreach ($e in $catalog.apps) {
         if (([string]$e.repo -notmatch '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') -or ([string]$e.asset -notmatch '^[A-Za-z0-9_.\-\\*+?|()\[\]^$]+$') -or ([string]$e.dir -notmatch '^[A-Za-z0-9._-]+$') -or ([string]$e.exe -notmatch '^[A-Za-z0-9._-]+\.exe$')) { $script:CatalogSkipped++; continue }
     }
     if ($script:ById.ContainsKey([string]$e.id)) { continue }   # never list the same program twice
-    $a = New-Object MeshalApp
+    $a = [MeshalApp]::new()
     $a.Id = [string]$e.id; $a.NameEn = [string]$e.en
     $a.NameAr = if ($e.ar) { [string]$e.ar } else { [string]$e.en }
     $a.Category = [string]$e.category; $a.Domain = [string]$e.domain
@@ -3361,6 +3374,7 @@ function Write-BootSummary {
         foreach ($m in $script:BootMarks) { Write-DebugLog ('Startup step {0,7:N0} ms  {1}' -f $m.Ms, $m.Name) }
         $top = @($script:BootMarks | Sort-Object Ms -Descending | Select-Object -First 4 | ForEach-Object { '{0} {1:N0} ms' -f $_.Name, $_.Ms })
         Write-DebugLog ('Startup slowest: ' + ($top -join ' | '))
+        foreach ($d in $script:BootDetails) { Write-DebugLog ('Startup detail ' + $d) }
         Write-DebugLog ('Startup background runspaces: {0} ready when needed, {1} waited {2:N0} ms in all, {3} opened on the spot' -f $script:WarmRsHit, $script:WarmRsWait, $script:WarmRsWaitMs, $script:WarmRsMiss)
     } catch { }
 }
@@ -4923,9 +4937,11 @@ function Set-LogVisible {
 }
 
 function Apply-Language {
+    Start-Detail
     $script:T = $Strings[$script:Lang]
     $t = $script:T
     if ($script:Lang -eq 'ar') { $window.FlowDirection = 'RightToLeft' } else { $window.FlowDirection = 'LeftToRight' }
+    Step-Detail 'direction'
     $window.Title             = $t.title
     $script:txtTitle.Text     = $t.title
     $script:txtTitleShine.Text = $t.title
@@ -4942,7 +4958,9 @@ function Apply-Language {
     $script:txtAtmosphere.Text = $t.atmosphere
     $script:txtModeDark.Text = $t.modeDark
     $script:txtModeLight.Text = $t.modeLight
+    Step-Detail 'texts'
     Build-PaletteButtons
+    Step-Detail 'palette buttons'
     $script:btnExport.Content = $t.menuExport
     $script:btnImport.Content = $t.menuImport
     $script:btnRefresh.Content = $t.menuRescan
@@ -4951,10 +4969,12 @@ function Apply-Language {
     $script:btnViewGrid.ToolTip = $t.viewGrid
     $script:btnViewList.ToolTip = $t.viewList
     Update-ThemeButton
+    Step-Detail 'texts + theme button'
     $script:btnSelectVisible.Content = $t.selectVisible
     $script:btnProfiles.ToolTip = $t.profilesBtn + ' - ' + $t.profilesTip
     [System.Windows.Automation.AutomationProperties]::SetName($script:btnProfiles, [string]$t.profilesBtn)
     try { Build-ProfileMenu } catch { }
+    Step-Detail 'profile menu'
     $script:btnClear.Content  = $t.clearSel
     $script:btnInstall.Content = $t.install
     $script:btnCancel.Content = $t.cancel
@@ -4974,6 +4994,7 @@ function Apply-Language {
     $ap::SetName($script:btnLang, $t.langBtn)
     $ap::SetName($script:pbar, $t.title)
     $ap::SetName($script:txtLog, $t.logTitle)
+    Step-Detail 'texts + names'
 
     $langDone = $false
     try { [MeshalLang]::Apply($script:Apps, ($script:Lang -eq 'ar'), $t); $langDone = $true } catch { Write-DebugLog ('MeshalLang: ' + $_.Exception.Message) }
@@ -4988,9 +5009,13 @@ function Apply-Language {
     # cards of detected devices carry an extra line in their tip (only after a device scan - not at start-up)
     if ($script:DetectedIds.Count -gt 0) { foreach ($a in $script:Apps) { if ($script:DetectedIds.ContainsKey($a.Id)) { Set-AppTip $a } } }
     foreach ($key in $CategoryOrder) { $script:CatMap[$key].Name = $t["cat_$key"] }
+    Step-Detail 'cards + categories'
 
     Update-Selection
+    Step-Detail 'selection'
     Save-Settings
+    Step-Detail 'save settings'
+    End-Detail 'language'
 }
 
 # ----------------------------------------------------------------------------
@@ -5059,6 +5084,7 @@ function Import-LogoPack {
 # for the same picture, so it is kept in icons_v3\bundled_color.tsv: logo name <TAB> fingerprint of its bytes <TAB> value.
 $script:ColorCacheFile = Join-Path $IconCache 'bundled_color.tsv'
 function Apply-BundledLogos {
+    Start-Detail
     $n = 0
     $inv = [Globalization.CultureInfo]::InvariantCulture
     $cache = @{}; $cacheNew = $false
@@ -5070,6 +5096,7 @@ function Apply-BundledLogos {
             }
         }
     } catch { $cache = @{} }
+    Step-Detail 'colour cache read'
     $keep = New-Object 'System.Collections.Generic.List[string]'
     # all bundled logos are decoded first, on every CPU core at once (MeshalImg.LoadManyBytes); the loop below only
     # puts them on the cards. A logo that did not decode there is decoded the usual way.
@@ -5086,6 +5113,7 @@ function Apply-BundledLogos {
             for ($i = 0; $i -lt $la.Count; $i++) { if ($dec[$i]) { $pre[$la[$i]] = $dec[$i] } }
         }
     } catch { $pre = @{}; Write-DebugLog ('Bundled logos (all cores): ' + $_.Exception.Message) }
+    Step-Detail ('decode ' + $pre.Count + ' (all cores)')
     foreach ($a in $script:Apps) {
         if ($a.HasIcon) { continue }
         $ln0 = Get-SafeLogoName $a.Id
@@ -5112,6 +5140,7 @@ function Apply-BundledLogos {
         }
         catch { Write-DebugLog ('bundled logo failed for ' + $a.Id + ': ' + $_.Exception.Message) }
     }
+    Step-Detail 'put on cards + colour check'
     if ($cacheNew -or ($keep.Count -ne $cache.Count)) {
         try { [System.IO.File]::WriteAllLines($script:ColorCacheFile, $keep.ToArray(), (New-Object System.Text.UTF8Encoding($false))) } catch { }
     }
@@ -5121,6 +5150,8 @@ function Apply-BundledLogos {
     foreach ($k in @($script:LogoBytes.Keys)) { if (([string]$k).StartsWith('@')) { $script:DomainLogoBytes[([string]$k).Substring(1).ToLowerInvariant()] = $script:LogoBytes[$k] } }
     # the PNG bytes were only needed for this step: they are released (several MB for ~500 logos)
     $script:LogoBytes = @{}
+    Step-Detail 'colour cache + maker logos'
+    End-Detail 'bundled logos'
     return $n
 }
 
@@ -5197,7 +5228,7 @@ function Get-IconName { param([string]$Domain) ($Domain -replace '[^a-zA-Z0-9\.\
 function Get-IconPath { param([string]$Domain) Join-Path $IconCache (Get-IconName $Domain) }
 
 $script:IconTodo = $null
-function Load-CachedIcons([switch]$Async) {
+function Load-CachedIcons([switch]$Async, [switch]$Prepare) {
     # Only apps that still have no logo are checked on every call (not all 300+).
     if ($null -eq $script:IconTodo) {
         $script:IconTodo = New-Object 'System.Collections.Generic.List[MeshalApp]'
@@ -5207,6 +5238,7 @@ function Load-CachedIcons([switch]$Async) {
         $script:MonoTodo = New-Object 'System.Collections.Generic.List[MeshalApp]'
         foreach ($a in $script:Apps) { if ($a.IconKey -and $a.HasIcon -and $a.IconMono) { $script:MonoTodo.Add($a) } }
     }
+    if ($Prepare) { return $script:IconTodo.Count }               # only the lists of cards still waiting for a logo
     if ($script:IconTodo.Count -eq 0 -and $script:MonoTodo.Count -eq 0) { return 0 }
     if ($script:IconAsync) { return $script:IconTodo.Count }      # the cached logos are being decoded on other threads right now
     $files = @{}
@@ -5264,6 +5296,36 @@ function Load-CachedIcons([switch]$Async) {
         }
     }
     return $script:IconTodo.Count
+}
+
+# The cards of the first screen get their logos from the cache BEFORE the window is shown: about 48 pictures decoded on
+# every CPU core at once (a fraction of a second), so the window appears complete. All other cards follow after it.
+function Load-FirstScreenLogos {
+    try {
+        [void](Load-CachedIcons -Prepare)
+        $files = @{}
+        foreach ($f in [System.IO.Directory]::GetFiles($IconCache, '*.png')) { $files[[System.IO.Path]::GetFileName($f)] = $f }
+        $items = New-Object System.Collections.Generic.List[object]; $paths = New-Object System.Collections.Generic.List[string]
+        $k = 0
+        foreach ($a in @($script:CurrentList)) {
+            if ($k -ge 48) { break }; $k++
+            if ($a.HasIcon -and $a.IconMono -and $script:MonoTodo.Contains($a)) {
+                $p = $files[(Get-IconName ('color-' + $a.IconKey))]; if ($p) { $items.Add(@{ A = $a; Mono = $true }); $paths.Add($p) }
+            }
+            elseif ((-not $a.HasIcon) -and $a.IconKey -and $script:IconTodo.Contains($a)) {
+                $p = $files[(Get-IconName $a.IconKey)]; if ($p) { $items.Add(@{ A = $a; Mono = $false }); $paths.Add($p) }
+            }
+        }
+        if ($items.Count -eq 0) { return }
+        $res = [MeshalImg]::LoadManyAsync($paths.ToArray(), [int]$script:CardIconMax).Result
+        for ($i = 0; $i -lt $items.Count; $i++) {
+            $bmp = $res[$i]; if ($null -eq $bmp) { continue }       # left for the usual loading (which also handles broken files)
+            $a = $items[$i].A
+            $a.IconSize = [math]::Min(32, [math]::Max(20, $bmp.PixelWidth * 1.5))
+            $a.Icon = $bmp
+            if ($items[$i].Mono) { $a.IconMono = $false; [void]$script:MonoTodo.Remove($a) } else { [void]$script:IconTodo.Remove($a) }
+        }
+    } catch { Write-DebugLog ('First screen logos: ' + $_.Exception.Message) }
 }
 
 # puts the logos decoded on other threads on the cards: 120 per tick, and not while the user is clicking
@@ -11779,6 +11841,7 @@ try {
     Set-Theme $script:Theme; Add-BootMark 'theme'
     Apply-Language; Add-BootMark 'language'
     Set-ViewMode $script:SavedView; Add-BootMark 'view + first cards'
+    Load-FirstScreenLogos; Add-BootMark 'first screen logos (all cores)'
     $lstCats.SelectedIndex = 0
     $script:IsAdminNow = $isAdmin
 
@@ -11802,7 +11865,8 @@ try {
             if ($script:Started) { return }
             $script:Started = $true
             Add-BootMark 'first layout + draw'
-            $script:GateSw.Restart(); Set-StartupStatus 'logos'
+            Set-LaunchStep 'ready'
+            if ($SignalFile) { $script:GateSw.Restart(); Set-StartupStatus 'logos' }
             try { Start-StoreLogos } catch { Write-DebugLog ('Start-StoreLogos: ' + $_.Exception.Message) }
             Add-BootMark 'Store logos (start)'
             [void](Load-CachedIcons -Async); Add-BootMark 'cached logos (decoded on other threads)'
@@ -11818,20 +11882,20 @@ try {
             if ($script:CatalogSkipped -gt 0) { Write-Log ($script:T.catSkipped -f $script:CatalogSkipped) }
             if (-not $NoUpdateCheck) { try { Start-UpdateCheck } catch { } }
             Add-BootMark 'update check (start)'
+            if (-not $SignalFile) { Request-BootSummary }       # opened directly: the window is already on screen
         })
 
     # ------------------------------------------------------------------------------------------
-    # Every start (launcher or not): the window is created off-screen and moved on screen as soon as the first screen of
-    # cards is drawn, with its logos (at most 0.8 s more). Logos and the installed-apps scan keep loading in the background and update the cards when they
+    # Launcher mode (-SignalFile): the window is created off-screen and moved on screen as soon as the first screen of
+    # cards is drawn. Logos and the installed-apps scan keep loading in the background and update the cards when they
     # arrive (that is how WinGet search results already behave). Run directly (no -SignalFile) the window opens at once.
     # ------------------------------------------------------------------------------------------
     function Set-StartupStatus([string]$Phase) {
         if (-not $SignalFile) { return }
         try { [System.IO.File]::WriteAllText(($SignalFile + '.status'), $Phase) } catch { }
     }
-    $script:GateSw = [System.Diagnostics.Stopwatch]::StartNew()
-    if ($true) {
-        if ($SignalFile) { try { Remove-Item -LiteralPath $SignalFile -Force -ErrorAction SilentlyContinue } catch { } }
+    if ($SignalFile) {
+        try { Remove-Item -LiteralPath $SignalFile -Force -ErrorAction SilentlyContinue } catch { }
         $script:GateOpen = $false
         $script:GateProcSw = [System.Diagnostics.Stopwatch]::StartNew()
         $script:GateSw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -11856,7 +11920,6 @@ try {
             Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds)
             Set-StartupStatus 'ready'
             if ($SignalFile) { try { [System.IO.File]::WriteAllText($SignalFile, 'ready') } catch { } }
-            Set-LaunchStep 'ready'          # the console's loading bar reaches 100% when the window is really on screen
             Request-BootSummary
         }
         $script:GateTimer = New-Object System.Windows.Threading.DispatcherTimer
