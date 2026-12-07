@@ -40,6 +40,66 @@ param(
     [string]$SignalFile = '',    # set by the launcher: the window stays hidden until everything is loaded, then this file is written
     [string]$StatusFile = ''     # set by the launcher: each start-up step is written here, so its console can show a loading bar
 )
+# ---- Start-up timing ---------------------------------------------------------------------------------------------------
+# Every start-up step is timed (Add-BootMark = time since the previous mark). When the window is ready for input, one summary
+# goes to meshalbox.log: the steps in order with their milliseconds, the slowest ones, and the total since the process started.
+$script:BootSw = [System.Diagnostics.Stopwatch]::StartNew()
+$script:BootMarks = New-Object System.Collections.Generic.List[object]
+$script:BootLast = 0.0
+$script:BootDone = $false
+$script:ProcStartMs = 0.0
+try { $script:ProcStartMs = ([DateTime]::Now - [System.Diagnostics.Process]::GetCurrentProcess().StartTime).TotalMilliseconds } catch { }
+function Add-BootMark([string]$Name) {
+    if ($script:BootDone) { return }
+    $now = $script:BootSw.Elapsed.TotalMilliseconds
+    $script:BootMarks.Add([pscustomobject]@{ Name = $Name; Ms = ($now - $script:BootLast) })
+    $script:BootLast = $now
+}
+
+# ---- Background runspaces, opened ahead of time --------------------------------------------------------------------------
+# Opening a runspace costs roughly 50-300 ms of CPU. It used to happen on the window's thread at the moment a background task
+# started (several of them right when the window appears), and the window could not react meanwhile. A few runspaces are now
+# opened in advance on other threads (OpenAsync) while the window is being built; a task takes a ready one. If none is ready,
+# it waits for the one that is opening, or opens one itself exactly as before.
+$script:WarmRs = New-Object System.Collections.Generic.Queue[object]
+$script:WarmRsHit = 0; $script:WarmRsWait = 0; $script:WarmRsWaitMs = 0.0; $script:WarmRsMiss = 0
+function Add-WarmRunspace([int]$Count = 1) {
+    for ($i = 0; $i -lt $Count; $i++) {
+        try {
+            $r = [runspacefactory]::CreateRunspace()
+            $r.ApartmentState = 'MTA'
+            $r.OpenAsync()
+            $script:WarmRs.Enqueue($r)
+        } catch { }
+    }
+}
+function Get-WarmRunspace {
+    $rs = $null
+    while ((-not $rs) -and ($script:WarmRs.Count -gt 0)) {
+        $c = $script:WarmRs.Dequeue()
+        $st = [string]$c.RunspaceStateInfo.State
+        if ($st -eq 'Opened' -or $st -eq 'Opening' -or $st -eq 'BeforeOpen') { $rs = $c } else { try { $c.Dispose() } catch { } }
+    }
+    if ($rs) {
+        if ([string]$rs.RunspaceStateInfo.State -eq 'Opened') { $script:WarmRsHit++ }
+        else {
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            while (([string]$rs.RunspaceStateInfo.State -ne 'Opened') -and ($sw.ElapsedMilliseconds -lt 15000)) {
+                if ([string]$rs.RunspaceStateInfo.State -eq 'Broken') { break }
+                [System.Threading.Thread]::Sleep(4)
+            }
+            if ([string]$rs.RunspaceStateInfo.State -eq 'Opened') { $script:WarmRsWait++; $script:WarmRsWaitMs += $sw.Elapsed.TotalMilliseconds }
+            else { try { $rs.Dispose() } catch { }; $rs = $null }
+        }
+    }
+    if (-not $rs) {
+        $script:WarmRsMiss++
+        $rs = Get-WarmRunspace
+    }
+    if ($script:WarmRs.Count -lt 2) { Add-WarmRunspace 1 }       # the next task finds one ready too
+    return $rs
+}
+
 # start-up step for the launcher's loading bar (types -> catalog -> window -> ready)
 function Set-LaunchStep([string]$Step) { if ($StatusFile) { try { [System.IO.File]::WriteAllText($StatusFile, $Step) } catch { } } }
 Set-LaunchStep 'start'
@@ -146,6 +206,8 @@ if ($IsCompiledExe -and (-not $isAdmin) -and (-not $NoElevate)) {
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
 Set-LaunchStep 'types'
+Add-BootMark 'admin check + WPF assemblies'
+Add-WarmRunspace 4      # they open on other threads while everything below runs
 
 # ----------------------------------------------------------------------------
 # 1. Data classes (INotifyPropertyChanged so the grid updates live)
@@ -931,6 +993,7 @@ public static class MeshalSnap
     if (-not $typesLoaded) { Add-Type -Language CSharp -ReferencedAssemblies $wpfRefs -TypeDefinition $MeshalTypesSrc }
 }
 
+Add-BootMark 'C# helpers (typecache)'
 # ----------------------------------------------------------------------------
 # 2. Translations  (add another language by adding another key here)
 # ----------------------------------------------------------------------------
@@ -1421,6 +1484,7 @@ $Strings = @{
     }
 }
 
+Add-BootMark 'translations'
 # ----------------------------------------------------------------------------
 # 3. Application catalog  (loaded from applications.json)
 #    Add your own apps by adding an entry to applications.json:
@@ -1582,6 +1646,7 @@ foreach ($e in $catalog.apps) {
 }
 
 
+Add-BootMark 'app catalog (read + build the list)'
 # ----------------------------------------------------------------------------
 # 4. Settings, paths, language
 # ----------------------------------------------------------------------------
@@ -1707,6 +1772,7 @@ try {
     }
 } catch { }
 
+Add-BootMark 'settings + paths'
 # ----------------------------------------------------------------------------
 # 5. XAML user interface
 # ----------------------------------------------------------------------------
@@ -2753,6 +2819,7 @@ try {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
 Set-LaunchStep 'window'
+Add-BootMark 'window (XAML)'
 foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'bdSearchCount', 'txtSearchCount',
                 'btnClear', 'txtCatTitle', 'txtCatCount', 'icApps', 'svApps', 'txtEmpty', 'txtSelected', 'pbar', 'txtProgress', 'btnCancel', 'btnInstall', 'btnUpgrade', 'btnUninstall', 'txtLog', 'btnLog', 'txtPercent', 'btnClearSearch', 'btnTheme', 'btnUpdate', 'btnRefresh',
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
@@ -3234,6 +3301,34 @@ function Invoke-ThemeChange {
     }
 }
 
+# ---- Start-up summary (one block in meshalbox.log) ----------------------------------------------------------------------
+# Posted at Input priority: it runs at the first moment the window can really answer a click, which is what "ready" means.
+function Request-BootSummary {
+    [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Input, [Action]{ Write-BootSummary })
+}
+function Write-BootSummary {
+    if ($script:BootDone) { return }
+    Add-BootMark 'until the window answers input'
+    $script:BootDone = $true
+    try {
+        $inApp = $script:BootSw.Elapsed.TotalMilliseconds
+        Write-DebugLog ('Startup: ready for input {0:N0} ms after the process started = PowerShell start + reading the script {1:N0} ms + MeshalBox {2:N0} ms' -f ($script:ProcStartMs + $inApp), $script:ProcStartMs, $inApp)
+        foreach ($m in $script:BootMarks) { Write-DebugLog ('Startup step {0,7:N0} ms  {1}' -f $m.Ms, $m.Name) }
+        $top = @($script:BootMarks | Sort-Object Ms -Descending | Select-Object -First 4 | ForEach-Object { '{0} {1:N0} ms' -f $_.Name, $_.Ms })
+        Write-DebugLog ('Startup slowest: ' + ($top -join ' | '))
+        Write-DebugLog ('Startup background runspaces: {0} ready when needed, {1} waited {2:N0} ms in all, {3} opened on the spot' -f $script:WarmRsHit, $script:WarmRsWait, $script:WarmRsWaitMs, $script:WarmRsMiss)
+    } catch { }
+}
+
+# ---- The user comes first ---------------------------------------------------------------------------------------------
+# Work that nobody is waiting for (theme rehearsal, logos arriving on the cards) steps aside for a moment while the user
+# clicks, types or scrolls, so the click is answered at once and the work continues right after.
+$script:LastInputAt = [DateTime]::MinValue
+$window.Add_PreviewMouseDown({ $script:LastInputAt = [DateTime]::UtcNow })
+$window.Add_PreviewKeyDown({ $script:LastInputAt = [DateTime]::UtcNow })
+$window.Add_PreviewMouseWheel({ $script:LastInputAt = [DateTime]::UtcNow })
+function Test-UserActive([int]$Ms = 700) { return ((([DateTime]::UtcNow) - $script:LastInputAt).TotalMilliseconds -lt $Ms) }
+
 # ---- Warm-up (idle, right after the window is shown): theme tables for every mode/palette + one tiny snapshot/animation,
 # so the first theme clicks do not pay for building and loading them.
 $script:WarmQueue = New-Object System.Collections.Queue
@@ -3242,6 +3337,7 @@ $script:WarmTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:WarmTimer.Interval = [TimeSpan]::FromMilliseconds(90)
 $script:WarmTimer.Add_Tick({
         try {
+            if (Test-UserActive) { return }       # the user is clicking: rehearse a moment later
             if ($script:WarmStep -eq 0) {
                 $script:WarmStep = 1
                 $bx = New-Object System.Windows.Controls.Border
@@ -3291,6 +3387,7 @@ $script:WarmTimer.Add_Tick({
         catch { $script:WarmTimer.Stop() }
     })
 $window.Add_ContentRendered({ $script:WarmTimer.Start() })
+$window.Add_Closed({ try { while ($script:WarmRs.Count -gt 0) { $script:WarmRs.Dequeue().Dispose() } } catch { } })
 # a postponed settings save must not be lost when the window is closed right after a click
 $window.Add_Closed({ if ($script:SaveTimer.IsEnabled) { $script:SaveTimer.Stop(); Save-Settings } })
 $window.Add_Closed({ try { if ($script:DDJob) { $script:DDJob.Sync.Cancel = $true } } catch { } })
@@ -3892,7 +3989,7 @@ function Request-WgMeta {
         if ($j.Handle.IsCompleted) { try { $j.Ps.EndInvoke($j.Handle) } catch { }; try { $j.Ps.Dispose(); $j.Rs.Close(); $j.Rs.Dispose() } catch { }; $script:WgMetaJobs.RemoveAt($i) }
     }
     while (($script:WgMetaJobs.Count -lt 4) -and (-not $script:WgMetaSync.Queue.IsEmpty)) {
-        $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
+        $rs = Get-WarmRunspace
         $ps = [powershell]::Create(); $ps.Runspace = $rs
         [void]$ps.AddScript($script:WgMetaScript).AddArgument($script:WgMetaSync).AddArgument($path).AddArgument($script:WgCommonText)
         [void]$script:WgMetaJobs.Add(@{ Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke() })
@@ -4028,7 +4125,7 @@ function Request-WgTranslate {
         if ($j.Handle.IsCompleted) { try { $j.Ps.EndInvoke($j.Handle) } catch { }; try { $j.Ps.Dispose(); $j.Rs.Close(); $j.Rs.Dispose() } catch { }; $script:WgTrJobs.RemoveAt($i) }
     }
     while (($script:WgTrJobs.Count -lt 2) -and (-not $script:WgTrSync.Queue.IsEmpty)) {
-        $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
+        $rs = Get-WarmRunspace
         $ps = [powershell]::Create(); $ps.Runspace = $rs
         [void]$ps.AddScript($script:WgTrScript).AddArgument($script:WgTrSync)
         [void]$script:WgTrJobs.Add(@{ Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke() })
@@ -4095,7 +4192,7 @@ function Start-WgIndexBuild {
     if (-not $path) { if (-not $script:WgIds) { $script:WgState = 'failed' }; return }
     $script:WgState = 'building'
     $script:WgSync = [hashtable]::Synchronized(@{ Done = $false; Err = ''; Log = ''; Count = 0 })
-    $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
+    $rs = Get-WarmRunspace
     $ps = [powershell]::Create(); $ps.Runspace = $rs
     [void]$ps.AddScript($script:WgBuildScript).AddArgument($script:WgSync).AddArgument($path).AddArgument($script:WgCommonText).AddArgument($script:WgIndexFile)
     $script:WgBuildPs = $ps; $script:WgBuildRs = $rs
@@ -4244,7 +4341,7 @@ function Start-WgLive {
     }
     $script:WgLiveQ = $Q; $script:WgLiveRows = $null; $script:WgLiveErr = ''; $script:WgLivePending = $null
     $script:WgLive = [hashtable]::Synchronized(@{ Done = $false; Err = ''; Rows = @() })
-    $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
+    $rs = Get-WarmRunspace
     $ps = [powershell]::Create(); $ps.Runspace = $rs
     [void]$ps.AddScript($script:WgLiveScript).AddArgument($script:WgLive).AddArgument($path).AddArgument($script:WgCommonText).AddArgument($Q)
     $script:WgLivePs = $ps; $script:WgLiveRs = $rs
@@ -5038,6 +5135,7 @@ function Load-CachedIcons {
     return $script:IconTodo.Count
 }
 
+Add-BootMark 'helper functions'
 # ----------------------------------------------------------------------------
 # 7. Logo downloader (background runspace + UI timer that picks up finished files)
 # ----------------------------------------------------------------------------
@@ -5224,7 +5322,7 @@ function Start-IconDownloads {
             $script:IconTicks++
             $pending = 0; foreach ($j in $script:IconJobs) { if (-not $j.Handle.IsCompleted) { $pending++ } }
             $doneNow = $script:IconJobs.Count - $pending
-            if ($doneNow -gt $script:IconDoneSeen) { $script:IconDoneSeen = $doneNow; [void](Load-CachedIcons) }
+            if (($doneNow -gt $script:IconDoneSeen) -and (-not (Test-UserActive))) { $script:IconDoneSeen = $doneNow; [void](Load-CachedIcons) }
             if ($pending -eq 0 -or $script:IconTicks -gt 1200) {
                 $script:IconTimer.Stop()
                 $left = Load-CachedIcons
@@ -5253,6 +5351,7 @@ function Start-IconDownloads {
     $script:IconTimer.Start()
 }
 
+Add-BootMark 'logo downloader setup'
 # ----------------------------------------------------------------------------
 # 8. Installation engine (runs winget in a background runspace, UI polls a queue)
 # ----------------------------------------------------------------------------
@@ -8160,9 +8259,7 @@ function Start-InstalledScan {
     if ($script:Cat -eq 'Installed') { Refresh-Grid }
     $script:ScanResult = [hashtable]::Synchronized(@{ Done = $false; Ids = @(); WgRows = @() })
     $list = @($script:Apps | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Dir = $_.Dir; Exe = $_.Exe; InstNames = $_.InstNames; InstPaths = $_.InstPaths } })
-    $rs = [runspacefactory]::CreateRunspace()
-    $rs.ApartmentState = 'MTA'
-    $rs.Open()
+    $rs = Get-WarmRunspace
     $ps = [powershell]::Create()
     $ps.Runspace = $rs
     [void]$ps.AddScript($scanWorker).AddArgument($list).AddArgument($script:ScanResult).AddArgument($script:WgCommonText)
@@ -9954,9 +10051,7 @@ function Start-DeviceScan {
     Update-DetectedCount
     Update-Selection
     $script:DevResult = [hashtable]::Synchronized(@{ Done = $false; Total = 0; Items = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) })
-    $rs = [runspacefactory]::CreateRunspace()
-    $rs.ApartmentState = 'MTA'
-    $rs.Open()
+    $rs = Get-WarmRunspace
     $ps = [powershell]::Create()
     $ps.Runspace = $rs
     [void]$ps.AddScript($devWorker).AddArgument($script:DevResult)
@@ -10086,7 +10181,7 @@ function Start-NextDD {
     $card = $script:DDQueue.Dequeue()
     if (-not $script:ById.ContainsKey($card.Id)) { return }            # the list was rebuilt by a new scan meanwhile
     $sync = [hashtable]::Synchronized(@{ Cancel = $false; Done = $false; Result = $null; Err = ''; Queue = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'); FromCache = $false })
-    $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
+    $rs = Get-WarmRunspace
     $ps = [powershell]::Create(); $ps.Runspace = $rs
     $d = $card.DiscDevice
     $item = [pscustomobject]@{ Name = $d.Name; Text = $d.Text; Product = $d.Product; Classes = $d.Classes; Makers = $d.Makers; InstanceId = $d.InstanceId; HwIds = $d.HwIds; CompatIds = $d.CompatIds; Vid = $d.Vid; ProdId = $d.ProdId }
@@ -10592,9 +10687,7 @@ function Start-Work {
     $vInst = @{}; try { $vInst = Get-VendorInstalled } catch { }
     if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; FileName = $_.FileName; IconFile = $(if ($_.Source -eq 'webtool') { Save-WebToolIcon $_ } else { '' }); VCheck = $(if ($_.IsVendor -and $vInst.ContainsKey($_.Id)) { [string]$vInst[$_.Id].check } else { '' }); VValues = $(if ($_.IsVendor -and $vInst.ContainsKey($_.Id)) { @($vInst[$_.Id].value) } else { @() }); Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
 
-    $rs = [runspacefactory]::CreateRunspace()
-    $rs.ApartmentState = 'MTA'
-    $rs.Open()
+    $rs = Get-WarmRunspace
     $ps = [powershell]::Create()
     $ps.Runspace = $rs
     [void]$ps.AddScript($worker).AddArgument($script:Sync).AddArgument($list).AddArgument([Environment]::GetFolderPath('Desktop')).AddArgument($Mode).AddArgument($script:DDLibText).AddArgument($script:DDProviders.ToArray())
@@ -10649,6 +10742,7 @@ function Start-UpgradeAll {
     Start-Work 'upgradeall' @()
 }
 
+Add-BootMark 'installation engine setup'
 # ----------------------------------------------------------------------------
 # 9. Events
 # ----------------------------------------------------------------------------
@@ -10916,6 +11010,7 @@ function Load-Profiles {
     Write-DebugLog ('profiles.json: {0} profile(s) loaded' -f $script:Profiles.Count)
 }
 Load-Profiles
+Add-BootMark 'events + profiles'
 $script:ProfileWaitDevices = $false
 $script:ProfileRun = $null
 
@@ -11293,9 +11388,7 @@ function Format-ReleaseNotes {
 }
 
 function Start-UpdateCheck {
-    $rs = [runspacefactory]::CreateRunspace()
-    $rs.ApartmentState = 'MTA'
-    $rs.Open()
+    $rs = Get-WarmRunspace
     $ps = [powershell]::Create()
     $ps.Runspace = $rs
     [void]$ps.AddScript({
@@ -11348,9 +11441,7 @@ function Start-UpdateDownload {
     $dir  = Join-Path ([IO.Path]::GetTempPath()) 'MeshalBox_update'
     $dest = Join-Path $dir 'MeshalBox_new.exe'
 
-    $rs = [runspacefactory]::CreateRunspace()
-    $rs.ApartmentState = 'MTA'
-    $rs.Open()
+    $rs = Get-WarmRunspace
     $ps = [powershell]::Create()
     $ps.Runspace = $rs
     [void]$ps.AddScript({
@@ -11495,12 +11586,12 @@ $window.Add_Closing({
 # 10. Start
 # ----------------------------------------------------------------------------
 try {
-    Import-LogoPack
-    [void](Apply-BundledLogos)
-    Initialize-Categories
-    Set-Theme $script:Theme
-    Apply-Language
-    Set-ViewMode $script:SavedView
+    Import-LogoPack; Add-BootMark 'logo pack'
+    [void](Apply-BundledLogos); Add-BootMark 'bundled logos on the cards'
+    Initialize-Categories; Add-BootMark 'categories'
+    Set-Theme $script:Theme; Add-BootMark 'theme'
+    Apply-Language; Add-BootMark 'language'
+    Set-ViewMode $script:SavedView; Add-BootMark 'view + first cards'
     $lstCats.SelectedIndex = 0
     $script:IsAdminNow = $isAdmin
 
@@ -11523,19 +11614,25 @@ try {
             try { Set-ThinScrollBars $window } catch { }
             if ($script:Started) { return }
             $script:Started = $true
+            Add-BootMark 'first layout + draw'
             Set-LaunchStep 'ready'
             if ($SignalFile) { $script:GateSw.Restart(); Set-StartupStatus 'logos' }
             try { Start-StoreLogos } catch { Write-DebugLog ('Start-StoreLogos: ' + $_.Exception.Message) }
-            [void](Load-CachedIcons)
-            Start-IconDownloads
-            Start-InstalledScan
+            Add-BootMark 'Store logos (start)'
+            [void](Load-CachedIcons); Add-BootMark 'cached logos on the cards'
+            Start-IconDownloads; Add-BootMark 'logo downloads (start)'
+            Start-InstalledScan; Add-BootMark 'installed-apps scan (start)'
             try { Initialize-WgIndex } catch { Write-DebugLog ('Initialize-WgIndex: ' + $_.Exception.Message) }
+            Add-BootMark 'WinGet index'
             $wg = Get-WingetPath          # also fills the cache used by the searches
+            Add-BootMark 'winget path'
             if ($wg) { Write-Log ($script:T.wingetOk -f $wg) } else { Write-Log $script:T.noWinget }
             if (-not $script:IsAdminNow) { Write-Log $script:T.adminWarn }
             if (-not $wg) { Show-WingetMissing } elseif (-not $script:IsAdminNow) { Show-Notice -Kind warn -Text $script:T.adminWarn }
             if ($script:CatalogSkipped -gt 0) { Write-Log ($script:T.catSkipped -f $script:CatalogSkipped) }
             if (-not $NoUpdateCheck) { try { Start-UpdateCheck } catch { } }
+            Add-BootMark 'update check (start)'
+            if (-not $SignalFile) { Request-BootSummary }       # opened directly: the window is already on screen
         })
 
     # ------------------------------------------------------------------------------------------
@@ -11559,6 +11656,7 @@ try {
         function Open-Gate([string]$Why) {
             if ($script:GateOpen) { return }
             $script:GateOpen = $true
+            Add-BootMark 'waiting for the first screen of cards'
             try { $script:GateTimer.Stop() } catch { }
             try {
                 $wa = [System.Windows.SystemParameters]::WorkArea
@@ -11572,6 +11670,7 @@ try {
             Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds)
             Set-StartupStatus 'ready'
             try { [System.IO.File]::WriteAllText($SignalFile, 'ready') } catch { }
+            Request-BootSummary
         }
         $script:GateTimer = New-Object System.Windows.Threading.DispatcherTimer
         $script:GateTimer.Interval = [TimeSpan]::FromMilliseconds(250)
