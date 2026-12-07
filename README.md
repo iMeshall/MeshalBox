@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="#-quick-start"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows 10 | 11"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows 10 | 11"></a>
   <img src="https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?style=flat-square&logo=powershell&logoColor=white" alt="PowerShell 5.1+">
   <img src="https://img.shields.io/badge/Powered%20by-WinGet-E8455F?style=flat-square" alt="Powered by WinGet">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-22C55E?style=flat-square" alt="MIT License"></a>
@@ -17,29 +17,35 @@
 
 **MeshalBox** is a free Windows app for setting up a PC quickly. Pick the programs you want from a clean, organized catalog, press **Install**, and MeshalBox installs them all for you, one after another, from their official sources. The interface is fully bilingual: English and Arabic, with a complete right-to-left layout.
 
-## Contents
+<a id="contents"></a>
 
-- [Screenshot](#-screenshot)
-- [Quick start](#-quick-start)
-- [Features](#-features)
-- [Profiles](#-profiles)
-- [Keyboard shortcuts](#-keyboard-shortcuts)
-- [Requirements](#-requirements)
-- [Other ways to run](#-other-ways-to-run)
-- [Where MeshalBox keeps its files](#-where-meshalbox-keeps-its-files)
-- [Project structure](#-project-structure)
-- [Adding or fixing an app](#-adding-or-fixing-an-app)
-- [FAQ](#-faq)
-- [License](#-license)
+## <img src="Assets/icons/contents.svg" width="24" height="24" alt=""> Contents
 
-## 📸 Screenshot
+- [Screenshot](#screenshot)
+- [Quick start](#quick-start)
+- [Features](#features)
+- [Profiles](#profiles)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Requirements](#requirements)
+- [Other ways to run](#other-ways-to-run)
+- [Where MeshalBox keeps its files](#where-meshalbox-keeps-its-files)
+- [Project structure](#project-structure)
+- [Adding or fixing an app](#adding-or-fixing-an-app)
+- [FAQ](#faq)
+- [License](#license)
+
+<a id="screenshot"></a>
+
+## <img src="Assets/icons/screenshot.svg" width="24" height="24" alt=""> Screenshot
 
 <p align="center">
   <a href="Assets/screenshot.png"><img src="Assets/screenshot.png" alt="MeshalBox main window: app cards grouped by category" width="100%"></a>
   <br><sub>Click the image to see it full size.</sub>
 </p>
 
-## ⚡ Quick start
+<a id="quick-start"></a>
+
+## <img src="Assets/icons/quick-start.svg" width="24" height="24" alt=""> Quick start
 
 Open **PowerShell** and run:
 
@@ -54,7 +60,9 @@ The launcher checks GitHub for the newest version on every start, downloads it o
 > [!TIP]
 > Want to see what you are running first? The launcher is a short, readable script: [`Scripts/install.ps1`](Scripts/install.ps1).
 
-## ✨ Features
+<a id="features"></a>
+
+## <img src="Assets/icons/features.svg" width="24" height="24" alt=""> Features
 
 **Find and install**
 - **17,000+ apps.** A hand-picked catalog of 600+ well-known programs with logos and short descriptions, plus search across everything WinGet offers.
@@ -70,7 +78,7 @@ The launcher checks GitHub for the newest version on every start, downloads it o
 
 **Made for your PC**
 - **Device Detection.** Finds your mouse, keyboard, headset and other peripherals and suggests the official software for them.
-- **Profiles.** One click selects a ready-made set of apps for gamers, streamers, developers and more ([see below](#-profiles)).
+- **Profiles.** One click selects a ready-made set of apps for gamers, streamers, developers and more ([see below](#profiles)).
 - **Microsoft Store apps.** Store apps install the same way as everything else, with no Store window to click through.
 - **Emulators, ready to set up.** RPCS3 (PS3) and Vita3K (PS Vita) also get their official system firmware, downloaded straight from PlayStation's website. PCSX2, DuckStation, ePSXe and xemu get a folder on your desktop with step-by-step instructions for adding the BIOS. BIOS files are copyrighted, so MeshalBox never downloads them.
 
@@ -81,7 +89,9 @@ The launcher checks GitHub for the newest version on every start, downloads it o
 - **Save and load selections.** Export your app list to a file and import it on another PC (`Ctrl + S` / `Ctrl + O`).
 - **Fast and smooth.** Opens in about two seconds, with short animations that switch themselves off when Windows animations are turned off.
 
-## 🧩 Profiles
+<a id="profiles"></a>
+
+## <img src="Assets/icons/profiles.svg" width="24" height="24" alt=""> Profiles
 
 Profiles **select** apps for you. Nothing is installed until you press **Install**, so you can still add or remove apps first. Apps that are already on your PC are skipped.
 
@@ -95,7 +105,9 @@ Profiles **select** apps for you. Nothing is installed until you press **Install
 | **Student & Office** | Documents, PDFs, notes, online classes and meetings, cloud storage and translation |
 | **Designer** | Photo editing, drawing, vector design, 3D and video editing |
 
-## 🔑 Keyboard shortcuts
+<a id="keyboard-shortcuts"></a>
+
+## <img src="Assets/icons/shortcuts.svg" width="24" height="24" alt=""> Keyboard shortcuts
 
 | Keys | Action |
 |---|---|
@@ -105,14 +117,18 @@ Profiles **select** apps for you. Nothing is installed until you press **Install
 | `Ctrl + S` | Export your selection |
 | `Ctrl + O` | Import a selection |
 
-## 📋 Requirements
+<a id="requirements"></a>
+
+## <img src="Assets/icons/requirements.svg" width="24" height="24" alt=""> Requirements
 
 - Windows 10 or Windows 11
 - Windows PowerShell 5.1 (built into Windows) or PowerShell 7
 - WinGet. It comes with current Windows; if it is missing, install **App Installer** from the Microsoft Store.
 - An internet connection
 
-## 💻 Other ways to run
+<a id="other-ways-to-run"></a>
+
+## <img src="Assets/icons/run.svg" width="24" height="24" alt=""> Other ways to run
 
 **From a downloaded copy**
 
@@ -137,7 +153,9 @@ Profiles **select** apps for you. Nothing is installed until you press **Install
 powershell -ExecutionPolicy Bypass -File .\MeshalBox.ps1 -Language ar
 ```
 
-## 📂 Where MeshalBox keeps its files
+<a id="where-meshalbox-keeps-its-files"></a>
+
+## <img src="Assets/icons/files.svg" width="24" height="24" alt=""> Where MeshalBox keeps its files
 
 | Folder | What is inside |
 |---|---|
@@ -146,7 +164,9 @@ powershell -ExecutionPolicy Bypass -File .\MeshalBox.ps1 -Language ar
 
 To remove MeshalBox completely, close it and delete both folders. The programs you installed with it stay on your PC.
 
-## 📁 Project structure
+<a id="project-structure"></a>
+
+## <img src="Assets/icons/structure.svg" width="24" height="24" alt=""> Project structure
 
 ```
 MeshalBox/
@@ -164,7 +184,9 @@ MeshalBox/
 └── LICENSE
 ```
 
-## ➕ Adding or fixing an app
+<a id="adding-or-fixing-an-app"></a>
+
+## <img src="Assets/icons/add-app.svg" width="24" height="24" alt=""> Adding or fixing an app
 
 Apps live in [`Data/applications.json`](Data/applications.json). A typical entry looks like this:
 
@@ -192,7 +214,9 @@ To ship a logo with the app, add a PNG to `logos/` named after the app id, for e
 
 Suggestions and fixes are welcome: open an [issue](https://github.com/iMeshall/MeshalBox/issues) or a pull request.
 
-## ❓ FAQ
+<a id="faq"></a>
+
+## <img src="Assets/icons/faq.svg" width="24" height="24" alt=""> FAQ
 
 <details>
 <summary><b>Is it safe?</b></summary>
@@ -225,12 +249,14 @@ Open **Log** at the bottom of the window to see what WinGet reported. The full l
 </details>
 
 <details>
-<summary><b>Does MeshalBox open websites or ask me to download things myself?</b></summary>
+<summary><b>Do I have to download anything myself?</b></summary>
 
-No. Everything is downloaded and installed automatically.
+No. Every app is downloaded and installed automatically. The only exception is a few keyboards whose settings live in the browser: for those, MeshalBox puts a desktop shortcut to the maker's official web tool.
 </details>
 
-## 📄 License
+<a id="license"></a>
+
+## <img src="Assets/icons/license.svg" width="24" height="24" alt=""> License
 
 MeshalBox is released under the [MIT License](LICENSE).
 
