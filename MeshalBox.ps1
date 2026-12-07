@@ -4503,6 +4503,7 @@ function Load-Vendors {
         $makerDomains = @{}
         if ($j.makerDomains) { foreach ($pr in $j.makerDomains.PSObject.Properties) { if ([string]$pr.Value -match '^[A-Za-z0-9.-]+$') { $makerDomains[[string]$pr.Name] = [string]$pr.Value } } }
         $ok = 0; $bad = 0
+        $skCache = @{}      # the same vendor / maker names come back for every model: normalised once
         foreach ($v in @($j.vendors)) {
             $hosts = @(@($v.hosts) + @($v.webHosts) | ForEach-Object { ([string]$_).ToLowerInvariant() })
             $vkeys = @((Normalize-WgKey ([string]$v.name)))
@@ -4517,18 +4518,24 @@ function Load-Vendors {
                 $maker = [string]$m.maker; if (-not $maker) { $maker = [string]$v.name }
                 $mDomain = [string]$v.domain
                 if ($maker -ne [string]$v.name) { $mDomain = [string]$makerDomains[$maker] }   # another maker: its own logo, or its first letter - never the vendor's
-                $keys = New-Object 'System.Collections.Generic.List[string]'
+                $keys = [System.Collections.Generic.List[string]]::new()
                 $keys.Add((Normalize-WgKey ([string]$m.name)))
                 foreach ($a in @($m.alt)) { if ($a) { $keys.Add((Normalize-WgKey ([string]$a))) } }
-                $vk = @($vkeys + (Normalize-WgKey $maker) | Select-Object -Unique)
+                # (plain loops instead of Select-Object / Where-Object pipelines: same result, a fraction of the time)
+                $vkL = [System.Collections.Generic.List[string]]::new()
+                foreach ($x in @($vkeys) + @((Normalize-WgKey $maker))) { if (-not $vkL.Contains($x)) { $vkL.Add($x) } }
+                $vk = @($vkL.ToArray())
+                $idL = [System.Collections.Generic.List[string]]::new()
+                foreach ($x in @($m.ids)) { $sx = [string]$x; if ($sx -match '^[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}$') { $idL.Add($sx.ToUpperInvariant()) } }
                 # search-only names of the brand (search box): vendor + maker names and their "aliases" (Arabic spellings ...).
                 # Kept apart from VKeys, which the device detection uses, so detection behaves exactly as before.
-                $sk = New-Object 'System.Collections.Generic.List[string]'
+                $sk = [System.Collections.Generic.List[string]]::new()
                 foreach ($nm in @([string]$v.name, $maker) + @($v.aliases) + @($makerAliases[$maker])) {
-                    $n0 = Normalize-SearchKey ([string]$nm)
+                    $nms = [string]$nm
+                    $n0 = $skCache[$nms]; if ($null -eq $n0) { $n0 = Normalize-SearchKey $nms; $skCache[$nms] = $n0 }
                     if (($n0.Length -ge 2) -and (-not $sk.Contains($n0))) { $sk.Add($n0) }
                 }
-                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Ids = @(@($m.ids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }); Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray(); Vids = @(@($v.vids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }) })
+                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Ids = @($idL.ToArray()); Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray(); Vids = @(@($v.vids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }) })
                 $ok++
             }
         }
@@ -4538,7 +4545,7 @@ function Load-Vendors {
         $script:VendorKeyCount = @{}
         $keyMakers = @{}
         foreach ($vm0 in $script:VendorModels) {
-            foreach ($vk0 in @($vm0.Keys | Select-Object -Unique)) {
+            foreach ($vk0 in @($vm0.Keys)) {          # a repeated key only sets the same entry again
                 if (-not $vk0) { continue }
                 if (-not $keyMakers.ContainsKey($vk0)) { $keyMakers[$vk0] = @{} }
                 $keyMakers[$vk0][([string]$vm0.Maker).ToLowerInvariant()] = $true
@@ -5163,7 +5170,16 @@ function Load-CachedIcons([switch]$Async) {
         foreach ($a in $script:MonoTodo) { $p = $files[(Get-IconName ('color-' + $a.IconKey))]; if ($p) { $items.Add(@{ A = $a; Mono = $true; P = $p }); $paths.Add($p) } }
         if ($items.Count -gt 0) {
             try {
-                $script:IconAsync = @{ Items = $items; Task = [MeshalImg]::LoadManyAsync($paths.ToArray(), [int]$script:CardIconMax); Next = 0; Sw = [System.Diagnostics.Stopwatch]::StartNew(); Bad = 0 }
+                # the cards on the first screen get their logos first (a small batch, ready in a moment), then all the others
+                $pos = @{}; $k = 0
+                foreach ($ca in @($script:CurrentList)) { if ($k -ge 48) { break }; $pos[$ca] = $k; $k++ }
+                $first = New-Object System.Collections.Generic.List[object]; $rest = New-Object System.Collections.Generic.List[object]
+                foreach ($it in $items) { if ($pos.ContainsKey($it.A)) { $first.Add($it) } else { $rest.Add($it) } }
+                $stages = New-Object System.Collections.Generic.Queue[object]
+                if ($first.Count -gt 0) { $stages.Enqueue($first) }
+                if ($rest.Count -gt 0) { $stages.Enqueue($rest) }
+                $script:IconAsync = @{ Stages = $stages; Items = $null; Task = $null; Next = 0; Sw = [System.Diagnostics.Stopwatch]::StartNew(); Bad = 0; Total = $items.Count; FirstDone = ($first.Count -eq 0); FirstMs = 0.0 }
+                Start-IconAsyncStage
                 $script:IconAsyncTimer.Start()
                 return $script:IconTodo.Count
             } catch { $script:IconAsync = $null; Write-DebugLog ('Cached logos (other threads): ' + $_.Exception.Message) }
@@ -5202,13 +5218,20 @@ function Load-CachedIcons([switch]$Async) {
 
 # puts the logos decoded on other threads on the cards: 120 per tick, and not while the user is clicking
 $script:IconAsync = $null
+function Start-IconAsyncStage {
+    $c = $script:IconAsync
+    $c.Items = $c.Stages.Dequeue(); $c.Next = 0
+    $paths = New-Object System.Collections.Generic.List[string]
+    foreach ($it in $c.Items) { $paths.Add([string]$it.P) }
+    $c.Task = [MeshalImg]::LoadManyAsync($paths.ToArray(), [int]$script:CardIconMax)
+}
 $script:IconAsyncTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:IconAsyncTimer.Interval = [TimeSpan]::FromMilliseconds(40)
 $script:IconAsyncTimer.Add_Tick({
         $c = $script:IconAsync
         if (-not $c) { $script:IconAsyncTimer.Stop(); return }
         if (-not $c.Task.IsCompleted) { return }
-        if (Test-UserActive 300) { return }
+        if ($c.FirstDone -and (Test-UserActive 300)) { return }       # the first screen is never held back
         try {
             if ($c.Task.IsFaulted) { throw $c.Task.Exception.GetBaseException() }
             $res = $c.Task.Result
@@ -5222,9 +5245,11 @@ $script:IconAsyncTimer.Add_Tick({
             }
             $c.Next = $end
             if ($c.Next -lt $c.Items.Count) { return }
+            if (-not $c.FirstDone) { $c.FirstDone = $true; $c.FirstMs = $c.Sw.Elapsed.TotalMilliseconds }
+            if ($c.Stages.Count -gt 0) { Start-IconAsyncStage; return }
             $script:IconAsyncTimer.Stop()
             $script:IconAsync = $null
-            Write-DebugLog ('Cached logos: {0} decoded on other threads and shown in {1:N0} ms ({2} unreadable)' -f $c.Items.Count, $c.Sw.Elapsed.TotalMilliseconds, $c.Bad)
+            Write-DebugLog ('Cached logos: {0} decoded on other threads; first screen shown in {1:N0} ms, all in {2:N0} ms ({3} unreadable)' -f $c.Total, $c.FirstMs, $c.Sw.Elapsed.TotalMilliseconds, $c.Bad)
             [void](Load-CachedIcons)       # logos downloaded in the meantime
         }
         catch {
@@ -5245,6 +5270,12 @@ function Start-IconDownloads {
     $todo = @{}
     $cached = @{}      # logos already in the cache are not downloaded (they may still be on their way to the cards)
     try { foreach ($f in [System.IO.Directory]::GetFiles($IconCache, '*.png')) { $cached[[System.IO.Path]::GetFileName($f)] = $true } } catch { }
+    $onWay = @{}       # logos being decoded from the cache right now (no file name to build for each of them)
+    if ($script:IconAsync) {
+        foreach ($st0 in @($script:IconAsync.Items) + @($script:IconAsync.Stages.ToArray())) {
+            foreach ($it in @($st0)) { if ($it) { $onWay[$(if ($it.Mono) { 'color-' + $it.A.IconKey } else { [string]$it.A.IconKey })] = $true } }
+        }
+    }
     foreach ($a in $script:Apps) {
         if (-not $a.IconKey) { continue }
         # a black/white logo is replaced by a coloured one (stored as color-<key>.png); a missing logo is just downloaded
@@ -5252,6 +5283,7 @@ function Start-IconDownloads {
         if ($a.HasIcon -and -not $needColor) { continue }
         $jobKey = $a.IconKey; if ($needColor) { $jobKey = 'color-' + $a.IconKey }
         if ($todo.ContainsKey($jobKey)) { continue }
+        if ($onWay.ContainsKey($jobKey)) { continue }
         if ($cached[(Get-IconName $jobKey)]) { continue }
         $miss = (Get-IconPath $jobKey) + '.miss'
         if ((Test-Path $miss) -and ((Get-Item $miss).LastWriteTime -gt (Get-Date).AddDays(-7))) { continue }
@@ -11792,8 +11824,11 @@ try {
                     Set-StartupStatus 'finish'
                     # open as soon as the first screen is drawn (the first 36 cards are added at once; the rest streams in below the
                     # fold). The grid wait is capped at 1.5 s. Logos and the scan are NOT waited for any more: their state is only logged.
-                    if ($grid -or ($t -ge 1.5)) {
-                        $why = 'first screen ready; logos ' + $(if ($icons) { 'done' } else { 'loading' }) + ', scan ' + $(if ($scan) { 'done' } else { 'running' })
+                    # the logos of the first screen of cards are decoded on other threads in a moment: the window waits for
+                    # them (at most 0.8 s), so it appears complete instead of filling in
+                    $logos1 = (-not $script:IconAsync) -or $script:IconAsync.FirstDone
+                    if (($grid -and ($logos1 -or ($t -ge 0.8))) -or ($t -ge 1.5)) {
+                        $why = 'first screen ready; first logos ' + $(if ($logos1) { 'shown' } else { 'still loading' }) + ', scan ' + $(if ($scan) { 'done' } else { 'running' })
                         Open-Gate $why
                     }
                 } catch { Open-Gate ('error: ' + $_.Exception.Message) }
