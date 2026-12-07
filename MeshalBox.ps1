@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     MeshalBox - a bilingual (English / العربية) bulk software installer built on winget.
 
@@ -6715,17 +6715,47 @@ $worker = {
                     if ($parts.Count -gt 1) { $k2 = Get-Norm (($parts[1..($parts.Count - 1)]) -join ''); if ($k2.Length -ge 3) { $names += $k2 } }
                 }
                 $ws = New-Object -ComObject WScript.Shell
+                # Some uninstallers (7-Zip...) hand back and leave Programs and Features first, and delete the program's
+                # files a few seconds later. Wait (up to 15 s) until the files the app's desktop shortcuts open are gone.
+                if ($snap -and $snap.Count -gt 0) {
+                    $swL = [System.Diagnostics.Stopwatch]::StartNew()
+                    while ($swL.Elapsed.TotalSeconds -lt 15) {
+                        $alive = 0
+                        foreach ($pth in @($snap.Keys)) {
+                            if ([string]$snap[$pth] -eq 'always') { continue }
+                            if (-not (Test-Path -LiteralPath $pth)) { continue }
+                            $t = ''; try { $t = [string]$ws.CreateShortcut($pth).TargetPath } catch { }
+                            if ($t) { try { if (Test-Path -LiteralPath $t) { $alive++ } } catch { } }
+                        }
+                        if ($alive -eq 0) { break }
+                        Start-Sleep -Milliseconds 500
+                    }
+                }
                 # a) by name, target gone
                 if ($names.Count -gt 0) {
                     foreach ($folder in @($desktop, $publicDesktop)) {
                         if ((-not $folder) -or (-not (Test-Path -LiteralPath $folder))) { continue }
                         foreach ($f in @(Get-ChildItem -LiteralPath $folder -Filter '*.lnk' -ErrorAction SilentlyContinue)) {
-                            if (-not (Test-NameHit $f.FullName $names $true)) { continue }
+                            $hit = Test-NameHit $f.FullName $names $true
+                            $short = $false
+                            if (-not $hit) {
+                                # short names (7-Zip, Git, mpv) count when the shortcut's name starts with them as whole words
+                                # ("7-Zip File Manager", "Git Bash"; never "Arcade" for Arc) and it points to a file that is gone (checked below)
+                                $wds = @(([System.IO.Path]::GetFileNameWithoutExtension($f.Name)) -split '\s+' | Where-Object { $_ })
+                                $acc = ''
+                                foreach ($wd in $wds) {
+                                    $acc += $wd; $na = Get-Norm $acc
+                                    foreach ($c in $names) { if ($c.Length -ge 3 -and $c.Length -lt 5 -and $na -eq $c) { $short = $true; break } }
+                                    if ($short -or $na.Length -ge 5) { break }
+                                }
+                                if (-not $short) { continue }
+                            }
                             $target = ''
                             try { $target = [string]$ws.CreateShortcut($f.FullName).TargetPath } catch { }
                             $targetExists = $false
                             if ($target) { try { $targetExists = Test-Path -LiteralPath $target } catch { } }
                             if ($targetExists) { continue }                                   # the program is still there: leave it alone
+                            if ($short -and (-not $target)) { continue }                      # short-name match: only with a target that is gone
                             $exact = ($names -contains (Get-Norm ([System.IO.Path]::GetFileNameWithoutExtension($f.Name))))
                             if (($target -and (-not $targetExists)) -or ((-not $target) -and $exact)) {
                                 try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $removed += $f.BaseName } catch { }
