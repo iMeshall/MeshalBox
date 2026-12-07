@@ -503,6 +503,21 @@ public static class MeshalImg
         return bi;
     }
 
+    // Many logos at once, decoded on other threads (all CPU cores). Each picture is frozen, so the window thread can put it
+    // on a card directly. A file that cannot be decoded gives null (the caller deletes it, as before).
+    public static System.Threading.Tasks.Task<System.Windows.Media.Imaging.BitmapSource[]> LoadManyAsync(string[] paths, int max)
+    {
+        return System.Threading.Tasks.Task.Run(() =>
+        {
+            System.Windows.Media.Imaging.BitmapSource[] res = new System.Windows.Media.Imaging.BitmapSource[paths.Length];
+            System.Threading.Tasks.Parallel.For(0, paths.Length, i =>
+            {
+                try { res[i] = LoadBitmap(paths[i], null, max); } catch { res[i] = null; }
+            });
+            return res;
+        });
+    }
+
     // Fast fingerprint of a logo file (FNV-1a, 64 bit): a cached result is reused only for exactly the same bytes.
     public static string Fingerprint(byte[] data)
     {
@@ -3307,6 +3322,7 @@ function Request-BootSummary {
     [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Input, [Action]{ Write-BootSummary })
 }
 function Write-BootSummary {
+    try { Start-DeferredData } catch { }
     if ($script:BootDone) { return }
     Add-BootMark 'until the window answers input'
     $script:BootDone = $true
@@ -3952,6 +3968,7 @@ function Load-WgMeta {
 # fills a card with what is known about it (text + website for the logo)
 function Apply-WgMeta {
     param($a)
+    Ensure-DeferredData
     $m = $script:WgMeta[$a.Id.ToLowerInvariant()]
     if (-not $m) { return }
     Set-WgCardText $a
@@ -3971,6 +3988,7 @@ function Apply-WgMeta {
 
 function Request-WgMeta {
     param($Cards)
+    Ensure-DeferredData
     $wanted = @{}
     foreach ($a in $Cards) { $wanted[$a.Id] = $true }
     $script:WgMetaSync.Wanted = $wanted
@@ -4109,6 +4127,7 @@ $script:WgTrOkN   = 0
 
 function Request-WgTranslate {
     param($Cards)
+    Ensure-DeferredData
     foreach ($a in $Cards) {
         $k = $a.Id.ToLowerInvariant()
         $m = $script:WgMeta[$k]
@@ -4220,13 +4239,40 @@ $script:WgBuildTimer.Add_Tick({
 
 # the index is loaded at start (instant); it is rebuilt in the background when missing or older than a day
 function Initialize-WgIndex {
-    Load-WgMeta
-    Load-Vendors
+    # WinGet descriptions (winget_meta2.tsv) and vendors.json are loaded later, when the window is idle (Start-DeferredData):
+    # they are only needed for a search or a finished device scan, and every function that uses them loads them first.
     $have = Load-WgIndex
     $stale = $true
     try { if ($have -and ((Get-Item $script:WgIndexFile).LastWriteTime -gt (Get-Date).AddHours(-24))) { $stale = $false } } catch { }
     if ($stale) { Start-WgIndexBuild }
 }
+
+$script:WgMetaLoaded = $false
+$script:VendorsLoaded = $false
+function Ensure-DeferredData {
+    if (-not $script:WgMetaLoaded) {
+        $script:WgMetaLoaded = $true
+        $sw = [System.Diagnostics.Stopwatch]::StartNew(); Load-WgMeta
+        Write-DebugLog ('Deferred: WinGet descriptions loaded in {0:N0} ms' -f $sw.Elapsed.TotalMilliseconds)
+    }
+    if (-not $script:VendorsLoaded) {
+        $script:VendorsLoaded = $true
+        $sw = [System.Diagnostics.Stopwatch]::StartNew(); Load-Vendors
+        Write-DebugLog ('Deferred: vendors.json loaded in {0:N0} ms' -f $sw.Elapsed.TotalMilliseconds)
+    }
+}
+# one piece per idle moment after start-up, never while the user is clicking
+$script:DeferTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:DeferTimer.Interval = [TimeSpan]::FromMilliseconds(250)
+$script:DeferTimer.Add_Tick({
+        if (Test-UserActive) { return }
+        try {
+            if (-not $script:WgMetaLoaded) { $script:WgMetaLoaded = $true; $sw = [System.Diagnostics.Stopwatch]::StartNew(); Load-WgMeta; Write-DebugLog ('Deferred: WinGet descriptions loaded in {0:N0} ms' -f $sw.Elapsed.TotalMilliseconds); return }
+            if (-not $script:VendorsLoaded) { $script:VendorsLoaded = $true; $sw = [System.Diagnostics.Stopwatch]::StartNew(); Load-Vendors; Write-DebugLog ('Deferred: vendors.json loaded in {0:N0} ms' -f $sw.Elapsed.TotalMilliseconds) }
+        } catch { }
+        $script:DeferTimer.Stop()
+    })
+function Start-DeferredData { if ((-not $script:WgMetaLoaded) -or (-not $script:VendorsLoaded)) { $script:DeferTimer.Start() } }
 
 function Normalize-WgKey([string]$s) { return ([regex]::Replace($s.ToLowerInvariant(), '[^a-z0-9]', '')) }
 # like Normalize-WgKey, but Arabic letters are kept (and their common spelling variants made equal):
@@ -4257,6 +4303,7 @@ function Get-WgDedupe {
 
 function Set-WgCardText {
     param($a)
+    Ensure-DeferredData
     $a.CategoryName = [string]$script:T.wgCat
     $ver = [string]$a.WgVersion
     if ($ver -and ($ver -ne 'Unknown')) { $tip = ($script:T.wgDescVer -f $a.Id, $ver) } else { $tip = ($script:T.wgDesc -f $a.Id) }
@@ -4555,6 +4602,7 @@ function Get-VendorCard {
 # models that match the typed text: the model itself ("r86" -> R86 HE) or "<maker> <model>" ("attack shark r86")
 function Get-VendorResults {
     param([string]$Q)
+    Ensure-DeferredData
     # The brand itself ("attack", "attack shark", "اتاك شارك", "ajazz") lists EVERY model of that brand;
     # a model ("r86", "x11 pro", "اتاك شارك x11") lists the matching models first. Models are never guessed: only vendors.json entries.
     $res = New-Object 'System.Collections.Generic.List[MeshalApp]'
@@ -4743,6 +4791,7 @@ function Get-ArpNamesUi {
     return ,$set
 }
 function Restore-VendorInstalled($set) {
+    Ensure-DeferredData
     $h = Get-VendorInstalled
     if ($h.Count -eq 0) { return }
     $arp = $null; $gone = @()
@@ -5091,7 +5140,7 @@ function Get-IconName { param([string]$Domain) ($Domain -replace '[^a-zA-Z0-9\.\
 function Get-IconPath { param([string]$Domain) Join-Path $IconCache (Get-IconName $Domain) }
 
 $script:IconTodo = $null
-function Load-CachedIcons {
+function Load-CachedIcons([switch]$Async) {
     # Only apps that still have no logo are checked on every call (not all 300+).
     if ($null -eq $script:IconTodo) {
         $script:IconTodo = New-Object 'System.Collections.Generic.List[MeshalApp]'
@@ -5102,8 +5151,24 @@ function Load-CachedIcons {
         foreach ($a in $script:Apps) { if ($a.IconKey -and $a.HasIcon -and $a.IconMono) { $script:MonoTodo.Add($a) } }
     }
     if ($script:IconTodo.Count -eq 0 -and $script:MonoTodo.Count -eq 0) { return 0 }
+    if ($script:IconAsync) { return $script:IconTodo.Count }      # the cached logos are being decoded on other threads right now
     $files = @{}
     try { foreach ($f in [System.IO.Directory]::GetFiles($IconCache, '*.png')) { $files[[System.IO.Path]::GetFileName($f)] = $f } } catch { }
+    if ($Async) {
+        # start-up: hundreds of cached logos. They are decoded on other threads (MeshalImg.LoadManyAsync) and put on the cards
+        # in small batches by IconAsyncTimer - the window answers clicks the whole time instead of waiting ~2 s.
+        $items = New-Object System.Collections.Generic.List[object]
+        $paths = New-Object System.Collections.Generic.List[string]
+        foreach ($a in $script:IconTodo) { $p = $files[(Get-IconName $a.IconKey)]; if ($p) { $items.Add(@{ A = $a; Mono = $false; P = $p }); $paths.Add($p) } }
+        foreach ($a in $script:MonoTodo) { $p = $files[(Get-IconName ('color-' + $a.IconKey))]; if ($p) { $items.Add(@{ A = $a; Mono = $true; P = $p }); $paths.Add($p) } }
+        if ($items.Count -gt 0) {
+            try {
+                $script:IconAsync = @{ Items = $items; Task = [MeshalImg]::LoadManyAsync($paths.ToArray(), [int]$script:CardIconMax); Next = 0; Sw = [System.Diagnostics.Stopwatch]::StartNew(); Bad = 0 }
+                $script:IconAsyncTimer.Start()
+                return $script:IconTodo.Count
+            } catch { $script:IconAsync = $null; Write-DebugLog ('Cached logos (other threads): ' + $_.Exception.Message) }
+        }
+    }
     for ($i = $script:IconTodo.Count - 1; $i -ge 0; $i--) {
         $a = $script:IconTodo[$i]
         $p = $files[(Get-IconName $a.IconKey)]
@@ -5135,6 +5200,40 @@ function Load-CachedIcons {
     return $script:IconTodo.Count
 }
 
+# puts the logos decoded on other threads on the cards: 120 per tick, and not while the user is clicking
+$script:IconAsync = $null
+$script:IconAsyncTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:IconAsyncTimer.Interval = [TimeSpan]::FromMilliseconds(40)
+$script:IconAsyncTimer.Add_Tick({
+        $c = $script:IconAsync
+        if (-not $c) { $script:IconAsyncTimer.Stop(); return }
+        if (-not $c.Task.IsCompleted) { return }
+        if (Test-UserActive 300) { return }
+        try {
+            if ($c.Task.IsFaulted) { throw $c.Task.Exception.GetBaseException() }
+            $res = $c.Task.Result
+            $end = [Math]::Min($c.Items.Count, $c.Next + 120)
+            for ($i = $c.Next; $i -lt $end; $i++) {
+                $it = $c.Items[$i]; $a = $it.A; $bmp = $res[$i]
+                if ($null -eq $bmp) { $c.Bad++; Remove-Item -LiteralPath $it.P -Force -ErrorAction SilentlyContinue; continue }
+                $a.IconSize = [math]::Min(32, [math]::Max(20, $bmp.PixelWidth * 1.5))
+                $a.Icon = $bmp
+                if ($it.Mono) { $a.IconMono = $false; [void]$script:MonoTodo.Remove($a) } else { [void]$script:IconTodo.Remove($a) }
+            }
+            $c.Next = $end
+            if ($c.Next -lt $c.Items.Count) { return }
+            $script:IconAsyncTimer.Stop()
+            $script:IconAsync = $null
+            Write-DebugLog ('Cached logos: {0} decoded on other threads and shown in {1:N0} ms ({2} unreadable)' -f $c.Items.Count, $c.Sw.Elapsed.TotalMilliseconds, $c.Bad)
+            [void](Load-CachedIcons)       # logos downloaded in the meantime
+        }
+        catch {
+            $script:IconAsyncTimer.Stop(); $script:IconAsync = $null
+            Write-DebugLog ('Cached logos (other threads): ' + $_.Exception.Message + ' - loading them the old way')
+            [void](Load-CachedIcons)
+        }
+    })
+
 Add-BootMark 'helper functions'
 # ----------------------------------------------------------------------------
 # 7. Logo downloader (background runspace + UI timer that picks up finished files)
@@ -5144,6 +5243,8 @@ $script:IconKnown = @{}      # domains already loaded or confirmed missing (skip
 function Start-IconDownloads {
     # One job per logo key (website domain or icon name). Keys that failed recently are skipped (negative cache, 7 days).
     $todo = @{}
+    $cached = @{}      # logos already in the cache are not downloaded (they may still be on their way to the cards)
+    try { foreach ($f in [System.IO.Directory]::GetFiles($IconCache, '*.png')) { $cached[[System.IO.Path]::GetFileName($f)] = $true } } catch { }
     foreach ($a in $script:Apps) {
         if (-not $a.IconKey) { continue }
         # a black/white logo is replaced by a coloured one (stored as color-<key>.png); a missing logo is just downloaded
@@ -5151,6 +5252,7 @@ function Start-IconDownloads {
         if ($a.HasIcon -and -not $needColor) { continue }
         $jobKey = $a.IconKey; if ($needColor) { $jobKey = 'color-' + $a.IconKey }
         if ($todo.ContainsKey($jobKey)) { continue }
+        if ($cached[(Get-IconName $jobKey)]) { continue }
         $miss = (Get-IconPath $jobKey) + '.miss'
         if ((Test-Path $miss) -and ((Get-Item $miss).LastWriteTime -gt (Get-Date).AddDays(-7))) { continue }
         $todo[$jobKey] = @{ Host = $a.IconHost; Slug = $a.IconSlug; Explicit = [bool]$a.IconExplicit; Color = $needColor }
@@ -9737,6 +9839,7 @@ function Set-AppTip {
 # The maker must also be recognised (its name is in the device text, or the catalog already matched the maker), so "X3" alone never matches.
 function Get-DeviceVendorModel {
     param($d, $keep, [bool]$Web = $false, [bool]$All = $false)
+    Ensure-DeferredData
     if ($script:VendorModels.Count -eq 0) { return $null }
     $text = (@([string]$d.Text, [string]$d.Name, [string]$d.Product) -join ' ').ToLowerInvariant()
     $tok = @([regex]::Matches($text, '[a-z0-9]+') | ForEach-Object { $_.Value })
@@ -9819,6 +9922,7 @@ function Get-DeviceVendorModel {
 # beats one that only matches the maker; among maker-only matches the highest priority wins. Programs without a family are independent.
 function Add-DeviceResult {
     param($d)
+    Ensure-DeferredData
     $text = [string]$d.Text
     $cands = New-Object System.Collections.Generic.List[object]
     foreach ($a in $script:Apps) {
@@ -10173,6 +10277,7 @@ function Request-DDDiscovery {
 
 $script:DDZombies = New-Object System.Collections.ArrayList     # searches abandoned after an error, released once they have stopped
 function Start-NextDD {
+    Ensure-DeferredData
     for ($zi = $script:DDZombies.Count - 1; $zi -ge 0; $zi--) {
         $zj = $script:DDZombies[$zi]
         if ($zj.Handle.IsCompleted) { try { $zj.Ps.Dispose(); $zj.Rs.Dispose() } catch { }; $script:DDZombies.RemoveAt($zi) }
@@ -11619,7 +11724,7 @@ try {
             if ($SignalFile) { $script:GateSw.Restart(); Set-StartupStatus 'logos' }
             try { Start-StoreLogos } catch { Write-DebugLog ('Start-StoreLogos: ' + $_.Exception.Message) }
             Add-BootMark 'Store logos (start)'
-            [void](Load-CachedIcons); Add-BootMark 'cached logos on the cards'
+            [void](Load-CachedIcons -Async); Add-BootMark 'cached logos (decoded on other threads)'
             Start-IconDownloads; Add-BootMark 'logo downloads (start)'
             Start-InstalledScan; Add-BootMark 'installed-apps scan (start)'
             try { Initialize-WgIndex } catch { Write-DebugLog ('Initialize-WgIndex: ' + $_.Exception.Message) }
