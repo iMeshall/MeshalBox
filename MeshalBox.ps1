@@ -11277,7 +11277,7 @@ function Clear-Finished {
 # Written to meshalbox.log only (not the Log box). Phases of one app:
 #   prep       MeshalBox before winget starts (snapshot of windows / shortcuts)
 #   wait       winget looking up the package until its download starts
-#   download   the download itself (from winget's first to last progress line)
+#   download   the download itself (winget's "Downloading ..." line until "Successfully verified installer hash")
 #   installer  the app's own installer, after the download
 #   after      MeshalBox after winget (closing windows the app opened itself, desktop shortcut)
 $script:InstT = @{}
@@ -11310,7 +11310,7 @@ function Stop-InstTiming([string]$Id, [string]$Result) {
                 $parts += 'download ' + (Format-Secs (($tr.Dl1 - $tr.Dl0).TotalSeconds))
                 $parts += 'installer ' + (Format-Secs (($tr.wg1 - $tr.Dl1).TotalSeconds))
             }
-            else { $parts += 'winget ' + (Format-Secs $wgSecs) + ' (no download progress shown)' }
+            else { $parts += 'winget ' + (Format-Secs $wgSecs) + ' (no download lines from winget)' }
             $parts += 'after ' + (Format-Secs ([math]::Max(0.0, ($end - $tr.wg1).TotalSeconds)))
         }
         else { $parts += 'not a winget install' }
@@ -11391,8 +11391,6 @@ function Read-WorkQueue {
                 Clear-Finished $item
             }
             'prog' {
-                $tr = $script:InstT[$id]
-                if ($tr) { $nowU = [DateTime]::UtcNow; if (-not $tr.Dl0) { $tr.Dl0 = $nowU }; $tr.Dl1 = $nowU }
                 try {
                     $f = [double]::Parse($txt, [Globalization.CultureInfo]::InvariantCulture)
                     if ((0.8 * $f) -gt $script:AppFrac) { $script:AppFrac = 0.8 * $f }
@@ -11411,7 +11409,15 @@ function Read-WorkQueue {
             'upcount' { try { $r.ok = [int]$txt } catch { } }
             'shortcut' { Write-Log ($script:T.shortcutLog -f $txt) }
             'vinfo'    { if ($item -and $item.IsVendor) { try { Save-VendorInstalled $item $txt } catch { Write-DebugLog ('vendor installed: ' + $_.Exception.Message) } } }
-            'log' { Write-Log ('     ' + $txt) -Plain }
+            'log' {
+                $tr = $script:InstT[$id]
+                if ($tr) {
+                    $lt = $txt.TrimStart()
+                    if ((-not $tr.Dl0) -and $lt.StartsWith('Downloading ')) { $tr.Dl0 = [DateTime]::UtcNow }
+                    elseif ($tr.Dl0 -and (-not $tr.Dl1) -and ($lt -match '^(Successfully verified installer hash|Installer hash|Starting package install)')) { $tr.Dl1 = [DateTime]::UtcNow }
+                }
+                Write-Log ('     ' + $txt) -Plain
+            }
             'skip' {
                 Stop-InstTiming $id 'cancelled'
                 # cancelled: no badge on the card (back to its normal state, or "Installed" if it was already on the PC)
