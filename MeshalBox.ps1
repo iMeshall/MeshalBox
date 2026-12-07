@@ -2994,65 +2994,44 @@ function Set-ThemeColor {
 }
 
 # ---- App icon (title bar, taskbar, Alt+Tab) ------------------------------------------------
-# An open box with one app block dropping in (same drawing as Assets\MeshalBox.ico). The box stays graphite; the block
-# takes the colour of the current palette. Small sizes (up to 32 px) use a simpler drawing with thicker lines.
-$script:AppIconGeoBig = @{
-    BoxL = 'M25.8,148.7 L128.0,199.8 L128.0,250.0 L25.8,198.9 Z'
-    BoxR = 'M230.2,148.7 L128.0,199.8 L128.0,250.0 L230.2,198.9 Z'
-    Rim = 'M128.0,97.6 L230.2,148.7 L128.0,199.8 L25.8,148.7 Z'
-    Hole = 'M128.0,115.0 L195.5,148.7 L128.0,182.5 L60.5,148.7 Z'
-    BoxOut = 'M128.0,97.6 L230.2,148.7 L230.2,198.9 L128.0,250.0 L25.8,198.9 L25.8,148.7 Z'
-    Back = 'M128.0,115.0 L195.5,148.7 L172.8,160.1 L128.0,137.7 L83.2,160.1 L60.5,148.7 Z'
-    Edges = 'M25.8,148.7 L128.0,199.8 L230.2,148.7 M128.0,199.8 L128.0,250.0'
-    BlkT = 'M128.0,6.0 L185.9,34.9 L128.0,63.9 L70.1,34.9 Z'
-    BlkL = 'M70.1,34.9 L128.0,63.9 L128.0,88.9 L70.1,60.0 Z'
-    BlkR = 'M185.9,34.9 L128.0,63.9 L128.0,88.9 L185.9,60.0 Z'
-    BlkOut = 'M128.0,6.0 L185.9,34.9 L185.9,60.0 L128.0,88.9 L70.1,60.0 L70.1,34.9 Z'
-}
-$script:AppIconGeoSmall = @{
-    BoxL = 'M27.4,152.3 L128.0,202.6 L128.0,247.5 L27.4,197.2 Z'
-    BoxR = 'M228.6,152.3 L128.0,202.6 L128.0,247.5 L228.6,197.2 Z'
-    Rim = 'M128.0,101.9 L228.6,152.3 L128.0,202.6 L27.4,152.3 Z'
-    Hole = 'M128.0,123.1 L186.4,152.3 L128.0,181.4 L69.6,152.3 Z'
-    BoxOut = 'M128.0,101.9 L228.6,152.3 L228.6,197.2 L128.0,247.5 L27.4,197.2 L27.4,152.3 Z'
-    BlkT = 'M128.0,8.5 L190.9,39.9 L128.0,71.4 L65.1,39.9 Z'
-    BlkL = 'M65.1,39.9 L128.0,71.4 L128.0,96.6 L65.1,65.1 Z'
-    BlkR = 'M190.9,39.9 L128.0,71.4 L128.0,96.6 L190.9,65.1 Z'
-    BlkOut = 'M128.0,8.5 L190.9,39.9 L190.9,65.1 L128.0,96.6 L65.1,65.1 L65.1,39.9 Z'
-}
+# "Neon cube" (same drawing as Assets\MeshalBox.ico): a dark tile tinted with the palette colour and a glowing cube
+# outline in that colour. Small sizes (up to 32 px) use thicker lines so the cube stays readable.
 $script:AppIconKey = ''
+$script:AppIconTile = 'M20,3 H44 C54,3 61,10 61,20 V44 C61,54 54,61 44,61 H20 C10,61 3,54 3,44 V20 C3,10 10,3 20,3 Z'
+$script:AppIconCube = 'M32,12 L50,22 L50,42 L32,52 L14,42 L14,22 Z M14,22 L32,32 L50,22 M32,32 L32,52'
 
 function New-AppIconFrame([int]$Size, [string]$Hex) {
     $small = ($Size -le 32)
-    $g = $(if ($small) { $script:AppIconGeoSmall } else { $script:AppIconGeoBig })
-    $ow = $(if ($small) { 11.0 } else { 6.0 })
+    $k = $Size / 64.0
     $br = { param($h) $b = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString($h)); $b.Freeze(); $b }
-    $line = New-Object System.Windows.Media.Pen((& $br '#111114'), $ow); $line.LineJoin = 'Round'; $line.Freeze()
-    $dv = New-Object System.Windows.Media.DrawingVisual
-    $dc = $dv.RenderOpen()
-    $dc.PushTransform((New-Object System.Windows.Media.ScaleTransform ($Size / 256.0), ($Size / 256.0)))
-    $fill = {
-        param($key, $col, $pen)
-        if ($g.ContainsKey($key)) { $dc.DrawGeometry($(if ($col) { & $br $col } else { $null }), $pen, [System.Windows.Media.Geometry]::Parse([string]$g[$key])) }
+    $tile = [System.Windows.Media.Geometry]::Parse($script:AppIconTile)
+    $cube = [System.Windows.Media.Geometry]::Parse($script:AppIconCube)
+    $layer = {
+        param($brush, $pen, $geo)
+        $v = New-Object System.Windows.Media.DrawingVisual
+        $dc = $v.RenderOpen()
+        $dc.PushTransform((New-Object System.Windows.Media.ScaleTransform $k, $k))
+        $dc.DrawGeometry($brush, $pen, $geo)
+        $dc.Pop(); $dc.Close()
+        $v
     }
-    & $fill 'BoxL' '#45454E' $null
-    & $fill 'BoxR' '#2C2C33' $null
-    & $fill 'Rim' '#7A7A85' $null
-    & $fill 'Hole' '#0F0F12' $null
-    & $fill 'Back' '#1E1E23' $null
-    & $fill 'BoxOut' $null $line
-    if ($g.ContainsKey('Edges')) {
-        $thin = New-Object System.Windows.Media.Pen((& $br '#59111114'), 3.0); $thin.Freeze()
-        & $fill 'Edges' $null $thin
+    $mkPen = {
+        param($h, [double]$w)
+        $pn = New-Object System.Windows.Media.Pen((& $br $h), $w)
+        $pn.LineJoin = 'Round'; $pn.StartLineCap = 'Round'; $pn.EndLineCap = 'Round'; $pn.Freeze(); $pn
     }
-    & $fill 'BlkT' (Get-Mix $Hex '#FFFFFF' 0.45) $null
-    & $fill 'BlkL' $Hex $null
-    & $fill 'BlkR' (Get-Mix $Hex '#000000' 0.35) $null
-    & $fill 'BlkOut' $null $line
-    $dc.Pop()
-    $dc.Close()
+    $root = New-Object System.Windows.Media.ContainerVisual
+    [void]$root.Children.Add((& $layer (& $br (Get-Mix $Hex '#000000' 0.86)) $null $tile))
+    # the glow: a wider line in the palette colour, softly blurred behind the sharp one
+    $glow = & $layer $null (& $mkPen $Hex $(if ($small) { 6.0 } else { 4.0 })) $cube
+    $glow.Opacity = 0.9
+    $blur = New-Object System.Windows.Media.Effects.BlurEffect
+    $blur.Radius = [Math]::Max(1.0, 6.2 * $k); $blur.KernelType = 'Gaussian'
+    $glow.Effect = $blur
+    [void]$root.Children.Add($glow)
+    [void]$root.Children.Add((& $layer $null (& $mkPen (Get-Mix $Hex '#FFFFFF' 0.5) $(if ($small) { 4.2 } else { 2.6 })) $cube))
     $bmp = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($Size, $Size, 96, 96, [System.Windows.Media.PixelFormats]::Pbgra32)
-    $bmp.Render($dv)
+    $bmp.Render($root)
     return $bmp
 }
 
