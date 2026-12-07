@@ -20,6 +20,7 @@
   "vendors": [
     {
       "id": "attackshark",
+      "installed": {"names": ["Attack Shark Driver"], "paths": ["%LOCALAPPDATA%\\Programs\\Attack Shark Driver v4\\Attack Shark Driver v4.exe"]},
       "name": "ATTACK SHARK",
       "domain": "attackshark.com",
       "page": "https://attackshark.com/pages/driver-download",
