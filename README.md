@@ -19,6 +19,7 @@
 
 ## Contents
 
+- [Screenshot](#-screenshot)
 - [Quick start](#-quick-start)
 - [Features](#-features)
 - [Profiles](#-profiles)
@@ -30,6 +31,13 @@
 - [Adding or fixing an app](#-adding-or-fixing-an-app)
 - [FAQ](#-faq)
 - [License](#-license)
+
+## 📸 Screenshot
+
+<p align="center">
+  <a href="Assets/screenshot.png"><img src="Assets/screenshot.png" alt="MeshalBox main window: app cards grouped by category" width="100%"></a>
+  <br><sub>Click the image to see it full size.</sub>
+</p>
 
 ## ⚡ Quick start
 
