@@ -7307,6 +7307,73 @@ $worker = {
                 return $true
             } catch { return $false }
         }
+        # ---- Last way of removing: a program known only by its shortcut ---------------------------------------------------
+        # Portable copies (AnyDesk.exe run from Downloads) and launchers that register nowhere (RedM, FiveM) are seen as
+        # installed through their desktop / Start Menu shortcut, so their removal follows that shortcut:
+        #   - the program in a folder of its own, named after it (e.g. %LocalAppData%\RedM): that folder goes
+        #   - a loose program file in Downloads / Desktop / Documents named after it (AnyDesk.exe): only that file goes
+        #   - a shortcut whose program no longer exists: only the shortcut goes
+        # Anything else (a shared folder, a file not named after the app) is never touched: then nothing at all is removed.
+        # Removed files go to the Recycle Bin (a program folder over 1 GB, such as a game launcher's cache, is deleted).
+        function Remove-ByShortcut($app) {
+            $id = [string]$app.Id
+            $keys = @(Get-AppKeys $app)
+            if ($keys.Count -eq 0) { return $null }
+            $lnks = @()
+            foreach ($ld in @($desktop, $publicDesktop, [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('CommonPrograms'))) {
+                if ((-not $ld) -or (-not (Test-Path -LiteralPath $ld))) { continue }
+                foreach ($f in @(Get-ChildItem -LiteralPath $ld -Filter '*.lnk' -Recurse -ErrorAction SilentlyContinue)) {
+                    if (Test-OwnsName ([System.IO.Path]::GetFileNameWithoutExtension($f.Name)) $keys) { $lnks += $f.FullName }
+                }
+            }
+            if ($lnks.Count -eq 0) { return $null }
+            $ws = New-Object -ComObject WScript.Shell
+            $loose = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments'), (Join-Path $env:USERPROFILE 'Downloads')) | Where-Object { $_ } | ForEach-Object { ([string]$_).TrimEnd('\') }
+            # 1) decide everything first: one unclear target and nothing is removed
+            $plan = @()
+            foreach ($l in $lnks) {
+                $t = ''; try { $t = [string]$ws.CreateShortcut($l).TargetPath } catch { }
+                if ((-not $t) -or ($t -notmatch '(?i)\.exe$') -or (-not (Test-Path -LiteralPath $t))) { continue }     # dead shortcut: only the shortcut goes
+                $dir = (Split-Path -Parent $t).TrimEnd('\')
+                if (Test-OwnsName (Split-Path -Leaf $dir) $keys) {
+                    if (-not (Test-SafeLeftDir $dir @())) { $sync.Queue.Enqueue("log|$id|Not removed: $dir is not a folder MeshalBox may delete."); return $null }
+                    $plan += @{ Kind = 'Folder'; Path = $dir }
+                }
+                elseif (($loose -contains $dir) -and (Test-OwnsName ([System.IO.Path]::GetFileNameWithoutExtension($t)) $keys)) {
+                    $plan += @{ Kind = 'File'; Path = $t }
+                }
+                else { $sync.Queue.Enqueue("log|$id|Not removed: its shortcut points to $t, which is not in a folder of its own - remove it by hand."); return $null }
+            }
+            # 2) close it, then remove
+            try { Add-Type -AssemblyName Microsoft.VisualBasic -ErrorAction SilentlyContinue } catch { }
+            $plan = @($plan | Group-Object { $_.Path } | ForEach-Object { $_.Group[0] })
+            foreach ($it in $plan) {
+                $pth = [string]$it.Path
+                foreach ($pr in @(Get-Process -ErrorAction SilentlyContinue)) {
+                    $pp = ''; try { $pp = [string]$pr.Path } catch { }
+                    if (-not $pp) { continue }
+                    if ((($it.Kind -eq 'File') -and ($pp -eq $pth)) -or (($it.Kind -eq 'Folder') -and $pp.StartsWith($pth + '\', [StringComparison]::OrdinalIgnoreCase))) { try { Stop-Process -Id $pr.Id -Force -ErrorAction SilentlyContinue } catch { } }
+                }
+            }
+            Start-Sleep -Milliseconds 500
+            foreach ($it in $plan) {
+                $pth = [string]$it.Path
+                try {
+                    if ($it.Kind -eq 'File') { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($pth, 'OnlyErrorDialogs', 'SendToRecycleBin') }
+                    else {
+                        $size = 0L; try { $size = [int64](Get-ChildItem -LiteralPath $pth -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum } catch { }
+                        if ($size -gt 1GB) { Remove-Item -LiteralPath $pth -Recurse -Force -ErrorAction Stop }
+                        else { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($pth, 'OnlyErrorDialogs', 'SendToRecycleBin') }
+                    }
+                } catch { try { Remove-Item -LiteralPath $pth -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
+                if (Test-Path -LiteralPath $pth) { $sync.Queue.Enqueue("log|$id|Could not remove $pth (is it still open?)"); return -1 }
+                $sync.Queue.Enqueue("log|$id|Removed (it was not registered in Windows - found through its shortcut): $pth")
+            }
+            foreach ($l in $lnks) { try { Remove-Item -LiteralPath $l -Force -ErrorAction SilentlyContinue } catch { } }
+            $sync.Queue.Enqueue("log|$id|Removed its shortcut(s): " + (($lnks | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_) } | Select-Object -Unique) -join ', '))
+            try { Update-ShellIcons } catch { }
+            return 0
+        }
         function Find-Leftovers($app, $fp) {
             if ($app.Source -eq 'msstore') { return 0 }
             $keys = @(); $pubKeys = @()
@@ -8658,8 +8725,9 @@ $worker = {
                 # winget could not match the installed program to this package id (0x8A150014): try the other ways of removing it
                 if (($code -eq -1978335212) -and -not $sync.Cancel) {
                     $fb = Remove-ByFallback $app (($app.Source -ne 'direct') -and ($app.Source -ne 'nvapp'))
+                    if ($null -eq $fb) { try { $fb = Remove-ByShortcut $app } catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)") } }
                     if ($null -ne $fb) { $code = [int]$fb }
-                    else { $sync.Queue.Enqueue("log|$($app.Id)|Nothing to remove was found (winget, Store packages and Programs and Features) - it may already be gone. Press F5 to re-scan.") }
+                    else { $sync.Queue.Enqueue("log|$($app.Id)|Nothing to remove was found (winget, Store packages, Programs and Features, shortcuts) - it may already be gone. Press F5 to re-scan.") }
                 }
                 # Some uninstallers (Opera...) start their own window and hand back at once: winget then says "uninstalled"
                 # while that window still waits for an answer. MeshalBox keeps answering it (up to 90 s) until the program
