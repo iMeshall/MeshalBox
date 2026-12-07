@@ -7383,7 +7383,7 @@ $worker = {
                     }
                 } catch { try { Remove-Item -LiteralPath $pth -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
                 if (Test-Path -LiteralPath $pth) { $sync.Queue.Enqueue("log|$id|Could not remove $pth (is it still open?)"); return -1 }
-                $sync.Queue.Enqueue("log|$id|Removed (it was not registered in Windows - found through its shortcut): $pth")
+                $sync.Queue.Enqueue("log|$id|Removed (it was not registered in Windows - found by its program file): $pth")
             }
             if ($lnks.Count -gt 0) {
                 foreach ($l in $lnks) { try { Remove-Item -LiteralPath $l -Force -ErrorAction SilentlyContinue } catch { } }
