@@ -3924,6 +3924,24 @@ function Test-Match {
     return ($A.NameEn.IndexOf($Q, $ic) -ge 0) -or ($A.NameAr.IndexOf($Q, $ic) -ge 0) -or ($A.Id.IndexOf($Q, $ic) -ge 0)
 }
 
+# How many cards fill the visible area (+ one row): only these are created before the next frame, the rest streams in
+# right after. Each card is a full template (logo, texts, badges), so drawing 36 where ~12 are visible cost the first
+# frame (start-up and every category switch) twice the work. Before the first layout the window size is used.
+function Get-FirstBatchCount {
+    try {
+        $w = $script:svApps.ViewportWidth; $h = $script:svApps.ViewportHeight
+        if (($w -lt 100) -or ($h -lt 100)) {
+            $w = $window.ActualWidth; $h = $window.ActualHeight
+            if ($w -le 0) { $w = $window.Width }; if ($h -le 0) { $h = $window.Height }
+            if ($window.WindowState -eq 'Maximized') { $w = [System.Windows.SystemParameters]::WorkArea.Width; $h = [System.Windows.SystemParameters]::WorkArea.Height }
+            $w = $w - 260; $h = $h - 200          # side bar, header, bottom bar (a little generous)
+        }
+        if ($script:ViewMode -eq 'list') { $cols = 1; $rows = [Math]::Ceiling($h / 56.0) + 2 }
+        else { $cols = [Math]::Max(1, [int][Math]::Floor($w / 304.0)); $rows = [Math]::Ceiling($h / 194.0) + 1 }
+        return [int][Math]::Min(36, [Math]::Max(12, $cols * $rows))
+    } catch { return 36 }
+}
+
 function Add-GridBatch {
     param([int]$Count)
     $end = [math]::Min($script:GridPos + $Count, $script:CurrentList.Count)
@@ -4972,7 +4990,7 @@ function Refresh-Grid {
     $script:GridTimer.Stop()
     $script:GridItems.Clear()
     $script:GridPos = 0
-    Add-GridBatch 36                                   # first screen appears immediately
+    Add-GridBatch (Get-FirstBatchCount)                # first screen appears immediately
     if ($script:GridPos -lt $list.Count) { $script:GridTimer.Start() }   # the rest streams in without freezing the UI
     $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]
     if ($hasQ) {
@@ -11271,10 +11289,10 @@ function Invoke-ListSwap {
     }
     finally {
         $script:GridPos = 0
-        $first = 36
+        $first = Get-FirstBatchCount          # the visible cards (+ one row); the rest streams in right after
         if ($DeferStream -and (-not $ToTop) -and $off -gt 0 -and $ext -gt 0 -and $script:CurrentList.Count -gt 0) {
             # scrolled down: build enough cards to cover the part the person is looking at
-            $first = [Math]::Max(36, [int][Math]::Ceiling((($off + $vh) / $ext) * $script:CurrentList.Count) + 12)
+            $first = [Math]::Max($first, [int][Math]::Ceiling((($off + $vh) / $ext) * $script:CurrentList.Count) + 12)
         }
         if ($ToTop) { $script:PendingScroll = $null; try { $script:svApps.ScrollToTop() } catch { } } else { $script:PendingScroll = $off }
         Add-GridBatch $first
