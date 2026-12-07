@@ -2001,8 +2001,12 @@ function Get-IconSlug([string]$Name) {
 }
 $catSw = [System.Diagnostics.Stopwatch]::StartNew()
 $catBuilt = $false
+# packages made only for ARM PCs (".arm64" ids) cannot install on a normal x64 / x86 PC: they are listed on ARM only
+$osArm = (([string]$env:PROCESSOR_ARCHITECTURE + ' ' + [string]$env:PROCESSOR_ARCHITEW6432) -match 'ARM64')
+$catApps = @($catalog.apps)
+if (-not $osArm) { $catApps = @($catApps | Where-Object { -not ([string]$_.id).EndsWith('.arm64', [StringComparison]::OrdinalIgnoreCase) }) }
 try {
-    $script:CatalogSkipped += [MeshalCatalog]::Build(@($catalog.apps), $script:Apps, $script:ById, $TileOverride, $StoreGlyph, [string[]]$palette, $domCount)
+    $script:CatalogSkipped += [MeshalCatalog]::Build($catApps, $script:Apps, $script:ById, $TileOverride, $StoreGlyph, [string[]]$palette, $domCount)
     $catBuilt = $true
     $script:BootDetails.Add(('app catalog: {0} apps built in compiled code in {1:N0} ms' -f $script:Apps.Count, $catSw.Elapsed.TotalMilliseconds))
 }
@@ -2011,7 +2015,7 @@ catch {
     $script:BootDetails.Add('app catalog: compiled build failed (' + $_.Exception.Message + ') - PowerShell loop used')
     $script:Apps.Clear(); $script:ById.Clear(); $script:CatalogSkipped = 0
 }
-if (-not $catBuilt) { foreach ($e in $catalog.apps) {
+if (-not $catBuilt) { foreach ($e in $catApps) {
     if (-not $e.id -or -not $e.en) { continue }
     # Safety: ids are placed into a cmd.exe command line, so only allow winget-style ids (or https links for 'web' entries)
     # MeshalBox never opens websites by itself: plain 'web' entries are not listed. A web configurator is a 'webtool' entry:
@@ -6530,6 +6534,11 @@ $worker = {
                     if ($us -match '^"?([^"]+?\.exe)') { $ud = Split-Path -Parent ([Environment]::ExpandEnvironmentVariables($Matches[1])); if ($ud) { $dirs += $ud } }
                     foreach ($d in @($dirs | Select-Object -Unique)) {
                         if ((-not $d) -or (-not (Test-Path -LiteralPath $d))) { continue }
+                        # the catalog names the program file (portable apps keep it in a sub-folder such as "Cemu_2.6\Cemu.exe")
+                        if ($app.Exe) {
+                            $hitE = Get-ChildItem -LiteralPath $d -Filter ([string]$app.Exe) -File -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1
+                            if ($hitE) { return $hitE.FullName }
+                        }
                         $exes = @(Get-ChildItem -LiteralPath $d -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch $badRx })
                         $best = $null
                         foreach ($e in $exes) {
@@ -6539,6 +6548,13 @@ $worker = {
                         }
                         if ((-not $best) -and $exes.Count -eq 1) { $best = $exes[0] }
                         if ($best) { return $best.FullName }
+                        # one folder deeper (an unpacked archive often has a single version folder): only a file named like the app
+                        foreach ($sd in @(Get-ChildItem -LiteralPath $d -Directory -ErrorAction SilentlyContinue | Select-Object -First 8)) {
+                            foreach ($e in @(Get-ChildItem -LiteralPath $sd.FullName -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch $badRx })) {
+                                $bn = Get-Norm ([System.IO.Path]::GetFileNameWithoutExtension($e.Name))
+                                foreach ($k in $keys) { if ($bn.Length -ge 3 -and ($bn -eq $k -or $bn.Contains($k))) { return $e.FullName } }
+                            }
+                        }
                     }
                 }
             }
@@ -6766,8 +6782,55 @@ $worker = {
                 if (-not $w.Logged) { $w.Logged = $true; $sync.Queue.Enqueue("log|$($w.Id)|Closed the web page $($w.Name)'s uninstaller opened ($($pr.ProcessName).exe) - MeshalBox never opens websites.") }
             }
         }
+        # Is this window's process really part of the removal? A program the person opens meanwhile (Snipping Tool, Task
+        # Manager, anything from the taskbar or Start) also "started after the removal began" - it must never be answered.
+        # Not answered: Windows' own programs (Windows folder / Store apps), and processes started by the shell or by Windows'
+        # app host. Windows Installer (msiexec) dialogs stay allowed: they belong to MSI removals.
+        function Test-UninstallerProc([int]$ProcId) {
+            if (-not $uiaState.ProcOk) { $uiaState.ProcOk = @{} }
+            if ($uiaState.ProcOk.ContainsKey($ProcId)) { return $uiaState.ProcOk[$ProcId] }
+            $ok = $true
+            try {
+                $cp = Get-CimInstance Win32_Process -Filter "ProcessId=$ProcId" -ErrorAction Stop
+                $path = [string]$cp.ExecutablePath
+                $name = [string]$cp.Name
+                $cached = ($path -and $env:WINDIR -and ($path.StartsWith((Join-Path $env:WINDIR 'Installer') + '\', [StringComparison]::OrdinalIgnoreCase) -or $path.StartsWith((Join-Path $env:WINDIR 'Temp') + '\', [StringComparison]::OrdinalIgnoreCase)))
+                if (($name -notmatch '(?i)^(msiexec|rundll32)\.exe$') -and (-not $cached)) {
+                    if ($path -and $env:WINDIR -and $path.StartsWith($env:WINDIR + '\', [StringComparison]::OrdinalIgnoreCase)) { $ok = $false }
+                    if ($path -match '(?i)\\WindowsApps\\') { $ok = $false }
+                }
+                if ($ok -and $cp.ParentProcessId) {
+                    $par = ''; try { $par = (Get-Process -Id ([int]$cp.ParentProcessId) -ErrorAction Stop).ProcessName } catch { }
+                    if ($par -match '(?i)^(explorer|sihost|svchost|RuntimeBroker|ApplicationFrameHost|StartMenuExperienceHost|SearchHost|ShellExperienceHost|Taskmgr)$') { $ok = $false }
+                }
+            } catch { }
+            $uiaState.ProcOk[$ProcId] = $ok
+            return $ok
+        }
+        # Removing a program that adds itself to Explorer's right-click menu (7-Zip, WinRAR...) can make Windows Explorer stop
+        # (taskbar and desktop gone). If Explorer is missing for two checks in a row, it is started again as the normal user.
+        function Test-RestoreExplorer {
+            try {
+                $sid = (Get-Process -Id $PID).SessionId
+                $exp = @(Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $sid })
+                if ($exp.Count -gt 0) { $uiaState.ExpMiss = 0; return }
+                $uiaState.ExpMiss = [int]$uiaState.ExpMiss + 1
+                if ($uiaState.ExpMiss -lt 2) { return }           # give Windows' own restart a moment first
+                $uiaState.ExpMiss = 0
+                $tn = 'MeshalBox_explorer_' + [guid]::NewGuid().ToString('N')
+                $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+                $act = New-ScheduledTaskAction -Execute (Join-Path $env:WINDIR 'explorer.exe')
+                $prn = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Limited
+                [void](Register-ScheduledTask -TaskName $tn -Action $act -Principal $prn -Force)
+                Start-ScheduledTask -TaskName $tn
+                Start-Sleep -Milliseconds 1500
+                Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
+                $sync.Queue.Enqueue("log||Windows Explorer had stopped during the removal (the taskbar and desktop disappear) - MeshalBox started it again.")
+            } catch { }
+        }
         function Invoke-AutoConfirm($pidsBefore) {
             try { Invoke-PostUninstallWatch } catch { }
+            try { Test-RestoreExplorer } catch { }
             if (-not $pidsBefore) { return }
             try {
                 if ($null -eq $uiaState.Ready) { try { Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes; $uiaState.Ready = $true } catch { $uiaState.Ready = $false } }
@@ -6793,6 +6856,7 @@ $worker = {
                         if ($last -and (((Get-Date) - $last).TotalSeconds -lt 3)) { continue }   # give the window time to react
                         $pnW = ''; try { $pnW = (Get-Process -Id $bw.Pid -ErrorAction Stop).ProcessName } catch { continue }
                         if ($pnW -match '(?i)^(explorer|meshalbox|powershell|pwsh|iexplore|openwith)$') { continue }
+                        if (-not (Test-UninstallerProc ([int]$bw.Pid))) { continue }
                         [MeshalWinButtons]::Press([long]$bw.H)
                         $uiaState.Pressed[[string]$bw.H] = Get-Date
                         $sync.Queue.Enqueue("log||Answered the uninstaller's question for you: '$($bw.T)' ($pnW).")
@@ -6808,6 +6872,7 @@ $worker = {
                     $pn = ''; try { $pn = (Get-Process -Id $wp -ErrorAction Stop).ProcessName } catch { continue }
                     if ($pn -match '(?i)^(explorer|meshalbox|powershell|pwsh|searchhost|startmenuexperiencehost|shellexperiencehost|textinputhost|iexplore|openwith)$') { continue }
                     try { if (([string]$w.Current.Name) -match '(?i)^Application Unavailable$') { continue } } catch { }
+                    if (-not (Test-UninstallerProc $wp)) { continue }
                     $pick = $null
                     $allBtn = @($w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond))
                     foreach ($b in $allBtn) {
@@ -6838,6 +6903,22 @@ $worker = {
         }
         # Known uninstallers with their quiet switches. Returns 0 when the program is gone, $null when this does not apply
         # (then winget is used as usual).
+        # NSIS uninstallers (RetroArch and many others) always have a quiet mode ("/S"), even when their Programs-and-Features
+        # entry does not say so. Without it winget runs them with their windows ("Uninstall", then "Finish") waiting for the person.
+        function Test-NsisExe([string]$p) {
+            try {
+                if ((-not $p) -or (-not (Test-Path -LiteralPath $p))) { return $false }
+                $fs = [System.IO.File]::OpenRead($p)
+                try {
+                    if ($fs.Length -gt 64MB) { return $false }
+                    $n = [int][math]::Min($fs.Length, 8MB)
+                    $buf = New-Object byte[] $n
+                    [void]$fs.Read($buf, 0, $n)
+                } finally { $fs.Close() }
+                $txt = [System.Text.Encoding]::ASCII.GetString($buf)
+                return ($txt.Contains('NullsoftInst') -or $txt.Contains('Nullsoft.NSIS'))
+            } catch { return $false }
+        }
         function Invoke-KnownQuietUninstall($app) {
             $entries = @(Get-ArpEntries $app | Where-Object { $_.UninstallString })
             if ($entries.Count -eq 0) { return $null }
@@ -6856,6 +6937,10 @@ $worker = {
                 }
                 elseif ($u -match '(?i)\\Update\.exe"?\s+--uninstall') {                     # Squirrel (Discord and others)
                     $cmd = $u; if ($cmd -notmatch '(?i)\s-s(\s|$)') { $cmd += ' -s' }
+                }
+                elseif ((-not ([string]$e.QuietUninstallString).Trim()) -and ($u -notmatch '(?i)msiexec')) {
+                    $ux = Get-CmdExe $u
+                    if ($ux -and ($ux -match '(?i)\.exe$') -and (Test-NsisExe $ux)) { $cmd = '"' + $ux + '" /S' }   # NSIS: quiet mode
                 }
                 if (-not $cmd) { continue }
                 $sync.Queue.Enqueue("log|$($app.Id)|Removing $([string]$e.DisplayName) with its own uninstaller (quiet)...")
@@ -7847,6 +7932,21 @@ $worker = {
             if ($cmd) { return $cmd.Source }
             return $null
         }
+        # Programs whose installer would drop the whole program in a Desktop folder (Tor Browser) are put in a proper folder
+        # instead. They register nowhere (no Programs-and-Features entry, unknown to "winget list"): installed = the program
+        # file exists, and removing them = closing them and deleting that folder (to the Recycle Bin).
+        function Get-FixedLoc([string]$Id) {
+            switch ($Id) {
+                'TorProject.TorBrowser' {
+                    return @{ Dir = (Join-Path $env:LOCALAPPDATA 'Programs\Tor Browser'); Exe = 'Browser\firefox.exe'
+                        # the installer starts Tor Browser by itself; once that window is closed its tor.exe can stay behind and
+                        # lock the data folder, so the first real start fails ("The Tor process has stopped working")
+                        Leftover = @('tor'); Lock = 'Browser\TorBrowser\Data\Tor\lock'
+                        OldDesktop = 'Tor Browser'; Lnk = 'Tor Browser.lnk' }
+                }
+            }
+            return $null
+        }
         function Get-PortableDir($app) {
             $d = ([string]$app.Dir -replace '[^A-Za-z0-9._-]', '')
             return (Join-Path $env:LOCALAPPDATA $d)
@@ -8292,6 +8392,43 @@ $worker = {
 
             # ---- Uninstall mode ----
             if ($mode -eq 'uninstall') {
+                $flu = Get-FixedLoc ([string]$app.Id)
+                if ($flu) {
+                    $sync.Queue.Enqueue("start|$($app.Id)|")
+                    $code = -1
+                    try {
+                        $dirs = @($flu.Dir)
+                        # an older install that its own installer put on the Desktop (only a folder that really is that program)
+                        foreach ($dk in @($desktop, $publicDesktop)) {
+                            if (-not $dk) { continue }
+                            $od = Join-Path $dk ([string]$flu.OldDesktop)
+                            if (Test-Path -LiteralPath (Join-Path $od ([string]$flu.Exe))) { $dirs += $od }
+                        }
+                        # close it first (only processes running from these folders)
+                        foreach ($pr in @(Get-Process -ErrorAction SilentlyContinue)) {
+                            $pp = ''; try { $pp = [string]$pr.Path } catch { }
+                            if (-not $pp) { continue }
+                            foreach ($d in $dirs) { if ($pp.StartsWith($d, [StringComparison]::OrdinalIgnoreCase)) { try { Stop-Process -Id $pr.Id -Force -ErrorAction SilentlyContinue } catch { }; break } }
+                        }
+                        Start-Sleep -Milliseconds 500
+                        try { Add-Type -AssemblyName Microsoft.VisualBasic -ErrorAction SilentlyContinue } catch { }
+                        foreach ($d in $dirs) {
+                            if (-not (Test-Path -LiteralPath $d)) { continue }
+                            try { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($d, 'OnlyErrorDialogs', 'SendToRecycleBin') }
+                            catch { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+                            if (Test-Path -LiteralPath $d) { $sync.Queue.Enqueue("log|$($app.Id)|Could not remove $d (is it still open?)") }
+                            else { $sync.Queue.Enqueue("log|$($app.Id)|Moved to the Recycle Bin: $d") }
+                        }
+                        foreach ($dk in @($desktop, $publicDesktop, [Environment]::GetFolderPath('Programs'))) {
+                            try { if ($dk) { $f = Join-Path $dk ([string]$flu.Lnk); if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue } } } catch { }
+                        }
+                        try { Update-ShellIcons } catch { }
+                        $left = @($dirs | Where-Object { Test-Path -LiteralPath (Join-Path $_ ([string]$flu.Exe)) })
+                        if ($left.Count -eq 0) { $code = 0 }
+                    } catch { $sync.Queue.Enqueue("log|$($app.Id)|$($_.Exception.Message)") }
+                    $sync.Queue.Enqueue("done|$($app.Id)|$code")
+                    continue
+                }
                 if ($app.Id -eq 'Microsoft.Edge') {
                     $sync.Queue.Enqueue("start|$($app.Id)|")
                     $code = -1
@@ -8462,15 +8599,19 @@ $worker = {
                 if ((@(0, 3010) -contains $code) -and $unPids -and -not $sync.Cancel) {
                     $core = Get-NameCore ([string]$app.Name)
                     $swU = [System.Diagnostics.Stopwatch]::StartNew()
+                    $waitedU = $false
                     while ($swU.Elapsed.TotalSeconds -lt 90) {
                         $still = @()
                         try { $still = @(Get-ArpFast | Where-Object { $_.DisplayName -and ((Get-NameCore ([string]$_.DisplayName)) -eq $core) }) } catch { }
                         if ($still.Count -eq 0) { break }
                         if ($swU.Elapsed.TotalSeconds -lt 1) { $sync.Queue.Enqueue("log|$($app.Id)|Waiting for its uninstaller to finish...") }
+                        $waitedU = $true
                         Invoke-AutoConfirm $unPids
                         if ($sync.Cancel) { break }
                         Start-Sleep -Milliseconds 800
                     }
+                    # the program has left Programs and Features, but its uninstaller may still show a last page ("Finish" / "Close")
+                    if ($waitedU -and -not $sync.Cancel) { for ($fz = 0; $fz -lt 4; $fz++) { Invoke-AutoConfirm $unPids; Start-Sleep -Milliseconds 700 } }
                 }
                 if ($sync.Cancel -and (@(0, 3010, -1978334967) -notcontains $code)) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
                 if (@(0, 3010, -1978334967) -contains $code) {
@@ -8771,6 +8912,17 @@ $worker = {
                 'Opera.OperaAir' = '/launchopera=0 /setdefaultbrowser=0'
             }
             if ($noLaunch.ContainsKey([string]$app.Id)) { $wcmd += ' --custom "' + $noLaunch[[string]$app.Id] + '"' }
+            # installers that put the whole program in a folder on the Desktop (Tor Browser) get a proper place instead,
+            # and the desktop shortcut then points straight at the program file inside it
+            $fixedLoc = @{}
+            $flx = Get-FixedLoc ([string]$app.Id)
+            if ($flx) { $fixedLoc[[string]$app.Id] = $flx }
+            $exeHint = ''
+            if ($fixedLoc.ContainsKey([string]$app.Id)) {
+                $fl = $fixedLoc[[string]$app.Id]
+                $wcmd += ' --location "' + $fl.Dir + '"'
+                $exeHint = Join-Path $fl.Dir $fl.Exe
+            }
             # the program is watched from the start: a window it opens during the install is closed at once
             try { Add-LaunchWatch $app $pidsBefore } catch { }
             # always name the source: without it winget also asks the Microsoft Store source about every WinGet package (seconds per app)
@@ -8806,10 +8958,32 @@ $worker = {
                         # keep closing new windows of it at once for ~2 s (instead of a plain wait), before anyone sees them
                         for ($lq = 0; $lq -lt 5; $lq++) { try { Invoke-LaunchWatch -Live } catch { }; Start-Sleep -Milliseconds 400 }
                     }   # the shortcut step below waits more only if needed
-                    $made = @(Ensure-DesktopShortcut $app $before)
+                    if ($exeHint -and (-not (Test-Path -LiteralPath $exeHint))) { $exeHint = '' }
+                    $made = @(Ensure-DesktopShortcut $app $before $exeHint)
                     if ($made.Count -gt 0) { $sync.Queue.Enqueue("shortcut|$($app.Id)|$($made -join ', ')") }
                 } catch { }
                 try { Add-EmulatorExtras $app } catch { }
+                # background processes the installer's own start left behind (only those running from this app's folder)
+                if ($fixedLoc.ContainsKey([string]$app.Id)) {
+                    $fl = $fixedLoc[[string]$app.Id]
+                    try {
+                        foreach ($pn in @($fl.Leftover)) {
+                            if (-not $pn) { continue }
+                            foreach ($pr in @(Get-Process -Name $pn -ErrorAction SilentlyContinue)) {
+                                $pp = ''; try { $pp = [string]$pr.Path } catch { }
+                                if ($pp -and $pp.StartsWith($fl.Dir, [StringComparison]::OrdinalIgnoreCase)) {
+                                    Stop-Process -Id $pr.Id -Force -ErrorAction SilentlyContinue
+                                    $sync.Queue.Enqueue("log|$($app.Id)|Closed $pn.exe left running by the installer.")
+                                }
+                            }
+                        }
+                        if ($fl.Lock) {
+                            Start-Sleep -Milliseconds 300
+                            $lk = Join-Path $fl.Dir $fl.Lock
+                            if (Test-Path -LiteralPath $lk) { Remove-Item -LiteralPath $lk -Force -ErrorAction SilentlyContinue }
+                        }
+                    } catch { }
+                }
                 # keep watching a few seconds after the install (some programs open a moment later), then let go
                 foreach ($lw in @($launchWatch)) { if ($lw.Id -eq [string]$app.Id) { $lw.Until = (Get-Date).AddSeconds(8) } }
                 try { Invoke-LaunchWatch 0 } catch { }
@@ -8819,6 +8993,7 @@ $worker = {
         # programs that open a moment after their installer finished (the last app of the list especially)
         if ($mode -ne 'uninstall') { try { Invoke-LaunchWatch 5000 } catch { } }
         while (($postUnWatch.Count -gt 0) -and -not $sync.Cancel) { try { Invoke-PostUninstallWatch } catch { break }; Start-Sleep -Milliseconds 400 }
+        if ($mode -eq 'uninstall') { try { Test-RestoreExplorer; Start-Sleep -Milliseconds 1500; Test-RestoreExplorer } catch { } }
     }
     finally {
         $sync.Queue.Enqueue('finished||')
@@ -8982,7 +9157,17 @@ $scanWorker = {
                     if ($text -match $rx) { $hit = $true }
                 }
             }
-            if ($a.Source -eq 'portable') {
+            if ($a.Id -eq 'TorProject.TorBrowser') {
+                # Tor Browser registers nowhere: installed when its program file exists (MeshalBox's folder, or an older Desktop install)
+                $hit = $false
+                try {
+                    foreach ($tp in @((Join-Path $env:LOCALAPPDATA 'Programs\Tor Browser\Browser\firefox.exe'),
+                            (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Tor Browser\Browser\firefox.exe'))) {
+                        if (Test-Path -LiteralPath $tp) { $hit = $true }
+                    }
+                } catch { }
+            }
+            elseif ($a.Source -eq 'portable') {
                 # no Programs-and-Features entry: it is installed when its program file exists
                 try { if (Test-Path -LiteralPath (Join-Path (Join-Path $env:LOCALAPPDATA ([string]$a.Dir)) ([string]$a.Exe))) { $hit = $true } } catch { }
             }
