@@ -230,7 +230,8 @@ if (-not ('MeshalApp' -as [type])) {
                  [System.Windows.Media.Imaging.BitmapSource].Assembly.Location,
                  [System.Windows.DependencyObject].Assembly.Location,
                  [System.Windows.Markup.IUriContext].Assembly.Location,
-                 [System.Windows.FrameworkElement].Assembly.Location)      # PresentationFramework: MeshalSnap (theme switch picture). System.Xaml: BitmapFrame (used by MeshalImg.LoadBitmap) implements IUriContext
+                 [System.Windows.FrameworkElement].Assembly.Location,
+                 [psobject].Assembly.Location)      # System.Management.Automation: MeshalCatalog reads the catalog's JSON objects      # PresentationFramework: MeshalSnap (theme switch picture). System.Xaml: BitmapFrame (used by MeshalImg.LoadBitmap) implements IUriContext
     $MeshalTypesSrc = @'
 using System;
 using System.ComponentModel;
@@ -323,6 +324,200 @@ public class MeshalApp : INotifyPropertyChanged
 
     private double _iconSize = 32;
     public double IconSize { get { return _iconSize; } set { _iconSize = value; Raise("IconSize"); } }
+}
+// The app list (applications.json -> MeshalApp cards), built in compiled code: the same checks and rules as the PowerShell
+// loop it replaces (that loop stays as the fallback), about 250 ms faster at start-up. PowerShell's own rules are kept:
+// comparisons and -match are case-insensitive, "empty" means $null / "" / $false / 0 / empty list, [string] of a list joins it.
+public static class MeshalCatalog
+{
+    const System.Text.RegularExpressions.RegexOptions RO = System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant;
+    static readonly System.Text.RegularExpressions.Regex ReWeb = new System.Text.RegularExpressions.Regex(@"^https?://[A-Za-z0-9.\-]+(/[^\s""&|<>^]*)?$", RO);
+    static readonly System.Text.RegularExpressions.Regex ReId = new System.Text.RegularExpressions.Regex(@"^[A-Za-z0-9][A-Za-z0-9.\-_+]*$", RO);
+    static readonly System.Text.RegularExpressions.Regex ReDirect = new System.Text.RegularExpressions.Regex(@"^https://[^\s""&|<>^]+\.(exe|zip)$", RO);
+    static readonly System.Text.RegularExpressions.Regex ReHttps = new System.Text.RegularExpressions.Regex(@"^https://[^\s""&|<>^]+$", RO);
+    static readonly System.Text.RegularExpressions.Regex ReFile = new System.Text.RegularExpressions.Regex(@"^[A-Za-z0-9._-]+\.(exe|zip)$", RO);
+    static readonly System.Text.RegularExpressions.Regex ReRepo = new System.Text.RegularExpressions.Regex(@"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$", RO);
+    static readonly System.Text.RegularExpressions.Regex ReAsset = new System.Text.RegularExpressions.Regex(@"^[A-Za-z0-9_.\-\\*+?|()\[\]^$]+$", RO);
+    static readonly System.Text.RegularExpressions.Regex ReDir = new System.Text.RegularExpressions.Regex(@"^[A-Za-z0-9._-]+$", RO);
+    static readonly System.Text.RegularExpressions.Regex ReExe = new System.Text.RegularExpressions.Regex(@"^[A-Za-z0-9._-]+\.exe$", RO);
+    static readonly System.Text.RegularExpressions.Regex ReDevId = new System.Text.RegularExpressions.Regex(@"^[0-9A-Fa-f]{4}:([0-9A-Fa-f]{4}|\*)$", RO);
+    static readonly System.Text.RegularExpressions.Regex ReHttp = new System.Text.RegularExpressions.Regex(@"^https?://", RO);
+    static readonly System.Text.RegularExpressions.Regex ReNotAlnum = new System.Text.RegularExpressions.Regex(@"[^a-zA-Z0-9]", RO);
+    static readonly System.Text.RegularExpressions.Regex RePlus = new System.Text.RegularExpressions.Regex(@"\+", RO);
+    static readonly System.Text.RegularExpressions.Regex ReSlug = new System.Text.RegularExpressions.Regex(@"[^a-z0-9]+", RO);
+
+    static object Base(object v)
+    {
+        System.Management.Automation.PSObject ps = v as System.Management.Automation.PSObject;
+        return (ps != null && !(ps.BaseObject is System.Management.Automation.PSCustomObject)) ? ps.BaseObject : v;
+    }
+    // $o.name (null when the property does not exist)
+    static object P(object o, string name)
+    {
+        if (o == null) return null;
+        System.Management.Automation.PSObject ps = o as System.Management.Automation.PSObject;
+        if (ps == null) ps = System.Management.Automation.PSObject.AsPSObject(o);
+        System.Management.Automation.PSPropertyInfo pi = ps.Properties[name];
+        return pi == null ? null : pi.Value;
+    }
+    // PowerShell's "if ($v)"
+    static bool T(object v)
+    {
+        v = Base(v);
+        if (v == null) return false;
+        if (v is string) return ((string)v).Length > 0;
+        if (v is bool) return (bool)v;
+        if (v is int || v is long || v is double || v is decimal || v is float || v is short || v is byte) return System.Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture) != 0;
+        System.Collections.IEnumerable en = v as System.Collections.IEnumerable;
+        if (en != null && !(v is System.Management.Automation.PSObject))
+        {
+            int n = 0; object first = null;
+            foreach (object x in en) { if (n == 0) first = x; n++; if (n > 1) return true; }
+            return n == 1 && T(first);
+        }
+        return true;
+    }
+    // PowerShell's [string]$v
+    static string S(object v)
+    {
+        v = Base(v);
+        if (v == null) return "";
+        if (v is string) return (string)v;
+        System.Collections.IEnumerable en = v as System.Collections.IEnumerable;
+        if (en != null && !(v is System.Management.Automation.PSObject))
+        {
+            System.Collections.Generic.List<string> parts = new System.Collections.Generic.List<string>();
+            foreach (object x in en) parts.Add(S(x));
+            return string.Join(" ", parts.ToArray());
+        }
+        return System.Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture);
+    }
+    // @($v | ForEach-Object { [string]$_ })
+    static System.Collections.Generic.List<string> L(object v)
+    {
+        System.Collections.Generic.List<string> r = new System.Collections.Generic.List<string>();
+        object b = Base(v);
+        if (b == null) return r;
+        System.Collections.IEnumerable en = b as System.Collections.IEnumerable;
+        if (en != null && !(b is string) && !(b is System.Management.Automation.PSObject)) { foreach (object x in en) r.Add(S(x)); }
+        else r.Add(S(b));
+        return r;
+    }
+    // "$v -eq $true"
+    static bool IsTrue(object v)
+    {
+        v = Base(v);
+        if (v is bool) return (bool)v;
+        if (v is string) return string.Equals((string)v, "true", System.StringComparison.OrdinalIgnoreCase);
+        if (v is int || v is long || v is double || v is decimal) return System.Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture) == 1;
+        return false;
+    }
+    static bool Eq(string a, string b) { return string.Equals(a, b, System.StringComparison.OrdinalIgnoreCase); }
+
+    // returns how many entries were skipped by the safety checks
+    public static int Build(object[] entries, System.Collections.Generic.List<MeshalApp> apps, System.Collections.IDictionary byId,
+                            System.Collections.IDictionary tileOverride, System.Collections.IDictionary storeGlyph, string[] palette, System.Collections.IDictionary domCount)
+    {
+        int skipped = 0;
+        foreach (object e in entries)
+        {
+            if (!T(P(e, "id")) || !T(P(e, "en"))) continue;
+            string src = S(P(e, "source"));
+            if (Eq(src, "web")) { skipped++; continue; }
+            if (Eq(src, "webtool")) { if (!ReWeb.IsMatch(S(P(e, "web"))) || !T(P(e, "detect"))) { skipped++; continue; } }
+            string id = S(P(e, "id"));
+            if (!ReId.IsMatch(id)) { skipped++; continue; }
+            if (Eq(src, "direct"))
+            {
+                string url0 = S(P(e, "url"));
+                bool okUrl = ReDirect.IsMatch(url0) || (ReHttps.IsMatch(url0) && ReFile.IsMatch(S(P(e, "file"))));
+                if (!okUrl) { skipped++; continue; }
+            }
+            if (Eq(src, "portable"))
+            {
+                if (!ReRepo.IsMatch(S(P(e, "repo"))) || !ReAsset.IsMatch(S(P(e, "asset"))) || !ReDir.IsMatch(S(P(e, "dir"))) || !ReExe.IsMatch(S(P(e, "exe")))) { skipped++; continue; }
+            }
+            if (byId.Contains(id)) continue;
+
+            MeshalApp a = new MeshalApp();
+            a.Id = id; a.NameEn = S(P(e, "en"));
+            a.NameAr = T(P(e, "ar")) ? S(P(e, "ar")) : S(P(e, "en"));
+            a.Category = S(P(e, "category")); a.Domain = S(P(e, "domain"));
+            a.DescEn = T(P(e, "desc")) ? S(P(e, "desc")) : "";
+            a.DescAr = T(P(e, "descAr")) ? S(P(e, "descAr")) : a.DescEn;
+            a.Source = T(P(e, "source")) ? src : "";
+            if (T(P(e, "pkg"))) a.Pkg = S(P(e, "pkg"));
+            if (IsTrue(P(e, "lingers"))) a.Lingers = true;
+            if (IsTrue(P(e, "cli"))) a.Cli = true;
+            if (IsTrue(P(e, "webtool"))) a.WebTool = true;
+            object det = P(e, "detect");
+            if (T(det))
+            {
+                if (T(P(det, "kw"))) a.DetectKw = L(P(det, "kw")).ToArray();
+                if (T(P(det, "vid"))) { System.Collections.Generic.List<string> v = L(P(det, "vid")); for (int i = 0; i < v.Count; i++) v[i] = v[i].ToUpper(); a.DetectVid = v.ToArray(); }
+                if (T(P(det, "ids")))
+                {
+                    System.Collections.Generic.List<string> ids = new System.Collections.Generic.List<string>();
+                    foreach (string x in L(P(det, "ids"))) if (ReDevId.IsMatch(x)) ids.Add(x.ToUpper());
+                    a.DetectIds = ids.ToArray();
+                }
+                if (T(P(det, "group"))) a.DetectGroup = S(P(det, "group"));
+                if (T(P(det, "models"))) a.DetectModels = L(P(det, "models")).ToArray();
+                if (T(P(det, "priority"))) a.DetectPriority = System.Convert.ToInt32(Base(P(det, "priority")), System.Globalization.CultureInfo.InvariantCulture);
+            }
+            object inst = P(e, "installed");
+            if (T(inst))
+            {
+                if (T(P(inst, "names"))) a.InstNames = L(P(inst, "names")).ToArray();
+                if (T(P(inst, "paths"))) a.InstPaths = L(P(inst, "paths")).ToArray();
+            }
+            if (T(P(e, "url"))) a.Url = S(P(e, "url"));
+            if (T(P(e, "file"))) a.FileName = S(P(e, "file"));
+            if (Eq(src, "webtool")) { a.Url = S(P(e, "web")); a.DeviceOnly = true; }
+            if (T(P(e, "dir"))) a.Dir = S(P(e, "dir"));
+            if (T(P(e, "repo"))) a.Repo = S(P(e, "repo"));
+            if (T(P(e, "asset"))) a.Asset = S(P(e, "asset"));
+            if (T(P(e, "exe"))) a.Exe = S(P(e, "exe"));
+            if (T(P(e, "keep"))) a.Keep = L(P(e, "keep")).ToArray();
+            object ex = P(e, "extras"); if (T(ex) && T(P(ex, "folder"))) a.Extras = ex;
+            object dr = P(e, "driver"); if (T(dr) && T(P(dr, "url"))) a.Driver = dr;
+            if (tileOverride.Contains(a.Id)) a.TileForce = S(tileOverride[a.Id]);
+            string tile = S(P(e, "tile"));
+            if (Eq(tile, "black") || Eq(tile, "white")) a.TileForce = tile;
+            a.Initial = a.NameEn.Substring(0, 1).ToUpper();
+            if (string.IsNullOrEmpty(a.Domain) && storeGlyph.Contains(a.Id)) a.Initial = char.ConvertFromUtf32(System.Convert.ToInt32(Base(storeGlyph[a.Id]), System.Globalization.CultureInfo.InvariantCulture));
+            int sum = 0; foreach (char ch in a.Id) sum += (int)ch;
+            a.Color = palette[sum % palette.Length];
+            a.IconHost = a.Domain;
+            object icon = P(e, "icon");
+            if (T(icon))
+            {
+                a.IconSlug = S(icon); a.IconExplicit = true;
+                if (ReHttp.IsMatch(a.IconSlug))
+                {
+                    string lk = ReNotAlnum.Replace(ReHttp.Replace(a.IconSlug, ""), "_");
+                    if (lk.Length > 60) lk = lk.Substring(lk.Length - 60);
+                    a.IconKey = "icon-url-" + lk;
+                }
+                else a.IconKey = "icon-" + a.IconSlug;
+                if (IsTrue(P(e, "iconOnly"))) a.IconHost = "";
+            }
+            else
+            {
+                if (!Eq(a.Source, "msstore"))
+                {
+                    object dc = string.IsNullOrEmpty(a.Domain) ? null : domCount[a.Domain];
+                    if (string.IsNullOrEmpty(a.Domain) || (dc != null && System.Convert.ToInt64(Base(dc), System.Globalization.CultureInfo.InvariantCulture) == 1))
+                        a.IconSlug = ReSlug.Replace(RePlus.Replace(a.NameEn.ToLowerInvariant(), "plus"), "-").Trim('-');
+                }
+                if (!string.IsNullOrEmpty(a.Domain)) a.IconKey = a.Domain;
+                else if (!string.IsNullOrEmpty(a.IconSlug)) a.IconKey = "icon-" + a.IconSlug;
+            }
+            apps.Add(a);
+            byId[a.Id] = a;
+        }
+        return skipped;
+    }
 }
 // Language of every card in one compiled pass (was a PowerShell loop over 600+ cards at start-up and on every switch).
 // Same rules: name + description of the language, the category's name, a tip that is never empty, the status text.
@@ -1622,7 +1817,19 @@ foreach ($e in $catalog.apps) { if ($e.domain) { $domCount[[string]$e.domain]++ 
 function Get-IconSlug([string]$Name) {
     return (($Name.ToLowerInvariant() -replace '\+', 'plus' -replace '[^a-z0-9]+', '-').Trim('-'))
 }
-foreach ($e in $catalog.apps) {
+$catSw = [System.Diagnostics.Stopwatch]::StartNew()
+$catBuilt = $false
+try {
+    $script:CatalogSkipped += [MeshalCatalog]::Build(@($catalog.apps), $script:Apps, $script:ById, $TileOverride, $StoreGlyph, [string[]]$palette, $domCount)
+    $catBuilt = $true
+    $script:BootDetails.Add(('app catalog: {0} apps built in compiled code in {1:N0} ms' -f $script:Apps.Count, $catSw.Elapsed.TotalMilliseconds))
+}
+catch {
+    # anything unexpected: start again with the PowerShell loop below (same rules)
+    $script:BootDetails.Add('app catalog: compiled build failed (' + $_.Exception.Message + ') - PowerShell loop used')
+    $script:Apps.Clear(); $script:ById.Clear(); $script:CatalogSkipped = 0
+}
+if (-not $catBuilt) { foreach ($e in $catalog.apps) {
     if (-not $e.id -or -not $e.en) { continue }
     # Safety: ids are placed into a cmd.exe command line, so only allow winget-style ids (or https links for 'web' entries)
     # MeshalBox never opens websites by itself: plain 'web' entries are not listed. A web configurator is a 'webtool' entry:
@@ -1700,7 +1907,7 @@ foreach ($e in $catalog.apps) {
     }
     $script:Apps.Add($a)
     $script:ById[$a.Id] = $a
-}
+} }
 
 
 Add-BootMark 'app catalog (read + build the list)'
@@ -5108,11 +5315,13 @@ function Apply-BundledLogos {
     # all bundled logos are decoded first, on every CPU core at once (MeshalImg.LoadManyBytes); the loop below only
     # puts them on the cards. A logo that did not decode there is decoded the usual way.
     $pre = @{}
+    $nameOf = @{}      # each app's logo file name, worked out once (it was computed again in the loop below)
     try {
         $la = New-Object System.Collections.Generic.List[object]; $lb = New-Object System.Collections.Generic.List[byte[]]
         foreach ($a in $script:Apps) {
             if ($a.HasIcon) { continue }
-            $b0 = $script:LogoBytes[(Get-SafeLogoName $a.Id)]
+            $nm0 = Get-SafeLogoName $a.Id; $nameOf[$a] = $nm0
+            $b0 = $script:LogoBytes[$nm0]
             if ($b0) { $la.Add($a); $lb.Add([byte[]]$b0) }
         }
         if ($lb.Count -gt 0) {
@@ -5123,7 +5332,7 @@ function Apply-BundledLogos {
     Step-Detail ('decode ' + $pre.Count + ' (all cores)')
     foreach ($a in $script:Apps) {
         if ($a.HasIcon) { continue }
-        $ln0 = Get-SafeLogoName $a.Id
+        $ln0 = $nameOf[$a]; if ($null -eq $ln0) { $ln0 = Get-SafeLogoName $a.Id }
         $bytes = $script:LogoBytes[$ln0]
         if (-not $bytes) { continue }
         try {
