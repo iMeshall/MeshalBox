@@ -394,6 +394,7 @@
     },
     {
       "id": "Gyan.FFmpeg",
+      "cli": true,
       "en": "FFmpeg",
       "ar": "إف إف إم بيج",
       "category": "Media",
@@ -694,6 +695,7 @@
     },
     {
       "id": "Ventoy.Ventoy",
+      "exe": "Ventoy2Disk.exe",
       "en": "Ventoy",
       "ar": "فينتوي",
       "category": "Utilities",
@@ -1009,6 +1011,7 @@
     },
     {
       "id": "Syncthing.Syncthing",
+      "cli": true,
       "en": "Syncthing",
       "ar": "سينك ثينج",
       "category": "Cloud",
@@ -1164,6 +1167,7 @@
     },
     {
       "id": "Cemu.Cemu",
+      "exe": "Cemu.exe",
       "en": "Cemu",
       "ar": "سيمو",
       "category": "Emulators",
@@ -1382,6 +1386,7 @@
     },
     {
       "id": "mpc-qt.mpc-qt",
+      "exe": "mpc-qt.exe",
       "en": "mpc-qt",
       "ar": "مشغّل mpc-qt",
       "category": "Media",
@@ -1473,6 +1478,7 @@
     },
     {
       "id": "Kitware.CMake",
+      "exe": "cmake-gui.exe",
       "en": "CMake",
       "ar": "سي ميك",
       "category": "Development",
@@ -3422,6 +3428,7 @@
     },
     {
       "id": "Oven-sh.Bun",
+      "cli": true,
       "en": "Bun",
       "ar": "بن",
       "category": "Development",
@@ -3430,13 +3437,13 @@
       "descAr": "بيئة جافاسكربت متكاملة: تشغيل وتجميع وإدارة حزم."
     },
     {
-      "id": "Codeium.Windsurf",
-      "en": "Windsurf",
-      "ar": "ويندسيرف",
+      "id": "CognitionAI.DevinDesktop",
+      "en": "Devin Desktop (Windsurf)",
+      "ar": "ديفن ديسكتوب (ويندسيرف سابقًا)",
       "category": "Development",
-      "domain": "windsurf.com",
-      "desc": "AI-powered code editor with an agent that works inside your project.",
-      "descAr": "محرر أكواد بالذكاء الاصطناعي مع وكيل يعمل داخل مشروعك."
+      "domain": "devin.ai",
+      "desc": "AI code editor, formerly Windsurf, with a command center for local and cloud coding agents.",
+      "descAr": "محرر أكواد بالذكاء الاصطناعي (ويندسيرف سابقًا) مع مركز لإدارة وكلاء البرمجة المحليين والسحابيين."
     },
     {
       "id": "Ollama.Ollama",
@@ -3467,6 +3474,7 @@
     },
     {
       "id": "Google.PlatformTools",
+      "cli": true,
       "en": "Android Platform Tools (ADB)",
       "ar": "أدوات أندرويد (ADB)",
       "category": "Development",
@@ -3476,6 +3484,7 @@
     },
     {
       "id": "Genymobile.scrcpy",
+      "exe": "scrcpy.exe",
       "en": "scrcpy",
       "ar": "scrcpy",
       "category": "Development",
@@ -3503,6 +3512,7 @@
     },
     {
       "id": "EclipseFoundation.Eclipse.Java",
+      "exe": "eclipse.exe",
       "en": "Eclipse IDE for Java",
       "ar": "إكلبس",
       "category": "Development",
@@ -4152,6 +4162,7 @@
     },
     {
       "id": "Rclone.Rclone",
+      "cli": true,
       "en": "Rclone",
       "ar": "آر كلون",
       "category": "Cloud",
@@ -4543,6 +4554,7 @@
     },
     {
       "id": "Geeks3D.FurMark.2",
+      "exe": "FurMark_GUI.exe",
       "en": "FurMark 2",
       "ar": "فيرمارك 2",
       "category": "Benchmark",
@@ -4663,6 +4675,7 @@
     },
     {
       "id": "Victoria.Victoria",
+      "exe": "Victoria.exe",
       "en": "Victoria",
       "ar": "فيكتوريا",
       "category": "Benchmark",
@@ -4731,6 +4744,7 @@
     },
     {
       "id": "UserBenchmark.UserBenchmark",
+      "exe": "UserBenchmark.exe",
       "en": "UserBenchmark",
       "ar": "يوزر بنش مارك",
       "category": "Benchmark",
@@ -4767,6 +4781,7 @@
     },
     {
       "id": "CGSecurity.TestDisk",
+      "cli": true,
       "en": "TestDisk & PhotoRec",
       "ar": "تست ديسك وفوتوريك",
       "category": "Utilities",
@@ -4877,6 +4892,7 @@
     },
     {
       "id": "AdGuard.AdGuardHome",
+      "cli": true,
       "en": "AdGuard Home",
       "ar": "أدجارد هوم",
       "category": "Selfhosted",
@@ -5474,6 +5490,7 @@
     },
     {
       "id": "8BitDo.UltimateSoftwareV2",
+      "exe": "8BitDo Ultimate Software V2.exe",
       "en": "8BitDo Ultimate Software V2",
       "ar": "برنامج 8BitDo Ultimate V2",
       "category": "Peripherals",
