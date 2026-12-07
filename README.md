@@ -245,7 +245,9 @@ Only what you leave ticked in the list it shows you. Folders are moved to the Re
 <details>
 <summary><b>An app failed to install. What now?</b></summary>
 
-Open **Log** at the bottom of the window to see what WinGet reported. The full log is saved in `%APPDATA%\MeshalBox\meshalbox.log`. If you think the app's entry is wrong, please open an issue and attach that file.
+**If it was a network problem** (the app shows **⚠ Network**), the app itself is fine: its download server could not be reached from your connection. MeshalBox tells you why and offers **Try again**. When the server's address could not be found (DNS), which can also mean your network or provider blocks the site, it also offers **Fix and try again**: with your permission, it switches this PC to Cloudflare's public DNS (1.1.1.1) just for the retry, then puts your own DNS settings back. Your settings are saved first, and MeshalBox never changes DNS without asking.
+
+**For any other failure**, open **Log** at the bottom of the window to see what WinGet reported. The full log is saved in `%APPDATA%\MeshalBox\meshalbox.log`. If you think the app's entry is wrong, please open an issue and attach that file.
 </details>
 
 <details>
