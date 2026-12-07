@@ -2738,7 +2738,7 @@ try {
     $logoStream = New-Object System.IO.MemoryStream(, $logoBytes)
     $logoBmp = New-Object System.Windows.Media.Imaging.BitmapImage
     $logoBmp.BeginInit(); $logoBmp.CacheOption = 'OnLoad'; $logoBmp.StreamSource = $logoStream; $logoBmp.EndInit(); $logoBmp.Freeze()
-    $window.Icon = $logoBmp      # the title-bar icon keeps the download picture; the header logo is drawn in XAML (animated box)
+    $window.Icon = $logoBmp      # replaced by the drawn app icon (Update-AppIcon) as soon as the theme is applied
 }
 catch { }
 
@@ -2747,7 +2747,6 @@ catch { }
 try {
     $helper = New-Object System.Windows.Interop.WindowInteropHelper($window)
     $script:Hwnd = $helper.EnsureHandle()    # the title bar colours are applied by Set-Theme
-    [MeshalDwm]::HideCaptionIcon($script:Hwnd)
 }
 catch { }
 
@@ -2994,6 +2993,107 @@ function Set-ThemeColor {
     }
 }
 
+# ---- App icon (title bar, taskbar, Alt+Tab) ------------------------------------------------
+# An open box with one app block dropping in (same drawing as Assets\MeshalBox.ico). The box stays graphite; the block
+# takes the colour of the current palette. Small sizes (up to 32 px) use a simpler drawing with thicker lines.
+$script:AppIconGeoBig = @{
+    BoxL = 'M25.8,148.7 L128.0,199.8 L128.0,250.0 L25.8,198.9 Z'
+    BoxR = 'M230.2,148.7 L128.0,199.8 L128.0,250.0 L230.2,198.9 Z'
+    Rim = 'M128.0,97.6 L230.2,148.7 L128.0,199.8 L25.8,148.7 Z'
+    Hole = 'M128.0,115.0 L195.5,148.7 L128.0,182.5 L60.5,148.7 Z'
+    BoxOut = 'M128.0,97.6 L230.2,148.7 L230.2,198.9 L128.0,250.0 L25.8,198.9 L25.8,148.7 Z'
+    Back = 'M128.0,115.0 L195.5,148.7 L172.8,160.1 L128.0,137.7 L83.2,160.1 L60.5,148.7 Z'
+    Edges = 'M25.8,148.7 L128.0,199.8 L230.2,148.7 M128.0,199.8 L128.0,250.0'
+    BlkT = 'M128.0,6.0 L185.9,34.9 L128.0,63.9 L70.1,34.9 Z'
+    BlkL = 'M70.1,34.9 L128.0,63.9 L128.0,88.9 L70.1,60.0 Z'
+    BlkR = 'M185.9,34.9 L128.0,63.9 L128.0,88.9 L185.9,60.0 Z'
+    BlkOut = 'M128.0,6.0 L185.9,34.9 L185.9,60.0 L128.0,88.9 L70.1,60.0 L70.1,34.9 Z'
+}
+$script:AppIconGeoSmall = @{
+    BoxL = 'M27.4,152.3 L128.0,202.6 L128.0,247.5 L27.4,197.2 Z'
+    BoxR = 'M228.6,152.3 L128.0,202.6 L128.0,247.5 L228.6,197.2 Z'
+    Rim = 'M128.0,101.9 L228.6,152.3 L128.0,202.6 L27.4,152.3 Z'
+    Hole = 'M128.0,123.1 L186.4,152.3 L128.0,181.4 L69.6,152.3 Z'
+    BoxOut = 'M128.0,101.9 L228.6,152.3 L228.6,197.2 L128.0,247.5 L27.4,197.2 L27.4,152.3 Z'
+    BlkT = 'M128.0,8.5 L190.9,39.9 L128.0,71.4 L65.1,39.9 Z'
+    BlkL = 'M65.1,39.9 L128.0,71.4 L128.0,96.6 L65.1,65.1 Z'
+    BlkR = 'M190.9,39.9 L128.0,71.4 L128.0,96.6 L190.9,65.1 Z'
+    BlkOut = 'M128.0,8.5 L190.9,39.9 L190.9,65.1 L128.0,96.6 L65.1,65.1 L65.1,39.9 Z'
+}
+$script:AppIconKey = ''
+
+function New-AppIconFrame([int]$Size, [string]$Hex) {
+    $small = ($Size -le 32)
+    $g = $(if ($small) { $script:AppIconGeoSmall } else { $script:AppIconGeoBig })
+    $ow = $(if ($small) { 11.0 } else { 6.0 })
+    $br = { param($h) $b = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString($h)); $b.Freeze(); $b }
+    $line = New-Object System.Windows.Media.Pen((& $br '#111114'), $ow); $line.LineJoin = 'Round'; $line.Freeze()
+    $dv = New-Object System.Windows.Media.DrawingVisual
+    $dc = $dv.RenderOpen()
+    $dc.PushTransform((New-Object System.Windows.Media.ScaleTransform ($Size / 256.0), ($Size / 256.0)))
+    $fill = {
+        param($key, $col, $pen)
+        if ($g.ContainsKey($key)) { $dc.DrawGeometry($(if ($col) { & $br $col } else { $null }), $pen, [System.Windows.Media.Geometry]::Parse([string]$g[$key])) }
+    }
+    & $fill 'BoxL' '#45454E' $null
+    & $fill 'BoxR' '#2C2C33' $null
+    & $fill 'Rim' '#7A7A85' $null
+    & $fill 'Hole' '#0F0F12' $null
+    & $fill 'Back' '#1E1E23' $null
+    & $fill 'BoxOut' $null $line
+    if ($g.ContainsKey('Edges')) {
+        $thin = New-Object System.Windows.Media.Pen((& $br '#59111114'), 3.0); $thin.Freeze()
+        & $fill 'Edges' $null $thin
+    }
+    & $fill 'BlkT' (Get-Mix $Hex '#FFFFFF' 0.45) $null
+    & $fill 'BlkL' $Hex $null
+    & $fill 'BlkR' (Get-Mix $Hex '#000000' 0.35) $null
+    & $fill 'BlkOut' $null $line
+    $dc.Pop()
+    $dc.Close()
+    $bmp = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($Size, $Size, 96, 96, [System.Windows.Media.PixelFormats]::Pbgra32)
+    $bmp.Render($dv)
+    return $bmp
+}
+
+# Builds a real multi-size icon in memory, so Windows picks a sharp size for the title bar and for the taskbar
+function Update-AppIcon([switch]$Now) {
+    $hex = '#F4F4F5'
+    try { $pe = $Palettes[$script:Palette]; if ($pe -and $pe.AccentDark) { $hex = [string]$pe.AccentDark } } catch { }   # the bright accent: clear on the graphite box in both modes
+    if ($hex -eq $script:AppIconKey) { return }
+    $script:AppIconKey = $hex
+    $build = {
+        try {
+            $t0 = [DateTime]::UtcNow
+            $sizes = @(16, 20, 24, 32, 40, 48, 64, 256)
+            $pngs = New-Object System.Collections.Generic.List[byte[]]
+            foreach ($sz in $sizes) {
+                $enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
+                $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create((New-AppIconFrame $sz $script:AppIconKey)))
+                $m = New-Object System.IO.MemoryStream; $enc.Save($m); $pngs.Add($m.ToArray()); $m.Dispose()
+            }
+            $ms = New-Object System.IO.MemoryStream
+            $bw = New-Object System.IO.BinaryWriter($ms)
+            $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]$sizes.Count)
+            $off = 6 + 16 * $sizes.Count
+            for ($i = 0; $i -lt $sizes.Count; $i++) {
+                $d = [byte]($sizes[$i] % 256)
+                $bw.Write($d); $bw.Write($d); $bw.Write([byte]0); $bw.Write([byte]0)
+                $bw.Write([uint16]1); $bw.Write([uint16]32); $bw.Write([uint32]$pngs[$i].Length); $bw.Write([uint32]$off)
+                $off += $pngs[$i].Length
+            }
+            foreach ($pb in $pngs) { $bw.Write($pb) }
+            $bw.Flush(); $ms.Position = 0
+            $dec = [System.Windows.Media.Imaging.BitmapDecoder]::Create($ms, [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+            $window.Icon = $dec.Frames[0]
+            Write-DebugLog ('App icon: {0} ({1:N0} ms)' -f $script:AppIconKey, ([DateTime]::UtcNow - $t0).TotalMilliseconds)
+        } catch { Write-DebugLog ('App icon: ' + $_.Exception.Message) }
+    }
+    # first time: before the window appears; afterwards when the theme animation is over (never in its way)
+    if ($Now) { & $build }
+    else { [void]$window.Dispatcher.BeginInvoke([Action]$build, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle) }
+}
+
 function Set-Theme {
     param([ValidateSet('dark', 'light')][string]$Name, [switch]$Animate, [switch]$Reveal)
     $script:Theme = $Name
@@ -3049,6 +3149,7 @@ function Set-Theme {
             }
         }
     } catch { }
+    try { Update-AppIcon -Now:($script:AppIconKey -eq '') } catch { }
     Update-ThemeButton
 }
 
