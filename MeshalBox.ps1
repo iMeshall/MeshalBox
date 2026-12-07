@@ -8727,6 +8727,7 @@ $worker = {
             # always name the source: without it winget also asks the Microsoft Store source about every WinGet package (seconds per app)
             if ($app.Source) { $wcmd += ' --source ' + $app.Source } else { $wcmd += ' --source winget' }
             $wId = ''; if ($app.Lingers) { $wId = $app.Id }
+            $sync.Queue.Enqueue("t|$($app.Id)|wg0|" + [DateTime]::UtcNow.Ticks)   # timing: winget starts
             $code = Run-Winget $wcmd $app.Id 'install' $false $wId 'present' ([string]$app.Name)
 
             # Some packages (e.g. Battle.net) refuse to install unless an install location is given
@@ -8740,6 +8741,7 @@ $worker = {
                 $code = Run-Winget ($wcmd + ' --location "' + $loc + '"') $app.Id 'install'
             }
 
+            $sync.Queue.Enqueue("t|$($app.Id)|wg1|" + [DateTime]::UtcNow.Ticks)   # timing: winget (and any retry) finished
             # whatever the result, the watch on this program ends a few seconds after its install (never 90 s while the person may open it)
             foreach ($lw in @($launchWatch)) { if ($lw.Id -eq [string]$app.Id) { $lw.Until = (Get-Date).AddSeconds(8) } }
             # Stop was pressed while this app was running -> report it as cancelled (unless it had already succeeded)
@@ -11271,6 +11273,67 @@ function Clear-Finished {
     if ($script:Cat -eq 'Selected') { Refresh-Grid }
 }
 
+# ---- Install timing: how long each app took, and where the time went -------------------------------------------------
+# Written to meshalbox.log only (not the Log box). Phases of one app:
+#   prep       MeshalBox before winget starts (snapshot of windows / shortcuts)
+#   wait       winget looking up the package until its download starts
+#   download   the download itself (from winget's first to last progress line)
+#   installer  the app's own installer, after the download
+#   after      MeshalBox after winget (closing windows the app opened itself, desktop shortcut)
+$script:InstT = @{}
+$script:InstRun = $null
+function Start-InstTiming([string]$Id) {
+    if ((-not $Id) -or ($script:Mode -eq 'uninstall') -or ($script:Mode -eq 'upgradeall')) { return }
+    if (-not $script:InstRun) { $script:InstRun = @{ Start = [DateTime]::UtcNow; Apps = New-Object System.Collections.ArrayList } }
+    $script:InstT[$Id] = @{ Start = [DateTime]::UtcNow; Dl0 = $null; Dl1 = $null; wg0 = $null; wg1 = $null }
+}
+function Format-Secs([double]$s) { return $s.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture) }
+function Stop-InstTiming([string]$Id, [string]$Result) {
+    $tr = $script:InstT[$Id]
+    if (-not $tr) { return }
+    [void]$script:InstT.Remove($Id)
+    try {
+        $end = [DateTime]::UtcNow
+        $total = ($end - $tr.Start).TotalSeconds
+        $name = $Id
+        if ($script:ById.ContainsKey($Id)) { $name = [string]$script:ById[$Id].NameEn }
+        $wgSecs = 0.0
+        $parts = @()
+        if ($tr.wg0 -and $tr.wg1) {
+            $wgSecs = [math]::Max(0.0, ($tr.wg1 - $tr.wg0).TotalSeconds)
+            $parts += 'prep ' + (Format-Secs ([math]::Max(0.0, ($tr.wg0 - $tr.Start).TotalSeconds)))
+            # progress lines are stamped when the window reads them (a moment late): keep them inside winget's own run
+            if ($tr.Dl0 -and ($tr.Dl0 -lt $tr.wg0)) { $tr.Dl0 = $tr.wg0 }
+            if ($tr.Dl1 -and ($tr.Dl1 -gt $tr.wg1)) { $tr.Dl1 = $tr.wg1 }
+            if ($tr.Dl0 -and $tr.Dl1 -and ($tr.Dl1 -ge $tr.Dl0)) {
+                $parts += 'wait ' + (Format-Secs (($tr.Dl0 - $tr.wg0).TotalSeconds))
+                $parts += 'download ' + (Format-Secs (($tr.Dl1 - $tr.Dl0).TotalSeconds))
+                $parts += 'installer ' + (Format-Secs (($tr.wg1 - $tr.Dl1).TotalSeconds))
+            }
+            else { $parts += 'winget ' + (Format-Secs $wgSecs) + ' (no download progress shown)' }
+            $parts += 'after ' + (Format-Secs ([math]::Max(0.0, ($end - $tr.wg1).TotalSeconds)))
+        }
+        else { $parts += 'not a winget install' }
+        Write-DebugLog ('Timing: {0} - {1} s | {2} | {3}' -f $name, (Format-Secs $total), ($parts -join ' | '), $Result)
+        if ($script:InstRun) { [void]$script:InstRun.Apps.Add([pscustomobject]@{ Name = $name; Total = $total; Winget = $wgSecs }) }
+    } catch { }
+}
+function Write-InstTimingSummary {
+    $run = $script:InstRun
+    $script:InstRun = $null
+    $script:InstT = @{}
+    if (-not $run -or $run.Apps.Count -eq 0) { return }
+    try {
+        $wall = ([DateTime]::UtcNow - $run.Start).TotalSeconds
+        $wg = 0.0; foreach ($a in $run.Apps) { $wg += $a.Winget }
+        $own = [math]::Max(0.0, $wall - $wg)
+        $pct = { param($v) if ($wall -gt 0) { [int][math]::Round(100.0 * $v / $wall) } else { 0 } }
+        $slow = @($run.Apps | Sort-Object Total -Descending | Select-Object -First 3 | ForEach-Object { $_.Name + ' ' + (Format-Secs $_.Total) + ' s' })
+        Write-DebugLog ('Timing summary: {0} app(s) in {1} s | winget (download + installers) {2} s ({3}%) | MeshalBox itself {4} s ({5}%) | slowest: {6}' -f `
+                $run.Apps.Count, (Format-Secs $wall), (Format-Secs $wg), (& $pct $wg), (Format-Secs $own), (& $pct $own), ($slow -join ', '))
+    } catch { }
+}
+
 function Process-Queue {
     # winget can print hundreds of lines per second: they are collected and written to the log box once per tick
     # (one AppendText + one ScrollToEnd instead of one per line). Same lines, same order.
@@ -11296,7 +11359,14 @@ function Read-WorkQueue {
         $r = $script:Res
 
         switch ($type) {
+            't' {
+                # timing marks from the install engine: "wg0|ticks" / "wg1|ticks"
+                $tp = $txt -split '\|', 2
+                $tr = $script:InstT[$id]
+                if ($tr -and ($tp.Count -eq 2)) { try { $tr[$tp[0]] = [DateTime]::new([int64]$tp[1], [DateTimeKind]::Utc) } catch { } }
+            }
             'start' {
+                Start-InstTiming $id
                 $script:AppFrac = 0.0; $script:AppActive = $true
                 if ($script:Mode -eq 'uninstall') {
                     Set-Status $item 'st_uninstalling'
@@ -11309,6 +11379,7 @@ function Read-WorkQueue {
                 Write-Log ('>> ' + $item.NameEn + '  (' + $id + ')')
             }
             'manual' {
+                Stop-InstTiming $id 'manual'
                 if ($item -and $item.WebTool) { Set-Status $item 'st_webtool' } else { Set-Status $item 'st_manual' }
                 $r.manual++; $r.done++
                 $script:AppActive = $false; $script:AppFrac = 0.0; Update-Bar
@@ -11320,6 +11391,8 @@ function Read-WorkQueue {
                 Clear-Finished $item
             }
             'prog' {
+                $tr = $script:InstT[$id]
+                if ($tr) { $nowU = [DateTime]::UtcNow; if (-not $tr.Dl0) { $tr.Dl0 = $nowU }; $tr.Dl1 = $nowU }
                 try {
                     $f = [double]::Parse($txt, [Globalization.CultureInfo]::InvariantCulture)
                     if ((0.8 * $f) -gt $script:AppFrac) { $script:AppFrac = 0.8 * $f }
@@ -11340,6 +11413,7 @@ function Read-WorkQueue {
             'vinfo'    { if ($item -and $item.IsVendor) { try { Save-VendorInstalled $item $txt } catch { Write-DebugLog ('vendor installed: ' + $_.Exception.Message) } } }
             'log' { Write-Log ('     ' + $txt) -Plain }
             'skip' {
+                Stop-InstTiming $id 'cancelled'
                 # cancelled: no badge on the card (back to its normal state, or "Installed" if it was already on the PC)
                 if ($item) { if ($script:InstalledIds.ContainsKey($item.Id)) { Set-Status $item 'st_installed' } else { Set-Status $item '' } }
                 $r.cancel++; $r.done++
@@ -11347,6 +11421,7 @@ function Read-WorkQueue {
             }
             'done' {
                 $code = [int]$txt
+                Stop-InstTiming $id ('exit ' + $code)
                 if ($script:Mode -eq 'upgradeall') {
                     if ($code -eq 0) { }
                     elseif ($code -eq -1978335189) { $r.already++ }
@@ -11387,7 +11462,7 @@ function Read-WorkQueue {
                 if ($item -and ($item.StatusKey -eq 'st_done' -or $item.StatusKey -eq 'st_already')) { Set-InstalledFlag $item.Id $true; [void]$script:DoneItems.Add($item) }   # stays in view with "Installed" until the whole list is done
                 }
             }
-            'finished' { Flush-LogBatch; Finish-Install }      # the log is complete before the summary / dialogs appear
+            'finished' { Write-InstTimingSummary; Flush-LogBatch; Finish-Install }      # the log is complete before the summary / dialogs appear
         }
     }
 }
