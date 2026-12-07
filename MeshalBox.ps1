@@ -1465,7 +1465,7 @@ $Strings = @{
         devSummary    = '{0} device(s) · {1} app(s)'
         st_searching  = [string][char]0x21BB + ' Searching...'
         st_blocked    = [string][char]0x26D4 + ' Blocked'
-        st_network    = [string][char]0x26A0 + ' Network problem'
+        st_network    = [string][char]0x26A0 + ' Network'
         resNetwork    = '{0} network problem'
         netWhy_dns     = 'its address was not found (DNS)'
         netWhy_timeout = 'the connection timed out'
@@ -1479,6 +1479,16 @@ $Strings = @{
         netTipDns     = [string][char]0x2022 + ' An address that was not found (DNS) can also mean your network or internet provider blocks this site. Using a public DNS on this PC (for example 1.1.1.1) may help. MeshalBox never changes DNS by itself.'
         netTipTls     = [string][char]0x2022 + ' A secure connection that cannot be opened is often a wrong date or time on this PC.'
         btnNetRetry   = 'Try again'
+        btnNetFix     = 'Fix and try again'
+        netFixTitle   = 'Use a public DNS for this download?'
+        netFixMsg     = 'MeshalBox will switch this PC''s DNS to Cloudflare (1.1.1.1) for a moment, try the download again, and then put your own DNS settings back. Nothing else is changed.'
+        netFixNote    = 'Your current settings are saved first. If MeshalBox closes before it finishes, it puts them back the next time it starts.' + "`n`n" + 'Use this only if you are allowed to use another DNS on this network.'
+        btnNetFixOk   = 'Agree and try again'
+        netFixFail    = 'The DNS settings could not be changed. Nothing was changed on this PC.'
+        netFixAdmin   = 'Changing DNS needs administrator rights. Start MeshalBox without -NoElevate and try again.'
+        dnsLogSet     = 'DNS: switched to Cloudflare (1.1.1.1) for the retry on {0} network adapter(s). Your settings were saved first.'
+        dnsLogBack    = 'DNS: your own DNS settings are back on {0} network adapter(s).'
+        dnsLogBackFail = 'DNS: could not put back the settings of {0}: {1}'
         ddStepIdentify = 'Identifying the device'
         ddStepWinget  = 'Searching WinGet'
         ddStepOfficial = 'Checking the maker''s official sources'
@@ -1721,7 +1731,7 @@ $Strings = @{
         devSummary    = '{0} جهاز · {1} برنامج'
         st_searching  = [string][char]0x21BB + ' جارٍ البحث...'
         st_blocked    = [string][char]0x26D4 + ' محظور'
-        st_network    = [string][char]0x26A0 + ' مشكلة في الشبكة'
+        st_network    = [string][char]0x26A0 + ' خطأ شبكة'
         resNetwork    = 'مشكلة شبكة في {0}'
         netWhy_dns     = 'لم يُعثر على عنوانه (DNS)'
         netWhy_timeout = 'انتهت مهلة الاتصال'
@@ -1735,6 +1745,16 @@ $Strings = @{
         netTipDns     = [string][char]0x2022 + ' عدم العثور على العنوان (DNS) قد يعني أيضًا أن شبكتك أو مزوّد الإنترنت يحجب هذا الموقع. استخدام DNS عام في هذا الجهاز (مثل 1.1.1.1) قد يحل المشكلة. MeshalBox لا يغيّر DNS بنفسه أبدًا.'
         netTipTls     = [string][char]0x2022 + ' تعذّر الاتصال الآمن يكون غالبًا بسبب خطأ في تاريخ الجهاز أو وقته.'
         btnNetRetry   = 'إعادة المحاولة'
+        btnNetFix     = 'إصلاح وإعادة المحاولة'
+        netFixTitle   = 'استخدام DNS عام لهذا التنزيل؟'
+        netFixMsg     = 'سيغيّر MeshalBox إعداد DNS في هذا الجهاز إلى Cloudflare (1.1.1.1) مؤقتًا، ويعيد محاولة التنزيل، ثم يُرجع إعداداتك كما كانت. لن يتغير أي شيء آخر.'
+        netFixNote    = 'تُحفظ إعداداتك الحالية أولًا. وإذا أُغلق MeshalBox قبل أن ينتهي، يُرجعها في المرة التالية التي يُفتح فيها.' + "`n`n" + 'استخدم هذا فقط إذا كان مسموحًا لك باستخدام DNS آخر على هذه الشبكة.'
+        btnNetFixOk   = 'موافق، أعد المحاولة'
+        netFixFail    = 'تعذّر تغيير إعداد DNS. لم يتغير أي شيء في الجهاز.'
+        netFixAdmin   = 'تغيير DNS يحتاج صلاحيات المدير. شغّل MeshalBox بدون -NoElevate وحاول مرة أخرى.'
+        dnsLogSet     = 'DNS: تم التبديل إلى Cloudflare (1.1.1.1) مؤقتًا لإعادة المحاولة على {0} من كروت الشبكة. حُفظت إعداداتك أولًا.'
+        dnsLogBack    = 'DNS: رجعت إعداداتك الأصلية على {0} من كروت الشبكة.'
+        dnsLogBackFail = 'DNS: تعذّر إرجاع إعدادات {0}: {1}'
         ddStepIdentify = 'التعرف على الجهاز'
         ddStepWinget  = 'البحث في WinGet'
         ddStepOfficial = 'فحص المصادر الرسمية للشركة'
@@ -3925,6 +3945,7 @@ $script:WarmTimer.Add_Tick({
     })
 $window.Add_ContentRendered({ $script:WarmTimer.Start() })
 $window.Add_Closed({ try { while ($script:WarmRs.Count -gt 0) { $script:WarmRs.Dequeue().Dispose() } } catch { } })
+$window.Add_Closed({ if ($script:DnsTemp -or (Test-Path -LiteralPath $script:DnsBackupFile)) { try { Restore-TempDns } catch { } } })
 # a postponed settings save must not be lost when the window is closed right after a click
 $window.Add_Closed({ if ($script:SaveTimer.IsEnabled) { $script:SaveTimer.Stop(); Save-Settings } })
 $window.Add_Closed({ try { if ($script:DDJob) { $script:DDJob.Sync.Cancel = $true } } catch { } })
@@ -11106,6 +11127,7 @@ $script:DDTimer.Add_Tick({ Step-DD })
 
 function Finish-Install {
     $script:InstallTimer.Stop()
+    if ($script:DnsTemp) { try { Restore-TempDns } catch { Write-Log ('DNS: ' + $_.Exception.Message) } }
     # the finished cards were left in the list (showing "Installed" / "Removed") while the others ran: now they are
     # unselected, but stay on screen with their status until the view changes
     try { foreach ($di in @($script:DoneItems)) { $di.IsSelected = $false }; $script:DoneItems.Clear() } catch { }
@@ -11345,6 +11367,62 @@ function Get-NetFailure([string]$Id, [int]$Code) {
     if (-not $h) { $h = '?' }
     return @{ Kind = $kind; Host = $h; Hex = $hex }
 }
+# ---- Temporary public DNS, only with the person's consent --------------------------------------------------------------
+# The current DNS of every active network adapter is written to dns_restore.json BEFORE anything changes. It is put
+# back when the retry finishes, when the window closes, and - if MeshalBox was closed or crashed in between - at the next
+# start. An adapter whose DNS came from the router (DHCP) goes back to "automatic", a fixed one gets its own servers back.
+$script:DnsBackupFile = Join-Path $SettingsDir 'dns_restore.json'
+$script:DnsTemp = $false
+function Get-DnsStatic([string]$Guid, [string]$Stack) {
+    try {
+        $v = (Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $Stack + '\Parameters\Interfaces\' + $Guid) -Name NameServer -ErrorAction Stop).NameServer
+        return @(([string]$v) -split '[,\s]+' | Where-Object { $_ })
+    } catch { return @() }
+}
+function Set-TempDns {
+    $adapters = @(Get-NetAdapter -ErrorAction Stop | Where-Object { $_.Status -eq 'Up' })
+    if ($adapters.Count -eq 0) { throw 'no active network adapter' }
+    $saved = @()
+    foreach ($a in $adapters) {
+        $g = ([string]$a.InterfaceGuid)
+        $saved += [pscustomobject]@{ Guid = $g; Index = [int]$a.ifIndex; Name = [string]$a.Name
+            V4 = @(Get-DnsStatic $g 'Tcpip'); V6 = @(Get-DnsStatic $g 'Tcpip6') }
+    }
+    # the saved copy is on disk before the first change
+    $saved | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $script:DnsBackupFile -Encoding UTF8
+    $script:DnsTemp = $true
+    foreach ($a in $adapters) {
+        # IPv6 too (Windows often asks the router over IPv6 first); an adapter with IPv6 turned off takes IPv4 only
+        try { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @('1.1.1.1', '1.0.0.1', '2606:4700:4700::1111', '2606:4700:4700::1001') -ErrorAction Stop }
+        catch { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @('1.1.1.1', '1.0.0.1') -ErrorAction Stop }
+    }
+    try { Clear-DnsClientCache } catch { }
+    Write-Log ($script:T.dnsLogSet -f $adapters.Count)
+}
+function Restore-TempDns {
+    if (-not (Test-Path -LiteralPath $script:DnsBackupFile)) { $script:DnsTemp = $false; return }
+    $saved = @()
+    try { $saved = @(Get-Content -LiteralPath $script:DnsBackupFile -Raw -ErrorAction Stop | ConvertFrom-Json) } catch { }
+    $ok = 0; $bad = 0
+    foreach ($b in $saved) {
+        try {
+            $a = Get-NetAdapter -ErrorAction Stop | Where-Object { ([string]$_.InterfaceGuid) -eq [string]$b.Guid } | Select-Object -First 1
+            if (-not $a) { continue }                         # the adapter is gone (unplugged USB / VPN): nothing to put back
+            $list = @(@($b.V4) + @($b.V6) | Where-Object { $_ })
+            if ($list.Count -eq 0) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses -ErrorAction Stop }
+            else { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $list -ErrorAction Stop }
+            $ok++
+        }
+        catch { $bad++; Write-Log ($script:T.dnsLogBackFail -f [string]$b.Name, $_.Exception.Message) }
+    }
+    try { Clear-DnsClientCache } catch { }
+    # keep the saved copy if something could not be put back, so the next start tries again
+    if ($bad -eq 0) { Remove-Item -LiteralPath $script:DnsBackupFile -Force -ErrorAction SilentlyContinue; $script:DnsTemp = $false }
+    if ($ok -gt 0) { Write-Log ($script:T.dnsLogBack -f $ok) }
+}
+# MeshalBox was closed (or crashed) while the temporary DNS was on: put the person's settings back now
+if (Test-Path -LiteralPath $script:DnsBackupFile) { try { Restore-TempDns } catch { } }
+
 function Show-NetworkHelp {
     $list = @($script:NetFailed)
     if ($list.Count -eq 0) { return }
@@ -11355,12 +11433,29 @@ function Show-NetworkHelp {
     [void]$notes.Append([string]$t.netTips)
     if (@($list | Where-Object { $_.Kind -eq 'dns' }).Count -gt 0) { [void]$notes.Append("`n" + [string]$t.netTipDns) }
     if (@($list | Where-Object { $_.Kind -eq 'tls' }).Count -gt 0) { [void]$notes.Append("`n" + [string]$t.netTipTls) }
-    $r = Show-Dialog -Title $t.netTitle -Message $t.netMsg -Notes $notes.ToString() -Wide -Buttons @(
-        @{ Id = 'close'; Text = $t.btnClose; Cancel = $true },
-        @{ Id = 'retry'; Text = $t.btnNetRetry; Kind = 'primary'; Focus = $true })
-    if ($r -ne 'retry') { return }
+    $hasDns = (@($list | Where-Object { $_.Kind -eq 'dns' }).Count -gt 0)
+    $btns = @(@{ Id = 'close'; Text = $t.btnClose; Cancel = $true })
+    if ($hasDns) { $btns += @{ Id = 'fix'; Text = $t.btnNetFix } }
+    $btns += @{ Id = 'retry'; Text = $t.btnNetRetry; Kind = 'primary'; Focus = $true }
+    $r = Show-Dialog -Title $t.netTitle -Message $t.netMsg -Notes $notes.ToString() -Wide -Buttons $btns
+    if (($r -ne 'retry') -and ($r -ne 'fix')) { return }
     $items = @($list | ForEach-Object { $_.Item } | Where-Object { -not $script:InstalledIds.ContainsKey($_.Id) })
     if ($items.Count -eq 0) { return }
+    if ($r -eq 'fix') {
+        # asked separately, with exactly what changes and that it is put back
+        $c = Show-Dialog -Title $t.netFixTitle -Message $t.netFixMsg -Notes $t.netFixNote -Buttons @(
+            @{ Id = 'cancel'; Text = $t.btnCancel2; Cancel = $true; Focus = $true },
+            @{ Id = 'go'; Text = $t.btnNetFixOk; Kind = 'primary' })
+        if ($c -ne 'go') { return }
+        if (-not $isAdmin) { Show-Notice -Kind warn -Text $t.netFixAdmin; return }
+        try { Set-TempDns }
+        catch {
+            Write-Log ('DNS: ' + $_.Exception.Message)
+            try { Restore-TempDns } catch { }               # anything already changed goes back at once
+            Show-Notice -Kind warn -Text $t.netFixFail
+            return
+        }
+    }
     foreach ($it in $items) { $it.IsSelected = $true }
     Hide-Notice
     Start-Work 'install' $items
