@@ -54,11 +54,11 @@ $script:DetailSw = [System.Diagnostics.Stopwatch]::new()
 # Step-Detail 'part': the time since the previous Step-Detail (or Start-Detail) of the same step, collected into one line
 function Start-Detail { if (-not $script:BootDone) { $script:DetailParts = New-Object System.Collections.Generic.List[string]; $script:DetailSw.Restart() } }
 function Step-Detail([string]$Part) {
-    if ($script:BootDone -or (-not $script:DetailParts)) { return }
+    if ($script:BootDone -or ($null -eq $script:DetailParts)) { return }      # (an empty list is "false" in PowerShell: test for $null)
     $script:DetailParts.Add(('{0} {1:N0}' -f $Part, $script:DetailSw.Elapsed.TotalMilliseconds)); $script:DetailSw.Restart()
 }
 function End-Detail([string]$Step) {
-    if ($script:BootDone -or (-not $script:DetailParts)) { return }
+    if ($script:BootDone -or ($null -eq $script:DetailParts)) { return }
     $script:BootDetails.Add($Step + ': ' + ($script:DetailParts -join ' | ') + ' (ms)'); $script:DetailParts = $null
 }
 function Add-BootMark([string]$Name) {
@@ -3206,8 +3206,10 @@ function Set-ThemeColor {
 
 function Set-Theme {
     param([ValidateSet('dark', 'light')][string]$Name, [switch]$Animate, [switch]$Reveal)
+    Start-Detail
     $script:Theme = $Name
     $pal = Get-ThemeTableCached $Name $script:Palette
+    Step-Detail 'table'
     $anim = [bool]$Animate          # brushes glide to the new colours
     $dwmAnim = ([bool]$Animate) -or ([bool]$Reveal)   # title bar glides in both modes
     foreach ($k in @($pal.Keys)) {
@@ -3228,6 +3230,7 @@ function Set-Theme {
         }
         else { Set-ThemeColor $k ([string]$val) $anim }
     }
+    Step-Detail ('{0} colours' -f $pal.Count)
 
     # Search box border: a soft tone between the normal edge colour and the text colour (easy on the eyes).
     # Raise/lower the two numbers (0 = edge colour, 1 = full text colour) to make it dimmer or brighter.
@@ -3248,6 +3251,7 @@ function Set-Theme {
     # category icon colours (plain strings bound in the list, so they are set per theme)
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
     foreach ($key in $CategoryOrder) { if ($script:CatMap.ContainsKey($key)) { $script:CatMap[$key].Color = $cc[$key] } }
+    Step-Detail 'search + categories'
 
     try {
         if ($script:Hwnd) {
@@ -3259,8 +3263,11 @@ function Set-Theme {
             }
         }
     } catch { }
-    try { Update-AppIcon -Now:($script:AppIconKey -eq '') } catch { }
+    Step-Detail 'title bar'
+    try { Update-AppIcon } catch { }          # at the first idle moment (the window keeps its icon until then)
     Update-ThemeButton
+    Step-Detail 'theme button'
+    End-Detail 'theme'
 }
 
 # ---- Circular reveal (like the page theme switch in the video) -------------------------
