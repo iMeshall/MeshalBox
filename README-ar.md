@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="#-البدء-السريع"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows 10 | 11"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows 10 | 11"></a>
   <img src="https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?style=flat-square&logo=powershell&logoColor=white" alt="PowerShell 5.1+">
   <img src="https://img.shields.io/badge/Powered%20by-WinGet-E8455F?style=flat-square" alt="Powered by WinGet">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-22C55E?style=flat-square" alt="MIT License"></a>
@@ -19,22 +19,26 @@
 
 **MeshalBox** برنامج مجاني لويندوز يجهّز جهازك بسرعة. اختر البرامج التي تريدها من كتالوج منظّم وواضح، ثم اضغط **تثبيت**، ويثبّتها MeshalBox كلها واحدًا تلو الآخر من مصادرها الرسمية. الواجهة بالعربية والإنجليزية بالكامل، وتنقلب في العربية من اليمين إلى اليسار.
 
-## المحتويات
+<a id="contents"></a>
 
-- [لقطة شاشة](#-لقطة-شاشة)
-- [البدء السريع](#-البدء-السريع)
-- [المميزات](#-المميزات)
-- [البروفايلات](#-البروفايلات)
-- [اختصارات لوحة المفاتيح](#-اختصارات-لوحة-المفاتيح)
-- [المتطلبات](#-المتطلبات)
-- [طرق أخرى للتشغيل](#-طرق-أخرى-للتشغيل)
-- [أين يحفظ MeshalBox ملفاته](#-أين-يحفظ-meshalbox-ملفاته)
-- [هيكل المشروع](#-هيكل-المشروع)
-- [إضافة برنامج أو تعديله](#-إضافة-برنامج-أو-تعديله)
-- [أسئلة شائعة](#-أسئلة-شائعة)
-- [الرخصة](#-الرخصة)
+## <img src="Assets/icons/contents.svg" width="24" height="24" alt=""> المحتويات
 
-## 📸 لقطة شاشة
+- [لقطة شاشة](#screenshot)
+- [البدء السريع](#quick-start)
+- [المميزات](#features)
+- [البروفايلات](#profiles)
+- [اختصارات لوحة المفاتيح](#keyboard-shortcuts)
+- [المتطلبات](#requirements)
+- [طرق أخرى للتشغيل](#other-ways-to-run)
+- [أين يحفظ MeshalBox ملفاته](#where-meshalbox-keeps-its-files)
+- [هيكل المشروع](#project-structure)
+- [إضافة برنامج أو تعديله](#adding-or-fixing-an-app)
+- [أسئلة شائعة](#faq)
+- [الرخصة](#license)
+
+<a id="screenshot"></a>
+
+## <img src="Assets/icons/screenshot.svg" width="24" height="24" alt=""> لقطة شاشة
 
 </div>
 
@@ -45,7 +49,9 @@
 
 <div dir="rtl">
 
-## ⚡ البدء السريع
+<a id="quick-start"></a>
+
+## <img src="Assets/icons/quick-start.svg" width="24" height="24" alt=""> البدء السريع
 
 افتح **PowerShell** ونفّذ:
 
@@ -64,7 +70,9 @@ irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps
 > [!TIP]
 > تريد أن ترى ما ستشغّله أولًا؟ المُشغّل سكربت قصير وواضح: [`Scripts/install.ps1`](Scripts/install.ps1).
 
-## ✨ المميزات
+<a id="features"></a>
+
+## <img src="Assets/icons/features.svg" width="24" height="24" alt=""> المميزات
 
 **ابحث وثبّت**
 - **أكثر من 17,000 برنامج.** كتالوج مختار يضم أكثر من 600 برنامج معروف مع شعاراتها ووصف مختصر لكل منها، إضافة إلى البحث في كل ما يوفره WinGet.
@@ -80,7 +88,7 @@ irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps
 
 **مصمم لجهازك**
 - **كشف الأجهزة.** يتعرّف على الماوس والكيبورد والسماعة وبقية ملحقاتك، ويقترح لها برامجها الرسمية.
-- **البروفايلات.** ضغطة واحدة تحدد لك مجموعة جاهزة من البرامج للاعبين وصنّاع المحتوى والمبرمجين وغيرهم ([التفاصيل بالأسفل](#-البروفايلات)).
+- **البروفايلات.** ضغطة واحدة تحدد لك مجموعة جاهزة من البرامج للاعبين وصنّاع المحتوى والمبرمجين وغيرهم ([التفاصيل بالأسفل](#profiles)).
 - **تطبيقات متجر مايكروسوفت.** تُثبَّت مثل أي برنامج آخر، دون الحاجة لفتح المتجر.
 - **محاكيات جاهزة للإعداد.** RPCS3 (PS3) وVita3K (PS Vita) يُنزَّل معهما برنامج النظام الرسمي (Firmware) مباشرة من موقع PlayStation. وPCSX2 وDuckStation وePSXe وxemu ينشئ لها مجلدًا على سطح المكتب فيه شرح خطوة بخطوة لإضافة ملف BIOS. ملفات BIOS محمية بحقوق النشر، لذلك لا يُنزّلها MeshalBox أبدًا.
 
@@ -91,7 +99,9 @@ irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps
 - **حفظ التحديد وتحميله.** صدّر قائمة برامجك إلى ملف واستوردها على جهاز آخر (`Ctrl + S` / `Ctrl + O`).
 - **سريع وسلس.** يفتح في حوالي ثانيتين، مع حركات قصيرة تتوقف تلقائيًا إذا كانت حركات ويندوز مطفأة.
 
-## 🧩 البروفايلات
+<a id="profiles"></a>
+
+## <img src="Assets/icons/profiles.svg" width="24" height="24" alt=""> البروفايلات
 
 البروفايل **يحدد** لك البرامج فقط. لا يُثبَّت شيء حتى تضغط **تثبيت**، فتستطيع إضافة برامج أو إزالتها قبل ذلك. والبرامج الموجودة أصلًا على جهازك لا تُحدَّد.
 
@@ -105,7 +115,9 @@ irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps
 | **طالب ومكتب** | المستندات وملفات PDF والملاحظات والدروس والاجتماعات أونلاين والتخزين السحابي والترجمة |
 | **مصمم** | تعديل الصور والرسم والتصميم المتجهي والـ 3D ومونتاج الفيديو |
 
-## 🔑 اختصارات لوحة المفاتيح
+<a id="keyboard-shortcuts"></a>
+
+## <img src="Assets/icons/shortcuts.svg" width="24" height="24" alt=""> اختصارات لوحة المفاتيح
 
 | المفاتيح | الوظيفة |
 |---|---|
@@ -115,14 +127,18 @@ irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps
 | `Ctrl + S` | تصدير التحديد |
 | `Ctrl + O` | استيراد تحديد |
 
-## 📋 المتطلبات
+<a id="requirements"></a>
+
+## <img src="Assets/icons/requirements.svg" width="24" height="24" alt=""> المتطلبات
 
 - ويندوز 10 أو ويندوز 11
 - Windows PowerShell 5.1 (موجود في ويندوز) أو PowerShell 7
 - WinGet، وهو موجود في ويندوز الحديث. إذا لم يكن موجودًا، ثبّت **App Installer** من متجر مايكروسوفت.
 - اتصال بالإنترنت
 
-## 💻 طرق أخرى للتشغيل
+<a id="other-ways-to-run"></a>
+
+## <img src="Assets/icons/run.svg" width="24" height="24" alt=""> طرق أخرى للتشغيل
 
 **من نسخة محمّلة**
 
@@ -155,7 +171,9 @@ powershell -ExecutionPolicy Bypass -File .\MeshalBox.ps1 -Language ar
 
 <div dir="rtl">
 
-## 📂 أين يحفظ MeshalBox ملفاته
+<a id="where-meshalbox-keeps-its-files"></a>
+
+## <img src="Assets/icons/files.svg" width="24" height="24" alt=""> أين يحفظ MeshalBox ملفاته
 
 | المجلد | ماذا يحتوي |
 |---|---|
@@ -164,7 +182,9 @@ powershell -ExecutionPolicy Bypass -File .\MeshalBox.ps1 -Language ar
 
 لإزالة MeshalBox بالكامل، أغلقه واحذف المجلدين. البرامج التي ثبّتها به تبقى على جهازك.
 
-## 📁 هيكل المشروع
+<a id="project-structure"></a>
+
+## <img src="Assets/icons/structure.svg" width="24" height="24" alt=""> هيكل المشروع
 
 </div>
 
@@ -186,7 +206,9 @@ MeshalBox/
 
 <div dir="rtl">
 
-## ➕ إضافة برنامج أو تعديله
+<a id="adding-or-fixing-an-app"></a>
+
+## <img src="Assets/icons/add-app.svg" width="24" height="24" alt=""> إضافة برنامج أو تعديله
 
 البرامج موجودة في [`Data/applications.json`](Data/applications.json). هذا مثال لبرنامج واحد:
 
@@ -218,7 +240,9 @@ MeshalBox/
 
 الاقتراحات والإصلاحات مرحّب بها: افتح [Issue](https://github.com/iMeshall/MeshalBox/issues) أو Pull Request.
 
-## ❓ أسئلة شائعة
+<a id="faq"></a>
+
+## <img src="Assets/icons/faq.svg" width="24" height="24" alt=""> أسئلة شائعة
 
 <details>
 <summary><b>هل هو آمن؟</b></summary>
@@ -251,12 +275,14 @@ MeshalBox/
 </details>
 
 <details>
-<summary><b>هل يفتح MeshalBox مواقع أو يطلب مني تحميل أشياء بنفسي؟</b></summary>
+<summary><b>هل أحتاج لتحميل أي شيء بنفسي؟</b></summary>
 
-لا. كل شيء يُنزَّل ويُثبَّت تلقائيًا.
+لا. كل برنامج يُنزَّل ويُثبَّت تلقائيًا. الاستثناء الوحيد بعض الكيبوردات التي تكون إعداداتها من المتصفح، فيضع لها MeshalBox اختصارًا على سطح المكتب يفتح الأداة الرسمية في موقع الشركة.
 </details>
 
-## 📄 الرخصة
+<a id="license"></a>
+
+## <img src="Assets/icons/license.svg" width="24" height="24" alt=""> الرخصة
 
 MeshalBox منشور تحت [رخصة MIT](LICENSE).
 
