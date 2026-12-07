@@ -5209,7 +5209,7 @@ function Apply-Language {
     Step-Detail 'texts'
     # the colour buttons of the appearance panel are built when the panel opens (Update-ThemePanel), not at start-up
     $script:PalBuiltLang = $null
-    if ($script:themeLayer -and ($script:themeLayer.Visibility -eq 'Visible')) { Build-PaletteButtons; $script:PalBuiltLang = $script:Lang }
+    if ($script:themeLayer -and ($script:themeLayer.Visibility -eq 'Visible')) { $script:PalBuiltLang = $script:Lang; Build-PaletteButtons }
     Step-Detail 'palette buttons'
     $script:btnExport.Content = $t.menuExport
     $script:btnImport.Content = $t.menuImport
@@ -11381,7 +11381,8 @@ $btnLang.Add_Click({
 # ---- Appearance panel: dark / light mode + colour palettes -------------------------------
 $script:PalBuiltLang = $null
 function Update-ThemePanel {
-    if ($script:PalBuiltLang -ne $script:Lang) { Build-PaletteButtons; $script:PalBuiltLang = $script:Lang }
+    # marked BEFORE building: Build-PaletteButtons ends by calling Update-ThemePanel (it must not build again)
+    if ($script:PalBuiltLang -ne $script:Lang) { $script:PalBuiltLang = $script:Lang; Build-PaletteButtons; return }
     if ($script:Theme -eq 'dark') { $script:btnModeDark.Tag = 'sel'; $script:btnModeLight.Tag = '' }
     else                          { $script:btnModeDark.Tag = '';    $script:btnModeLight.Tag = 'sel' }
     foreach ($c in $script:palGrid.Children) { if ([string]$c.DataContext -eq $script:Palette) { $c.Tag = 'sel' } else { $c.Tag = '' } }
