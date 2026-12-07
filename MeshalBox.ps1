@@ -7307,7 +7307,7 @@ $worker = {
                 return $true
             } catch { return $false }
         }
-        # ---- Last way of removing: a program known only by its shortcut ---------------------------------------------------
+        # ---- Last way of removing: a program known only by its shortcut or by Windows' list of opened programs -------------
         # Portable copies (AnyDesk.exe run from Downloads) and launchers that register nowhere (RedM, FiveM) are seen as
         # installed through their desktop / Start Menu shortcut, so their removal follows that shortcut:
         #   - the program in a folder of its own, named after it (e.g. %LocalAppData%\RedM): that folder goes
@@ -7326,13 +7326,29 @@ $worker = {
                     if (Test-OwnsName ([System.IO.Path]::GetFileNameWithoutExtension($f.Name)) $keys) { $lnks += $f.FullName }
                 }
             }
-            if ($lnks.Count -eq 0) { return $null }
             $ws = New-Object -ComObject WScript.Shell
+            $targets = New-Object System.Collections.ArrayList
+            foreach ($l in $lnks) { $t = ''; try { $t = [string]$ws.CreateShortcut($l).TargetPath } catch { }; if ($t) { [void]$targets.Add($t) } }
+            # Windows' own list of programs that were opened (MuiCache) - the same list the installed-scan reads: a portable
+            # program that was run once (AnyDesk.exe from Downloads) is "installed" while its file exists
+            try {
+                $mui = Get-ItemProperty -LiteralPath 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache' -ErrorAction Stop
+                foreach ($pr in $mui.PSObject.Properties) {
+                    $pn = [string]$pr.Name
+                    if (-not $pn.EndsWith('.FriendlyAppName', [StringComparison]::OrdinalIgnoreCase)) { continue }
+                    $exe = $pn.Substring(0, $pn.Length - 16)
+                    if ($exe -notmatch '(?i)^[a-z]:\\.+\.exe$') { continue }
+                    if ($exe -match '(?i)^[a-z]:\\windows\\|\\temp\\|\\\$recycle') { continue }
+                    if ([System.IO.Path]::GetFileName($exe) -match '(?i)setup|install|unins|updater') { continue }
+                    if (-not (Test-Path -LiteralPath $exe)) { continue }
+                    if ((Test-OwnsName ([string]$pr.Value) $keys) -or (Test-OwnsName ([System.IO.Path]::GetFileNameWithoutExtension($exe)) $keys)) { [void]$targets.Add($exe) }
+                }
+            } catch { }
+            if (($lnks.Count -eq 0) -and ($targets.Count -eq 0)) { return $null }
             $loose = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments'), (Join-Path $env:USERPROFILE 'Downloads')) | Where-Object { $_ } | ForEach-Object { ([string]$_).TrimEnd('\') }
             # 1) decide everything first: one unclear target and nothing is removed
             $plan = @()
-            foreach ($l in $lnks) {
-                $t = ''; try { $t = [string]$ws.CreateShortcut($l).TargetPath } catch { }
+            foreach ($t in @($targets | Select-Object -Unique)) {
                 if ((-not $t) -or ($t -notmatch '(?i)\.exe$') -or (-not (Test-Path -LiteralPath $t))) { continue }     # dead shortcut: only the shortcut goes
                 $dir = (Split-Path -Parent $t).TrimEnd('\')
                 if (Test-OwnsName (Split-Path -Leaf $dir) $keys) {
@@ -7342,7 +7358,7 @@ $worker = {
                 elseif (($loose -contains $dir) -and (Test-OwnsName ([System.IO.Path]::GetFileNameWithoutExtension($t)) $keys)) {
                     $plan += @{ Kind = 'File'; Path = $t }
                 }
-                else { $sync.Queue.Enqueue("log|$id|Not removed: its shortcut points to $t, which is not in a folder of its own - remove it by hand."); return $null }
+                else { $sync.Queue.Enqueue("log|$id|Not removed: its program file $t is not in a folder of its own - remove it by hand."); return $null }
             }
             # 2) close it, then remove
             try { Add-Type -AssemblyName Microsoft.VisualBasic -ErrorAction SilentlyContinue } catch { }
@@ -7369,8 +7385,10 @@ $worker = {
                 if (Test-Path -LiteralPath $pth) { $sync.Queue.Enqueue("log|$id|Could not remove $pth (is it still open?)"); return -1 }
                 $sync.Queue.Enqueue("log|$id|Removed (it was not registered in Windows - found through its shortcut): $pth")
             }
-            foreach ($l in $lnks) { try { Remove-Item -LiteralPath $l -Force -ErrorAction SilentlyContinue } catch { } }
-            $sync.Queue.Enqueue("log|$id|Removed its shortcut(s): " + (($lnks | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_) } | Select-Object -Unique) -join ', '))
+            if ($lnks.Count -gt 0) {
+                foreach ($l in $lnks) { try { Remove-Item -LiteralPath $l -Force -ErrorAction SilentlyContinue } catch { } }
+                $sync.Queue.Enqueue("log|$id|Removed its shortcut(s): " + (($lnks | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_) } | Select-Object -Unique) -join ', '))
+            }
             try { Update-ShellIcons } catch { }
             return 0
         }
