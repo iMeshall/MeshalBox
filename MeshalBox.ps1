@@ -751,6 +751,28 @@ public static class MeshalImg
     // The bundled logos without decoding any PNG: after the first start their decoded pixels (at most <max> px, ready to draw)
     // are kept in ONE file (icons_v3\bundled_pixels.bin). A logo is found there by the fingerprint of its PNG bytes, so a changed
     // logo is decoded again. Anything wrong with the file -> the logos are simply decoded as before and the file is rewritten.
+    // The cards that get a bundled logo (no logo yet, and a logo file named after the app id), found in compiled code:
+    // the same rule as Get-SafeLogoName + $script:LogoBytes, without a PowerShell loop over all 600+ cards.
+    static readonly System.Text.RegularExpressions.Regex SafeLogoRe = new System.Text.RegularExpressions.Regex(@"[^A-Za-z0-9._\-]");
+    public static object[] CollectBundled(System.Collections.IEnumerable apps, System.Collections.IDictionary logoBytes)
+    {
+        System.Collections.Generic.List<object> la = new System.Collections.Generic.List<object>();
+        System.Collections.Generic.List<byte[]> lb = new System.Collections.Generic.List<byte[]>();
+        System.Collections.Generic.List<string> ln = new System.Collections.Generic.List<string>();
+        foreach (object o in apps)
+        {
+            MeshalApp a = o as MeshalApp;
+            if (a == null || a.HasIcon) continue;
+            string nm = SafeLogoRe.Replace(a.Id ?? "", "_");
+            object b = logoBytes[nm];
+            System.Management.Automation.PSObject ps = b as System.Management.Automation.PSObject;
+            if (ps != null) b = ps.BaseObject;
+            byte[] bb = b as byte[];
+            if (bb != null && bb.Length > 0) { la.Add(a); lb.Add(bb); ln.Add(nm); }
+        }
+        return new object[] { la.ToArray(), lb.ToArray(), ln.ToArray() };
+    }
+
     public static int LastCacheHits = 0;
     public static string LastTiming = "";
     public static System.Windows.Media.Imaging.BitmapSource[] LoadManyBytesCached(byte[][] data, int max, string cacheFile)
@@ -5457,21 +5479,34 @@ function Apply-BundledLogos {
     # puts them on the cards. A logo that did not decode there is decoded the usual way.
     $pre = @{}
     $nameOf = @{}      # each app's logo file name, worked out once (it was computed again in the loop below)
+    $loopApps = $script:Apps          # the loop below: only the cards that have a bundled logo, when they could be found
     try {
-        $la = New-Object System.Collections.Generic.List[object]; $lb = New-Object System.Collections.Generic.List[byte[]]
-        foreach ($a in $script:Apps) {
-            if ($a.HasIcon) { continue }
-            $nm0 = Get-SafeLogoName $a.Id; $nameOf[$a] = $nm0
-            $b0 = $script:LogoBytes[$nm0]
-            if ($b0) { $la.Add($a); $lb.Add([byte[]]$b0) }
+        $la = $null; $lb = $null
+        try {
+            $col = [MeshalImg]::CollectBundled($script:Apps, $script:LogoBytes)
+            $la = $col[0]; $lb = $col[1]; $lnm = $col[2]
+            for ($i = 0; $i -lt $la.Count; $i++) { $nameOf[$la[$i]] = $lnm[$i] }
+            $loopApps = $la
         }
+        catch {
+            Write-DebugLog ('Bundled logos (compiled search): ' + $_.Exception.Message + ' - PowerShell loop used')
+            $la = New-Object System.Collections.Generic.List[object]; $lb = New-Object System.Collections.Generic.List[byte[]]
+            foreach ($a in $script:Apps) {
+                if ($a.HasIcon) { continue }
+                $nm0 = Get-SafeLogoName $a.Id; $nameOf[$a] = $nm0
+                $b0 = $script:LogoBytes[$nm0]
+                if ($b0) { $la.Add($a); $lb.Add([byte[]]$b0) }
+            }
+            $lb = $lb.ToArray()
+        }
+        Step-Detail ('{0} cards with a bundled logo found' -f $la.Count)
         if ($lb.Count -gt 0) {
-            $dec = [MeshalImg]::LoadManyBytesCached($lb.ToArray(), [int]$script:CardIconMax, (Join-Path $IconCache 'bundled_pixels.bin'))
+            $dec = [MeshalImg]::LoadManyBytesCached([byte[][]]$lb, [int]$script:CardIconMax, (Join-Path $IconCache 'bundled_pixels.bin'))
             for ($i = 0; $i -lt $la.Count; $i++) { if ($dec[$i]) { $pre[$la[$i]] = $dec[$i] } }
         }
     } catch { $pre = @{}; Write-DebugLog ('Bundled logos (all cores): ' + $_.Exception.Message) }
     Step-Detail ('{0} logos, {1} from the pixel cache ({2} ms)' -f $pre.Count, [MeshalImg]::LastCacheHits, [MeshalImg]::LastTiming)
-    foreach ($a in $script:Apps) {
+    foreach ($a in $loopApps) {
         if ($a.HasIcon) { continue }
         $ln0 = $nameOf[$a]; if ($null -eq $ln0) { $ln0 = Get-SafeLogoName $a.Id }
         $bytes = $script:LogoBytes[$ln0]
