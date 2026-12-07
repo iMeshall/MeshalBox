@@ -1,4 +1,5 @@
-# MeshalBox launcher
+# MeshalBox launcher - https://github.com/iMeshall/MeshalBox (open source, MIT license)
+# This file only downloads MeshalBox from its own GitHub repository and starts it. You can read all of it before running it.
 # Run this in PowerShell (it downloads the latest MeshalBox, then opens it as Administrator):
 #
 #   irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps1 | iex
@@ -8,73 +9,6 @@
 # with Administrator rights and does not wait for it: the MeshalBox window opens by itself as soon as it is ready, and
 # its logos and the installed-apps scan finish in the background. Nothing else is installed.
 # To download the whole repository again even when nothing changed, set $env:MESHALBOX_FORCE_UPDATE = '1' before running this script.
-
-# ---- loading window (own thread, so it keeps animating while the launcher works) ----
-$script:MbSplashScript = {
-    param($sync)
-    Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
-    $xaml = @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="380" Height="190" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        ResizeMode="NoResize" WindowStartupLocation="CenterScreen" Topmost="True" ShowInTaskbar="True" Title="MeshalBox">
-  <Border CornerRadius="18" Background="#FF1A1113" BorderBrush="#FF3B2528" BorderThickness="1" Margin="14">
-    <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="0" Opacity="0.55" Color="Black"/></Border.Effect>
-    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-      <Grid Width="50" Height="50" HorizontalAlignment="Center" Margin="0,0,0,14">
-        <Ellipse Stroke="#33FFFFFF" StrokeThickness="4"/>
-        <Ellipse x:Name="spin" Stroke="#FFE5484D" StrokeThickness="4" StrokeDashArray="8 25" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5">
-          <Ellipse.RenderTransform><RotateTransform x:Name="rot" Angle="0"/></Ellipse.RenderTransform>
-        </Ellipse>
-      </Grid>
-      <TextBlock Text="MeshalBox" Foreground="#FFFFFFFF" FontSize="22" FontWeight="SemiBold" FontFamily="Segoe UI" HorizontalAlignment="Center"/>
-      <TextBlock x:Name="txt" Text="" Foreground="#FFCDBFC1" FontSize="13" FontFamily="Segoe UI" HorizontalAlignment="Center" Margin="0,8,0,0" TextAlignment="Center"/>
-    </StackPanel>
-  </Border>
-</Window>
-'@
-    $w = [Windows.Markup.XamlReader]::Parse($xaml)
-    $txt = $w.FindName('txt'); $rot = $w.FindName('rot')
-    $anim = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 360, [TimeSpan]::FromSeconds(1.1))
-    $anim.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
-    $rot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $anim)
-    $w.Add_MouseLeftButtonDown({ try { $w.DragMove() } catch { } })
-    $w.Add_Closed({ [System.Windows.Threading.Dispatcher]::CurrentDispatcher.InvokeShutdown() })
-    $timer = New-Object System.Windows.Threading.DispatcherTimer
-    $timer.Interval = [TimeSpan]::FromMilliseconds(150)
-    $timer.Add_Tick({
-            if ($sync.Close) { $timer.Stop(); $w.Close(); return }
-            if ($txt.Text -ne [string]$sync.Text) { $txt.Text = [string]$sync.Text }
-        })
-    $timer.Start()
-    $sync.Shown = $true
-    $w.Show()
-    [System.Windows.Threading.Dispatcher]::Run()
-}
-
-function Start-MeshalSplash {
-    # returns a small state object, or $null when the window cannot be shown (the launcher then works silently as before)
-    try {
-        $sync = [hashtable]::Synchronized(@{ Text = ''; Close = $false; Shown = $false })
-        $rs = [runspacefactory]::CreateRunspace()
-        $rs.ApartmentState = 'STA'
-        $rs.ThreadOptions = 'ReuseThread'
-        $rs.Open()
-        $ps = [powershell]::Create()
-        $ps.Runspace = $rs
-        [void]$ps.AddScript($script:MbSplashScript).AddArgument($sync)
-        $h = $ps.BeginInvoke()
-        return [pscustomobject]@{ Sync = $sync; Ps = $ps; Rs = $rs; Handle = $h }
-    }
-    catch { return $null }
-}
-
-function Stop-MeshalSplash($sp) {
-    if (-not $sp) { return }
-    try { $sp.Sync.Close = $true } catch { }
-    try { [void]$sp.Handle.AsyncWaitHandle.WaitOne(3000) } catch { }
-    try { $sp.Ps.Dispose(); $sp.Rs.Close(); $sp.Rs.Dispose() } catch { }
-}
 
 function Get-MeshalLatestSha([string]$repo, [string]$branch, [string]$etagFile, [string]$knownSha) {
     # The newest commit id of the branch: one tiny request on EVERY start (no 6-hour wait any more).
@@ -172,36 +106,9 @@ function Invoke-MeshalBoxLauncher {
     }
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
-    # texts of the loading window (English, or Arabic on an Arabic Windows)
-    $ar = $false
-    try { $ar = ([Globalization.CultureInfo]::CurrentUICulture.Name -like 'ar*') } catch { }
-    if ($ar) {
-        $msg = @{
-        check = [regex]::Unescape('\u062C\u0627\u0631\u064D \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u062A\u062D\u062F\u064A\u062B\u0627\u062A...')
-        download = [regex]::Unescape('\u062C\u0627\u0631\u064D \u062A\u0646\u0632\u064A\u0644 \u0623\u062D\u062F\u062B \u0646\u0633\u062E\u0629...')
-        admin = [regex]::Unescape('\u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0645\u0648\u0627\u0641\u0642\u062A\u0643 \u0639\u0644\u0649 \u0635\u0644\u0627\u062D\u064A\u0627\u062A \u0627\u0644\u0645\u0633\u0624\u0648\u0644...')
-        start = [regex]::Unescape('\u062C\u0627\u0631\u064D \u062A\u0634\u063A\u064A\u0644 MeshalBox...')
-        logos = [regex]::Unescape('\u062C\u0627\u0631\u064D \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0634\u0639\u0627\u0631\u0627\u062A...')
-        scan = [regex]::Unescape('\u062C\u0627\u0631\u064D \u0641\u062D\u0635 \u0627\u0644\u0628\u0631\u0627\u0645\u062C \u0627\u0644\u0645\u062B\u0628\u0651\u062A\u0629...')
-        finish = [regex]::Unescape('\u0627\u0644\u0644\u0645\u0633\u0627\u062A \u0627\u0644\u0623\u062E\u064A\u0631\u0629...')
-        }
-    }
-    else {
-        $msg = @{
-            check    = 'Checking for updates...'
-            download = 'Downloading the latest version...'
-            admin    = 'Waiting for administrator permission...'
-            start    = 'Starting MeshalBox...'
-            logos    = 'Loading logos...'
-            scan     = 'Checking installed apps...'
-            finish   = 'Almost ready...'
-        }
-    }
-    # No loading window any more (Start-MeshalSplash stays in the file but is not used): short progress lines go to the console.
-    # They are English on purpose: older consoles do not draw Arabic correctly.
-    $splash = $null
+    # Short progress lines go to the console. They are English on purpose: older consoles do not draw Arabic correctly.
     $consoleMsg = @{ check = 'Checking for updates...'; download = 'Downloading the latest version...'; admin = 'Waiting for administrator permission...'; start = 'Starting MeshalBox - its window opens in a moment...' }
-    function Set-SplashText([string]$key) { if ($consoleMsg.ContainsKey($key)) { Write-Host ('  ' + $consoleMsg[$key]) -ForegroundColor DarkGray } }
+    function Write-LauncherStep([string]$key) { if ($consoleMsg.ContainsKey($key)) { Write-Host ('  ' + $consoleMsg[$key]) -ForegroundColor DarkGray } }
 
     # Use the full (long) path of the profile folder: %TEMP% can be an 8.3 short path like C:\Users\5207~1
     # when the user name has Arabic / special characters, and that breaks Remove-Item and Expand-Archive.
@@ -226,7 +133,7 @@ function Invoke-MeshalBoxLauncher {
         if ($haveCopy -and (Test-Path -LiteralPath $verFile)) { $knownSha = ([IO.File]::ReadAllText($verFile)).Trim() }
     } catch { $knownSha = '' }
 
-    Set-SplashText 'check'
+    Write-LauncherStep 'check'
     $chk = Get-MeshalLatestSha $repo $branch $etagFile $knownSha
     $sha = $chk.Sha
     $upToDate = $false
@@ -239,7 +146,7 @@ function Invoke-MeshalBoxLauncher {
     }
 
     if (-not $upToDate) {
-    Set-SplashText 'download'
+    Write-LauncherStep 'download'
     try {
         New-Item -ItemType Directory -Path $work -Force | Out-Null
         $zip = Join-Path $work 'src.zip'
@@ -292,7 +199,6 @@ function Invoke-MeshalBoxLauncher {
             Write-Host ('Could not download the latest version (' + $_.Exception.Message + '). Using the last downloaded copy.') -ForegroundColor Yellow
         }
         else {
-            Stop-MeshalSplash $splash
             Write-Host ('Could not download MeshalBox: ' + $_.Exception.Message) -ForegroundColor Red
             Write-Host 'Check your internet connection and try again.' -ForegroundColor Red
             return
@@ -303,23 +209,24 @@ function Invoke-MeshalBoxLauncher {
     }
     }
 
-    # start it with Windows PowerShell 5.1 (STA, no console window), as Administrator.
+    # start it with Windows PowerShell 5.1 (STA, no console window), as Administrator. The window style is Hidden only so that
+    # no empty console window stays behind MeshalBox's own window. RemoteSigned (not Bypass): the downloaded files were
+    # unblocked above, so they run as local files.
     # No -SignalFile: MeshalBox opens its window by itself as soon as it is ready (it does not hide it while logos and the scan load).
     $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     if (-not (Test-Path -LiteralPath $psExe)) { $psExe = (Get-Process -Id $PID).Path }
     # MeshalBox writes each start-up step to this file; the console shows them as a loading bar
     $statusFile = Join-Path $appDir 'startup.status'
     try { if (Test-Path -LiteralPath $statusFile) { Remove-Item -LiteralPath $statusFile -Force -ErrorAction SilentlyContinue } } catch { }
-    $argLine = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "{0}" -NoUpdateCheck -StatusFile "{1}"' -f $script, $statusFile
+    $argLine = '-NoProfile -ExecutionPolicy RemoteSigned -STA -WindowStyle Hidden -File "{0}" -NoUpdateCheck -StatusFile "{1}"' -f $script, $statusFile
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     $proc = $null
-    Set-SplashText 'admin'
+    Write-LauncherStep 'admin'
     try {
         if ($isAdmin) { $proc = Start-Process -FilePath $psExe -ArgumentList $argLine -PassThru }
         else          { $proc = Start-Process -FilePath $psExe -ArgumentList $argLine -Verb RunAs -PassThru }
     }
     catch {
-        Stop-MeshalSplash $splash
         Write-Host 'Administrator permission was not granted, so MeshalBox did not start.' -ForegroundColor Yellow
         return
     }
@@ -342,7 +249,14 @@ function Start-MeshalBoxLauncher {
     # some hosts (Windows Terminal) keep the old lines in the scroll-back: also clear the screen and the scroll-back with VT codes
     try { [Console]::Write(([string][char]27) + '[2J' + ([string][char]27) + '[3J' + ([string][char]27) + '[H') } catch { }
     try {
-        $banner = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('4paI4paI4paI4pWXICAg4paI4paI4paI4pWX4paI4paI4paI4paI4paI4paI4paI4pWX4paI4paI4paI4paI4paI4paI4paI4pWX4paI4paI4pWXICDilojilojilZcg4paI4paI4paI4paI4paI4pWXIOKWiOKWiOKVlyAgICAg4paI4paI4paI4paI4paI4paI4pWXICDilojilojilojilojilojilojilZcg4paI4paI4pWXICDilojilojilZcK4paI4paI4paI4paI4pWXIOKWiOKWiOKWiOKWiOKVkeKWiOKWiOKVlOKVkOKVkOKVkOKVkOKVneKWiOKWiOKVlOKVkOKVkOKVkOKVkOKVneKWiOKWiOKVkSAg4paI4paI4pWR4paI4paI4pWU4pWQ4pWQ4paI4paI4pWX4paI4paI4pWRICAgICDilojilojilZTilZDilZDilojilojilZfilojilojilZTilZDilZDilZDilojilojilZfilZrilojilojilZfilojilojilZTilZ0K4paI4paI4pWU4paI4paI4paI4paI4pWU4paI4paI4pWR4paI4paI4paI4paI4paI4pWXICDilojilojilojilojilojilojilojilZfilojilojilojilojilojilojilojilZHilojilojilojilojilojilojilojilZHilojilojilZEgICAgIOKWiOKWiOKWiOKWiOKWiOKWiOKVlOKVneKWiOKWiOKVkSAgIOKWiOKWiOKVkSDilZrilojilojilojilZTilZ0gCuKWiOKWiOKVkeKVmuKWiOKWiOKVlOKVneKWiOKWiOKVkeKWiOKWiOKVlOKVkOKVkOKVnSAg4pWa4pWQ4pWQ4pWQ4pWQ4paI4paI4pWR4paI4paI4pWU4pWQ4pWQ4paI4paI4pWR4paI4paI4pWU4pWQ4pWQ4paI4paI4pWR4paI4paI4pWRICAgICDilojilojilZTilZDilZDilojilojilZfilojilojilZEgICDilojilojilZEg4paI4paI4pWU4paI4paI4pWXIArilojilojilZEg4pWa4pWQ4pWdIOKWiOKWiOKVkeKWiOKWiOKWiOKWiOKWiOKWiOKWiOKVl+KWiOKWiOKWiOKWiOKWiOKWiOKWiOKVkeKWiOKWiOKVkSAg4paI4paI4pWR4paI4paI4pWRICDilojilojilZHilojilojilojilojilojilojilojilZfilojilojilojilojilojilojilZTilZ3ilZrilojilojilojilojilojilojilZTilZ3ilojilojilZTilZ0g4paI4paI4pWXCuKVmuKVkOKVnSAgICAg4pWa4pWQ4pWd4pWa4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWd4pWa4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWd4pWa4pWQ4pWdICDilZrilZDilZ3ilZrilZDilZ0gIOKVmuKVkOKVneKVmuKVkOKVkOKVkOKVkOKVkOKVkOKVneKVmuKVkOKVkOKVkOKVkOKVkOKVnSAg4pWa4pWQ4pWQ4pWQ4pWQ4pWQ4pWdIOKVmuKVkOKVnSAg4pWa4pWQ4pWd'))
+        $banner = @'
+███╗   ███╗███████╗███████╗██╗  ██╗ █████╗ ██╗     ██████╗  ██████╗ ██╗  ██╗
+████╗ ████║██╔════╝██╔════╝██║  ██║██╔══██╗██║     ██╔══██╗██╔═══██╗╚██╗██╔╝
+██╔████╔██║█████╗  ███████╗███████║███████║██║     ██████╔╝██║   ██║ ╚███╔╝ 
+██║╚██╔╝██║██╔══╝  ╚════██║██╔══██║██╔══██║██║     ██╔══██╗██║   ██║ ██╔██╗ 
+██║ ╚═╝ ██║███████╗███████║██║  ██║██║  ██║███████╗██████╔╝╚██████╔╝██╔╝ ██╗
+╚═╝     ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═════╝  ╚═════╝ ╚═╝  ╚═╝
+'@
         Write-Host ''
         Write-Host $banner -ForegroundColor Cyan
         Write-Host ''
