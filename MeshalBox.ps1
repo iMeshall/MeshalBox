@@ -1465,6 +1465,20 @@ $Strings = @{
         devSummary    = '{0} device(s) · {1} app(s)'
         st_searching  = [string][char]0x21BB + ' Searching...'
         st_blocked    = [string][char]0x26D4 + ' Blocked'
+        st_network    = [string][char]0x26A0 + ' Network problem'
+        resNetwork    = '{0} network problem'
+        netWhy_dns     = 'its address was not found (DNS)'
+        netWhy_timeout = 'the connection timed out'
+        netWhy_connect = 'the server could not be contacted'
+        netWhy_lost    = 'the download was interrupted'
+        netWhy_tls     = 'a secure connection could not be opened'
+        netLog        = 'Could not reach {0}: {1}. The app itself is fine; the connection failed ({2}).'
+        netTitle      = 'Some downloads could not reach their server'
+        netMsg        = 'Nothing is wrong with these apps. Their download server could not be reached from this network.'
+        netTips       = 'What you can do:' + "`n" + [string][char]0x2022 + ' Make sure the internet is working, then press Try again.' + "`n" + [string][char]0x2022 + ' The site may be down for a while: try again later.'
+        netTipDns     = [string][char]0x2022 + ' An address that was not found (DNS) can also mean your network or internet provider blocks this site. Using a public DNS on this PC (for example 1.1.1.1) may help. MeshalBox never changes DNS by itself.'
+        netTipTls     = [string][char]0x2022 + ' A secure connection that cannot be opened is often a wrong date or time on this PC.'
+        btnNetRetry   = 'Try again'
         ddStepIdentify = 'Identifying the device'
         ddStepWinget  = 'Searching WinGet'
         ddStepOfficial = 'Checking the maker''s official sources'
@@ -1707,6 +1721,20 @@ $Strings = @{
         devSummary    = '{0} جهاز · {1} برنامج'
         st_searching  = [string][char]0x21BB + ' جارٍ البحث...'
         st_blocked    = [string][char]0x26D4 + ' محظور'
+        st_network    = [string][char]0x26A0 + ' مشكلة في الشبكة'
+        resNetwork    = 'مشكلة شبكة في {0}'
+        netWhy_dns     = 'لم يُعثر على عنوانه (DNS)'
+        netWhy_timeout = 'انتهت مهلة الاتصال'
+        netWhy_connect = 'تعذّر الاتصال بالخادم'
+        netWhy_lost    = 'انقطع التنزيل'
+        netWhy_tls     = 'تعذّر فتح اتصال آمن'
+        netLog        = 'تعذّر الوصول إلى {0}: {1}. البرنامج نفسه سليم، والمشكلة في الاتصال ({2}).'
+        netTitle      = 'بعض التنزيلات لم تصل إلى خادمها'
+        netMsg        = 'لا توجد مشكلة في هذه البرامج. لم يتمكن الجهاز من الوصول إلى خادم تنزيلها من هذه الشبكة.'
+        netTips       = 'ماذا تستطيع أن تفعل:' + "`n" + [string][char]0x2022 + ' تأكد أن الإنترنت يعمل، ثم اضغط «إعادة المحاولة».' + "`n" + [string][char]0x2022 + ' قد يكون الموقع متوقفًا مؤقتًا: جرّب لاحقًا.'
+        netTipDns     = [string][char]0x2022 + ' عدم العثور على العنوان (DNS) قد يعني أيضًا أن شبكتك أو مزوّد الإنترنت يحجب هذا الموقع. استخدام DNS عام في هذا الجهاز (مثل 1.1.1.1) قد يحل المشكلة. MeshalBox لا يغيّر DNS بنفسه أبدًا.'
+        netTipTls     = [string][char]0x2022 + ' تعذّر الاتصال الآمن يكون غالبًا بسبب خطأ في تاريخ الجهاز أو وقته.'
+        btnNetRetry   = 'إعادة المحاولة'
         ddStepIdentify = 'التعرف على الجهاز'
         ddStepWinget  = 'البحث في WinGet'
         ddStepOfficial = 'فحص المصادر الرسمية للشركة'
@@ -11094,17 +11122,17 @@ function Finish-Install {
         else { $summary = $script:T.upFinished }
     }
     elseif ($script:Mode -eq 'uninstall') { $summary = Get-ResultSummary @(@('resRemoved', $r.ok), @('resFailed', $r.fail), @('resCancelled', $r.cancel)) }
-    else { $summary = Get-ResultSummary @(@('resInstalled', $r.ok), @('resAlready', $r.already), @('resFailed', $r.fail), @('resCancelled', $r.cancel), @('resManual', $r.manual)) }
+    else { $summary = Get-ResultSummary @(@('resInstalled', $r.ok), @('resAlready', $r.already), @('resFailed', $r.fail), @('resNetwork', $r.net), @('resCancelled', $r.cancel), @('resManual', $r.manual)) }
     $script:AppActive = $false
     $script:AppFrac = 0.0
     $script:txtProgress.Text = $summary
     Write-Log $summary
-    if ($r.fail -gt 0) { Set-LogVisible $true }
+    if (($r.fail -gt 0) -or ($r.net -gt 0)) { Set-LogVisible $true }
     try { $script:WorkerPs.EndInvoke($script:WorkerHandle) } catch { }
     try { $script:WorkerPs.Dispose(); $script:WorkerRs.Dispose() } catch { }
     Update-Selection
     if ($script:CloseAfter) { $script:CloseAfter = $false; $window.Close(); return }
-    if ($r.fail -gt 0) { $kind = 'err' } else { $kind = 'ok' }
+    if (($r.fail -gt 0) -or ($r.net -gt 0)) { $kind = 'err' } else { $kind = 'ok' }
     $script:FinishMsg = @{ Text = $summary; Kind = $kind }
     if ($script:Sync -and $script:Sync.Cancel) {
         # stopped by the user: clear the bar right away
@@ -11116,6 +11144,10 @@ function Finish-Install {
         # show a full bar for a moment, then reset it to 0% and show the summary
         Move-Pbar 100
         $script:ResetTimer.Start()
+    }
+    # downloads that could not reach their server: explain it and offer a retry (after this run has fully finished)
+    if (($script:Mode -eq 'install') -and ($r.net -gt 0) -and $script:Sync -and (-not $script:Sync.Cancel)) {
+        [void]$window.Dispatcher.BeginInvoke([Action]{ try { Show-NetworkHelp } catch { Write-Log $_.Exception.Message } }, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle)
     }
     # deep clean: let the user review what the removed programs left behind
     if (($script:Mode -eq 'uninstall') -and $script:DeepClean -and $script:Sync -and (-not $script:Sync.Cancel)) {
@@ -11282,6 +11314,57 @@ function Clear-Finished {
 #   after      MeshalBox after winget (closing windows the app opened itself, desktop shortcut)
 $script:InstT = @{}
 $script:InstRun = $null
+
+# ---- Network failures: a download server that cannot be reached is not a broken app ----------------------------------
+# WinGet prints the WinInet error (e.g. "0x80072ee7 : unknown error") and exits with it. Those codes say the network
+# failed, so the card shows "Network problem" (not "Failed"), the log names the server, and a help window offers a retry.
+# MeshalBox never changes DNS or any network setting by itself.
+$script:NetFailed = New-Object System.Collections.ArrayList
+$script:NetSeen = @{}      # app id -> @{ Host = 'example.org'; Code = '0x80072EE7' } from winget's own lines
+$script:NetCodes = @{
+    '0x80072EE7' = 'dns';     '0x80072EE2' = 'timeout'; '0x80072EFD' = 'connect'
+    '0x80072EFE' = 'lost';    '0x80072EFF' = 'lost';    '0x80072F8F' = 'tls'
+}
+function Watch-NetLine([string]$Id, [string]$Line) {
+    if (-not $Id) { return }
+    $l = $Line.Trim()
+    $ns = $script:NetSeen[$Id]
+    if (-not $ns) { $ns = @{ Host = ''; Code = '' }; $script:NetSeen[$Id] = $ns }
+    if ($l.StartsWith('Downloading ')) { try { $ns.Host = ([Uri]($l.Substring(12).Trim())).Host } catch { } }
+    $m = [regex]::Match($l, '0x(80072E[0-9A-F]{2}|80072F[0-9A-F]{2})', 'IgnoreCase')
+    if ($m.Success) { $ns.Code = '0x' + $m.Groups[1].Value.ToUpperInvariant() }
+}
+function Get-NetFailure([string]$Id, [int]$Code) {
+    # the exit code first (winget returns the WinInet HRESULT), then the code printed in winget's output
+    $hex = '0x' + ([uint32]([int64]$Code -band [int64]4294967295)).ToString('X8')
+    $ns = $script:NetSeen[$Id]
+    $kind = $script:NetCodes[$hex]
+    if ((-not $kind) -and $ns -and $ns.Code) { $kind = $script:NetCodes[$ns.Code]; $hex = $ns.Code }
+    if (-not $kind) { return $null }
+    $h = ''; if ($ns) { $h = [string]$ns.Host }
+    if (-not $h) { $h = '?' }
+    return @{ Kind = $kind; Host = $h; Hex = $hex }
+}
+function Show-NetworkHelp {
+    $list = @($script:NetFailed)
+    if ($list.Count -eq 0) { return }
+    $t = $script:T
+    $notes = New-Object System.Text.StringBuilder
+    foreach ($nf in $list) { [void]$notes.AppendLine(([string][char]0x2022 + ' ' + $nf.Item.DisplayName + '  ' + [char]0x2014 + '  ' + $nf.Host + '  (' + $t[('netWhy_' + $nf.Kind)] + ')')) }
+    [void]$notes.AppendLine('')
+    [void]$notes.Append([string]$t.netTips)
+    if (@($list | Where-Object { $_.Kind -eq 'dns' }).Count -gt 0) { [void]$notes.Append("`n" + [string]$t.netTipDns) }
+    if (@($list | Where-Object { $_.Kind -eq 'tls' }).Count -gt 0) { [void]$notes.Append("`n" + [string]$t.netTipTls) }
+    $r = Show-Dialog -Title $t.netTitle -Message $t.netMsg -Notes $notes.ToString() -Wide -Buttons @(
+        @{ Id = 'close'; Text = $t.btnClose; Cancel = $true },
+        @{ Id = 'retry'; Text = $t.btnNetRetry; Kind = 'primary'; Focus = $true })
+    if ($r -ne 'retry') { return }
+    $items = @($list | ForEach-Object { $_.Item } | Where-Object { -not $script:InstalledIds.ContainsKey($_.Id) })
+    if ($items.Count -eq 0) { return }
+    foreach ($it in $items) { $it.IsSelected = $true }
+    Hide-Notice
+    Start-Work 'install' $items
+}
 function Start-InstTiming([string]$Id) {
     if ((-not $Id) -or ($script:Mode -eq 'uninstall') -or ($script:Mode -eq 'upgradeall')) { return }
     if (-not $script:InstRun) { $script:InstRun = @{ Start = [DateTime]::UtcNow; Apps = New-Object System.Collections.ArrayList } }
@@ -11416,6 +11499,7 @@ function Read-WorkQueue {
                     if ((-not $tr.Dl0) -and $lt.StartsWith('Downloading ')) { $tr.Dl0 = [DateTime]::UtcNow }
                     elseif ($tr.Dl0 -and (-not $tr.Dl1) -and ($lt -match '^(Successfully verified installer hash|Installer hash|Starting package install)')) { $tr.Dl1 = [DateTime]::UtcNow }
                 }
+                if ($script:Mode -eq 'install') { try { Watch-NetLine $id $txt } catch { } }
                 Write-Log ('     ' + $txt) -Plain
             }
             'skip' {
@@ -11452,6 +11536,15 @@ function Read-WorkQueue {
                     if ($item -and $item.StatusKey -eq 'st_removed') { [void]$script:DoneItems.Add($item) }
                 }
                 else {
+                $netF = $null
+                if (@(0, 3010, -1978334967, -1978335135, -1978335189) -notcontains $code) { try { $netF = Get-NetFailure $id $code } catch { } }
+                if ($netF -and $item) {
+                    Set-Status $item 'st_failed'; $item.Status = [string]$script:T.st_network
+                    $r.net++
+                    Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.netLog -f $netF.Host, $script:T[('netWhy_' + $netF.Kind)], $netF.Hex))
+                    [void]$script:NetFailed.Add(@{ Item = $item; Host = $netF.Host; Kind = $netF.Kind })
+                }
+                else {
                 switch ($code) {
                     0            { Set-Status $item 'st_done';    $r.ok++;      Write-Log ([string][char]0x2714 + ' ' + $item.NameEn) }
                     -1978335135  { Set-Status $item 'st_already'; $r.already++; Write-Log ([string][char]0x2714 + ' ' + $item.NameEn + ' (already installed)') }
@@ -11461,6 +11554,7 @@ function Read-WorkQueue {
                     -3           { Set-Status $item 'st_failed'; $item.Status = [string]$script:T.st_blocked; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.ddBlockedLog) }
                     -4           { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.ddNotConfirmedLog) }
                     default      { Set-Status $item 'st_failed';  $r.fail++;    Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.failedCode -f $code)) }
+                }
                 }
                 $r.done++
                 $script:AppActive = $false; $script:AppFrac = 0.0; Update-Bar
@@ -11504,7 +11598,9 @@ function Start-Work {
     $script:Busy = $true
     $total = 1
     if ($Mode -ne 'upgradeall') { $total = @($Sel).Count }
-    $script:Res = @{ ok = 0; already = 0; fail = 0; cancel = 0; manual = 0; done = 0; total = $total }
+    $script:Res = @{ ok = 0; already = 0; fail = 0; cancel = 0; manual = 0; net = 0; done = 0; total = $total }
+    $script:NetFailed = New-Object System.Collections.ArrayList
+    $script:NetSeen = @{}
     try { Update-Selection } catch { }      # "Removing: 1" / "Installing: 3" instead of the selection summary
     $script:ResetTimer.Stop()
     $script:AppFrac = 0.0; $script:AppActive = $false
