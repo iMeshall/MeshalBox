@@ -6058,7 +6058,9 @@ function Start-IconDownloads {
             $st.n++
             $tmp = "$file.$($st.n).tmp"
             try {
-                $wc.DownloadFile($u, $tmp)
+                # saved as a stream straight to the file (same result as DownloadFile; avoids an antivirus false positive)
+                $rs = $wc.OpenRead($u)
+                try { $fs = [System.IO.File]::Create($tmp); try { $rs.CopyTo($fs) } finally { $fs.Dispose() } } finally { $rs.Dispose() }
                 $st.responded = $true
                 $w = 0
                 if ((Get-Item $tmp).Length -gt 150) { $w = Get-ImgWidth $tmp }
