@@ -312,6 +312,24 @@ public class MeshalApp : INotifyPropertyChanged
     private double _iconSize = 32;
     public double IconSize { get { return _iconSize; } set { _iconSize = value; Raise("IconSize"); } }
 }
+// Language of every card in one compiled pass (was a PowerShell loop over 600+ cards at start-up and on every switch).
+// Same rules: name + description of the language, the category's name, a tip that is never empty, the status text.
+public static class MeshalLang
+{
+    public static void Apply(System.Collections.IEnumerable apps, bool ar, System.Collections.IDictionary t)
+    {
+        foreach (object o in apps)
+        {
+            MeshalApp a = o as MeshalApp;
+            if (a == null) continue;
+            if (ar) { a.DisplayName = a.NameAr; a.Tip = a.DescAr; } else { a.DisplayName = a.NameEn; a.Tip = a.DescEn; }
+            object cn = t["cat_" + a.Category];
+            a.CategoryName = (cn == null) ? "" : cn.ToString();
+            if (string.IsNullOrEmpty(a.Tip)) a.Tip = a.DisplayName + "  (" + a.Id + ")";
+            if (!string.IsNullOrEmpty(a.StatusKey)) { object st = t[a.StatusKey]; a.Status = (st == null) ? null : st.ToString(); }
+        }
+    }
+}
 
 public class MeshalLeft
 {
@@ -501,6 +519,17 @@ public static class MeshalImg
         bi.Freeze();
         if (ow > 1024 || oh > 1024) { try { BigSource.Add(bi, null); } catch { } }
         return bi;
+    }
+
+    // The bundled logos (PNG bytes), decoded on all CPU cores at once; returns when all are ready (null = not decodable).
+    public static System.Windows.Media.Imaging.BitmapSource[] LoadManyBytes(byte[][] data, int max)
+    {
+        System.Windows.Media.Imaging.BitmapSource[] res = new System.Windows.Media.Imaging.BitmapSource[data.Length];
+        System.Threading.Tasks.Parallel.For(0, data.Length, i =>
+        {
+            try { res[i] = LoadBitmap(null, data[i], max); } catch { res[i] = null; }
+        });
+        return res;
     }
 
     // Many logos at once, decoded on other threads (all CPU cores). Each picture is frozen, so the window thread can put it
@@ -4946,13 +4975,18 @@ function Apply-Language {
     $ap::SetName($script:pbar, $t.title)
     $ap::SetName($script:txtLog, $t.logTitle)
 
-    foreach ($a in $script:Apps) {
-        if ($script:Lang -eq 'ar') { $a.DisplayName = $a.NameAr; $a.Tip = $a.DescAr } else { $a.DisplayName = $a.NameEn; $a.Tip = $a.DescEn }
-        $a.CategoryName = [string]$t["cat_$($a.Category)"]
-        if (-not $a.Tip) { $a.Tip = $a.DisplayName + '  (' + $a.Id + ')' }
-        if ($script:DetectedIds.ContainsKey($a.Id)) { Set-AppTip $a }
-        if ($a.StatusKey) { $a.Status = $t[$a.StatusKey] }
+    $langDone = $false
+    try { [MeshalLang]::Apply($script:Apps, ($script:Lang -eq 'ar'), $t); $langDone = $true } catch { Write-DebugLog ('MeshalLang: ' + $_.Exception.Message) }
+    if (-not $langDone) {
+        foreach ($a in $script:Apps) {
+            if ($script:Lang -eq 'ar') { $a.DisplayName = $a.NameAr; $a.Tip = $a.DescAr } else { $a.DisplayName = $a.NameEn; $a.Tip = $a.DescEn }
+            $a.CategoryName = [string]$t["cat_$($a.Category)"]
+            if (-not $a.Tip) { $a.Tip = $a.DisplayName + '  (' + $a.Id + ')' }
+            if ($a.StatusKey) { $a.Status = $t[$a.StatusKey] }
+        }
     }
+    # cards of detected devices carry an extra line in their tip (only after a device scan - not at start-up)
+    if ($script:DetectedIds.Count -gt 0) { foreach ($a in $script:Apps) { if ($script:DetectedIds.ContainsKey($a.Id)) { Set-AppTip $a } } }
     foreach ($key in $CategoryOrder) { $script:CatMap[$key].Name = $t["cat_$key"] }
 
     Update-Selection
@@ -5037,13 +5071,29 @@ function Apply-BundledLogos {
         }
     } catch { $cache = @{} }
     $keep = New-Object 'System.Collections.Generic.List[string]'
+    # all bundled logos are decoded first, on every CPU core at once (MeshalImg.LoadManyBytes); the loop below only
+    # puts them on the cards. A logo that did not decode there is decoded the usual way.
+    $pre = @{}
+    try {
+        $la = New-Object System.Collections.Generic.List[object]; $lb = New-Object System.Collections.Generic.List[byte[]]
+        foreach ($a in $script:Apps) {
+            if ($a.HasIcon) { continue }
+            $b0 = $script:LogoBytes[(Get-SafeLogoName $a.Id)]
+            if ($b0) { $la.Add($a); $lb.Add([byte[]]$b0) }
+        }
+        if ($lb.Count -gt 0) {
+            $dec = [MeshalImg]::LoadManyBytes($lb.ToArray(), [int]$script:CardIconMax)
+            for ($i = 0; $i -lt $la.Count; $i++) { if ($dec[$i]) { $pre[$la[$i]] = $dec[$i] } }
+        }
+    } catch { $pre = @{}; Write-DebugLog ('Bundled logos (all cores): ' + $_.Exception.Message) }
     foreach ($a in $script:Apps) {
         if ($a.HasIcon) { continue }
         $ln0 = Get-SafeLogoName $a.Id
         $bytes = $script:LogoBytes[$ln0]
         if (-not $bytes) { continue }
         try {
-            $bi = Load-CardIcon -Bytes $bytes
+            $bi = $pre[$a]
+            if (-not $bi) { $bi = Load-CardIcon -Bytes $bytes }
             $a.IconSize = 32
             $a.Icon = $bi
             # black/white/grey logo -> a coloured original is fetched in the background (see Start-IconDownloads)
@@ -11752,8 +11802,7 @@ try {
             if ($script:Started) { return }
             $script:Started = $true
             Add-BootMark 'first layout + draw'
-            Set-LaunchStep 'ready'
-            if ($SignalFile) { $script:GateSw.Restart(); Set-StartupStatus 'logos' }
+            $script:GateSw.Restart(); Set-StartupStatus 'logos'
             try { Start-StoreLogos } catch { Write-DebugLog ('Start-StoreLogos: ' + $_.Exception.Message) }
             Add-BootMark 'Store logos (start)'
             [void](Load-CachedIcons -Async); Add-BootMark 'cached logos (decoded on other threads)'
@@ -11769,20 +11818,20 @@ try {
             if ($script:CatalogSkipped -gt 0) { Write-Log ($script:T.catSkipped -f $script:CatalogSkipped) }
             if (-not $NoUpdateCheck) { try { Start-UpdateCheck } catch { } }
             Add-BootMark 'update check (start)'
-            if (-not $SignalFile) { Request-BootSummary }       # opened directly: the window is already on screen
         })
 
     # ------------------------------------------------------------------------------------------
-    # Launcher mode (-SignalFile): the window is created off-screen and moved on screen as soon as the first screen of
-    # cards is drawn. Logos and the installed-apps scan keep loading in the background and update the cards when they
+    # Every start (launcher or not): the window is created off-screen and moved on screen as soon as the first screen of
+    # cards is drawn, with its logos (at most 0.8 s more). Logos and the installed-apps scan keep loading in the background and update the cards when they
     # arrive (that is how WinGet search results already behave). Run directly (no -SignalFile) the window opens at once.
     # ------------------------------------------------------------------------------------------
     function Set-StartupStatus([string]$Phase) {
         if (-not $SignalFile) { return }
         try { [System.IO.File]::WriteAllText(($SignalFile + '.status'), $Phase) } catch { }
     }
-    if ($SignalFile) {
-        try { Remove-Item -LiteralPath $SignalFile -Force -ErrorAction SilentlyContinue } catch { }
+    $script:GateSw = [System.Diagnostics.Stopwatch]::StartNew()
+    if ($true) {
+        if ($SignalFile) { try { Remove-Item -LiteralPath $SignalFile -Force -ErrorAction SilentlyContinue } catch { } }
         $script:GateOpen = $false
         $script:GateProcSw = [System.Diagnostics.Stopwatch]::StartNew()
         $script:GateSw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -11806,11 +11855,12 @@ try {
             } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) }
             Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds)
             Set-StartupStatus 'ready'
-            try { [System.IO.File]::WriteAllText($SignalFile, 'ready') } catch { }
+            if ($SignalFile) { try { [System.IO.File]::WriteAllText($SignalFile, 'ready') } catch { } }
+            Set-LaunchStep 'ready'          # the console's loading bar reaches 100% when the window is really on screen
             Request-BootSummary
         }
         $script:GateTimer = New-Object System.Windows.Threading.DispatcherTimer
-        $script:GateTimer.Interval = [TimeSpan]::FromMilliseconds(250)
+        $script:GateTimer.Interval = [TimeSpan]::FromMilliseconds(50)       # checked often: the window appears the moment it is ready
         $script:GateTimer.Add_Tick({
                 try {
                     if (-not $script:Started) {
