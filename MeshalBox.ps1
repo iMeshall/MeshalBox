@@ -2507,10 +2507,14 @@ Add-BootMark 'settings + paths'
                 <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
                 <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpCats}"/>
               </DataTrigger>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
+              <!-- hover: a clear wash and a soft edge, so it is plain which section the mouse is on -->
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatHover}"/>
+                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource SearchBorder}"/>
+              </Trigger>
+              <!-- selected: drawn by the highlight that slides behind the list (catSel), not by the item -->
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatSelected}"/>
-                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
+                <Setter TargetName="ind" Property="Visibility" Value="Collapsed"/>
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
@@ -3093,6 +3097,24 @@ Add-BootMark 'settings + paths'
       </Grid.ColumnDefinitions>
 
       <Border Grid.Column="0" Background="{DynamicResource BgPanel}" Padding="10,14" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+        <Grid x:Name="catHost">
+        <!-- the selected section's highlight: it slides from section to section (Move-CatSelector). Like the search box: a soft
+             theme-coloured fill and an edge in the theme colour that fades out towards the far side -->
+        <Canvas x:Name="catLayer" IsHitTestVisible="False" ClipToBounds="True">
+          <Grid x:Name="catSel" Visibility="Hidden">
+            <Border Background="{DynamicResource CatSelFill}" CornerRadius="9"/>
+            <Border BorderBrush="{DynamicResource SearchBorder}" BorderThickness="1.5" CornerRadius="9"/>
+            <Border BorderBrush="{DynamicResource Accent}" BorderThickness="1.5" CornerRadius="9">
+              <Border.OpacityMask>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                  <GradientStop Color="#FF000000" Offset="0"/>
+                  <GradientStop Color="#00000000" Offset="0.72"/>
+                </LinearGradientBrush>
+              </Border.OpacityMask>
+            </Border>
+          </Grid>
+          <Border x:Name="catSelBar" Width="3" Height="18" CornerRadius="2" Background="{DynamicResource Accent}" Visibility="Hidden"/>
+        </Canvas>
         <ListBox x:Name="lstCats" Background="Transparent" BorderThickness="0"
                  ItemContainerStyle="{StaticResource MeshalCat}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBox.ItemTemplate>
@@ -3117,6 +3139,9 @@ Add-BootMark 'settings + paths'
                 <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
               </Grid>
               <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                  <Setter TargetName="tile" Property="Background" Value="{DynamicResource CatEngraveSel}"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                   <Setter TargetName="tile" Property="Background" Value="{DynamicResource CatEngraveSel}"/>
                   <Setter TargetName="ico" Property="Stroke" Value="{DynamicResource TextPrimary}"/>
@@ -3125,6 +3150,7 @@ Add-BootMark 'settings + paths'
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+        </Grid>
       </Border>
 
       <Grid Grid.Column="1" Margin="18,16,6,0">
@@ -3773,6 +3799,13 @@ function Set-Theme {
         $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $eB), 1)))
         $g.Freeze(); [System.Windows.Media.Brush]$gb = $g
         $window.Resources['CatEngraveEdge'] = $gb
+        $accR = ([string]$pal.Accent).TrimStart('#'); if ($accR.Length -eq 8) { $accR = $accR.Substring(2) }
+        $f = New-Object System.Windows.Media.LinearGradientBrush
+        $f.StartPoint = New-Object System.Windows.Point(0, 0); $f.EndPoint = New-Object System.Windows.Point(1, 0)
+        $f.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#2E' + $accR)), 0)))
+        $f.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $accR)), 0.8)))
+        $f.Freeze(); [System.Windows.Media.Brush]$fb = $f
+        $window.Resources['CatSelFill'] = $fb
     } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
 
@@ -5639,6 +5672,7 @@ function Apply-Language {
     $t = $script:T
     if ($script:Lang -eq 'ar') { $window.FlowDirection = 'RightToLeft' } else { $window.FlowDirection = 'LeftToRight' }
     $window.Resources['GrpDevices'] = [string]$t.grp_Devices; $window.Resources['GrpCats'] = [string]$t.grp_Cats   # side list group labels
+    try { [void]$window.Dispatcher.BeginInvoke([Action]{ Move-CatSelector -Instant }, [System.Windows.Threading.DispatcherPriority]::Loaded) } catch { }
     Step-Detail 'direction'
     $window.Title             = $t.title
     $script:txtTitle.Text     = $t.title
@@ -12499,6 +12533,43 @@ $themeLayer.Add_MouseDown({
 $btnModeDark.Add_Click({ param($s, $e) if ($script:Theme -ne 'dark') { Invoke-ThemeChange 'dark' $s; Request-SaveSettings }; Update-ThemePanel })
 $btnModeLight.Add_Click({ param($s, $e) if ($script:Theme -ne 'light') { Invoke-ThemeChange 'light' $s; Request-SaveSettings }; Update-ThemePanel })
 
+# The selected section's highlight sits behind the list and slides to the chosen section (instantly on resize/scroll/language)
+function Move-CatSelector {
+    param([switch]$Instant)
+    try {
+        $cs = $window.FindName('catSel'); $bar = $window.FindName('catSelBar'); $layer = $window.FindName('catLayer')
+        if (-not $cs) { return }
+        $sel = $script:lstCats.SelectedItem
+        if (-not $sel) { $cs.Visibility = 'Hidden'; $bar.Visibility = 'Hidden'; return }
+        $c = $script:lstCats.ItemContainerGenerator.ContainerFromItem($sel)
+        if (-not $c) { return }
+        $bd = $c.Template.FindName('bd', $c)
+        if ((-not $bd) -or ($bd.ActualHeight -le 0)) { return }
+        $pt = $bd.TranslatePoint((New-Object System.Windows.Point(0, 0)), $layer)
+        $cs.Width = $bd.ActualWidth; $cs.Height = $bd.ActualHeight
+        [System.Windows.Controls.Canvas]::SetLeft($cs, $pt.X)
+        [System.Windows.Controls.Canvas]::SetLeft($bar, [Math]::Max(0, $pt.X - 7))
+        $barY = $pt.Y + ($bd.ActualHeight - 18) / 2
+        $topP = [System.Windows.Controls.Canvas]::TopProperty
+        if ($Instant -or (-not $script:AnimOn) -or ($cs.Visibility -ne 'Visible')) {
+            $cs.BeginAnimation($topP, $null); $bar.BeginAnimation($topP, $null)
+            [System.Windows.Controls.Canvas]::SetTop($cs, $pt.Y); [System.Windows.Controls.Canvas]::SetTop($bar, $barY)
+        }
+        else {
+            $ease = New-Object System.Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseOut'
+            foreach ($pair in @(@($cs, $pt.Y), @($bar, $barY))) {
+                $an = New-Object System.Windows.Media.Animation.DoubleAnimation
+                $an.To = [double]$pair[1]; $an.Duration = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(240)); $an.EasingFunction = $ease
+                $pair[0].BeginAnimation($topP, $an)
+            }
+        }
+        $cs.Visibility = 'Visible'; $bar.Visibility = 'Visible'
+    } catch { }
+}
+$lstCats.Add_Loaded({ [void]$script:lstCats.Dispatcher.BeginInvoke([Action]{ Move-CatSelector -Instant }, [System.Windows.Threading.DispatcherPriority]::Loaded) })
+$lstCats.Add_SizeChanged({ Move-CatSelector -Instant })
+$lstCats.AddHandler([System.Windows.Controls.ScrollViewer]::ScrollChangedEvent, [System.Windows.Controls.ScrollChangedEventHandler]{ Move-CatSelector -Instant })
+$lstCats.Add_SelectionChanged({ Move-CatSelector })
 $lstCats.Add_SelectionChanged({
         $sel = $script:lstCats.SelectedItem
         if ($sel) {
