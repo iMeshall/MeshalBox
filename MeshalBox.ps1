@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     MeshalBox - a bilingual (English / العربية) bulk software installer built on winget.
 
@@ -1215,11 +1215,13 @@ public static class MeshalWinButtons
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, System.Text.StringBuilder sb, int n);
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr h, int idx);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] private static extern int GetDlgCtrlID(IntPtr h);
 
     private static string Cls(IntPtr h) { var sb = new System.Text.StringBuilder(256); GetClassName(h, sb, 256); return sb.ToString(); }
     private static string Txt(IntPtr h) { var sb = new System.Text.StringBuilder(512); GetWindowText(h, sb, 512); return sb.ToString(); }
 
-    // One line per push button of a visible window: hwnd TAB pid TAB windowClass TAB windowTitle TAB buttonText.
+    // One line per push button of a visible window: hwnd TAB pid TAB windowClass TAB windowTitle TAB buttonText TAB controlId
+    // TAB the window's own text (its Static labels: the question a message box asks).
     // Check boxes, radio buttons and group boxes are left out (they are never pressed).
     public static string[] ListButtons()
     {
@@ -1229,23 +1231,29 @@ public static class MeshalWinButtons
             if (!IsWindowVisible(w)) return true;
             uint pid; GetWindowThreadProcessId(w, out pid);
             string wc = Cls(w), wt = Txt(w);
+            var mine = new System.Collections.Generic.List<string>();
+            var said = new System.Text.StringBuilder();
             EnumProc child = delegate (IntPtr c, IntPtr l2)
             {
                 try
                 {
-                    if (!IsWindowVisible(c) || !IsWindowEnabled(c)) return true;
+                    if (!IsWindowVisible(c)) return true;
+                    if (string.Equals(Cls(c), "Static", StringComparison.OrdinalIgnoreCase)) { string st = Txt(c); if (st.Length > 0 && said.Length < 600) said.Append(st.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ')).Append(' '); return true; }
+                    if (!IsWindowEnabled(c)) return true;
                     if (!string.Equals(Cls(c), "Button", StringComparison.OrdinalIgnoreCase)) return true;
                     int type = GetWindowLong(c, -16) & 0x0F;
                     if (type != 0 && type != 1 && type != 0x0B && type != 0x0E && type != 0x0F) return true;
                     string t = Txt(c);
                     if (t.Length == 0) return true;
-                    res.Add(c.ToInt64() + "\t" + pid + "\t" + wc + "\t" + wt.Replace('\t', ' ') + "\t" + t.Replace('\t', ' '));
+                    mine.Add(c.ToInt64() + "\t" + pid + "\t" + wc + "\t" + wt.Replace('\t', ' ') + "\t" + t.Replace('\t', ' ') + "\t" + GetDlgCtrlID(c));
                 }
                 catch { }
                 return true;
             };
             EnumChildWindows(w, child, IntPtr.Zero);
             GC.KeepAlive(child);
+            string sayText = said.ToString().Trim();
+            foreach (var m in mine) res.Add(m + "\t" + sayText);
             return true;
         };
         EnumWindows(top, IntPtr.Zero);
@@ -6940,12 +6948,51 @@ $worker = {
                 try {
                     if (-not $uiaState.Pressed) { $uiaState.Pressed = @{} }
                     $byWin = @{}
-                    foreach ($ln in @([MeshalWinButtons]::ListButtons())) {
+                    $allLines = @([MeshalWinButtons]::ListButtons())
+                    # a) standard Windows message boxes (#32770 with Yes = 6 / No = 7): answered by the button's id, which is the
+                    #    same in every Windows language ("Yes" / "نعم"). A question about removing the program's settings or data
+                    #    gets "No" (they are kept), except with deep clean, which removes the program's data anyway.
+                    $mbWin = @{}
+                    foreach ($ln in $allLines) {
+                        $f = $ln -split "`t"
+                        if ($f.Count -lt 6) { continue }
+                        if (([string]$f[2]) -ne '#32770') { continue }
+                        $bpid = [int]$f[1]
+                        if (($bpid -eq $PID) -or $pidsBefore.Contains($bpid)) { continue }
+                        $wkey = [string]$f[1] + '|' + [string]$f[3]
+                        if (-not $mbWin.ContainsKey($wkey)) { $sayM = ''; if ($f.Count -ge 7) { $sayM = [string]$f[6] }; $mbWin[$wkey] = @{ Pid = $bpid; Title = [string]$f[3]; Say = $sayM; Ids = @{} } }
+                        $mbWin[$wkey].Ids[[int]$f[5]] = @{ H = [long]$f[0]; T = ([string]$f[4]).Replace('&', '').Trim() }
+                    }
+                    $mbDone = @{}
+                    foreach ($mk in @($mbWin.Keys)) {
+                        $mw = $mbWin[$mk]
+                        if (-not ($mw.Ids.ContainsKey(6) -and $mw.Ids.ContainsKey(7))) { continue }       # only Yes / No questions
+                        if ($mw.Title -match '(?i)^Application Unavailable$') { continue }
+                        $qText = $mw.Title + ' ' + $mw.Say
+                        # a question ONLY about the settings / data ("Remove settings?"); "Uninstall X and its settings?" is the uninstall itself
+                        $isData = ($qText -match '(?i)setting|user ?data|preference|profile|config|saved|إعداد|بيانات|ملفات المستخدم') -and ($qText -notmatch '(?i)uninstall|إلغاء التثبيت|إلغاء تثبيت')
+                        $wantId = 6; if ($isData -and (-not $sync.Deep)) { $wantId = 7 }
+                        # never "Yes" to a restart, to opening a web page or to keeping / re-installing: "No" instead
+                        if ($qText -match '(?i)restart|reboot|log ?off|sign ?out|website|web page|browser|survey|feedback|reinstall|re-install|إعادة التشغيل|إعادة تشغيل|موقع|استبيان') { $wantId = 7 }
+                        $btn = $mw.Ids[$wantId]
+                        $mbDone[[string]$mw.Pid] = $true
+                        $last = $uiaState.Pressed[[string]$btn.H]
+                        if ($last -and (((Get-Date) - $last).TotalSeconds -lt 3)) { continue }
+                        $pnM = ''; try { $pnM = (Get-Process -Id $mw.Pid -ErrorAction Stop).ProcessName } catch { continue }
+                        if ($pnM -match '(?i)^(explorer|meshalbox|powershell|pwsh|iexplore|openwith)$') { continue }
+                        if (-not (Test-UninstallerProc ([int]$mw.Pid))) { continue }
+                        [MeshalWinButtons]::Press([long]$btn.H)
+                        $uiaState.Pressed[[string]$btn.H] = Get-Date
+                        $why = ''; if ($wantId -eq 7) { $why = ' - its settings are kept' }
+                        $sync.Queue.Enqueue("log||Answered the uninstaller's question for you: '$($mw.Title)' -> '$($btn.T)' ($pnM)$why.")
+                    }
+                    foreach ($ln in $allLines) {
                         $f = $ln -split "`t"
                         if ($f.Count -lt 5) { continue }
                         $bpid = [int]$f[1]
                         if (($bpid -eq $PID) -or $pidsBefore.Contains($bpid)) { continue }
-                        $bt = ([string]$f[4]).Replace('&', '').Trim()
+                        if ((([string]$f[2]) -eq '#32770') -and $mbDone.ContainsKey([string]$bpid)) { continue }   # answered above
+                        $bt = (([string]$f[4]).Replace('&', '') -replace '[\u200E\u200F\u202A-\u202E\u2066-\u2069]', '').Trim()
                         if ($bt -match "(?i)\b(no|cancel|don'?t|not|restart|reboot|back|later|keep|re-?install|repair|modify)\b|^لا|إلغاء|إعادة") { continue }
                         if ($bt -notmatch '(?i)^\W*(yes|uninstall|remove|ok|next|finish|close|continue|done)\b|^نعم|^إزالة|^موافق|^التالي|^إنهاء|^إغلاق') { continue }
                         if (([string]$f[3]) -match '(?i)^Application Unavailable$') { continue }   # the IE box: only ever "No" (above)
@@ -6978,7 +7025,7 @@ $worker = {
                     $pick = $null
                     $allBtn = @($w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond))
                     foreach ($b in $allBtn) {
-                        $bn = ''; try { $bn = ([string]$b.Current.Name).Trim() } catch { }
+                        $bn = ''; try { $bn = (([string]$b.Current.Name) -replace '[\u200E\u200F\u202A-\u202E\u2066-\u2069]', '').Trim() } catch { }
                         if (-not $bn) { continue }
                         if ($bn -match "(?i)\b(no|cancel|don'?t|not|restart|reboot|back|later|keep)\b|^لا|إلغاء|إعادة التشغيل") { continue }
                         if ($bn -match '(?i)^\W*(yes|uninstall|remove|ok|next|finish|close|continue|done)\b|^نعم|^إزالة|^موافق|^التالي|^إنهاء|^إغلاق') { $pick = $b; break }
@@ -9100,6 +9147,12 @@ $worker = {
                 'Opera.OperaAir' = '/launchopera=0 /setdefaultbrowser=0'
             }
             if ($noLaunch.ContainsKey([string]$app.Id)) { $wcmd += ' --custom "' + $noLaunch[[string]$app.Id] + '"' }
+            # packages whose WinGet "silent" switch is really /passive (a progress window shows): their truly quiet switch instead
+            $quietOverride = @{
+                'ElectronicArts.EADesktop'           = '/quiet /norestart'     # Burn bootstrapper: /passive shows the EA window
+                'Microsoft.DotNet.Framework.Runtime' = '/q /norestart'         # .NET Framework setup: /passive shows its progress window
+            }
+            if ($quietOverride.ContainsKey([string]$app.Id)) { $wcmd += ' --override "' + $quietOverride[[string]$app.Id] + '"' }
             # installers that put the whole program in a folder on the Desktop (Tor Browser) get a proper place instead,
             # and the desktop shortcut then points straight at the program file inside it
             $fixedLoc = @{}
