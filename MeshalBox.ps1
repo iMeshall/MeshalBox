@@ -2883,6 +2883,18 @@ Add-BootMark 'settings + paths'
             <Border x:Name="card" Background="{DynamicResource CardBg}" Width="{DynamicResource CardW}" MinHeight="68" Margin="6,3" CornerRadius="12"
                     BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="14,8,16,8">
               <Grid>
+              <!-- same glass as the grid cards: sheen, shiny top edge and a glow in the logo's colour at the logo's end -->
+              <Border x:Name="glow" Margin="-14,-8,-16,-8" CornerRadius="11" Opacity="0.13" IsHitTestVisible="False">
+                <Border.Background>
+                  <RadialGradientBrush Center="0,0.5" GradientOrigin="0,0.5" RadiusX="0.35" RadiusY="1.6">
+                    <GradientStop Color="{Binding Glow, FallbackValue=#00000000, TargetNullValue=#00000000}" Offset="0"/>
+                    <GradientStop Color="#00000000" Offset="1"/>
+                  </RadialGradientBrush>
+                </Border.Background>
+              </Border>
+              <Border x:Name="glass" Margin="-14,-8,-16,-8" CornerRadius="11" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border x:Name="shine" Margin="-14,-8,-16,-8" CornerRadius="11" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto"/>
                   <ColumnDefinition Width="*"/>
@@ -2920,11 +2932,14 @@ Add-BootMark 'settings + paths'
                   <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
                 </Border>
               </Grid>
+              </Grid>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
                 <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource TickHover}"/>
+                <Setter TargetName="glow" Property="Opacity" Value="0.22"/>
+                <Setter TargetName="glass" Property="Background" Value="{DynamicResource CardGlassHover}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="card" Property="Background" Value="{DynamicResource CardChecked}"/>
