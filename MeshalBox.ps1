@@ -309,7 +309,11 @@ public class MeshalApp : INotifyPropertyChanged
     public bool IsSelected { get { return _isSelected; } set { _isSelected = value; Raise("IsSelected"); } }
 
     private object _icon;
-    public object Icon { get { return _icon; } set { _icon = MeshalImg.CleanBackground(value); UpdateTile(); Raise("Icon"); Raise("HasIcon"); } }
+    public object Icon { get { return _icon; } set { _icon = MeshalImg.CleanBackground(value); UpdateTile(); _glow = MeshalImg.GlowOf(_icon); Raise("Icon"); Raise("HasIcon"); Raise("Glow"); } }
+    // colour of the soft glow in the card's corner: the logo's own main colour (none for black/white/grey logos);
+    // a card without a logo uses its letter tile colour
+    private string _glow;
+    public string Glow { get { return _icon != null ? _glow : Color; } }
     private string _tileForce = "";          // "black" or "white" = fixed tile colour for this app, "" = decide from the logo
     public string TileForce { get { return _tileForce; } set { _tileForce = value ?? ""; UpdateTile(); } }
     private void UpdateTile()
@@ -926,6 +930,44 @@ public static class MeshalImg
             return n >= 10 && dark * 100 > n * 60;
         }
         catch { return false; }
+    }
+
+    // Main colour of a logo for the card glow: the average of its coloured pixels, weighted by how colourful each one is,
+    // brightened a little. null for black / white / grey logos (they get no glow).
+    public static string GlowOf(object o)
+    {
+        try
+        {
+            System.Windows.Media.Imaging.BitmapSource src = o as System.Windows.Media.Imaging.BitmapSource;
+            if (src == null) return null;
+            System.Windows.Media.Imaging.FormatConvertedBitmap fc = new System.Windows.Media.Imaging.FormatConvertedBitmap(src, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+            int w = fc.PixelWidth, h = fc.PixelHeight;
+            if (w < 1 || h < 1) return null;
+            int stride = w * 4;
+            byte[] buf = new byte[stride * h];
+            fc.CopyPixels(buf, stride, 0);
+            int step = Math.Max(1, (int)Math.Sqrt((double)w * h / 4096.0));
+            double sr = 0, sg = 0, sb = 0, sw = 0; long n = 0;
+            for (int y = 0; y < h; y += step)
+                for (int x = 0; x < w; x += step)
+                {
+                    int i = y * stride + x * 4;
+                    if (buf[i + 3] < 128) continue;
+                    n++;
+                    int mx = Math.Max(buf[i], Math.Max(buf[i + 1], buf[i + 2])), mn = Math.Min(buf[i], Math.Min(buf[i + 1], buf[i + 2]));
+                    if (mx < 40) continue;
+                    double sat = (mx - mn) / (double)mx;
+                    if (sat < 0.25) continue;
+                    double wt = sat * sat;
+                    sb += buf[i] * wt; sg += buf[i + 1] * wt; sr += buf[i + 2] * wt; sw += wt;
+                }
+            if (n < 10 || sw < n * 0.02) return null;
+            double r = sr / sw, g = sg / sw, b = sb / sw, m = Math.Max(r, Math.Max(g, b));
+            if (m < 1) return null;
+            double k = 235.0 / m;                                     // same hue, a little brighter
+            return "#" + ((int)Math.Min(255, r * k)).ToString("X2") + ((int)Math.Min(255, g * k)).ToString("X2") + ((int)Math.Min(255, b * k)).ToString("X2");
+        }
+        catch { return null; }
     }
 
     // Share of the visible (non-white, non-black) pixels that carry real colour. ~0 = black/white/grey logo, > 0.15 = coloured logo.
@@ -2483,7 +2525,7 @@ Add-BootMark 'settings + paths'
               </Grid.RowDefinitions>
               <!-- a new group starts here (Devices, Categories): a line with the group's name set into it -->
               <Grid x:Name="grp" Grid.Row="0" Height="28" Visibility="Collapsed" IsHitTestVisible="False">
-                <Border Height="1" Margin="10,0,4,0" Background="{DynamicResource CatGroupLine}" VerticalAlignment="Center"/>
+                <Border Height="1" Margin="10,0,4,0" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
                 <Border Background="{DynamicResource BgPanel}" Padding="6,0" Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
                   <TextBlock x:Name="grpText" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
                 </Border>
@@ -2547,6 +2589,18 @@ Add-BootMark 'settings + paths'
           <ControlTemplate TargetType="CheckBox">
             <Border x:Name="card" Background="{DynamicResource CardBg}" Width="{DynamicResource CardW}" MinHeight="170" Margin="6" CornerRadius="14"
                     BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="16,14,14,12">
+              <Grid>
+              <!-- glass: a soft light-to-clear sheen over the card, a shiny top edge, and a glow in the logo's colour in the corner -->
+              <Border x:Name="glow" Margin="-16,-14,-14,-12" CornerRadius="13" Opacity="0.13" IsHitTestVisible="False">
+                <Border.Background>
+                  <RadialGradientBrush Center="0,0" GradientOrigin="0,0" RadiusX="1.2" RadiusY="0.75">
+                    <GradientStop Color="{Binding Glow, FallbackValue=#00000000, TargetNullValue=#00000000}" Offset="0"/>
+                    <GradientStop Color="#00000000" Offset="1"/>
+                  </RadialGradientBrush>
+                </Border.Background>
+              </Border>
+              <Border x:Name="glass" Margin="-16,-14,-14,-12" CornerRadius="13" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border x:Name="shine" Margin="-16,-14,-14,-12" CornerRadius="13" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
               <Grid>
                 <Grid.RowDefinitions>
                   <RowDefinition Height="Auto"/>
@@ -2639,10 +2693,13 @@ Add-BootMark 'settings + paths'
                   </StackPanel>
                 </Grid>
               </Grid>
+              </Grid>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
+                <Setter TargetName="glow" Property="Opacity" Value="0.22"/>
+                <Setter TargetName="glass" Property="Background" Value="{DynamicResource CardGlassHover}"/>
                 <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource TickHover}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
@@ -3776,11 +3833,23 @@ function Set-Theme {
     # category icon colours (plain strings bound in the list, so they are set per theme)
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
     foreach ($key in $CategoryOrder) { if ($script:CatMap.ContainsKey($key)) { $script:CatMap[$key].Color = $cc[$key] } }
+    # app cards: glass sheen and shiny top edge
+    try {
+        if ($Name -eq 'dark') { $gA = '#10FFFFFF'; $gB = '#03FFFFFF'; $hA = '#18FFFFFF'; $hB = '#05FFFFFF'; $sh = '#1AFFFFFF' }
+        else { $gA = '#99FFFFFF'; $gB = '#00FFFFFF'; $hA = '#CCFFFFFF'; $hB = '#00FFFFFF'; $sh = '#FFFFFFFF' }
+        foreach ($gp in @(@('CardGlass', $gA, $gB), @('CardGlassHover', $hA, $hB))) {
+            $gl = New-Object System.Windows.Media.LinearGradientBrush
+            $gl.StartPoint = New-Object System.Windows.Point(0, 0); $gl.EndPoint = New-Object System.Windows.Point(0, 1)
+            $gl.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $gp[1]), 0)))
+            $gl.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $gp[2]), 1)))
+            $gl.Freeze(); [System.Windows.Media.Brush]$glb = $gl
+            $window.Resources[$gp[0]] = $glb
+        }
+        Set-ThemeColor 'CardShine' $sh $anim
+    } catch { Write-DebugLog ('Card glass colours: ' + $_.Exception.Message) }
     # side list: icons in the theme colour, set in engraved tiles
     try {
         Set-ThemeColor 'CatIcon' ([string]$pal.Accent) $anim
-        $mutR = ([string]$pal.TextMuted).TrimStart('#'); if ($mutR.Length -eq 8) { $mutR = $mutR.Substring(2) }
-        Set-ThemeColor 'CatGroupLine' ('#66' + $mutR) $anim                  # group line: clearly visible, still quiet
         if ($Name -eq 'dark') {
             Set-ThemeColor 'CatEngrave' '#59000000' $anim; Set-ThemeColor 'CatEngraveSel' '#12FFFFFF' $anim
             $eA = '#D9000000'; $eB = '#1AFFFFFF'
