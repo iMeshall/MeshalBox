@@ -2458,15 +2458,15 @@ Add-BootMark 'settings + paths'
                 <RowDefinition Height="Auto"/>
               </Grid.RowDefinitions>
               <!-- a new group starts here (Devices, Categories): a thin line and the group's name -->
-              <StackPanel x:Name="grp" Grid.Row="0" Visibility="Collapsed" Margin="18,8,8,4" IsHitTestVisible="False">
-                <Border Height="1" Background="{DynamicResource Line}" Margin="0,0,0,10"/>
-                <TextBlock x:Name="grpText" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
+              <StackPanel x:Name="grp" Grid.Row="0" Visibility="Collapsed" Margin="16,6,8,3" IsHitTestVisible="False">
+                <Border Height="1" Background="{DynamicResource Line}" Margin="0,0,0,7"/>
+                <TextBlock x:Name="grpText" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
               </StackPanel>
-              <Border x:Name="bd" Grid.Row="1" CornerRadius="9" Padding="11,7,11,7" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+              <Border x:Name="bd" Grid.Row="1" CornerRadius="8" Padding="9,4,9,4" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
                 <ContentPresenter/>
               </Border>
               <!-- selected marker: a small bar on the edge that grows in -->
-              <Border x:Name="ind" Grid.Row="1" Width="3" Height="20" CornerRadius="2" Background="{DynamicResource Accent}"
+              <Border x:Name="ind" Grid.Row="1" Width="3" Height="16" CornerRadius="2" Background="{DynamicResource Accent}"
                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0" Opacity="0" IsHitTestVisible="False"
                       RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform><ScaleTransform x:Name="indScale" ScaleY="0.3"/></Border.RenderTransform>
@@ -3062,24 +3062,24 @@ Add-BootMark 'settings + paths'
     <!-- Body -->
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="248"/>
+        <ColumnDefinition Width="212"/>
         <ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
 
-      <Border Grid.Column="0" Background="{DynamicResource BgPanel}" Padding="10,14" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+      <Border Grid.Column="0" Background="{DynamicResource BgPanel}" Padding="8,12" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
         <ListBox x:Name="lstCats" Background="Transparent" BorderThickness="0"
                  ItemContainerStyle="{StaticResource MeshalCat}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBox.ItemTemplate>
             <DataTemplate>
               <Grid>
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="34"/>
+                  <ColumnDefinition Width="29"/>
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="16" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Left"/>
-                <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
+                <TextBlock Grid.Column="0" Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="15" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="11" VerticalAlignment="Center" Margin="6,0,2,0"/>
               </Grid>
             </DataTemplate>
           </ListBox.ItemTemplate>
@@ -4254,7 +4254,7 @@ function Get-FirstBatchCount {
             $w = $window.ActualWidth; $h = $window.ActualHeight
             if ($w -le 0) { $w = $window.Width }; if ($h -le 0) { $h = $window.Height }
             if ($window.WindowState -eq 'Maximized') { $w = [System.Windows.SystemParameters]::WorkArea.Width; $h = [System.Windows.SystemParameters]::WorkArea.Height }
-            $w = $w - 260; $h = $h - 200          # side bar, header, bottom bar (a little generous)
+            $w = $w - 224; $h = $h - 200          # side bar, header, bottom bar (a little generous)
         }
         if ($script:ViewMode -eq 'list') { $cols = 1; $rows = [Math]::Ceiling($h / 56.0) + 2 }
         else { $cols = [Math]::Max(1, [int][Math]::Floor($w / 304.0)); $rows = [Math]::Ceiling($h / 194.0) + 1 }
