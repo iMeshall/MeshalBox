@@ -2863,13 +2863,13 @@ Add-BootMark 'settings + paths'
               </Border.RenderTransform>
               <!-- FlowDirection is fixed so the check mark is not mirrored in the Arabic (right-to-left) layout -->
               <Canvas Width="46" Height="46" ClipToBounds="True" FlowDirection="LeftToRight">
-                <Rectangle x:Name="popA" Canvas.Left="14" Canvas.Top="0" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource Accent}" Opacity="0">
+                <Rectangle x:Name="popA" Canvas.Left="14" Canvas.Top="0" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource LogoAccent}" Opacity="0">
                   <Rectangle.RenderTransform><TranslateTransform x:Name="popAT" Y="-4"/></Rectangle.RenderTransform>
                 </Rectangle>
                 <Rectangle x:Name="popB" Canvas.Left="21" Canvas.Top="0" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="#F4F4F5" Opacity="0">
                   <Rectangle.RenderTransform><TranslateTransform x:Name="popBT" Y="-4"/></Rectangle.RenderTransform>
                 </Rectangle>
-                <Rectangle x:Name="popC" Canvas.Left="28" Canvas.Top="0" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource Accent}" Opacity="0">
+                <Rectangle x:Name="popC" Canvas.Left="28" Canvas.Top="0" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource LogoAccent}" Opacity="0">
                   <Rectangle.RenderTransform><TranslateTransform x:Name="popCT" Y="-4"/></Rectangle.RenderTransform>
                 </Rectangle>
                 <Canvas>
@@ -2884,10 +2884,10 @@ Add-BootMark 'settings + paths'
                       <Rectangle.RenderTransform><TransformGroup><ScaleTransform x:Name="tickB" ScaleX="0" CenterX="1.4" CenterY="1.4"/><RotateTransform Angle="-43.03" CenterX="1.4" CenterY="1.4"/></TransformGroup></Rectangle.RenderTransform>
                     </Rectangle>
                   </Canvas>
-                  <Rectangle Canvas.Left="9" Canvas.Top="22" Width="14" Height="4" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource Accent}" RenderTransformOrigin="0,1">
+                  <Rectangle Canvas.Left="9" Canvas.Top="22" Width="14" Height="4" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource LogoAccent}" RenderTransformOrigin="0,1">
                     <Rectangle.RenderTransform><RotateTransform x:Name="flapLRot" Angle="0"/></Rectangle.RenderTransform>
                   </Rectangle>
-                  <Rectangle Canvas.Left="23" Canvas.Top="22" Width="14" Height="4" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource Accent}" RenderTransformOrigin="1,1">
+                  <Rectangle Canvas.Left="23" Canvas.Top="22" Width="14" Height="4" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource LogoAccent}" RenderTransformOrigin="1,1">
                     <Rectangle.RenderTransform><RotateTransform x:Name="flapRRot" Angle="0"/></Rectangle.RenderTransform>
                   </Rectangle>
                 </Canvas>
@@ -3513,6 +3513,8 @@ function Get-ThemeTable {
     $ah = $acc.TrimStart('#')
     $al = (0.299 * [Convert]::ToInt32($ah.Substring(0, 2), 16) + 0.587 * [Convert]::ToInt32($ah.Substring(2, 2), 16) + 0.114 * [Convert]::ToInt32($ah.Substring(4, 2), 16)) / 255.0
     if ($al -gt 0.80) { $t.FloppyLabel = '#2A2A2E' } else { $t.FloppyLabel = '#FFFFFF' }
+    # header logo: its box is always black, so a near-black theme colour (Classic Black, light mode) would vanish on it -> drawn white
+    if ($al -lt 0.25) { $t.LogoAccent = '#F4F4F5' } else { $t.LogoAccent = $acc }
     return $t
 }
 
