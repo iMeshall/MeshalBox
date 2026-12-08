@@ -3048,7 +3048,7 @@ Add-BootMark 'settings + paths'
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="16" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                <TextBlock Grid.Column="0" Text="{Binding Glyph}" Foreground="{DynamicResource CatIcon}" FontSize="16" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Left"/>
                 <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
               </Grid>
@@ -3683,16 +3683,15 @@ function Set-Theme {
     } catch { }
 
     # category icon colours (plain strings bound in the list, so they are set per theme)
-    # Classic Black keeps one colour per category; every other palette paints all the icons in its own accent colour.
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
-    $catAcc = $null
+    foreach ($key in $CategoryOrder) { if ($script:CatMap.ContainsKey($key)) { $script:CatMap[$key].Color = $cc[$key] } }
+    # side list icons: Classic Black keeps the soft text colour; every other palette paints them in its own accent colour
+    $catIcon = [string]$pal.TextSoft
     if (($script:Palette -ne 'classic') -and $Palettes.Contains([string]$script:Palette)) {
         $pp = $Palettes[[string]$script:Palette]
-        if ($Name -eq 'dark') { $catAcc = [string]$pp.AccentDark } else { $catAcc = [string]$pp.AccentLight }
+        if ($Name -eq 'dark') { $catIcon = [string]$pp.AccentDark } else { $catIcon = [string]$pp.AccentLight }
     }
-    foreach ($key in $CategoryOrder) {
-        if ($script:CatMap.ContainsKey($key)) { if ($catAcc) { $script:CatMap[$key].Color = $catAcc } else { $script:CatMap[$key].Color = $cc[$key] } }
-    }
+    if ($catIcon) { Set-ThemeColor 'CatIcon' $catIcon $anim }
     Step-Detail 'search + categories'
 
     try {
