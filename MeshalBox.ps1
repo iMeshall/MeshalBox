@@ -3098,13 +3098,15 @@ Add-BootMark 'settings + paths'
 
       <Border Grid.Column="0" Background="{DynamicResource BgPanel}" Padding="10,14" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
         <Grid x:Name="catHost">
-        <!-- the selected section's highlight: it slides from section to section (Move-CatSelector): a light wash of the theme
-             colour that fades out towards the far side (no edge) -->
+        <!-- the selected section's highlight (Move-CatSelector): a light wash of the theme colour that fades out towards the
+             far side (no edge). On a new section it fades in there and its bar grows -->
         <Canvas x:Name="catLayer" IsHitTestVisible="False" ClipToBounds="True">
           <Grid x:Name="catSel" Visibility="Hidden">
             <Border Background="{DynamicResource CatSelFill}" CornerRadius="9"/>
           </Grid>
-          <Border x:Name="catSelBar" Width="3" Height="18" CornerRadius="2" Background="{DynamicResource Accent}" Visibility="Hidden"/>
+          <Border x:Name="catSelBar" Width="3" Height="18" CornerRadius="2" Background="{DynamicResource Accent}" Visibility="Hidden" RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform><ScaleTransform x:Name="catSelBarS" ScaleY="1"/></Border.RenderTransform>
+          </Border>
         </Canvas>
         <ListBox x:Name="lstCats" Background="Transparent" BorderThickness="0"
                  ItemContainerStyle="{StaticResource MeshalCat}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -12541,20 +12543,22 @@ function Move-CatSelector {
         [System.Windows.Controls.Canvas]::SetLeft($cs, $pt.X)
         [System.Windows.Controls.Canvas]::SetLeft($bar, [Math]::Max(0, $pt.X - 7))
         $barY = $pt.Y + ($bd.ActualHeight - 18) / 2
-        $topP = [System.Windows.Controls.Canvas]::TopProperty
-        if ($Instant -or (-not $script:AnimOn) -or ($cs.Visibility -ne 'Visible')) {
-            $cs.BeginAnimation($topP, $null); $bar.BeginAnimation($topP, $null)
-            [System.Windows.Controls.Canvas]::SetTop($cs, $pt.Y); [System.Windows.Controls.Canvas]::SetTop($bar, $barY)
-        }
-        else {
-            $ease = New-Object System.Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseOut'
-            foreach ($pair in @(@($cs, $pt.Y), @($bar, $barY))) {
-                $an = New-Object System.Windows.Media.Animation.DoubleAnimation
-                $an.To = [double]$pair[1]; $an.Duration = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(240)); $an.EasingFunction = $ease
-                $pair[0].BeginAnimation($topP, $an)
+        [System.Windows.Controls.Canvas]::SetTop($cs, $pt.Y); [System.Windows.Controls.Canvas]::SetTop($bar, $barY)
+        $cs.Visibility = 'Visible'; $bar.Visibility = 'Visible'
+        # a new section: the highlight fades in where it is (no movement across the list) and its bar grows
+        if ((-not $Instant) -and $script:AnimOn) {
+            $op = [System.Windows.UIElement]::OpacityProperty
+            $a1 = New-Object System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(220)))
+            $a1.EasingFunction = New-Object System.Windows.Media.Animation.QuadraticEase
+            $cs.BeginAnimation($op, $a1)
+            $bar.BeginAnimation($op, (New-Object System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(150)))))
+            $bs = $window.FindName('catSelBarS')
+            if ($bs) {
+                $a2 = New-Object System.Windows.Media.Animation.DoubleAnimation(0.3, 1.0, [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(200)))
+                $a2.EasingFunction = New-Object System.Windows.Media.Animation.CubicEase
+                $bs.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $a2)
             }
         }
-        $cs.Visibility = 'Visible'; $bar.Visibility = 'Visible'
     } catch { }
 }
 $lstCats.Add_Loaded({ [void]$script:lstCats.Dispatcher.BeginInvoke([Action]{ Move-CatSelector -Instant }, [System.Windows.Threading.DispatcherPriority]::Loaded) })
