@@ -1111,6 +1111,7 @@ public class MeshalCat : INotifyPropertyChanged
 
     public string Key { get; set; }
     public string Glyph { get; set; }
+    public object Geo { get; set; }
     private string _color;
     public string Color { get { return _color; } set { _color = value; Raise("Color"); } }
 
@@ -1455,6 +1456,7 @@ $Strings = @{
         ready         = 'Ready'
         noResults     = 'No matching apps.'
         appsCount     = '{0} apps'
+        grp_Devices = 'Devices'; grp_Cats = 'Categories'
         cat_All = 'All apps'; cat_Selected = 'Selected'; cat_Browsers = 'Browsers'; cat_Gaming = 'Gaming'
         cat_Communication = 'Communication'; cat_Media = 'Media'; cat_Development = 'Development'
         cat_Utilities = 'Utilities'; cat_Security = 'Security'; cat_Productivity = 'Productivity'
@@ -1721,6 +1723,7 @@ $Strings = @{
         ready         = 'جاهز'
         noResults     = 'لا توجد برامج مطابقة.'
         appsCount     = '{0} برنامج'
+        grp_Devices = 'الأجهزة'; grp_Cats = 'التصنيفات'
         cat_All = 'كل البرامج'; cat_Selected = 'المحدد'; cat_Browsers = 'المتصفحات'; cat_Gaming = 'الألعاب'
         cat_Communication = 'التواصل'; cat_Media = 'الوسائط'; cat_Development = 'البرمجة'
         cat_Utilities = 'الأدوات'; cat_Security = 'الأمان'; cat_Productivity = 'الإنتاجية'
@@ -1932,9 +1935,34 @@ Add-BootMark 'translations'
 #    { "id": "Publisher.App", "en": "Name", "ar": "الاسم", "category": "Utilities", "domain": "site.com" }
 #    (add  "source": "msstore"  for Store apps).  Find ids with:  winget search <name>
 # ----------------------------------------------------------------------------
-$CategoryOrder = @('All', 'Selected', 'Installed', 'Browsers', 'Gaming', 'Emulators', 'Peripherals', 'MyPeripherals', 'Communication', 'Media', 'Development',
+$CategoryOrder = @('All', 'Selected', 'Installed', 'Peripherals', 'MyPeripherals', 'Browsers', 'Gaming', 'Emulators', 'Communication', 'Media', 'Development',
                    'Utilities', 'Benchmark', 'Security', 'Productivity', 'Design', 'Cloud', 'Runtimes',
                    'Microsoft', 'Selfhosted', 'Store')
+# Side list icons: line drawings on a 24 x 24 grid, drawn with a 2 px stroke (Tabler Icons, MIT License, (c) Pawel Kuna)
+$CategoryIconPath = @{
+    All = 'M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4 M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4 M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4 M14 7l6 0 M17 4l0 6'
+    Selected = 'M3.5 5.5l1.5 1.5l2.5 -2.5 M3.5 11.5l1.5 1.5l2.5 -2.5 M3.5 17.5l1.5 1.5l2.5 -2.5 M11 6l9 0 M11 12l9 0 M11 18l9 0'
+    Installed = 'M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5 M12 12l8 -4.5 M12 12l0 9 M12 12l-8 -4.5 M16 5.25l-8 4.5'
+    Browsers = 'M19.5 7a9 9 0 0 0 -7.5 -4a8.991 8.991 0 0 0 -7.484 4 M11.5 3a16.989 16.989 0 0 0 -1.826 4 M12.5 3a16.989 16.989 0 0 1 1.828 4 M19.5 17a9 9 0 0 1 -7.5 4a8.991 8.991 0 0 1 -7.484 -4 M11.5 21a16.989 16.989 0 0 1 -1.826 -4 M12.5 21a16.989 16.989 0 0 0 1.828 -4 M2 10l1 4l1.5 -4l1.5 4l1 -4 M17 10l1 4l1.5 -4l1.5 4l1 -4 M9.5 10l1 4l1.5 -4l1.5 4l1 -4'
+    Gaming = 'M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.015 4.227a2.3 2.3 0 0 1 -3.923 -2.035l1.634 -8.173a5 5 0 0 1 4.904 -4.019h3.4 M14 15l4.07 4.284a2.3 2.3 0 0 0 3.925 -2.023l-1.6 -8.232 M8 9v2 M7 10h2 M14 10h2'
+    Emulators = 'M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9 M16 3l-4 4l-4 -4 M15 7v13 M18 15v.01 M18 12v.01'
+    Peripherals = 'M6 7a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-4a4 4 0 0 1 -4 -4l0 -10 M12 7l0 4'
+    MyPeripherals = 'M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M15.51 15.56a5 5 0 1 0 -3.51 1.44 M18.832 17.86a9 9 0 1 0 -6.832 3.14 M12 12v9'
+    Communication = 'M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10 M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2'
+    Media = 'M7 4v16l13 -8l-13 -8'
+    Development = 'M7 8l-4 4l4 4 M17 8l4 4l-4 4 M14 4l-4 16'
+    Utilities = 'M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5'
+    Security = 'M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3 M11 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M12 12l0 2.5'
+    Productivity = 'M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9 M8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2 M12 12l0 .01 M3 13a20 20 0 0 0 18 0'
+    Design = 'M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25 M7.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M15.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0'
+    Cloud = 'M6.657 18c-2.572 0 -4.657 -2.007 -4.657 -4.483c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927 -1.551 3.487 -3.465 3.487h-11.878'
+    Runtimes = 'M12 4l-8 4l8 4l8 -4l-8 -4 M4 12l8 4l8 -4 M4 16l8 4l8 -4'
+    Benchmark = 'M5.636 19.364a9 9 0 1 1 12.728 0 M16 9l-4 4'
+    Microsoft = 'M17.8 20l-12 -1.5c-1 -.1 -1.8 -.9 -1.8 -1.9v-9.2c0 -1 .8 -1.8 1.8 -1.9l12 -1.5c1.2 -.1 2.2 .8 2.2 1.9v12.1c0 1.2 -1.1 2.1 -2.2 1.9l0 .1 M12 5l0 14 M4 12l16 0'
+    Selfhosted = 'M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2 M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2 M7 8l0 .01 M7 16l0 .01'
+    Store = 'M6.331 8h11.339a2 2 0 0 1 1.977 2.304l-1.255 8.152a3 3 0 0 1 -2.966 2.544h-6.852a3 3 0 0 1 -2.965 -2.544l-1.255 -8.152a2 2 0 0 1 1.977 -2.304 M9 11v-5a3 3 0 0 1 6 0v5'
+}
+
 $CategoryGlyph = @{
     # Monochrome Segoe Fluent / MDL2 icon glyphs (same colour as the text, no coloured emoji)
     All = [string][char]0xE8A9; Selected = [string][char]0xE73E; Installed = [string][char]0xE7B8
@@ -2449,17 +2477,36 @@ Add-BootMark 'settings + paths'
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
             <Grid Margin="0,1">
-              <Border x:Name="bd" CornerRadius="9" Padding="11,7,11,7" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <!-- a new group starts here (Devices, Categories): a line with the group's name set into it -->
+              <Grid x:Name="grp" Grid.Row="0" Height="28" Visibility="Collapsed" IsHitTestVisible="False">
+                <Border Height="1" Margin="10,0,4,0" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
+                <Border Background="{DynamicResource BgPanel}" Padding="6,0" Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
+                  <TextBlock x:Name="grpText" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
+                </Border>
+              </Grid>
+              <Border x:Name="bd" Grid.Row="1" CornerRadius="9" Padding="11,3,11,3" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
                 <ContentPresenter/>
               </Border>
               <!-- selected marker: a small bar on the edge that grows in -->
-              <Border x:Name="ind" Width="3" Height="20" CornerRadius="2" Background="{DynamicResource Accent}"
+              <Border x:Name="ind" Grid.Row="1" Width="3" Height="18" CornerRadius="2" Background="{DynamicResource Accent}"
                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0" Opacity="0" IsHitTestVisible="False"
                       RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform><ScaleTransform x:Name="indScale" ScaleY="0.3"/></Border.RenderTransform>
               </Border>
             </Grid>
             <ControlTemplate.Triggers>
+              <DataTrigger Binding="{Binding Key}" Value="Peripherals">
+                <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpDevices}"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding Key}" Value="Browsers">
+                <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpCats}"/>
+              </DataTrigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatSelected}"/>
@@ -3052,14 +3099,29 @@ Add-BootMark 'settings + paths'
             <DataTemplate>
               <Grid>
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="34"/>
+                  <ColumnDefinition Width="36"/>
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="16" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                <!-- engraved tile: a recess darker than the panel, its inner edge dark at the top left and lit at the bottom right -->
+                <Grid Grid.Column="0" Width="26" Height="26" HorizontalAlignment="Left" VerticalAlignment="Center">
+                  <Border x:Name="tile" CornerRadius="8" Background="{DynamicResource CatEngrave}"/>
+                  <Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/>
+                  <Viewbox Width="15" Height="15">
+                    <Canvas Width="24" Height="24">
+                      <Path x:Name="ico" Data="{Binding Geo}" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                    </Canvas>
+                  </Viewbox>
+                </Grid>
                 <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
               </Grid>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                  <Setter TargetName="tile" Property="Background" Value="{DynamicResource CatEngraveSel}"/>
+                  <Setter TargetName="ico" Property="Stroke" Value="{DynamicResource TextPrimary}"/>
+                </DataTrigger>
+              </DataTemplate.Triggers>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
@@ -3695,6 +3757,23 @@ function Set-Theme {
     # category icon colours (plain strings bound in the list, so they are set per theme)
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
     foreach ($key in $CategoryOrder) { if ($script:CatMap.ContainsKey($key)) { $script:CatMap[$key].Color = $cc[$key] } }
+    # side list: icons in the theme colour, set in engraved tiles
+    try {
+        Set-ThemeColor 'CatIcon' ([string]$pal.Accent) $anim
+        if ($Name -eq 'dark') {
+            Set-ThemeColor 'CatEngrave' '#59000000' $anim; Set-ThemeColor 'CatEngraveSel' '#12FFFFFF' $anim
+            $eA = '#D9000000'; $eB = '#1AFFFFFF'
+        } else {
+            Set-ThemeColor 'CatEngrave' '#0F000000' $anim; Set-ThemeColor 'CatEngraveSel' '#1A000000' $anim
+            $eA = '#40000000'; $eB = '#E6FFFFFF'
+        }
+        $g = New-Object System.Windows.Media.LinearGradientBrush
+        $g.StartPoint = New-Object System.Windows.Point(0, 0); $g.EndPoint = New-Object System.Windows.Point(1, 1)
+        $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $eA), 0)))
+        $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $eB), 1)))
+        $g.Freeze(); [System.Windows.Media.Brush]$gb = $g
+        $window.Resources['CatEngraveEdge'] = $gb
+    } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
 
     try {
@@ -5535,6 +5614,7 @@ function Initialize-Categories {
         $c = New-Object MeshalCat
         $c.Key = $key
         $c.Glyph = [string]$CategoryGlyph[$key]
+        try { $gm = [System.Windows.Media.Geometry]::Parse([string]$CategoryIconPath[$key]); $gm.Freeze(); $c.Geo = $gm } catch { }
         $c.Color = $CategoryColor[$key]
         if ($key -eq 'All') { $c.Count = $allN }
         elseif ($key -eq 'Selected') { $c.Count = 0 }
@@ -5558,6 +5638,7 @@ function Apply-Language {
     $script:T = $Strings[$script:Lang]
     $t = $script:T
     if ($script:Lang -eq 'ar') { $window.FlowDirection = 'RightToLeft' } else { $window.FlowDirection = 'LeftToRight' }
+    $window.Resources['GrpDevices'] = [string]$t.grp_Devices; $window.Resources['GrpCats'] = [string]$t.grp_Cats   # side list group labels
     Step-Detail 'direction'
     $window.Title             = $t.title
     $script:txtTitle.Text     = $t.title
