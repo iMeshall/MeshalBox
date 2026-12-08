@@ -2457,13 +2457,16 @@ Add-BootMark 'settings + paths'
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
               </Grid.RowDefinitions>
-              <!-- group label above the first section of a group (Devices, Categories) -->
-              <TextBlock x:Name="grp" Grid.Row="0" Visibility="Collapsed" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="18,10,8,4" IsHitTestVisible="False"/>
-              <Border x:Name="bd" Grid.Row="1" CornerRadius="9" Padding="8,5,11,5" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+              <!-- a new group starts here (Devices, Categories): a thin line and the group's name -->
+              <StackPanel x:Name="grp" Grid.Row="0" Visibility="Collapsed" Margin="18,8,8,4" IsHitTestVisible="False">
+                <Border Height="1" Background="{DynamicResource Line}" Margin="0,0,0,10"/>
+                <TextBlock x:Name="grpText" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
+              </StackPanel>
+              <Border x:Name="bd" Grid.Row="1" CornerRadius="9" Padding="11,7,11,7" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
                 <ContentPresenter/>
               </Border>
-              <!-- (the edge marker of the old design: kept for the triggers, not shown) -->
-              <Border x:Name="ind" Grid.Row="1" Visibility="Collapsed" Width="3" Height="20" CornerRadius="2" Background="{DynamicResource Accent}"
+              <!-- selected marker: a small bar on the edge that grows in -->
+              <Border x:Name="ind" Grid.Row="1" Width="3" Height="20" CornerRadius="2" Background="{DynamicResource Accent}"
                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0" Opacity="0" IsHitTestVisible="False"
                       RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform><ScaleTransform x:Name="indScale" ScaleY="0.3"/></Border.RenderTransform>
@@ -2472,16 +2475,16 @@ Add-BootMark 'settings + paths'
             <ControlTemplate.Triggers>
               <DataTrigger Binding="{Binding Key}" Value="Peripherals">
                 <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="grp" Property="Text" Value="{DynamicResource GrpDevices}"/>
+                <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpDevices}"/>
               </DataTrigger>
               <DataTrigger Binding="{Binding Key}" Value="Browsers">
                 <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="grp" Property="Text" Value="{DynamicResource GrpCats}"/>
+                <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpCats}"/>
               </DataTrigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatDuoRow}"/>
-                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource CatDuoEdge}"/>
+                <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatSelected}"/>
+                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
@@ -3070,26 +3073,14 @@ Add-BootMark 'settings + paths'
             <DataTemplate>
               <Grid>
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="38"/>
+                  <ColumnDefinition Width="34"/>
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <!-- duotone icon: a soft circle a little behind and below, the line icon on top -->
-                <Grid Grid.Column="0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Center">
-                  <Ellipse x:Name="duo" Width="20" Height="20" Fill="{DynamicResource CatDuoBg}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,6,0,0"/>
-                  <TextBlock x:Name="gl" Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="17" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                </Grid>
-                <TextBlock x:Name="nm" Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock x:Name="ct" Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
+                <TextBlock Grid.Column="0" Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="16" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
               </Grid>
-              <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                  <Setter TargetName="duo" Property="Fill" Value="{DynamicResource CatDuoSel}"/>
-                  <Setter TargetName="gl" Property="Foreground" Value="{DynamicResource Accent}"/>
-                  <Setter TargetName="nm" Property="FontWeight" Value="SemiBold"/>
-                  <Setter TargetName="ct" Property="Foreground" Value="{DynamicResource Accent}"/>
-                </DataTrigger>
-              </DataTemplate.Triggers>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
@@ -3725,15 +3716,6 @@ function Set-Theme {
     # category icon colours (plain strings bound in the list, so they are set per theme)
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
     foreach ($key in $CategoryOrder) { if ($script:CatMap.ContainsKey($key)) { $script:CatMap[$key].Color = $cc[$key] } }
-    # side list (duotone): soft circle behind each icon; the selected section in the theme colour
-    try {
-        $soft = ([string]$pal.TextSoft).TrimStart('#'); if ($soft.Length -eq 8) { $soft = $soft.Substring(2) }
-        $accR = ([string]$pal.Accent).TrimStart('#'); if ($accR.Length -eq 8) { $accR = $accR.Substring(2) }
-        Set-ThemeColor 'CatDuoBg' ('#1C' + $soft) $anim
-        Set-ThemeColor 'CatDuoSel' ('#5C' + $accR) $anim
-        Set-ThemeColor 'CatDuoRow' ('#1A' + $accR) $anim
-        Set-ThemeColor 'CatDuoEdge' ('#40' + $accR) $anim
-    } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
 
     try {
