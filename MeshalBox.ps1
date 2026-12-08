@@ -2451,7 +2451,7 @@ Add-BootMark 'settings + paths'
                 <ContentPresenter/>
               </Border>
               <!-- selected marker: a small bar on the edge that grows in -->
-              <Border x:Name="ind" Grid.Row="1" Width="3" Height="20" CornerRadius="2" Background="{DynamicResource CatIcon}"
+              <Border x:Name="ind" Grid.Row="1" Width="3" Height="20" CornerRadius="2" Background="{DynamicResource Accent}"
                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0" Opacity="0" IsHitTestVisible="False"
                       RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform><ScaleTransform x:Name="indScale" ScaleY="0.3"/></Border.RenderTransform>
@@ -3703,22 +3703,14 @@ function Set-Theme {
     # category icon colours (plain strings bound in the list, so they are set per theme)
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
     foreach ($key in $CategoryOrder) { if ($script:CatMap.ContainsKey($key)) { $script:CatMap[$key].Color = $cc[$key] } }
-    # side list icons: Classic Black keeps the soft text colour; every other palette paints them in its own accent colour
+    # side list icons: the soft text colour of the theme (the same in every palette)
     $catIcon = [string]$pal.TextSoft
-    if (($script:Palette -ne 'classic') -and $Palettes.Contains([string]$script:Palette)) {
-        $pp = $Palettes[[string]$script:Palette]
-        if ($Name -eq 'dark') { $catIcon = [string]$pp.AccentDark } else { $catIcon = [string]$pp.AccentLight }
-    }
     if ($catIcon) { Set-ThemeColor 'CatIcon' $catIcon $anim }
     try {
         $rgb = ([string]$catIcon).TrimStart('#'); if ($rgb.Length -eq 8) { $rgb = $rgb.Substring(2) }
         Set-ThemeColor 'CatIconBg' ('#14' + $rgb) $anim                      # icon square: a faint wash of the icon colour
         Set-ThemeColor 'CatIconBgSel' ('#3D' + $rgb) $anim                   # selected: a stronger one
-        $selText = [string]$pal.TextPrimary
-        if (($script:Palette -ne 'classic') -and $Palettes.Contains([string]$script:Palette)) {
-            if ($Name -eq 'dark') { $selText = [string]$Palettes[[string]$script:Palette].Hi } else { $selText = [string]$Palettes[[string]$script:Palette].AccentLight }
-        }
-        Set-ThemeColor 'CatSelText' $selText $anim
+        Set-ThemeColor 'CatSelText' ([string]$pal.TextPrimary) $anim
         # selected row: the icon colour fading out from the marker side (mirrors by itself in Arabic)
         $g = New-Object System.Windows.Media.LinearGradientBrush
         $g.StartPoint = New-Object System.Windows.Point(0, 0.5); $g.EndPoint = New-Object System.Windows.Point(1, 0.5)
