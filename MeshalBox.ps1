@@ -1455,7 +1455,6 @@ $Strings = @{
         ready         = 'Ready'
         noResults     = 'No matching apps.'
         appsCount     = '{0} apps'
-        grp_Devices = 'Devices'; grp_Cats = 'Categories'
         cat_All = 'All apps'; cat_Selected = 'Selected'; cat_Browsers = 'Browsers'; cat_Gaming = 'Gaming'
         cat_Communication = 'Communication'; cat_Media = 'Media'; cat_Development = 'Development'
         cat_Utilities = 'Utilities'; cat_Security = 'Security'; cat_Productivity = 'Productivity'
@@ -1722,7 +1721,6 @@ $Strings = @{
         ready         = 'جاهز'
         noResults     = 'لا توجد برامج مطابقة.'
         appsCount     = '{0} برنامج'
-        grp_Devices = 'الأجهزة'; grp_Cats = 'التصنيفات'
         cat_All = 'كل البرامج'; cat_Selected = 'المحدد'; cat_Browsers = 'المتصفحات'; cat_Gaming = 'الألعاب'
         cat_Communication = 'التواصل'; cat_Media = 'الوسائط'; cat_Development = 'البرمجة'
         cat_Utilities = 'الأدوات'; cat_Security = 'الأمان'; cat_Productivity = 'الإنتاجية'
@@ -1934,7 +1932,7 @@ Add-BootMark 'translations'
 #    { "id": "Publisher.App", "en": "Name", "ar": "الاسم", "category": "Utilities", "domain": "site.com" }
 #    (add  "source": "msstore"  for Store apps).  Find ids with:  winget search <name>
 # ----------------------------------------------------------------------------
-$CategoryOrder = @('All', 'Selected', 'Installed', 'Peripherals', 'MyPeripherals', 'Browsers', 'Gaming', 'Emulators', 'Communication', 'Media', 'Development',
+$CategoryOrder = @('All', 'Selected', 'Installed', 'Browsers', 'Gaming', 'Emulators', 'Peripherals', 'MyPeripherals', 'Communication', 'Media', 'Development',
                    'Utilities', 'Benchmark', 'Security', 'Productivity', 'Design', 'Cloud', 'Runtimes',
                    'Microsoft', 'Selfhosted', 'Store')
 $CategoryGlyph = @{
@@ -2451,56 +2449,26 @@ Add-BootMark 'settings + paths'
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
             <Grid Margin="0,1">
-              <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-              </Grid.RowDefinitions>
-              <!-- a new group starts here (Devices, Categories): its name and a line that fades out -->
-              <Grid x:Name="grp" Grid.Row="0" Visibility="Collapsed" Margin="16,12,8,6" IsHitTestVisible="False">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto"/>
-                  <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Name="grpText" Grid.Column="0" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
-                <Border Grid.Column="1" Height="1" Margin="8,1,0,0" Background="{DynamicResource CatGroupLine}" VerticalAlignment="Center"/>
-              </Grid>
-              <Border x:Name="bd" Grid.Row="1" CornerRadius="10" Padding="8,5,11,5" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" ClipToBounds="True">
-                <Grid>
-                  <!-- selected: a gradient in the theme colour that slides in from the marker side -->
-                  <Border x:Name="fx" Background="{DynamicResource CatSlideGrad}" CornerRadius="9" Margin="-8,-5,-11,-5" Opacity="0" IsHitTestVisible="False">
-                    <Border.RenderTransform><TranslateTransform x:Name="fxT" X="-40"/></Border.RenderTransform>
-                  </Border>
-                  <ContentPresenter/>
-                </Grid>
+              <Border x:Name="bd" CornerRadius="9" Padding="11,7,11,7" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                <ContentPresenter/>
               </Border>
               <!-- selected marker: a small bar on the edge that grows in -->
-              <Border x:Name="ind" Grid.Row="1" Width="3" Height="18" CornerRadius="2" Background="{DynamicResource Accent}"
+              <Border x:Name="ind" Width="3" Height="20" CornerRadius="2" Background="{DynamicResource Accent}"
                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0" Opacity="0" IsHitTestVisible="False"
                       RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform><ScaleTransform x:Name="indScale" ScaleY="0.3"/></Border.RenderTransform>
               </Border>
             </Grid>
             <ControlTemplate.Triggers>
-              <DataTrigger Binding="{Binding Key}" Value="Peripherals">
-                <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpDevices}"/>
-              </DataTrigger>
-              <DataTrigger Binding="{Binding Key}" Value="Browsers">
-                <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpCats}"/>
-              </DataTrigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="Transparent"/>
+                <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatSelected}"/>
+                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
                       <DoubleAnimation Storyboard.TargetName="ind" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
                       <DoubleAnimation Storyboard.TargetName="indScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18"/>
-                      <DoubleAnimation Storyboard.TargetName="fx" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.20"/>
-                      <DoubleAnimation Storyboard.TargetName="fxT" Storyboard.TargetProperty="X" From="-40" To="0" Duration="0:0:0.32">
-                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
-                      </DoubleAnimation>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
@@ -2509,7 +2477,6 @@ Add-BootMark 'settings + paths'
                     <Storyboard>
                       <DoubleAnimation Storyboard.TargetName="ind" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.10"/>
                       <DoubleAnimation Storyboard.TargetName="indScale" Storyboard.TargetProperty="ScaleY" To="0.3" Duration="0:0:0.10"/>
-                      <DoubleAnimation Storyboard.TargetName="fx" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.ExitActions>
@@ -3085,42 +3052,14 @@ Add-BootMark 'settings + paths'
             <DataTemplate>
               <Grid>
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="41"/>
+                  <ColumnDefinition Width="34"/>
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <!-- icon in a tile with a thin gradient edge (brighter when selected); it pops once when chosen -->
-                <Border x:Name="tile" Grid.Column="0" Width="30" Height="30" CornerRadius="9" Background="{DynamicResource BgPanel}"
-                        BorderBrush="{DynamicResource CatTileEdge}" BorderThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Center"
-                        RenderTransformOrigin="0.5,0.5">
-                  <Border.RenderTransform><ScaleTransform x:Name="tileS" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
-                  <TextBlock x:Name="gl" Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="15" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                </Border>
-                <TextBlock x:Name="nm" Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock x:Name="ct" Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
+                <TextBlock Grid.Column="0" Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="16" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
               </Grid>
-              <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding CountText}" Value="0"><Setter TargetName="ct" Property="Opacity" Value="0.45"/></DataTrigger>
-                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                  <Setter TargetName="tile" Property="BorderBrush" Value="{DynamicResource CatTileEdgeSel}"/>
-                  <Setter TargetName="gl" Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-                  <Setter TargetName="nm" Property="FontWeight" Value="SemiBold"/>
-                  <Setter TargetName="ct" Property="Foreground" Value="{DynamicResource Accent}"/>
-                  <Setter TargetName="ct" Property="Opacity" Value="1"/>
-                  <DataTrigger.EnterActions>
-                    <BeginStoryboard>
-                      <Storyboard>
-                        <DoubleAnimation Storyboard.TargetName="tileS" Storyboard.TargetProperty="ScaleX" From="0.85" To="1" Duration="0:0:0.30">
-                          <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
-                        </DoubleAnimation>
-                        <DoubleAnimation Storyboard.TargetName="tileS" Storyboard.TargetProperty="ScaleY" From="0.85" To="1" Duration="0:0:0.30">
-                          <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
-                        </DoubleAnimation>
-                      </Storyboard>
-                    </BeginStoryboard>
-                  </DataTrigger.EnterActions>
-                </DataTrigger>
-              </DataTemplate.Triggers>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
@@ -3756,24 +3695,6 @@ function Set-Theme {
     # category icon colours (plain strings bound in the list, so they are set per theme)
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
     foreach ($key in $CategoryOrder) { if ($script:CatMap.ContainsKey($key)) { $script:CatMap[$key].Color = $cc[$key] } }
-    # side list: gradient tile edges, the sliding selection gradient and the group lines (all from the theme's own colours)
-    try {
-        $hx = { param($c) $v = ([string]$c).TrimStart('#'); if ($v.Length -eq 8) { $v = $v.Substring(2) }; $v }
-        $soft = & $hx $pal.TextSoft; $prim = & $hx $pal.TextPrimary; $mut = & $hx $pal.TextMuted; $accR = & $hx $pal.Accent; $lnR = & $hx $pal.Line
-        $mk = {
-            param($a, $b, [double]$x2, [double]$y2, $mid, [double]$midAt)
-            $g = New-Object System.Windows.Media.LinearGradientBrush
-            $g.StartPoint = New-Object System.Windows.Point(0, 0); $g.EndPoint = New-Object System.Windows.Point($x2, $y2)
-            $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $a), 0)))
-            if ($mid) { $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $mid), $midAt))) }
-            $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $b), 1)))
-            $g.Freeze(); [System.Windows.Media.Brush]$g
-        }
-        $window.Resources['CatTileEdge']    = & $mk ('#80' + $soft) ('#1A' + $soft) 1 1 $null 0
-        $window.Resources['CatTileEdgeSel'] = & $mk ('#FF' + $prim) ('#80' + $mut) 1 1 $null 0
-        $window.Resources['CatSlideGrad']   = & $mk ('#4D' + $accR) ('#00' + $accR) 1 0 ('#1A' + $accR) 0.55
-        $window.Resources['CatGroupLine']   = & $mk ('#59' + $mut) ('#00' + $mut) 1 0 $null 0
-    } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
 
     try {
@@ -5637,7 +5558,6 @@ function Apply-Language {
     $script:T = $Strings[$script:Lang]
     $t = $script:T
     if ($script:Lang -eq 'ar') { $window.FlowDirection = 'RightToLeft' } else { $window.FlowDirection = 'LeftToRight' }
-    $window.Resources['GrpDevices'] = [string]$t.grp_Devices; $window.Resources['GrpCats'] = [string]$t.grp_Cats   # side list group labels
     Step-Detail 'direction'
     $window.Title             = $t.title
     $script:txtTitle.Text     = $t.title
