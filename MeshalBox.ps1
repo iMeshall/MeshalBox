@@ -2454,7 +2454,7 @@ Add-BootMark 'settings + paths'
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatSelected}"/>
+                <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatSelGrad}"/>
                 <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
                 <Trigger.EnterActions>
                   <BeginStoryboard>
@@ -3044,14 +3044,21 @@ Add-BootMark 'settings + paths'
             <DataTemplate>
               <Grid>
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="34"/>
+                  <ColumnDefinition Width="38"/>
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="16" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                <Border x:Name="sq" Grid.Column="0" Width="28" Height="28" CornerRadius="7" Background="{DynamicResource CatIconBg}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="15" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                </Border>
                 <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
               </Grid>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                  <Setter TargetName="sq" Property="Background" Value="{DynamicResource CatIconBgSel}"/>
+                </DataTrigger>
+              </DataTemplate.Triggers>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
@@ -3685,6 +3692,20 @@ function Set-Theme {
     # category icon colours (plain strings bound in the list, so they are set per theme)
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
     foreach ($key in $CategoryOrder) { if ($script:CatMap.ContainsKey($key)) { $script:CatMap[$key].Color = $cc[$key] } }
+    # side list: icon squares (a faint wash of the icon colour) and the selected row (the theme colour fading out from the marker side)
+    try {
+        $soft = ([string]$pal.TextSoft).TrimStart('#'); if ($soft.Length -eq 8) { $soft = $soft.Substring(2) }
+        Set-ThemeColor 'CatIconBg' ('#14' + $soft) $anim
+        Set-ThemeColor 'CatIconBgSel' ('#2E' + $soft) $anim
+        $accR = ([string]$pal.Accent).TrimStart('#'); if ($accR.Length -eq 8) { $accR = $accR.Substring(2) }
+        $g = New-Object System.Windows.Media.LinearGradientBrush
+        $g.StartPoint = New-Object System.Windows.Point(0, 0.5); $g.EndPoint = New-Object System.Windows.Point(1, 0.5)
+        $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#3A' + $accR)), 0)))
+        $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#08' + $accR)), 1)))
+        $g.Freeze()
+        [System.Windows.Media.Brush]$gb = $g
+        $window.Resources['CatSelGrad'] = $gb
+    } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
 
     try {
