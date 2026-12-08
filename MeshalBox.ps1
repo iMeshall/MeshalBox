@@ -3683,8 +3683,16 @@ function Set-Theme {
     } catch { }
 
     # category icon colours (plain strings bound in the list, so they are set per theme)
+    # Classic Black keeps one colour per category; every other palette paints all the icons in its own accent colour.
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
-    foreach ($key in $CategoryOrder) { if ($script:CatMap.ContainsKey($key)) { $script:CatMap[$key].Color = $cc[$key] } }
+    $catAcc = $null
+    if (($script:Palette -ne 'classic') -and $Palettes.Contains([string]$script:Palette)) {
+        $pp = $Palettes[[string]$script:Palette]
+        if ($Name -eq 'dark') { $catAcc = [string]$pp.AccentDark } else { $catAcc = [string]$pp.AccentLight }
+    }
+    foreach ($key in $CategoryOrder) {
+        if ($script:CatMap.ContainsKey($key)) { if ($catAcc) { $script:CatMap[$key].Color = $catAcc } else { $script:CatMap[$key].Color = $cc[$key] } }
+    }
     Step-Detail 'search + categories'
 
     try {
