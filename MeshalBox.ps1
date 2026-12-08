@@ -2483,7 +2483,7 @@ Add-BootMark 'settings + paths'
               </Grid.RowDefinitions>
               <!-- a new group starts here (Devices, Categories): a line with the group's name set into it -->
               <Grid x:Name="grp" Grid.Row="0" Height="28" Visibility="Collapsed" IsHitTestVisible="False">
-                <Border Height="1" Margin="10,0,4,0" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
+                <Border Height="1" Margin="10,0,4,0" Background="{DynamicResource CatGroupLine}" VerticalAlignment="Center"/>
                 <Border Background="{DynamicResource BgPanel}" Padding="6,0" Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
                   <TextBlock x:Name="grpText" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
                 </Border>
@@ -3779,6 +3779,8 @@ function Set-Theme {
     # side list: icons in the theme colour, set in engraved tiles
     try {
         Set-ThemeColor 'CatIcon' ([string]$pal.Accent) $anim
+        $mutR = ([string]$pal.TextMuted).TrimStart('#'); if ($mutR.Length -eq 8) { $mutR = $mutR.Substring(2) }
+        Set-ThemeColor 'CatGroupLine' ('#66' + $mutR) $anim                  # group line: clearly visible, still quiet
         if ($Name -eq 'dark') {
             Set-ThemeColor 'CatEngrave' '#59000000' $anim; Set-ThemeColor 'CatEngraveSel' '#12FFFFFF' $anim
             $eA = '#D9000000'; $eB = '#1AFFFFFF'
