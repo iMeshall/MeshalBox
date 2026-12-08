@@ -1924,7 +1924,7 @@ Add-BootMark 'translations'
 #    { "id": "Publisher.App", "en": "Name", "ar": "الاسم", "category": "Utilities", "domain": "site.com" }
 #    (add  "source": "msstore"  for Store apps).  Find ids with:  winget search <name>
 # ----------------------------------------------------------------------------
-$CategoryOrder = @('All', 'Selected', 'Installed', 'Browsers', 'Gaming', 'Emulators', 'Peripherals', 'MyPeripherals', 'Communication', 'Media', 'Development',
+$CategoryOrder = @('All', 'Selected', 'Installed', 'Peripherals', 'MyPeripherals', 'Browsers', 'Gaming', 'Emulators', 'Communication', 'Media', 'Development',
                    'Utilities', 'Benchmark', 'Security', 'Productivity', 'Design', 'Cloud', 'Runtimes',
                    'Microsoft', 'Selfhosted', 'Store')
 $CategoryGlyph = @{
@@ -2441,21 +2441,28 @@ Add-BootMark 'settings + paths'
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
             <Grid Margin="0,1">
-              <Border x:Name="bd" CornerRadius="9" Padding="11,7,11,7" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <!-- thin line before a new group (devices, categories) -->
+              <Border x:Name="sep" Grid.Row="0" Height="1" Margin="16,6,8,7" Background="{DynamicResource Line}" Visibility="Collapsed" IsHitTestVisible="False"/>
+              <Border x:Name="bd" Grid.Row="1" CornerRadius="9" Padding="8,5,11,5" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
                 <ContentPresenter/>
               </Border>
               <!-- selected marker: a small bar on the edge that grows in -->
-              <Border x:Name="ind" Width="3" Height="20" CornerRadius="2" Background="{DynamicResource Accent}"
+              <Border x:Name="ind" Grid.Row="1" Width="3" Height="20" CornerRadius="2" Background="{DynamicResource CatIcon}"
                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0" Opacity="0" IsHitTestVisible="False"
                       RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform><ScaleTransform x:Name="indScale" ScaleY="0.3"/></Border.RenderTransform>
               </Border>
             </Grid>
             <ControlTemplate.Triggers>
+              <DataTrigger Binding="{Binding Key}" Value="Peripherals"><Setter TargetName="sep" Property="Visibility" Value="Visible"/></DataTrigger>
+              <DataTrigger Binding="{Binding Key}" Value="Browsers"><Setter TargetName="sep" Property="Visibility" Value="Visible"/></DataTrigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatSelected}"/>
-                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
+                <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatSelGrad}"/>
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
@@ -3044,14 +3051,25 @@ Add-BootMark 'settings + paths'
             <DataTemplate>
               <Grid>
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="34"/>
+                  <ColumnDefinition Width="38"/>
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding Glyph}" Foreground="{DynamicResource CatIcon}" FontSize="16" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Left"/>
-                <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
+                <Border x:Name="sq" Grid.Column="0" Width="28" Height="28" CornerRadius="7" Background="{DynamicResource CatIconBg}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Glyph}" Foreground="{DynamicResource CatIcon}" FontSize="15" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                </Border>
+                <TextBlock x:Name="nm" Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="ct" Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
               </Grid>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding CountText}" Value="0"><Setter TargetName="ct" Property="Opacity" Value="0.45"/></DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                  <Setter TargetName="sq" Property="Background" Value="{DynamicResource CatIconBgSel}"/>
+                  <Setter TargetName="nm" Property="Foreground" Value="{DynamicResource CatSelText}"/>
+                  <Setter TargetName="nm" Property="FontWeight" Value="SemiBold"/>
+                  <Setter TargetName="ct" Property="Foreground" Value="{DynamicResource CatIcon}"/>
+                </DataTrigger>
+              </DataTemplate.Triggers>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
@@ -3692,6 +3710,24 @@ function Set-Theme {
         if ($Name -eq 'dark') { $catIcon = [string]$pp.AccentDark } else { $catIcon = [string]$pp.AccentLight }
     }
     if ($catIcon) { Set-ThemeColor 'CatIcon' $catIcon $anim }
+    try {
+        $rgb = ([string]$catIcon).TrimStart('#'); if ($rgb.Length -eq 8) { $rgb = $rgb.Substring(2) }
+        Set-ThemeColor 'CatIconBg' ('#14' + $rgb) $anim                      # icon square: a faint wash of the icon colour
+        Set-ThemeColor 'CatIconBgSel' ('#3D' + $rgb) $anim                   # selected: a stronger one
+        $selText = [string]$pal.TextPrimary
+        if (($script:Palette -ne 'classic') -and $Palettes.Contains([string]$script:Palette)) {
+            if ($Name -eq 'dark') { $selText = [string]$Palettes[[string]$script:Palette].Hi } else { $selText = [string]$Palettes[[string]$script:Palette].AccentLight }
+        }
+        Set-ThemeColor 'CatSelText' $selText $anim
+        # selected row: the icon colour fading out from the marker side (mirrors by itself in Arabic)
+        $g = New-Object System.Windows.Media.LinearGradientBrush
+        $g.StartPoint = New-Object System.Windows.Point(0, 0.5); $g.EndPoint = New-Object System.Windows.Point(1, 0.5)
+        $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#38' + $rgb)), 0)))
+        $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#0A' + $rgb)), 1)))
+        $g.Freeze()
+        [System.Windows.Media.Brush]$gb = $g
+        $window.Resources['CatSelGrad'] = $gb
+    } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
 
     try {
