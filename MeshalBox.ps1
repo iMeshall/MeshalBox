@@ -1455,6 +1455,8 @@ $Strings = @{
         ready         = 'Ready'
         noResults     = 'No matching apps.'
         appsCount     = '{0} apps'
+        grp_Devices = 'Devices'; grp_Cats = 'Categories'
+
         cat_All = 'All apps'; cat_Selected = 'Selected'; cat_Browsers = 'Browsers'; cat_Gaming = 'Gaming'
         cat_Communication = 'Communication'; cat_Media = 'Media'; cat_Development = 'Development'
         cat_Utilities = 'Utilities'; cat_Security = 'Security'; cat_Productivity = 'Productivity'
@@ -1721,6 +1723,8 @@ $Strings = @{
         ready         = 'جاهز'
         noResults     = 'لا توجد برامج مطابقة.'
         appsCount     = '{0} برنامج'
+        grp_Devices = 'الأجهزة'; grp_Cats = 'التصنيفات'
+
         cat_All = 'كل البرامج'; cat_Selected = 'المحدد'; cat_Browsers = 'المتصفحات'; cat_Gaming = 'الألعاب'
         cat_Communication = 'التواصل'; cat_Media = 'الوسائط'; cat_Development = 'البرمجة'
         cat_Utilities = 'الأدوات'; cat_Security = 'الأمان'; cat_Productivity = 'الإنتاجية'
@@ -1932,7 +1936,7 @@ Add-BootMark 'translations'
 #    { "id": "Publisher.App", "en": "Name", "ar": "الاسم", "category": "Utilities", "domain": "site.com" }
 #    (add  "source": "msstore"  for Store apps).  Find ids with:  winget search <name>
 # ----------------------------------------------------------------------------
-$CategoryOrder = @('All', 'Selected', 'Installed', 'Browsers', 'Gaming', 'Emulators', 'Peripherals', 'MyPeripherals', 'Communication', 'Media', 'Development',
+$CategoryOrder = @('All', 'Selected', 'Installed', 'Peripherals', 'MyPeripherals', 'Browsers', 'Gaming', 'Emulators', 'Communication', 'Media', 'Development',
                    'Utilities', 'Benchmark', 'Security', 'Productivity', 'Design', 'Cloud', 'Runtimes',
                    'Microsoft', 'Selfhosted', 'Store')
 $CategoryGlyph = @{
@@ -2449,21 +2453,35 @@ Add-BootMark 'settings + paths'
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
             <Grid Margin="0,1">
-              <Border x:Name="bd" CornerRadius="9" Padding="11,7,11,7" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <!-- group label above the first section of a group (Devices, Categories) -->
+              <TextBlock x:Name="grp" Grid.Row="0" Visibility="Collapsed" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="18,10,8,4" IsHitTestVisible="False"/>
+              <Border x:Name="bd" Grid.Row="1" CornerRadius="9" Padding="8,5,11,5" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
                 <ContentPresenter/>
               </Border>
-              <!-- selected marker: a small bar on the edge that grows in -->
-              <Border x:Name="ind" Width="3" Height="20" CornerRadius="2" Background="{DynamicResource Accent}"
+              <!-- (the edge marker of the old design: kept for the triggers, not shown) -->
+              <Border x:Name="ind" Grid.Row="1" Visibility="Collapsed" Width="3" Height="20" CornerRadius="2" Background="{DynamicResource Accent}"
                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0" Opacity="0" IsHitTestVisible="False"
                       RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform><ScaleTransform x:Name="indScale" ScaleY="0.3"/></Border.RenderTransform>
               </Border>
             </Grid>
             <ControlTemplate.Triggers>
+              <DataTrigger Binding="{Binding Key}" Value="Peripherals">
+                <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="grp" Property="Text" Value="{DynamicResource GrpDevices}"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding Key}" Value="Browsers">
+                <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="grp" Property="Text" Value="{DynamicResource GrpCats}"/>
+              </DataTrigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatSelected}"/>
-                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
+                <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatDuoRow}"/>
+                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource CatDuoEdge}"/>
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
@@ -3052,14 +3070,26 @@ Add-BootMark 'settings + paths'
             <DataTemplate>
               <Grid>
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="34"/>
+                  <ColumnDefinition Width="38"/>
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="16" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Left"/>
-                <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
+                <!-- duotone icon: a soft circle a little behind and below, the line icon on top -->
+                <Grid Grid.Column="0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Center">
+                  <Ellipse x:Name="duo" Width="20" Height="20" Fill="{DynamicResource CatDuoBg}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,6,0,0"/>
+                  <TextBlock x:Name="gl" Text="{Binding Glyph}" Foreground="{DynamicResource TextSoft}" FontSize="17" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                </Grid>
+                <TextBlock x:Name="nm" Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="ct" Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
               </Grid>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                  <Setter TargetName="duo" Property="Fill" Value="{DynamicResource CatDuoSel}"/>
+                  <Setter TargetName="gl" Property="Foreground" Value="{DynamicResource Accent}"/>
+                  <Setter TargetName="nm" Property="FontWeight" Value="SemiBold"/>
+                  <Setter TargetName="ct" Property="Foreground" Value="{DynamicResource Accent}"/>
+                </DataTrigger>
+              </DataTemplate.Triggers>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
@@ -3695,6 +3725,15 @@ function Set-Theme {
     # category icon colours (plain strings bound in the list, so they are set per theme)
     if ($Name -eq 'dark') { $cc = $CategoryColor } else { $cc = $CategoryColorLight }
     foreach ($key in $CategoryOrder) { if ($script:CatMap.ContainsKey($key)) { $script:CatMap[$key].Color = $cc[$key] } }
+    # side list (duotone): soft circle behind each icon; the selected section in the theme colour
+    try {
+        $soft = ([string]$pal.TextSoft).TrimStart('#'); if ($soft.Length -eq 8) { $soft = $soft.Substring(2) }
+        $accR = ([string]$pal.Accent).TrimStart('#'); if ($accR.Length -eq 8) { $accR = $accR.Substring(2) }
+        Set-ThemeColor 'CatDuoBg' ('#1C' + $soft) $anim
+        Set-ThemeColor 'CatDuoSel' ('#5C' + $accR) $anim
+        Set-ThemeColor 'CatDuoRow' ('#1A' + $accR) $anim
+        Set-ThemeColor 'CatDuoEdge' ('#40' + $accR) $anim
+    } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
 
     try {
@@ -5262,6 +5301,10 @@ function Refresh-Grid {
     $ic = [StringComparison]::OrdinalIgnoreCase
     $list = New-Object 'System.Collections.Generic.List[MeshalApp]'
     $catTotal = 0                                      # apps in this category before the search filter is applied
+    if ($hasQ) {
+        $srWord = New-Object System.Text.RegularExpressions.Regex(('(?<=[\s\-_.+(&/:,])' + [regex]::Escape($q)), ([System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [System.Text.RegularExpressions.RegexOptions]::CultureInvariant))
+        $srBuckets = @((New-Object 'System.Collections.Generic.List[MeshalApp]'), (New-Object 'System.Collections.Generic.List[MeshalApp]'), (New-Object 'System.Collections.Generic.List[MeshalApp]'))
+    }
     foreach ($a in $script:Apps) {
         if ($a.IsDevice -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected')) { continue }
         if ($a.DeviceOnly -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected') -and ($cat -ne 'Installed')) { continue }
@@ -5271,9 +5314,20 @@ function Refresh-Grid {
         elseif ($cat -eq 'MyPeripherals') { if ((-not $a.IsDevice) -and (-not $script:DetectedIds.ContainsKey($a.Id))) { continue } }
         elseif ($cat -ne 'All' -and $a.Category -ne $cat) { continue }
         $catTotal++
-        if ($hasQ -and -not (($a.NameEn.IndexOf($q, $ic) -ge 0) -or ($a.NameAr.IndexOf($q, $ic) -ge 0) -or ($a.Id.IndexOf($q, $ic) -ge 0))) { continue }
+        if ($hasQ) {
+            # 0 = the name starts with the text, 1 = a word of the name does, 2 = it is somewhere else in the name or the id.
+            # One or two letters only count at the start of the name or of a word ("s" finds Steam, not Microsoft Edge).
+            $rk = 3
+            if (($a.NameEn.StartsWith($q, $ic)) -or ($a.NameAr.StartsWith($q, $ic))) { $rk = 0 }
+            elseif ($srWord.IsMatch($a.NameEn) -or $srWord.IsMatch($a.NameAr)) { $rk = 1 }
+            elseif (($q.Length -ge 3) -and (($a.NameEn.IndexOf($q, $ic) -ge 0) -or ($a.NameAr.IndexOf($q, $ic) -ge 0) -or ($a.Id.IndexOf($q, $ic) -ge 0))) { $rk = 2 }
+            if ($rk -eq 3) { continue }
+            $srBuckets[$rk].Add($a)
+            continue
+        }
         $list.Add($a)
     }
+    if ($hasQ) { foreach ($bk in $srBuckets) { $list.AddRange($bk) } }    # best matches first, catalog order inside each
     # Universal search: whatever WinGet knows is listed after the catalog results, in every normal category
     # The catalog comes first: when it already has the app, WinGet results wait behind the "More from WinGet" button;
     # when the catalog has nothing for this text, WinGet results are shown at once.
@@ -5543,6 +5597,7 @@ function Apply-Language {
     $script:T = $Strings[$script:Lang]
     $t = $script:T
     if ($script:Lang -eq 'ar') { $window.FlowDirection = 'RightToLeft' } else { $window.FlowDirection = 'LeftToRight' }
+    $window.Resources['GrpDevices'] = [string]$t.grp_Devices; $window.Resources['GrpCats'] = [string]$t.grp_Cats   # side list group labels
     Step-Detail 'direction'
     $window.Title             = $t.title
     $script:txtTitle.Text     = $t.title
