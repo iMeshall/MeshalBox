@@ -3170,15 +3170,11 @@ Add-BootMark 'settings + paths'
 
       <Border Grid.Column="0" Background="{DynamicResource BgPanel}" Padding="10,14" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
         <Grid x:Name="catHost">
-        <!-- glass like the app cards: a soft sheen over the panel and a shiny top edge -->
-        <Border Margin="-10,-14,-9,-14" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
-        <Border Margin="-10,-14,-9,-14" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
         <!-- the selected section's highlight (Move-CatSelector): a light wash of the theme colour that fades out towards the
              far side (no edge). On a new section it fades in there and its bar grows -->
         <Canvas x:Name="catLayer" IsHitTestVisible="False" ClipToBounds="True">
           <Grid x:Name="catSel" Visibility="Hidden">
-            <Border Background="{DynamicResource CatSelGlass}" CornerRadius="9"/>
-            <Border BorderBrush="{DynamicResource CatSelGlassEdge}" BorderThickness="1" CornerRadius="9"/>
+            <Border Background="{DynamicResource CatSelFill}" CornerRadius="9"/>
           </Grid>
           <Border x:Name="catSelBar" Width="3" Height="18" CornerRadius="2" Background="{DynamicResource Accent}" Visibility="Hidden" RenderTransformOrigin="0.5,0.5">
             <Border.RenderTransform><ScaleTransform x:Name="catSelBarS" ScaleY="1"/></Border.RenderTransform>
@@ -3194,10 +3190,10 @@ Add-BootMark 'settings + paths'
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <!-- glass tile (like the app cards): a light-to-clear sheen and an edge that is brightest at the top -->
+                <!-- engraved tile: a recess darker than the panel, its inner edge dark at the top left and lit at the bottom right -->
                 <Grid Grid.Column="0" Width="26" Height="26" HorizontalAlignment="Left" VerticalAlignment="Center">
-                  <Border x:Name="tile" CornerRadius="8" Background="{DynamicResource CatTileGlass}"/>
-                  <Border x:Name="tileEdge" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource CatTileGlassEdge}"/>
+                  <Border x:Name="tile" CornerRadius="8" Background="{DynamicResource CatEngrave}"/>
+                  <Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/>
                   <Viewbox Width="15" Height="15">
                     <Canvas Width="24" Height="24">
                       <Path x:Name="ico" Data="{Binding Geo}" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
@@ -3209,12 +3205,10 @@ Add-BootMark 'settings + paths'
               </Grid>
               <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                  <Setter TargetName="tile" Property="Background" Value="{DynamicResource CatTileGlassSel}"/>
-                  <Setter TargetName="tileEdge" Property="BorderBrush" Value="{DynamicResource CatTileGlassEdgeSel}"/>
+                  <Setter TargetName="tile" Property="Background" Value="{DynamicResource CatEngraveSel}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                  <Setter TargetName="tile" Property="Background" Value="{DynamicResource CatTileGlassSel}"/>
-                  <Setter TargetName="tileEdge" Property="BorderBrush" Value="{DynamicResource CatTileGlassEdgeSel}"/>
+                  <Setter TargetName="tile" Property="Background" Value="{DynamicResource CatEngraveSel}"/>
                   <Setter TargetName="ico" Property="Stroke" Value="{DynamicResource TextPrimary}"/>
                 </DataTrigger>
               </DataTemplate.Triggers>
@@ -3884,23 +3878,6 @@ function Set-Theme {
         $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $eB), 1)))
         $g.Freeze(); [System.Windows.Media.Brush]$gb = $g
         $window.Resources['CatEngraveEdge'] = $gb
-        # glass pieces of the side list (selected section, icon tiles): white sheen on dark themes, black on light ones
-        if ($Name -eq 'dark') { $gc = 'FFFFFF'; $gv = @(0x14, 0x07, 0x2E, 0x0A, 0x17, 0x05, 0x33, 0x08, 0x40, 0x0F, 0x5C, 0x17) }
-        else { $gc = '000000'; $gv = @(0x0A, 0x03, 0x1A, 0x05, 0x08, 0x02, 0x12, 0x04, 0x1F, 0x0A, 0x2E, 0x0F) }
-        $mkV = {
-            param($a, $c)
-            $v = New-Object System.Windows.Media.LinearGradientBrush
-            $v.StartPoint = New-Object System.Windows.Point(0, 0); $v.EndPoint = New-Object System.Windows.Point(0, 1)
-            $v.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#' + $a.ToString('X2') + $gc)), 0)))
-            $v.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#' + $c.ToString('X2') + $gc)), 1)))
-            $v.Freeze(); [System.Windows.Media.Brush]$v
-        }
-        $window.Resources['CatSelGlass']         = & $mkV $gv[0] $gv[1]
-        $window.Resources['CatSelGlassEdge']     = & $mkV $gv[2] $gv[3]
-        $window.Resources['CatTileGlass']        = & $mkV $gv[4] $gv[5]
-        $window.Resources['CatTileGlassSel']     = & $mkV $gv[6] $gv[7]
-        $window.Resources['CatTileGlassEdge']    = & $mkV $gv[8] $gv[9]
-        $window.Resources['CatTileGlassEdgeSel'] = & $mkV $gv[10] $gv[11]
         $accR = ([string]$pal.Accent).TrimStart('#'); if ($accR.Length -eq 8) { $accR = $accR.Substring(2) }
         $f = New-Object System.Windows.Media.LinearGradientBrush
         $f.StartPoint = New-Object System.Windows.Point(0, 0); $f.EndPoint = New-Object System.Windows.Point(1, 0)
