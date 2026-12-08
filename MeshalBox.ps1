@@ -3098,20 +3098,11 @@ Add-BootMark 'settings + paths'
 
       <Border Grid.Column="0" Background="{DynamicResource BgPanel}" Padding="10,14" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
         <Grid x:Name="catHost">
-        <!-- the selected section's highlight: it slides from section to section (Move-CatSelector). Like the search box: a soft
-             theme-coloured fill and an edge in the theme colour that fades out towards the far side -->
+        <!-- the selected section's highlight: it slides from section to section (Move-CatSelector): a light wash of the theme
+             colour that fades out towards the far side (no edge) -->
         <Canvas x:Name="catLayer" IsHitTestVisible="False" ClipToBounds="True">
           <Grid x:Name="catSel" Visibility="Hidden">
             <Border Background="{DynamicResource CatSelFill}" CornerRadius="9"/>
-            <Border BorderBrush="{DynamicResource SearchBorder}" BorderThickness="1.5" CornerRadius="9"/>
-            <Border BorderBrush="{DynamicResource Accent}" BorderThickness="1.5" CornerRadius="9">
-              <Border.OpacityMask>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                  <GradientStop Color="#FF000000" Offset="0"/>
-                  <GradientStop Color="#00000000" Offset="0.72"/>
-                </LinearGradientBrush>
-              </Border.OpacityMask>
-            </Border>
           </Grid>
           <Border x:Name="catSelBar" Width="3" Height="18" CornerRadius="2" Background="{DynamicResource Accent}" Visibility="Hidden"/>
         </Canvas>
@@ -3802,8 +3793,8 @@ function Set-Theme {
         $accR = ([string]$pal.Accent).TrimStart('#'); if ($accR.Length -eq 8) { $accR = $accR.Substring(2) }
         $f = New-Object System.Windows.Media.LinearGradientBrush
         $f.StartPoint = New-Object System.Windows.Point(0, 0); $f.EndPoint = New-Object System.Windows.Point(1, 0)
-        $f.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#2E' + $accR)), 0)))
-        $f.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $accR)), 0.8)))
+        $f.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#1F' + $accR)), 0)))
+        $f.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $accR)), 0.85)))
         $f.Freeze(); [System.Windows.Media.Brush]$fb = $f
         $window.Resources['CatSelFill'] = $fb
     } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
