@@ -5369,7 +5369,7 @@ function Get-VendorCard {
     $script:ById[$id] = $a
     $script:VendorCards[$id] = $a
     if ((-not $m.Web) -and $script:InstalledIds -and (-not $script:InstalledIds.ContainsKey($id)) -and ($null -ne $script:ArpNamesCache)) {
-        try { if (Test-VendorModelInstalled $m $true) { $script:InstalledIds[$id] = $true; Set-Status $a 'st_installed'; Update-InstalledCount } } catch { }
+        try { if (Test-VendorModelInstalled $m ([bool]($script:SuiteModelIds -and $script:SuiteModelIds.ContainsKey($id)))) { $script:InstalledIds[$id] = $true; Set-Status $a 'st_installed'; Update-InstalledCount } } catch { }
     }
     if ($null -ne $script:IconTodo -and $a.IconKey) { $script:IconTodo.Add($a) }
     Set-WgIconDirty
@@ -5624,15 +5624,16 @@ function Find-VendorInstalledByName($set, [ref]$arpRef) {
         $cid = [string]$m.Url
         if ($set.ContainsKey($cid)) { continue }
         $onScreen = $script:ById.ContainsKey($cid)
-        $how = Test-VendorModelInstalled $m $onScreen
+        $how = Test-VendorModelInstalled $m ([bool]($script:SuiteModelIds -and $script:SuiteModelIds.ContainsKey($cid)))
         if (-not $how) { continue }
         $card = $null
         if ($onScreen) { $card = $script:ById[$cid] } else { try { $card = Get-VendorCard $m } catch { } }
         if ($card) { $set[$card.Id] = $true }
     }
 }
-# $AllowSuite: the maker's all-devices program only marks a card that is already shown (it says nothing about which model).
-function Test-VendorModelInstalled($m, [bool]$AllowSuite = $true) {
+# $AllowSuite: the maker's all-devices program says nothing about WHICH model, so it only counts for the one model that
+# Device Detection matched to a connected device ($script:SuiteModelIds). Never for search results.
+function Test-VendorModelInstalled($m, [bool]$AllowSuite = $false) {
     $names = @($script:ArpNamesCache)
     if ($null -eq $script:VendorSuiteOk) { $script:VendorSuiteOk = @{} }
     # 1) the maker's one program for all its devices (vendors.json "installed": e.g. "Attack Shark Driver v4")
@@ -5668,11 +5669,26 @@ function Test-VendorModelInstalled($m, [bool]$AllowSuite = $true) {
     $rx = '(?i)(?<![A-Za-z0-9])' + (($tokens | ForEach-Object { [regex]::Escape($_) }) -join '[\s_\-]*') + '(?![A-Za-z0-9])'
     foreach ($dn in $names) {
         if (-not ([regex]::IsMatch([string]$dn, $rx))) { continue }
+        if (Test-LongerModelName $m $mk ([string]$dn)) { continue }      # "X85 PRO ..." belongs to X85 PRO, not to X85
         if ($mk.Length -ge 5) { return 'model' }
         $dk = Normalize-WgKey ([string]$dn)
         foreach ($vk in @($m.VKeys)) { if ($vk -and ($vk.Length -ge 3) -and $dk.Contains([string]$vk)) { return 'model' } }
     }
     return $null
+}
+
+# true when the same maker has a longer model name (containing this one) that the program name also carries
+function Test-LongerModelName($m, [string]$mk, [string]$dn) {
+    $dk = Normalize-WgKey $dn
+    foreach ($o in $script:VendorModels) {
+        if ([string]$o.Vendor -ne [string]$m.Vendor) { continue }
+        $ok = Normalize-WgKey ([string]$o.Name)
+        if (($ok.Length -le $mk.Length) -or (-not $ok.Contains($mk)) -or (-not $dk.Contains($ok))) { continue }
+        $parts = @(([string]$o.Name) -split '[^A-Za-z0-9]+' | Where-Object { $_ })
+        $rxO = '(?i)(?<![A-Za-z0-9])' + (($parts | ForEach-Object { [regex]::Escape($_) }) -join '[\s_\-]*') + '(?![A-Za-z0-9])'
+        if ([regex]::IsMatch($dn, $rxO)) { return $true }
+    }
+    return $false
 }
 
 function Update-Selection {
@@ -11331,6 +11347,15 @@ function Add-DeviceResult {
         elseif (($script:DetectedIds[$id] -split ', ') -notcontains $label) { $script:DetectedIds[$id] = $script:DetectedIds[$id] + ', ' + $label }
         Set-AppTip $c.App
     }
+    # the connected device is exactly one model: the maker's all-devices program counts as that model's software
+    if ($vm -and (-not $vm.Web) -and $vm.Url) {
+        $sid = [string]$vm.Url
+        if ($null -eq $script:SuiteModelIds) { $script:SuiteModelIds = @{} }
+        $script:SuiteModelIds[$sid] = $true
+        if ($script:InstalledIds -and (-not $script:InstalledIds.ContainsKey($sid)) -and ($null -ne $script:ArpNamesCache) -and $script:ById.ContainsKey($sid)) {
+            try { if (Test-VendorModelInstalled $vm $true) { $script:InstalledIds[$sid] = $true; Set-Status $script:ById[$sid] 'st_installed'; Update-InstalledCount } } catch { Write-DebugLog ('suite check: ' + $_.Exception.Message) }
+        }
+    }
     if ($matched) { $script:DevFound++ }
     elseif ($d.Vid -ne '045E') {                                  # no program: a card that searches for it (Microsoft's own devices are skipped)
         $cls = @(([string]$d.Classes) -split ',')
@@ -11486,6 +11511,7 @@ function Start-DeviceScan {
     $script:DevLines = New-Object System.Collections.Generic.List[string]
     # start from an empty result list: the devices appear again one by one as they are found
     $script:DetectedIds = @{}
+    $script:SuiteModelIds = @{}
     $script:DDQueue.Clear()
     if ($script:DDJob) { $script:DDJob.Sync.Cancel = $true }
     for ($i = $script:Apps.Count - 1; $i -ge 0; $i--) {
