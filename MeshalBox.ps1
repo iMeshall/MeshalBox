@@ -12573,8 +12573,18 @@ function Update-CardWidth {
         $window.Resources['CardW'] = [double]$w
     }
 }
-$svApps.Add_SizeChanged({ Update-CardWidth })
-$svApps.Add_ScrollChanged({ param($sender, $e) if ($e.ViewportWidthChange -ne 0) { Update-CardWidth } })
+# While the window is being resized the width changes many times a second. A new card width makes WPF lay out every
+# card again (several hundred in "All apps"), so doing that on every step froze the window. The width is applied once
+# the resizing pauses; only the very first time (window opening) it is applied at once.
+$script:CardWTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:CardWTimer.Interval = [TimeSpan]::FromMilliseconds(140)
+$script:CardWTimer.Add_Tick({ $script:CardWTimer.Stop(); Update-CardWidth })
+function Request-CardWidth {
+    if ($script:LastCardW -lt 1) { Update-CardWidth; return }
+    $script:CardWTimer.Stop(); $script:CardWTimer.Start()
+}
+$svApps.Add_SizeChanged({ param($sender, $e) if ($e.WidthChanged) { Request-CardWidth } })
+$svApps.Add_ScrollChanged({ param($sender, $e) if ($e.ViewportWidthChange -ne 0) { Request-CardWidth } })
 $script:GridTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:GridTimer.Interval = [TimeSpan]::FromMilliseconds(16)
 $script:GridTimer.Add_Tick({
