@@ -1525,6 +1525,8 @@ $Strings = @{
         netWhy_lost    = 'the download was interrupted'
         netWhy_tls     = 'a secure connection could not be opened'
         netLog        = 'Could not reach {0}: {1}. The app itself is fine; the connection failed ({2}).'
+        srv403Log     = 'the download server ({0}) refused the download (403 Forbidden). This is on the maker''s side (some makers block downloads by country or by download tools); your internet and MeshalBox are fine. Try again later or download it from the maker''s website.'
+        srv404Log     = 'the download link on {0} no longer exists (404 Not Found). The maker removed this version; WinGet''s list usually gets the new link within a day or two. Try again later.'
         netTitle      = 'Some downloads could not reach their server'
         netMsg        = 'Nothing is wrong with these apps. Their download server could not be reached from this network.'
         netTips       = 'What you can do:' + "`n" + [string][char]0x2022 + ' Make sure the internet is working, then press Try again.' + "`n" + [string][char]0x2022 + ' The site may be down for a while: try again later.'
@@ -1792,6 +1794,8 @@ $Strings = @{
         netWhy_lost    = 'انقطع التنزيل'
         netWhy_tls     = 'تعذّر فتح اتصال آمن'
         netLog        = 'تعذّر الوصول إلى {0}: {1}. البرنامج نفسه سليم، والمشكلة في الاتصال ({2}).'
+        srv403Log     = 'رفض خادم التنزيل ({0}) التنزيل (403 Forbidden). المشكلة من جهة الشركة المطوّرة (بعض الشركات تمنع التنزيل حسب الدولة أو من أدوات التنزيل)، والإنترنت عندك وMeshalBox سليمان. جرّب لاحقًا أو نزّله من موقع الشركة.'
+        srv404Log     = 'رابط التنزيل على {0} لم يعد موجودًا (404 Not Found). الشركة حذفت هذا الإصدار، وعادةً تحدّث قائمة WinGet الرابط خلال يوم أو يومين. جرّب لاحقًا.'
         netTitle      = 'بعض التنزيلات لم تصل إلى خادمها'
         netMsg        = 'لا توجد مشكلة في هذه البرامج. لم يتمكن الجهاز من الوصول إلى خادم تنزيلها من هذه الشبكة.'
         netTips       = 'ماذا تستطيع أن تفعل:' + "`n" + [string][char]0x2022 + ' تأكد أن الإنترنت يعمل، ثم اضغط «إعادة المحاولة».' + "`n" + [string][char]0x2022 + ' قد يكون الموقع متوقفًا مؤقتًا: جرّب لاحقًا.'
@@ -7549,14 +7553,27 @@ $worker = {
             if (($app.Source -ne 'msstore') -and ($parts.Count -gt 1)) { $k2 = Get-Norm (($parts[1..($parts.Count - 1)]) -join ''); if ($k2.Length -ge 3) { $keys += $k2 } }
             $exact = @(); $fuzzy = @()
             if ($keys.Count -eq 0) { return @() }
+            $arpBracket = '(?i)^(x64|x86|arm64|64-bit|32-bit|64bit|32bit|v?\d+(\.\d+)*|[a-z]{2}(-[a-z]{2,4})?|user|machine|remove|only)$'   # each word in the bracket
+            $arpRest = '^(\d+|(\d+bit)?(x64|x86|arm64)|free|community|desktop|app|client|launcher|portable|setup|foralluser|forallusers|currentuser|\d*[a-z]{0,16}edition)$'
             foreach ($rk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
                 foreach ($it in @(Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue)) {
                     if (-not $it.DisplayName) { continue }
                     if (([string]$app.Id -eq 'TCHelicon.GoXLR') -and (([string]$it.DisplayName) -match $goDrv)) { continue }   # the driver has its own card
                     $n = Get-Norm ([string]$it.DisplayName)
+                    # without version / x64, and without brackets that only hold those or a language: "Mozilla Firefox (x64 en-US)"
+                    # -> mozillafirefox. A bracket with a real word stays part of the name: "NVIDIA PhysX (Legacy)" is another program.
+                    $dn0 = [string]$it.DisplayName
+                    foreach ($bm in @([regex]::Matches($dn0, '[\(\[]([^\)\]]*)[\)\]]'))) {
+                        $bw = @(($bm.Groups[1].Value) -split '[\s,;]+' | Where-Object { $_ })
+                        if (@($bw | Where-Object { $_ -notmatch $arpBracket }).Count -eq 0) { $dn0 = $dn0.Replace($bm.Value, ' ') }
+                    }
+                    $nc = Get-NameCore $dn0
                     foreach ($k in $keys) {
-                        if ($n -eq $k) { $exact += $it; break }
-                        if ($n.StartsWith($k) -or ($n.Length -ge 4 -and $k.StartsWith($n))) { $fuzzy += $it; break }
+                        if (($n -eq $k) -or ($nc -eq $k)) { $exact += $it; break }
+                        # a near name only when the extra part is a plain suffix (version, "Free", "Launcher"...). Another
+                        # product of the same maker is never taken: "Discord" is not "Discord PTB", "Canary" or "Beta".
+                        if ($nc.StartsWith($k) -and ($nc.Substring($k.Length) -match $arpRest)) { $fuzzy += $it; break }
+                        if (($nc.Length -ge 4) -and $k.StartsWith($nc) -and ($k.Substring($nc.Length) -match $arpRest)) { $fuzzy += $it; break }
                     }
                 }
             }
@@ -8596,6 +8613,160 @@ $worker = {
         # Detection of "installed" is by name (Programs and Features / winget list), but winget removes by package id. When the program was
         # installed from the Microsoft Store, by hand, or by another tool, winget answers "No installed package found" (0x8A150014).
         # Then: 1) winget by exact name  2) Store (MSIX) package  3) the program's own uninstaller from Programs and Features.
+        # ---- winget's download was refused by the maker's server (403) --------------------------------------------------
+        # Some makers refuse downloads that come from download tools (winget) but give the same file to a browser.
+        # MeshalBox then reads WinGet's own official manifest of this package (the same list winget uses, on GitHub),
+        # downloads the SAME file the way a browser does, and checks it against the SHA256 fingerprint in that manifest:
+        # a file that is not exactly the one in the manifest is deleted and never run. It is then installed with the
+        # manifest's own silent switches. Nothing else is downloaded, and nothing from another site is used.
+        function Read-WgInstallerYaml([string]$yaml) {
+            $top = @{ Switches = @{} }; $items = New-Object System.Collections.ArrayList
+            $cur = $null; $inInst = $false; $topSw = $false; $curSw = $false
+            $val = { param($v) $v = ([string]$v).Trim(); if ($v.Length -ge 2 -and (($v[0] -eq "'" -and $v[-1] -eq "'") -or ($v[0] -eq '"' -and $v[-1] -eq '"'))) { $v = $v.Substring(1, $v.Length - 2) }; return $v }
+            foreach ($raw in ($yaml -split "`r?`n")) {
+                if ((-not $raw.Trim()) -or ($raw -match '^\s*#')) { continue }
+                if ($raw -match '^Installers:\s*$') { $inInst = $true; $topSw = $false; continue }
+                if (($raw -match '^[A-Za-z]') -and $inInst) { $inInst = $false }
+                if ($inInst) {
+                    if ($raw -match '^- (\w+):\s*(.*)$') { $cur = @{ Switches = @{} }; [void]$items.Add($cur); $cur[$Matches[1]] = & $val $Matches[2]; $curSw = $false; continue }
+                    if ($cur -and ($raw -match '^  (\w+):\s*(.*)$')) { if ($Matches[1] -eq 'InstallerSwitches') { $curSw = $true } else { $curSw = $false; $cur[$Matches[1]] = & $val $Matches[2] }; continue }
+                    if ($cur -and $curSw -and ($raw -match '^    (\w+):\s*(.*)$')) { $cur.Switches[$Matches[1]] = & $val $Matches[2] }
+                    continue
+                }
+                if ($raw -match '^(\w+):\s*(.*)$') { if ($Matches[1] -eq 'InstallerSwitches') { $topSw = $true } else { $topSw = $false; $top[$Matches[1]] = & $val $Matches[2] }; continue }
+                if ($topSw -and ($raw -match '^  (\w+):\s*(.*)$')) { $top.Switches[$Matches[1]] = & $val $Matches[2] }
+            }
+            return @{ Top = $top; Items = @($items) }
+        }
+        function Install-ByDirectDownload($app) {
+            $id = [string]$app.Id
+            if ($app.Source -and ([string]$app.Source -ne 'winget')) { return $null }
+            if ($id -notmatch '^[A-Za-z0-9][\w\-]*(\.[\w\-]+)+$') { return $null }
+            try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+            $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+            $sync.Queue.Enqueue("log|$id|The maker's server refused winget's download - trying the same file the way a browser downloads it...")
+            # 1) which version winget wants (the same one it just tried)
+            $show = ''
+            try { $show = (& winget show --id $id --exact --source winget --accept-source-agreements --disable-interactivity 2>&1 | Out-String) } catch { }
+            $ver = ''
+            foreach ($ln in ($show -split "`r?`n")) { if ($ln -match '^\S[^:]{0,40}:\s*(\d+(\.\d+)+)\s*$') { $ver = $Matches[1]; break } }
+            if (-not $ver) { $sync.Queue.Enqueue("log|$id|Direct download: winget did not report the package version."); return $null }
+            # 2) its official manifest (installer list, fingerprints, silent switches)
+            $parts = $id -split '\.'
+            $murl = 'https://raw.githubusercontent.com/microsoft/winget-pkgs/master/manifests/' + $id.Substring(0, 1).ToLowerInvariant() + '/' + ($parts -join '/') + '/' + $ver + '/' + $id + '.installer.yaml'
+            $yaml = ''
+            try {
+                $wcY = New-Object System.Net.WebClient; $wcY.Headers.Add('User-Agent', $ua); $wcY.Encoding = [System.Text.Encoding]::UTF8
+                $yaml = $wcY.DownloadString($murl)
+            } catch { $sync.Queue.Enqueue("log|$id|Direct download: the package manifest could not be read ($($_.Exception.Message))."); return $null }
+            $mf = Read-WgInstallerYaml $yaml
+            # 3) the installer for this PC
+            $os = 'x64'
+            $pa = [string]$env:PROCESSOR_ARCHITEW6432; if (-not $pa) { $pa = [string]$env:PROCESSOR_ARCHITECTURE }
+            if ($pa -match '(?i)arm64') { $os = 'arm64' } elseif ((-not [Environment]::Is64BitOperatingSystem) -or ($pa -match '(?i)^x86$')) { $os = 'x86' }
+            $order = @{ x64 = @('x64', 'x86', 'neutral'); arm64 = @('arm64', 'x64', 'x86', 'neutral'); x86 = @('x86', 'neutral') }[$os]
+            $pick = $null
+            foreach ($want in $order) { foreach ($it in @($mf.Items)) { if (([string]$it.Architecture -eq $want) -and $it.InstallerUrl -and $it.InstallerSha256) { $pick = $it; break } }; if ($pick) { break } }
+            if (-not $pick) { $sync.Queue.Enqueue("log|$id|Direct download: no installer for this PC in the manifest."); return $null }
+            $type = [string]$pick.InstallerType; if (-not $type) { $type = [string]$mf.Top.InstallerType }
+            $type = $type.ToLowerInvariant()
+            $silent = [string]$pick.Switches.Silent; if (-not $silent) { $silent = [string]$mf.Top.Switches.Silent }
+            $custom = [string]$pick.Switches.Custom; if (-not $custom) { $custom = [string]$mf.Top.Switches.Custom }
+            if (-not $silent) {
+                switch ($type) {
+                    'inno'     { $silent = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' }
+                    'nullsoft' { $silent = '/S' }
+                    'burn'     { $silent = '/quiet /norestart' }
+                    'wix'      { $silent = '' }
+                    'msi'      { $silent = '' }
+                    'msix'     { $silent = '' }
+                    'appx'     { $silent = '' }
+                    default    { $sync.Queue.Enqueue("log|$id|Direct download: this installer has no known silent mode, so it is not run."); return $null }
+                }
+            }
+            if (($silent + ' ' + $custom) -match '<[A-Z]+>') { $sync.Queue.Enqueue("log|$id|Direct download: the installer needs settings MeshalBox does not fill in."); return $null }
+            if (@('inno', 'nullsoft', 'burn', 'exe', 'msi', 'wix', 'msix', 'appx') -notcontains $type) { $sync.Queue.Enqueue("log|$id|Direct download: installer type '$type' is not handled."); return $null }
+            $url = [string]$pick.InstallerUrl
+            if ($url -notmatch '^https://') { return $null }
+            $want = ([string]$pick.InstallerSha256).ToUpperInvariant()
+            # 4) download it like a browser
+            $ext = '.exe'
+            if ($type -eq 'msi' -or $type -eq 'wix') { $ext = '.msi' } elseif ($type -eq 'msix') { $ext = '.msix' } elseif ($type -eq 'appx') { $ext = '.appx' }
+            $dir = Join-Path ([IO.Path]::GetTempPath()) 'MeshalBox_direct'
+            if (-not (Test-Path -LiteralPath $dir)) { [void](New-Item -ItemType Directory -Path $dir -Force) }
+            $file = Join-Path $dir (($id -replace '[^A-Za-z0-9._-]', '_') + '-' + $ver + $ext)
+            $sync.Queue.Enqueue("log|$id|Downloading: $url")
+            $resp = $null; $inS = $null; $outS = $null
+            try {
+                $req = [Net.HttpWebRequest]::Create($url)
+                $req.UserAgent = $ua; $req.Accept = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+                $req.Headers.Add('Accept-Language', 'en-US,en;q=0.9')
+                $req.Timeout = 30000; $req.ReadWriteTimeout = 60000; $req.AllowAutoRedirect = $true
+                $resp = $req.GetResponse(); $total = [int64]$resp.ContentLength
+                $inS = $resp.GetResponseStream(); $outS = [System.IO.File]::Create($file)
+                $buf = New-Object byte[] 81920; $got = 0L; $last = 0.0
+                while (($n = $inS.Read($buf, 0, $buf.Length)) -gt 0) {
+                    if ($sync.Cancel) { throw 'cancelled' }
+                    $outS.Write($buf, 0, $n); $got += $n
+                    if ($total -gt 0) { $fr = $got / $total; if (($fr - $last) -ge 0.01) { $last = $fr; $sync.Queue.Enqueue("prog|$id|" + ([double]$fr).ToString([Globalization.CultureInfo]::InvariantCulture)) } }
+                }
+            }
+            catch {
+                $msg = $_.Exception.Message
+                try { if ($_.Exception.InnerException -and $_.Exception.InnerException.Response) { $msg = 'HTTP ' + [int]$_.Exception.InnerException.Response.StatusCode } } catch { }
+                try { if ($_.Exception.Response) { $msg = 'HTTP ' + [int]$_.Exception.Response.StatusCode } } catch { }
+                $sync.Queue.Enqueue("log|$id|Direct download failed too ($msg) - the maker's server refuses this download from this network.")
+                try { if ($outS) { $outS.Close(); $outS = $null } } catch { }
+                Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+                return $null
+            }
+            finally { try { if ($outS) { $outS.Close() } } catch { }; try { if ($inS) { $inS.Close() } } catch { }; try { if ($resp) { $resp.Close() } } catch { } }
+            # 5) only the exact file of the manifest is run
+            $have = ''
+            try { $have = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToUpperInvariant() } catch { }
+            if ($have -ne $want) {
+                $sync.Queue.Enqueue("log|$id|The downloaded file is not the one in WinGet's manifest (fingerprint differs) - it was deleted and not run.")
+                Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+                return $null
+            }
+            $sync.Queue.Enqueue("log|$id|File verified (SHA256 matches WinGet's manifest) - installing quietly...")
+            # 6) install with the manifest's silent switches
+            $rc = -1
+            try {
+                if ($type -eq 'msix' -or $type -eq 'appx') {
+                    Add-AppxPackage -Path $file -ErrorAction Stop; $rc = 0
+                }
+                else {
+                    $psi = New-Object System.Diagnostics.ProcessStartInfo
+                    if ($type -eq 'msi' -or $type -eq 'wix') {
+                        $psi.FileName = (Join-Path $env:SystemRoot 'System32\msiexec.exe')
+                        $psi.Arguments = ('/i "' + $file + '" /quiet /norestart ' + $silent + ' ' + $custom).Trim()
+                    }
+                    else {
+                        $psi.FileName = $file
+                        $psi.Arguments = ($silent + ' ' + $custom).Trim()
+                    }
+                    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+                    $acB = $null; try { $acB = Get-PidSet } catch { }
+                    $p = [System.Diagnostics.Process]::Start($psi)
+                    $sync.Proc = $p
+                    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+                    while (-not $p.WaitForExit(700)) {
+                        Invoke-AutoConfirm $acB
+                        if ($sync.Cancel) { Stop-Tree $p.Id; break }
+                        if ($sw.Elapsed.TotalMinutes -gt 20) { Stop-Tree $p.Id; break }
+                    }
+                    if ($p.HasExited) { $rc = [int]$p.ExitCode }
+                }
+            } catch { $sync.Queue.Enqueue("log|$id|Direct install: $($_.Exception.Message)"); $rc = -1 }
+            Start-Sleep -Milliseconds 300
+            Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+            if ($rc -eq 1641) { $rc = 3010 }
+            if (@(0, 3010) -contains $rc) { return $rc }
+            $sync.Queue.Enqueue("log|$id|Direct install ended with code $rc.")
+            return $null
+        }
+
         function Remove-ByFallback($app, [bool]$tryName) {
             $id = [string]$app.Id
 
@@ -9406,6 +9577,12 @@ $worker = {
                 $loc = Join-Path $pf $folder
                 $sync.Queue.Enqueue("log|$($app.Id)|Retrying with install location: $loc")
                 $code = Run-Winget ($wcmd + ' --location "' + $loc + '"') $app.Id 'install'
+            }
+            # the maker's server refused winget's download (403 Forbidden): the same file, verified, the way a browser gets it
+            if (($code -eq -2145844845) -and -not $sync.Cancel) {
+                $dc = $null
+                try { $dc = Install-ByDirectDownload $app } catch { $sync.Queue.Enqueue("log|$($app.Id)|Direct download: $($_.Exception.Message)") }
+                if ($null -ne $dc) { $code = [int]$dc }
             }
 
             $sync.Queue.Enqueue("t|$($app.Id)|wg1|" + [DateTime]::UtcNow.Ticks)   # timing: winget (and any retry) finished
@@ -12335,6 +12512,9 @@ function Read-WorkQueue {
                     3010         { Set-Status $item 'st_done';    $r.ok++;      Write-Log ([string][char]0x2714 + ' ' + $item.NameEn + ' - ' + $script:T.reboot) }
                     -3           { Set-Status $item 'st_failed'; $item.Status = [string]$script:T.st_blocked; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.ddBlockedLog) }
                     -4           { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.ddNotConfirmedLog) }
+                    # the maker's download server answered, but refused (403) or the file is gone (404): not a network problem
+                    -2145844845  { Set-Status $item 'st_failed'; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv403Log -f $hh)) }
+                    -2145844844  { Set-Status $item 'st_failed'; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv404Log -f $hh)) }
                     default      { Set-Status $item 'st_failed';  $r.fail++;    Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.failedCode -f $code)) }
                 }
                 }
