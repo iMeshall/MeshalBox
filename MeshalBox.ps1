@@ -6816,6 +6816,39 @@ $worker = {
         # ---- desktop shortcut safety net for EVERY install ----------------------------------------------
         # 1) copy the app's new Start Menu shortcut (New-DesktopShortcuts), 2) look again a few seconds later (some installers are late),
         # 3) take the program file from Programs and Features (DisplayIcon / install folder) and make a shortcut to it.
+        # the program file inside one folder: the catalog's file name, a file named like the app, or (portable tools such as
+        # Process Explorer = procexp.exe / procexp64.exe) a file whose own description names the app
+        function Find-ExeInDir($app, [string]$d, $keys, [string]$badRx) {
+            if ((-not $d) -or (-not (Test-Path -LiteralPath $d))) { return $null }
+            if ($app.Exe) {
+                $hitE = Get-ChildItem -LiteralPath $d -Filter ([string]$app.Exe) -File -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($hitE) { return $hitE.FullName }
+            }
+            $exes = @(Get-ChildItem -LiteralPath $d -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch $badRx })
+            foreach ($e in $exes) {
+                $bn = Get-Norm ([System.IO.Path]::GetFileNameWithoutExtension($e.Name))
+                foreach ($k in $keys) { if ($bn.Length -ge 3 -and ($bn -eq $k -or $k.Contains($bn) -or $bn.Contains($k))) { return $e.FullName } }
+            }
+            # the description written inside the file ("Sysinternals Process Explorer"); of several such files the shortest
+            # name is the main one (procexp.exe starts the right 64-bit / ARM copy by itself)
+            $byDesc = @()
+            foreach ($e in $exes) {
+                $vi = $null; try { $vi = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($e.FullName) } catch { }
+                if (-not $vi) { continue }
+                $dn = Get-Norm (([string]$vi.FileDescription) + ' ' + ([string]$vi.ProductName))
+                foreach ($k in $keys) { if (($k.Length -ge 5) -and $dn.Contains($k)) { $byDesc += $e; break } }
+            }
+            if ($byDesc.Count -gt 0) { return (@($byDesc | Sort-Object { $_.Name.Length }, Name)[0]).FullName }
+            if ($exes.Count -eq 1) { return $exes[0].FullName }
+            # one folder deeper (an unpacked archive often has a single version folder): only a file named like the app
+            foreach ($sd in @(Get-ChildItem -LiteralPath $d -Directory -ErrorAction SilentlyContinue | Select-Object -First 8)) {
+                foreach ($e in @(Get-ChildItem -LiteralPath $sd.FullName -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch $badRx })) {
+                    $bn = Get-Norm ([System.IO.Path]::GetFileNameWithoutExtension($e.Name))
+                    foreach ($k in $keys) { if ($bn.Length -ge 3 -and ($bn -eq $k -or $bn.Contains($k))) { return $e.FullName } }
+                }
+            }
+            return $null
+        }
         function Find-AppExe($app) {
             $keys = @()
             $k1 = Get-Norm ([string]$app.Name); if ($k1.Length -ge 3) { $keys += $k1 }
@@ -6842,28 +6875,19 @@ $worker = {
                     $us = [string]$it.UninstallString
                     if ($us -match '^"?([^"]+?\.exe)') { $ud = Split-Path -Parent ([Environment]::ExpandEnvironmentVariables($Matches[1])); if ($ud) { $dirs += $ud } }
                     foreach ($d in @($dirs | Select-Object -Unique)) {
-                        if ((-not $d) -or (-not (Test-Path -LiteralPath $d))) { continue }
-                        # the catalog names the program file (portable apps keep it in a sub-folder such as "Cemu_2.6\Cemu.exe")
-                        if ($app.Exe) {
-                            $hitE = Get-ChildItem -LiteralPath $d -Filter ([string]$app.Exe) -File -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1
-                            if ($hitE) { return $hitE.FullName }
-                        }
-                        $exes = @(Get-ChildItem -LiteralPath $d -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch $badRx })
-                        $best = $null
-                        foreach ($e in $exes) {
-                            $bn = Get-Norm ([System.IO.Path]::GetFileNameWithoutExtension($e.Name))
-                            foreach ($k in $keys) { if ($bn.Length -ge 3 -and ($bn -eq $k -or $k.Contains($bn) -or $bn.Contains($k))) { $best = $e; break } }
-                            if ($best) { break }
-                        }
-                        if ((-not $best) -and $exes.Count -eq 1) { $best = $exes[0] }
-                        if ($best) { return $best.FullName }
-                        # one folder deeper (an unpacked archive often has a single version folder): only a file named like the app
-                        foreach ($sd in @(Get-ChildItem -LiteralPath $d -Directory -ErrorAction SilentlyContinue | Select-Object -First 8)) {
-                            foreach ($e in @(Get-ChildItem -LiteralPath $sd.FullName -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch $badRx })) {
-                                $bn = Get-Norm ([System.IO.Path]::GetFileNameWithoutExtension($e.Name))
-                                foreach ($k in $keys) { if ($bn.Length -ge 3 -and ($bn -eq $k -or $bn.Contains($k))) { return $e.FullName } }
-                            }
-                        }
+                        $r = Find-ExeInDir $app $d $keys $badRx
+                        if ($r) { return $r }
+                    }
+                }
+            }
+            # WinGet's own folder for portable programs (zip / portable packages): %LOCALAPPDATA%\Microsoft\WinGet\Packages\<Id>_<source>
+            $id = [string]$app.Id
+            if ($id -match '^[\w\-.]+$') {
+                foreach ($root in @((Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'), (Join-Path $env:ProgramFiles 'WinGet\Packages'))) {
+                    if ((-not $root) -or (-not (Test-Path -LiteralPath $root))) { continue }
+                    foreach ($pd in @(Get-ChildItem -LiteralPath $root -Directory -Filter ($id + '_*') -ErrorAction SilentlyContinue)) {
+                        $r = Find-ExeInDir $app $pd.FullName $keys $badRx
+                        if ($r) { return $r }
                     }
                 }
             }
