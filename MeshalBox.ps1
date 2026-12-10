@@ -2524,13 +2524,13 @@ Add-BootMark 'settings + paths'
                 <RowDefinition Height="Auto"/>
               </Grid.RowDefinitions>
               <!-- a new group starts here (Devices, Categories): a line with the group's name set into it -->
-              <Grid x:Name="grp" Grid.Row="0" Height="28" Visibility="Collapsed" IsHitTestVisible="False">
+              <Grid x:Name="grp" Grid.Row="0" Height="24" Visibility="Collapsed" IsHitTestVisible="False">
                 <Border Height="1" Margin="10,0,4,0" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
                 <Border Background="{DynamicResource BgPanel}" Padding="6,0" Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
                   <TextBlock x:Name="grpText" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
                 </Border>
               </Grid>
-              <Border x:Name="bd" Grid.Row="1" CornerRadius="9" Padding="11,3,11,3" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+              <Border x:Name="bd" Grid.Row="1" CornerRadius="9" Padding="11,2,11,2" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
                 <ContentPresenter/>
               </Border>
               <!-- selected marker: a small bar on the edge that grows in -->
@@ -3168,7 +3168,7 @@ Add-BootMark 'settings + paths'
         <ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
 
-      <Border Grid.Column="0" Background="{DynamicResource BgPanel}" Padding="10,14" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+      <Border Grid.Column="0" Background="{DynamicResource BgPanel}" Padding="10,10" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
         <Grid x:Name="catHost">
         <!-- the selected section's highlight (Move-CatSelector): a light wash of the theme colour that fades out towards the
              far side (no edge). On a new section it fades in there and its bar grows -->
