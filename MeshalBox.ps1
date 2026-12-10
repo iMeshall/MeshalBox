@@ -5105,7 +5105,7 @@ function Test-WgNameInstalled([string]$Name) {
         $n = $arr[$i]
         if (-not $n.StartsWith($k, [StringComparison]::Ordinal)) { break }
         $rest = $n.Substring($k.Length)
-        if ($rest -match '^(\d+|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?)$') { return $true }
+        if ($rest -match '^(\d+(x64|x86|arm64)?|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?)$') { return $true }
         $i++
     }
     return $false
@@ -9542,20 +9542,45 @@ $scanWorker = {
             }
         } catch { }
 
-        # names of everything registered in "Programs and Features" (machine + current user)
+        # names of everything registered in "Programs and Features" (machine + current user + other signed-in users).
+        # Read key by key through .NET: one broken entry (a value of the wrong type) no longer hides the rest, and the
+        # 64-bit and 32-bit lists are both read even when PowerShell itself runs as a 32-bit program.
         $names = New-Object 'System.Collections.Generic.HashSet[string]'
-        foreach ($rk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'Registry::HKEY_USERS\S-1-5-21-*\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
-            try {
-                foreach ($it in @(Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue)) {
-                    if ($it.DisplayName) {
-                        [void]$names.Add((Norm ([string]$it.DisplayName)))
-                        $bn = Norm (BaseName ([string]$it.DisplayName)); if ($bn.Length -ge 4) { [void]$names.Add($bn) }
+        function AddArpKey($uk) {
+            foreach ($sn in @($uk.GetSubKeyNames())) {
+                try {
+                    $sk = $uk.OpenSubKey($sn)
+                    if (-not $sk) { continue }
+                    $dn = ''
+                    try { $dn = [string]$sk.GetValue('DisplayName') } catch { }
+                    try { $sk.Close() } catch { }
+                    if ($dn) {
+                        [void]$names.Add((Norm $dn))
+                        $bn = Norm (BaseName $dn); if ($bn.Length -ge 4) { [void]$names.Add($bn) }
                     }
-                    $kn = [string]$it.PSChildName
-                    if ($kn -and (-not $kn.StartsWith('{'))) { $k1 = Norm $kn; if ($k1.Length -ge 4) { [void]$names.Add($k1) } }
-                }
-            } catch { }
+                    if ($sn -and (-not $sn.StartsWith('{'))) { $k1 = Norm $sn; if ($k1.Length -ge 4) { [void]$names.Add($k1) } }
+                } catch { }
+            }
         }
+        $uPath = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
+        foreach ($hv in @([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryHive]::CurrentUser)) {
+            foreach ($vw in @([Microsoft.Win32.RegistryView]::Registry64, [Microsoft.Win32.RegistryView]::Registry32)) {
+                try {
+                    $bk = [Microsoft.Win32.RegistryKey]::OpenBaseKey($hv, $vw)
+                    $uk = $bk.OpenSubKey($uPath)
+                    if ($uk) { AddArpKey $uk; $uk.Close() }
+                    $bk.Close()
+                } catch { }
+            }
+        }
+        try {
+            $hu = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::Users, [Microsoft.Win32.RegistryView]::Registry64)
+            foreach ($sid in @($hu.GetSubKeyNames())) {
+                if ($sid -notmatch '^S-1-5-21-[\d\-]+$') { continue }
+                try { $uk = $hu.OpenSubKey($sid + '\' + $uPath); if ($uk) { AddArpKey $uk; $uk.Close() } } catch { }
+            }
+            $hu.Close()
+        } catch { }
 
         # names reported by winget itself (also covers Store apps and entries without a registry name)
         if ($text) {
@@ -9565,6 +9590,7 @@ $scanWorker = {
                 if ($c0) {
                     $k0 = Norm $c0
                     if ($k0.Length -ge 3) { [void]$names.Add($k0) }
+                    $k0b = Norm (BaseName ($c0.TrimEnd([char]0x2026).Trim())); if ($k0b.Length -ge 4) { [void]$names.Add($k0b) }
                 }
             }
         }
@@ -9669,7 +9695,7 @@ $scanWorker = {
                             if (-not $n.StartsWith($k, [StringComparison]::Ordinal)) { break }
                             # "AppName 1.2.3", "AppName Launcher", "AppName Desktop" ...
                             $rest = $n.Substring($k.Length)
-                            if ($rest -match '^(\d+|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?|\d*[a-z]{0,16}edition)$') { $hit = $true; break }
+                            if ($rest -match '^(\d+(x64|x86|arm64)?|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?|\d*[a-z]{0,16}edition)$') { $hit = $true; break }
                             $ix++
                         }
                         if ($hit) { break }
@@ -12557,7 +12583,13 @@ $script:GridTimer.Add_Tick({
     })
 $script:SearchTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:SearchTimer.Interval = [TimeSpan]::FromMilliseconds(180)
-$script:SearchTimer.Add_Tick({ $script:SearchTimer.Stop(); Refresh-Grid })
+# new search results (and clearing the search) start at the top of the list, not where the last list was scrolled to
+$script:SearchTimer.Add_Tick({
+        $script:SearchTimer.Stop()
+        Refresh-Grid
+        try { $script:svApps.ScrollToTop() } catch { }
+        try { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { $script:svApps.ScrollToTop() } catch { } }, [System.Windows.Threading.DispatcherPriority]::Loaded) } catch { }
+    })
 
 $btnLang.Add_Click({
         if ($script:Lang -eq 'en') { $script:Lang = 'ar' } else { $script:Lang = 'en' }
