@@ -1489,7 +1489,8 @@ $Strings = @{
         clearSearch   = 'Clear search'
         install       = 'Install'
         deskOpt       = 'Desktop shortcuts'
-        deskOptTip    = 'Off: no shortcut is added to the desktop, and the ones an installer adds by itself are removed. The apps stay in the Start menu.'
+        deskOptTip    = 'Desktop shortcuts: On`nInstalled apps get a shortcut on the desktop. Click to turn off.'
+        deskOptTipOff = 'Desktop shortcuts: Off`nNo shortcut is added to the desktop, and the ones an installer adds by itself are removed. The apps stay in the Start menu. Click to turn on.'
         installNone   = 'Install apps'
         allInstalled  = 'all installed - ready to remove'
         selRemoving   = 'Removing: {0}'
@@ -1762,7 +1763,8 @@ $Strings = @{
         clearSearch   = 'مسح البحث'
         install       = 'تثبيت'
         deskOpt       = 'اختصارات سطح المكتب'
-        deskOptTip    = 'عند الإيقاف: لا يُضاف اختصار لسطح المكتب، وتُحذف الاختصارات التي يضعها المثبّت بنفسه. تبقى البرامج في قائمة ابدأ.'
+        deskOptTip    = 'اختصارات سطح المكتب: مفعّلة`nالبرامج المثبّتة يُضاف لها اختصار على سطح المكتب. اضغط للإيقاف.'
+        deskOptTipOff = 'اختصارات سطح المكتب: متوقفة`nلا يُضاف اختصار لسطح المكتب، وتُحذف الاختصارات التي يضعها المثبّت بنفسه. تبقى البرامج في قائمة ابدأ. اضغط للتفعيل.'
         installNone   = 'تثبيت البرامج'
         allInstalled  = 'كلها مثبّتة - جاهزة للإزالة'
         selRemoving   = 'جارٍ الحذف: {0}'
@@ -2415,37 +2417,28 @@ Add-BootMark 'settings + paths'
     </Style>
 
     <!-- Rounded button -->
-    <!-- small switch after the selected apps' icons (a thin divider, then the switch): "Desktop shortcuts" (colours follow the theme) -->
+    <!-- top bar: "Desktop shortcuts" icon switch (monitor icon; on = theme-coloured dot, off = icon crossed out) -->
     <Style x:Key="DeskCheck" TargetType="CheckBox">
-      <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
-      <Setter Property="FontSize" Value="12"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <StackPanel Orientation="Horizontal" Background="Transparent">
-              <Border Width="1" Height="22" Margin="0,0,14,0" Background="{DynamicResource BtnBorder}" VerticalAlignment="Center"/>
-              <Border x:Name="track" Width="26" Height="14" CornerRadius="7" Background="{DynamicResource BtnBorder}" VerticalAlignment="Center">
-                <Ellipse x:Name="thumb" Width="10" Height="10" HorizontalAlignment="Left" Margin="2,0,0,0" Fill="{DynamicResource TextMuted}">
-                  <Ellipse.RenderTransform><TranslateTransform x:Name="thumbT" X="0"/></Ellipse.RenderTransform>
-                </Ellipse>
-              </Border>
-              <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"/>
-            </StackPanel>
+            <Border x:Name="b" Width="44" Height="42" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BtnBorder}" Background="Transparent">
+              <Grid>
+                <TextBlock x:Name="ico" Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}"/>
+                <Path x:Name="slash" Data="M13,12 L31,30" Stroke="{DynamicResource TextMuted}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False"/>
+                <Ellipse x:Name="dot" Width="7" Height="7" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,8,0" Visibility="Collapsed"/>
+              </Grid>
+            </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="track" Property="Background" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="thumb" Property="Fill" Value="{DynamicResource OnAccent}"/>
-                <Setter Property="Foreground" Value="{DynamicResource TextSoft}"/>
-                <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                  <DoubleAnimation Storyboard.TargetName="thumbT" Storyboard.TargetProperty="X" To="12" Duration="0:0:0.14"/>
-                </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                  <DoubleAnimation Storyboard.TargetName="thumbT" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.14"/>
-                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                <Setter TargetName="ico" Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                <Setter TargetName="slash" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
               </Trigger>
-              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -3244,6 +3237,7 @@ Add-BootMark 'settings + paths'
           </Grid>
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
             <Button x:Name="btnUpdate" Style="{StaticResource BtnPrimary}" Padding="14,9" FontSize="13" Visibility="Collapsed"/>
+            <CheckBox x:Name="chkDesk" Style="{StaticResource DeskCheck}" Margin="4,0" VerticalAlignment="Center" IsChecked="True"/>
             <Button x:Name="btnTheme" Style="{StaticResource Btn}" Background="Transparent" Padding="0" Width="44" Height="42"
                     Foreground="{DynamicResource TextPrimary}">
               <Viewbox Width="18" Height="18" Stretch="Uniform">
@@ -3494,7 +3488,6 @@ Add-BootMark 'settings + paths'
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
               <TextBlock x:Name="txtSelMore" Foreground="{DynamicResource TextSec2}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" FlowDirection="LeftToRight"/>
-              <CheckBox x:Name="chkDesk" Style="{StaticResource DeskCheck}" Margin="16,0,0,0" VerticalAlignment="Center" IsChecked="True"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
               <TextBlock x:Name="txtProgress" Foreground="{DynamicResource TextSec2}" FontSize="12" TextTrimming="CharacterEllipsis"/>
@@ -5828,10 +5821,10 @@ function Update-Selection {
     $n = 0; $ni = 0
     foreach ($sa0 in $script:Apps) { if ($sa0.IsSelected) { $n++; if ($script:InstalledIds.ContainsKey($sa0.Id)) { $ni++ } } }
     $script:btnUpgrade.IsEnabled = (-not $script:Busy)
-    # "Add desktop shortcuts": hidden while apps are being installed / removed (the progress uses that line then)
+    # "Desktop shortcuts" switch in the top bar: locked while apps are being installed / removed
     try {
-        $script:chkDesk.Content = $t.deskOpt; $script:chkDesk.ToolTip = $t.deskOptTip
-        if ($script:Busy) { $script:chkDesk.Visibility = 'Collapsed' } else { $script:chkDesk.Visibility = 'Visible' }
+        Update-DeskTip
+        $script:chkDesk.IsEnabled = (-not $script:Busy)
     } catch { }
     $script:btnRefresh.IsEnabled = (-not $script:Busy) -and (-not $script:ScanBusy)
     # Uninstall only appears once the selection contains something that can be uninstalled
@@ -13588,11 +13581,21 @@ $bdNotice.Add_MouseEnter({ $script:NoticeTimer.Stop() })
 $bdNotice.Add_MouseLeave({ if (($script:bdNotice.Visibility -eq 'Visible') -and $script:NoticeAuto) { $script:NoticeTimer.Stop(); $script:NoticeTimer.Start() } })
 # "Add desktop shortcuts" (under the selection count): remembered in settings.json
 try { $chkDesk.IsChecked = [bool]$script:DeskShortcuts } catch { }
+function Update-DeskTip {
+    try {
+        $t = $script:T
+        $tip = if ($script:chkDesk.IsChecked) { [string]$t.deskOptTip } else { [string]$t.deskOptTipOff }
+        $script:chkDesk.ToolTip = $tip.Replace('`n', [Environment]::NewLine)
+        [System.Windows.Automation.AutomationProperties]::SetName($script:chkDesk, [string]$t.deskOpt)
+    } catch { }
+}
 $chkDesk.Add_Click({
         $script:DeskShortcuts = [bool]$script:chkDesk.IsChecked
+        Update-DeskTip
         Save-Settings
         Write-DebugLog ('Desktop shortcuts: ' + $script:DeskShortcuts)
     })
+Update-DeskTip
 $btnMoreWg.Add_Click({
         $q = $script:txtSearch.Text.Trim()
         if (-not $q) { return }
