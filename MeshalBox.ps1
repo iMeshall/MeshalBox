@@ -1488,7 +1488,7 @@ $Strings = @{
         clearSel      = 'Clear selection'
         clearSearch   = 'Clear search'
         install       = 'Install'
-        deskOpt       = 'Add desktop shortcuts'
+        deskOpt       = 'Desktop shortcuts'
         deskOptTip    = 'Off: no shortcut is added to the desktop, and the ones an installer adds by itself are removed. The apps stay in the Start menu.'
         installNone   = 'Install apps'
         allInstalled  = 'all installed - ready to remove'
@@ -1761,7 +1761,7 @@ $Strings = @{
         clearSel      = 'إلغاء التحديد'
         clearSearch   = 'مسح البحث'
         install       = 'تثبيت'
-        deskOpt       = 'إضافة اختصارات لسطح المكتب'
+        deskOpt       = 'اختصارات سطح المكتب'
         deskOptTip    = 'عند الإيقاف: لا يُضاف اختصار لسطح المكتب، وتُحذف الاختصارات التي يضعها المثبّت بنفسه. تبقى البرامج في قائمة ابدأ.'
         installNone   = 'تثبيت البرامج'
         allInstalled  = 'كلها مثبّتة - جاهزة للإزالة'
@@ -2415,9 +2415,9 @@ Add-BootMark 'settings + paths'
     </Style>
 
     <!-- Rounded button -->
-    <!-- small check line under the selection count: "Add desktop shortcuts" (colours follow the theme) -->
+    <!-- small switch under the selection count: "Desktop shortcuts" (colours follow the theme) -->
     <Style x:Key="DeskCheck" TargetType="CheckBox">
-      <Setter Property="Foreground" Value="{DynamicResource TextSec2}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
@@ -2425,16 +2425,24 @@ Add-BootMark 'settings + paths'
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
             <StackPanel Orientation="Horizontal" Background="Transparent">
-              <Border x:Name="box" Width="14" Height="14" CornerRadius="4" BorderThickness="1.5" BorderBrush="{DynamicResource HoverBorder}" Background="Transparent" VerticalAlignment="Center">
-                <Path x:Name="tick" Data="M2.6,7.2 L5.6,10 L11.2,3.8" Stroke="{DynamicResource OnAccent}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="-1.5" Visibility="Collapsed"/>
+              <Border x:Name="track" Width="26" Height="14" CornerRadius="7" Background="{DynamicResource BtnBorder}" VerticalAlignment="Center">
+                <Ellipse x:Name="thumb" Width="10" Height="10" HorizontalAlignment="Left" Margin="2,0,0,0" Fill="{DynamicResource TextMuted}">
+                  <Ellipse.RenderTransform><TranslateTransform x:Name="thumbT" X="0"/></Ellipse.RenderTransform>
+                </Ellipse>
               </Border>
-              <ContentPresenter Margin="7,0,0,0" VerticalAlignment="Center"/>
+              <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="box" Property="Background" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="track" Property="Background" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="thumb" Property="Fill" Value="{DynamicResource OnAccent}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextSoft}"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="thumbT" Storyboard.TargetProperty="X" To="12" Duration="0:0:0.14"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="thumbT" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.14"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/></Trigger>
             </ControlTemplate.Triggers>
