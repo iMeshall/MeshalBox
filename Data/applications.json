@@ -5766,7 +5766,7 @@
       "en": "AJAZZ Stream Dock",
       "ar": "أجاز ستريم دوك",
       "category": "Peripherals",
-      "detect": {"kw": ["Stream Dock", "AKP153", "AKP815", "AKP01", "AKP03", "AKP05"]},
+      "detect": {"kw": ["Stream Dock", "AKP153", "AKP815", "AKP01", "AKP03", "AKP05"], "ids": ["0300:1020"]},
       "domain": "a-jazz.com",
       "source": "direct",
       "url": "https://ajazz.key123.vip/win",
