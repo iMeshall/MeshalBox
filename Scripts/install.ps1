@@ -10,7 +10,8 @@
 # its logos and the installed-apps scan finish in the background. Nothing else is installed.
 # To download the whole repository again even when nothing changed, set $env:MESHALBOX_FORCE_UPDATE = '1' before running this script.
 
-function Get-MeshalLatestSha([string]$repo, [string]$branch, [string]$etagFile, [string]$knownSha) {
+function Get-MeshalLatestSha {
+    param([string]$repo, [string]$branch, [string]$etagFile, [string]$knownSha)   # a param block (not inline) so the function can be copied into the background runspace
     # The newest commit id of the branch: one tiny request on EVERY start (no 6-hour wait any more).
     # The answer's ETag is remembered: when nothing changed GitHub answers "304 Not Modified" with no body, and a 304 does not
     # count against GitHub's limit of 60 requests per hour for anonymous callers. Short timeout: an offline PC starts at once.
@@ -182,6 +183,27 @@ function Show-MbFrame {
     Out-MbSeg (' ' + $script:MbV) $frameCol 'DarkGray'; Out-MbEnd
     [Console]::Write('  '); Out-MbSeg ($script:MbBL + ($script:MbH * $in) + $script:MbBR) $frameCol 'DarkGray'; Out-MbEnd
 }
+# Runs slow work (a network request, the download, the unzip, the Administrator prompt) in a background runspace while this
+# console keeps redrawing the frame, so the spinner turns and the bar creeps forward instead of freezing until the work ends.
+# Errors thrown by the work are thrown again here, so the callers' try / catch work exactly as before.
+function Invoke-MbBusy([string]$code, [object[]]$argList = @(), [double]$toPct = -1) {
+    $ps = [PowerShell]::Create()
+    try {
+        [void]$ps.AddScript($code)
+        foreach ($a in $argList) { [void]$ps.AddArgument($a) }
+        $h = $ps.BeginInvoke()
+        while (-not $h.IsCompleted) {
+            if ($toPct -gt $script:MbPct) { Set-MbPct ($script:MbPct + [Math]::Max(0.05, ($toPct - $script:MbPct) * 0.03)) }
+            try { Show-MbFrame } catch { }
+            Start-Sleep -Milliseconds 90
+        }
+        try { $out = $ps.EndInvoke($h) }
+        catch { $e = $_.Exception; while (($e -is [Management.Automation.MethodInvocationException]) -and $e.InnerException) { $e = $e.InnerException }; throw $e }
+        if ($ps.Streams.Error.Count -gt 0) { throw $ps.Streams.Error[0].Exception }
+        return $out
+    }
+    finally { $ps.Dispose() }
+}
 # a message under the frame (errors, "ready", goodbye)
 function Write-MbLine([string]$text, $rgb, [string]$fallback) {
     [Console]::Write('  '); Out-MbSeg $text $rgb $fallback; Out-MbEnd
@@ -254,7 +276,10 @@ function Invoke-MeshalBoxLauncher {
     } catch { $knownSha = '' }
 
     Set-MbStep 'check' 'run'; Set-MbPct 2; Show-MbFrame
-    $chk = Get-MeshalLatestSha $repo $branch $etagFile $knownSha
+    $chkCode = "function Get-MeshalLatestSha {`n" + ${function:Get-MeshalLatestSha}.ToString() + "`n}`nGet-MeshalLatestSha @args"
+    $chk = $null
+    try { $chk = Invoke-MbBusy $chkCode @($repo, $branch, $etagFile, $knownSha) 9 | Select-Object -First 1 } catch { }
+    if (-not ($chk -is [hashtable])) { $chk = @{ Sha = $null; Status = 'failed' } }
     $sha = $chk.Sha
     $upToDate = $false
     $shortSha = ''; if ($sha) { $shortSha = $sha.Substring(0, 7) }
@@ -277,8 +302,8 @@ function Invoke-MeshalBoxLauncher {
         $zip = Join-Path $work 'src.zip'
         # the archive of the EXACT commit GitHub just reported (a branch archive can be served from a cache a little behind)
         if ($sha) { $zipUrl = "https://github.com/$repo/archive/$sha.zip" } else { $zipUrl = "https://github.com/$repo/archive/refs/heads/$branch.zip" }
-        Invoke-WebRequest -UseBasicParsing -Uri $zipUrl -OutFile $zip
-        Expand-Archive -LiteralPath $zip -DestinationPath $work -Force
+        $null = Invoke-MbBusy 'param($u, $z) $ErrorActionPreference = ''Stop''; $ProgressPreference = ''SilentlyContinue''; try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }; Invoke-WebRequest -UseBasicParsing -Uri $u -OutFile $z' @($zipUrl, $zip) 32
+        $null = Invoke-MbBusy 'param($z, $w) $ErrorActionPreference = ''Stop''; $ProgressPreference = ''SilentlyContinue''; Expand-Archive -LiteralPath $z -DestinationPath $w -Force' @($zip, $work) 37
 
         # the app files may sit in the repository root or in a sub-folder: the folder that holds MeshalBox.ps1 is the source
         $found = Get-ChildItem -LiteralPath $work -Recurse -File -Filter 'MeshalBox.ps1' | Select-Object -First 1
@@ -352,8 +377,9 @@ function Invoke-MeshalBoxLauncher {
     $proc = $null
     Set-MbStep 'admin' 'run'; Set-MbPct 42; Show-MbFrame
     try {
-        if ($isAdmin) { $proc = Start-Process -FilePath $psExe -ArgumentList $argLine -PassThru }
-        else          { $proc = Start-Process -FilePath $psExe -ArgumentList $argLine -Verb RunAs -PassThru }
+        # in the background too: the Administrator prompt can stay open for a while and the spinner keeps turning
+        $proc = Invoke-MbBusy 'param($exe, $a, $adm) $ErrorActionPreference = ''Stop''; if ($adm) { Start-Process -FilePath $exe -ArgumentList $a -PassThru } else { Start-Process -FilePath $exe -ArgumentList $a -Verb RunAs -PassThru }' @($psExe, $argLine, $isAdmin) 48 | Select-Object -First 1
+        if (-not $proc) { throw 'MeshalBox did not start.' }
     }
     catch {
         Set-MbStep 'admin' 'fail' 'not granted'; Show-MbFrame
