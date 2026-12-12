@@ -1542,6 +1542,7 @@ $Strings = @{
         srv403Log     = 'the maker''s download server ({0}) refuses downloads from your country or internet provider (403 Forbidden), from WinGet and from a browser alike. Your internet and MeshalBox are fine. It installs normally through a VPN; MeshalBox does not change your connection by itself.'
         srv404Log     = 'the download link on {0} no longer exists (404 Not Found). The maker removed this version; WinGet''s list usually gets the new link within a day or two. Try again later.'
         hashLog       = 'the maker replaced the installer file and WinGet''s list still has the old file''s fingerprint, so WinGet refused it for safety. WinGet''s list is usually updated within a day; try again then.'
+        edgeDepLog    = 'this Store app needs Microsoft Edge (and the Windows App Runtime) installed and up to date - Netflix and Prime Video run on top of Edge. Install or update Microsoft Edge from MeshalBox, then try again.'
         netTitle      = 'Some downloads could not reach their server'
         netMsg        = 'Nothing is wrong with these apps. Their download server could not be reached from this network.'
         netTips       = 'What you can do:' + "`n" + [string][char]0x2022 + ' Make sure the internet is working, then press Try again.' + "`n" + [string][char]0x2022 + ' The site may be down for a while: try again later.'
@@ -1823,6 +1824,7 @@ $Strings = @{
         srv403Log     = 'خادم تنزيل الشركة ({0}) يمنع التنزيل من دولتك أو من مزوّد الإنترنت عندك (403 Forbidden)، سواء من WinGet أو من المتصفح. الإنترنت عندك وMeshalBox سليمان. يتثبّت عادي عند تشغيل VPN، وMeshalBox لا يغيّر اتصالك من تلقاء نفسه.'
         srv404Log     = 'رابط التنزيل على {0} لم يعد موجودًا (404 Not Found). الشركة حذفت هذا الإصدار، وعادةً تحدّث قائمة WinGet الرابط خلال يوم أو يومين. جرّب لاحقًا.'
         hashLog       = 'الشركة استبدلت ملف التثبيت، وقائمة WinGet ما زال فيها بصمة الملف القديم، فرفضه WinGet للأمان. عادةً تتحدّث القائمة خلال يوم، جرّب بعدها.'
+        edgeDepLog    = 'هذا التطبيق من المتجر يحتاج Microsoft Edge (ومكوّن Windows App Runtime) مثبّتًا ومحدّثًا - Netflix و Prime Video يعملان فوق Edge. ثبّت Microsoft Edge أو حدّثه من MeshalBox، ثم حاول مرة أخرى.'
         netTitle      = 'بعض التنزيلات لم تصل إلى خادمها'
         netMsg        = 'لا توجد مشكلة في هذه البرامج. لم يتمكن الجهاز من الوصول إلى خادم تنزيلها من هذه الشبكة.'
         netTips       = 'ماذا تستطيع أن تفعل:' + "`n" + [string][char]0x2022 + ' تأكد أن الإنترنت يعمل، ثم اضغط «إعادة المحاولة».' + "`n" + [string][char]0x2022 + ' قد يكون الموقع متوقفًا مؤقتًا: جرّب لاحقًا.'
@@ -7654,8 +7656,15 @@ $worker = {
         # do not run from the temp folder (where installers unpack themselves) and are not installers are touched.
         function Invoke-LaunchWatch([int]$waitMs = 0, [switch]$Live) {
             if ($launchWatch.Count -eq 0) { return }
+            # installers copy themselves to these folders and run from there (WiX / Burn: .NET, Visual C++, many others):
+            # anything running from them is an installer, never the installed program opening by itself
+            $pkgCaches = @()
+            foreach ($pc0 in @((Join-Path $env:ProgramData 'Package Cache'), (Join-Path $env:LOCALAPPDATA 'Package Cache'))) { if ($pc0) { $pkgCaches += $pc0 } }
             $tmpDir = [string]$env:TEMP
-            $skipRxL = '(?i)setup|install|unins|update|updater|crash|helper|service|svc|winget|msiexec|powershell|pwsh|cmd|conhost|explorer|meshalbox|rundll32|dllhost|werfault|elevat'
+            $skipRxL = '(?i)setup|install|unins|update|updater|crash|helper|service|svc|winget|msiexec|powershell|pwsh|cmd|conhost|explorer|meshalbox|rundll32|dllhost|werfault|elevat|runtime|redist|bootstrap'
+            # a process named with a version number ("windowsdesktop-runtime-10.0.16-win-x64", "Something-2.4.1") is an installer
+            # file that was run, not the installed program (programs run as "Discord.exe", "obs64.exe", never with a version)
+            $verRxL = '\d+\.\d+\.\d+'
             $winDir = [string]$env:WINDIR
             $sw0 = [System.Diagnostics.Stopwatch]::StartNew()
             do {
@@ -7667,9 +7676,11 @@ $worker = {
                         if ($w.Before.Contains([int]$pr.Id) -or ($pr.Id -eq $PID)) { continue }
                         try { if ($pr.SessionId -eq 0) { continue } } catch { }
                         if ($pr.ProcessName -match $skipRxL) { continue }
+                        if ($pr.ProcessName -match $verRxL) { continue }
                         $pth = ''; try { $pth = [string]$pr.Path } catch { }
                         if ((-not $pth) -or ($winDir -and $pth.StartsWith($winDir, [StringComparison]::OrdinalIgnoreCase))) { continue }
                         if ($w.Exclude -and (Test-InDirs $pth $w.Exclude)) { continue }   # the installer MeshalBox downloaded
+                        if (Test-InDirs $pth $pkgCaches) { continue }                       # an installer from the Package Cache
                         if ($Live) {
                             if ($tmpDir -and $pth.StartsWith($tmpDir, [StringComparison]::OrdinalIgnoreCase)) { continue }
                             $hw = [IntPtr]::Zero; try { $hw = $pr.MainWindowHandle } catch { }
@@ -13000,6 +13011,7 @@ function Read-WorkQueue {
                     # the maker's download server answered, but refused (403) or the file is gone (404): not a network problem
                     -2145844845  { Set-Status $item 'st_failed'; $item.Status = [string]$script:T.st_region; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv403Log -f $hh)) }
                     -1978335215  { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.hashLog) }
+                    -2147009231  { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.edgeDepLog) }   # 0x80073D31
                     -2145844844  { Set-Status $item 'st_failed'; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv404Log -f $hh)) }
                     default      { Set-Status $item 'st_failed';  $r.fail++;    Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.failedCode -f $code)) }
                 }
