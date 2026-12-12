@@ -3317,8 +3317,7 @@ Add-BootMark 'settings + paths'
       </Border>
 
       <!-- background of the app area: a fine line grid that fades out from the top centre (static brush, built in Set-Theme).
-           The grid moves with the list while scrolling (by its own tile size, so it never runs out), which keeps it behind
-           the cards; the fade itself stays in place. -->
+           It stays still while the list scrolls over it (moving it with the list made the lines shimmer). -->
       <Grid Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True">
         <Grid.OpacityMask>
           <RadialGradientBrush Center="0.5,0.1" GradientOrigin="0.5,0.1" RadiusX="0.85" RadiusY="0.95">
@@ -3327,9 +3326,7 @@ Add-BootMark 'settings + paths'
             <GradientStop Color="#26000000" Offset="1"/>
           </RadialGradientBrush>
         </Grid.OpacityMask>
-        <Border x:Name="bgGlow" Background="{DynamicResource MainGrid}" Margin="0,0,0,-40">
-          <Border.RenderTransform><TranslateTransform x:Name="bgGlowT"/></Border.RenderTransform>
-        </Border>
+        <Border Background="{DynamicResource MainGrid}"/>
       </Grid>
       <Grid Grid.Column="1" Margin="18,16,6,0">
         <Grid.RowDefinitions>
@@ -13165,9 +13162,6 @@ function Request-CardWidth {
 }
 $svApps.Add_SizeChanged({ param($sender, $e) if ($e.WidthChanged) { Request-CardWidth } })
 $svApps.Add_ScrollChanged({ param($sender, $e) if ($e.ViewportWidthChange -ne 0) { Request-CardWidth } })
-# the background grid moves with the list (by less than one 40 px square, so it always covers the area): no redraw, no cost
-$script:BgGlowT = $window.FindName('bgGlowT')
-$svApps.Add_ScrollChanged({ param($sender, $e) if ($e.VerticalChange -ne 0) { try { $script:BgGlowT.Y = - ($sender.VerticalOffset % 40) } catch { } } })
 $script:GridTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:GridTimer.Interval = [TimeSpan]::FromMilliseconds(16)
 $script:GridTimer.Add_Tick({
