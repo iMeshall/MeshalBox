@@ -50,46 +50,165 @@ function Get-MeshalLatestSha([string]$repo, [string]$branch, [string]$etagFile, 
     return $res
 }
 
+# ---------------------------------------------------------------------------------------------------------------------------
+# Console look: the MeshalBox logo in a colour gradient, then a framed list of the real start-up steps (each one gets a tick
+# when it is done) and a gradient loading bar with the percentage and the time. Colours use the console's 24-bit colour codes
+# when it supports them (Windows 10 / 11 console and Windows Terminal); an older console gets the same layout in plain colours.
+# Windows Terminal also gets the finer characters (spinner, tick, eighth-blocks); the classic console keeps characters that
+# every console font has.
+# ---------------------------------------------------------------------------------------------------------------------------
+$script:MbVT = $false
+try { $script:MbVT = [bool]$Host.UI.SupportsVirtualTerminal } catch { }
+$script:MbFancy = [bool]$env:WT_SESSION
+$script:MbE = [string][char]27
+if ($script:MbFancy) {
+    $script:MbOk = [string][char]0x2714; $script:MbBad = [string][char]0x2716; $script:MbDot = [string][char]0x2022
+    $script:MbSpinSet = @(0x280B, 0x2819, 0x2839, 0x2838, 0x283C, 0x2834, 0x2826, 0x2827, 0x2807, 0x280F) | ForEach-Object { [string][char]$_ }
+    $script:MbEighths = @('', [string][char]0x258F, [string][char]0x258E, [string][char]0x258D, [string][char]0x258C, [string][char]0x258B, [string][char]0x258A, [string][char]0x2589)
+}
+else {
+    $script:MbOk = [string][char]0x221A; $script:MbBad = 'x'; $script:MbDot = [string][char]0x2022
+    $script:MbSpinSet = @('|', '/', [string][char]0x2500, '\')
+    $script:MbEighths = @('')
+}
+$script:MbFull = [string][char]0x2588; $script:MbShade = [string][char]0x2591
+$script:MbH = [string][char]0x2500; $script:MbV = [string][char]0x2502
+$script:MbTL = [string][char]0x256D; $script:MbTR = [string][char]0x256E; $script:MbBL = [string][char]0x2570; $script:MbBR = [string][char]0x256F
+$script:MbML = [string][char]0x251C; $script:MbMR = [string][char]0x2524
+$script:MbC1 = @(34, 211, 238); $script:MbC2 = @(168, 85, 247)          # gradient: cyan -> violet
+$script:MbInner = 58                                                   # width inside the frame
+$script:MbSteps = @(
+    @{ Key = 'check';    Text = 'Checking for updates';                State = 'wait'; Note = '' },
+    @{ Key = 'download'; Text = 'Downloading the latest version';      State = 'wait'; Note = '' },
+    @{ Key = 'admin';    Text = 'Waiting for administrator permission'; State = 'wait'; Note = '' },
+    @{ Key = 'apps';     Text = 'Loading the apps';                    State = 'wait'; Note = '' },
+    @{ Key = 'window';   Text = 'Opening the window';                  State = 'wait'; Note = '' })
+$script:MbPct = 0.0; $script:MbTop = -1; $script:MbSpin = 0
+$script:MbSw = [Diagnostics.Stopwatch]::StartNew()
+
+function Get-MbMix([double]$t) {
+    if ($t -lt 0) { $t = 0 } elseif ($t -gt 1) { $t = 1 }
+    return @([int]($script:MbC1[0] + ($script:MbC2[0] - $script:MbC1[0]) * $t), [int]($script:MbC1[1] + ($script:MbC2[1] - $script:MbC1[1]) * $t), [int]($script:MbC1[2] + ($script:MbC2[2] - $script:MbC1[2]) * $t))
+}
+# a piece of text in one colour: 24-bit colour code when the console has them, the nearest console colour otherwise
+function Out-MbSeg([string]$text, $rgb, [string]$fallback) {
+    if ($text.Length -eq 0) { return }
+    if ($script:MbVT) { [Console]::Write($script:MbE + '[38;2;' + $rgb[0] + ';' + $rgb[1] + ';' + $rgb[2] + 'm' + $text) }
+    else { Write-Host $text -NoNewline -ForegroundColor $fallback }
+}
+function Out-MbGrad([string]$text, [string]$fallback) {
+    if (-not $script:MbVT) { Write-Host $text -NoNewline -ForegroundColor $fallback; return }
+    $sb = New-Object Text.StringBuilder
+    $n = [Math]::Max(1, $text.Length - 1)
+    for ($i = 0; $i -lt $text.Length; $i++) {
+        $ch = $text[$i]
+        if ($ch -ne ' ') { $c = Get-MbMix ($i / $n); [void]$sb.Append($script:MbE + '[38;2;' + $c[0] + ';' + $c[1] + ';' + $c[2] + 'm') }
+        [void]$sb.Append($ch)
+    }
+    [Console]::Write($sb.ToString())
+}
+function Out-MbEnd { if ($script:MbVT) { [Console]::Write($script:MbE + '[0m') }; Write-Host '' }
+
+function Show-MbBanner {
+    $logo = @(
+        '███╗   ███╗███████╗███████╗██╗  ██╗ █████╗ ██╗     ██████╗  ██████╗ ██╗  ██╗',
+        '████╗ ████║██╔════╝██╔════╝██║  ██║██╔══██╗██║     ██╔══██╗██╔═══██╗╚██╗██╔╝',
+        '██╔████╔██║█████╗  ███████╗███████║███████║██║     ██████╔╝██║   ██║ ╚███╔╝ ',
+        '██║╚██╔╝██║██╔══╝  ╚════██║██╔══██║██╔══██║██║     ██╔══██╗██║   ██║ ██╔██╗ ',
+        '██║ ╚═╝ ██║███████╗███████║██║  ██║██║  ██║███████╗██████╔╝╚██████╔╝██╔╝ ██╗',
+        '╚═╝     ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═════╝  ╚═════╝ ╚═╝  ╚═╝')
+    $w = 120; try { $w = [Console]::WindowWidth } catch { }
+    Write-Host ''
+    if ($w -ge 82) { foreach ($l in $logo) { [Console]::Write('  '); Out-MbGrad $l 'Cyan'; Out-MbEnd } }
+    else { [Console]::Write('  '); Out-MbGrad 'M E S H A L B O X' 'Cyan'; Out-MbEnd }
+    Write-Host ''
+    [Console]::Write('  ')
+    Out-MbSeg 'Install hundreds of apps in one click' @(156, 163, 175) 'Gray'
+    Out-MbSeg ('   ' + [char]0x00B7 + '   ') @(75, 85, 99) 'DarkGray'
+    Out-MbSeg 'github.com/iMeshall/MeshalBox' @(107, 114, 128) 'DarkGray'
+    Out-MbEnd
+    Write-Host ''
+}
+
+function Set-MbStep([string]$key, [string]$state, [string]$note = '') {
+    foreach ($s in $script:MbSteps) { if ($s.Key -eq $key) { $s.State = $state; if ($PSBoundParameters.ContainsKey('note')) { $s.Note = $note } } }
+}
+function Set-MbPct([double]$p) { if ($p -gt $script:MbPct) { $script:MbPct = [Math]::Min(100.0, $p) } }
+
+# the frame is redrawn in place (same rows every time), so nothing scrolls and nothing flickers
+function Show-MbFrame {
+    $frameCol = @(55, 65, 81)
+    try {
+        if ($script:MbTop -lt 0) { $script:MbTop = [Console]::CursorTop }
+        [Console]::SetCursorPosition(0, $script:MbTop)
+    } catch { }
+    $in = $script:MbInner
+    [Console]::Write('  '); Out-MbSeg ($script:MbTL + ($script:MbH * $in) + $script:MbTR) $frameCol 'DarkGray'; Out-MbEnd
+    $script:MbSpin++
+    foreach ($s in $script:MbSteps) {
+        switch ($s.State) {
+            'ok'   { $ico = $script:MbOk;  $ic = @(52, 211, 153);  $icF = 'Green';    $tc = @(229, 231, 235); $tcF = 'White' }
+            'skip' { $ico = $script:MbOk;  $ic = @(52, 211, 153);  $icF = 'Green';    $tc = @(156, 163, 175); $tcF = 'Gray' }
+            'run'  { $ico = $script:MbSpinSet[$script:MbSpin % $script:MbSpinSet.Count]; $ic = @(34, 211, 238); $icF = 'Cyan'; $tc = @(229, 231, 235); $tcF = 'White' }
+            'fail' { $ico = $script:MbBad; $ic = @(248, 113, 113); $icF = 'Red';      $tc = @(248, 113, 113); $tcF = 'Red' }
+            default { $ico = $script:MbDot; $ic = @(75, 85, 99);   $icF = 'DarkGray'; $tc = @(107, 114, 128); $tcF = 'DarkGray' }
+        }
+        $note = [string]$s.Note
+        $room = $in - 4 - $note.Length
+        $txt = [string]$s.Text; if ($txt.Length -gt $room) { $txt = $txt.Substring(0, $room) }
+        [Console]::Write('  '); Out-MbSeg ($script:MbV + ' ') $frameCol 'DarkGray'
+        Out-MbSeg $ico $ic $icF
+        Out-MbSeg (' ' + $txt.PadRight($room)) $tc $tcF
+        Out-MbSeg $note @(107, 114, 128) 'DarkGray'
+        Out-MbSeg (' ' + $script:MbV) $frameCol 'DarkGray'; Out-MbEnd
+    }
+    [Console]::Write('  '); Out-MbSeg ($script:MbML + ($script:MbH * $in) + $script:MbMR) $frameCol 'DarkGray'; Out-MbEnd
+    # the bar: 44 cells, coloured cyan -> violet along its length, eighth-blocks for a smooth front edge where the font has them
+    $bw = 44
+    $f = $script:MbPct / 100.0 * $bw
+    $full = [int][Math]::Floor($f)
+    $part = ''
+    if (($full -lt $bw) -and ($script:MbEighths.Count -gt 1)) { $part = $script:MbEighths[[int][Math]::Floor(($f - $full) * 8)] }
+    $bar = ($script:MbFull * $full) + $part
+    $rest = $bw - $bar.Length
+    [Console]::Write('  '); Out-MbSeg ($script:MbV + ' ') $frameCol 'DarkGray'
+    Out-MbGrad $bar 'Cyan'
+    Out-MbSeg ($script:MbShade * $rest) @(38, 42, 51) 'DarkGray'
+    Out-MbSeg (' ' + ('{0,3}' -f [int]$script:MbPct) + '%') @(229, 231, 235) 'White'
+    Out-MbSeg (('{0,6:N1}' -f $script:MbSw.Elapsed.TotalSeconds) + 's') @(107, 114, 128) 'DarkGray'
+    Out-MbSeg (' ' + $script:MbV) $frameCol 'DarkGray'; Out-MbEnd
+    [Console]::Write('  '); Out-MbSeg ($script:MbBL + ($script:MbH * $in) + $script:MbBR) $frameCol 'DarkGray'; Out-MbEnd
+}
+# a message under the frame (errors, "ready", goodbye)
+function Write-MbLine([string]$text, $rgb, [string]$fallback) {
+    [Console]::Write('  '); Out-MbSeg $text $rgb $fallback; Out-MbEnd
+}
+
 function Show-MeshalLoadingBar($proc, [string]$statusFile) {
-    # A loading bar in the console until the MeshalBox window is on the screen. MeshalBox writes its start-up step to
+    # Steps 4 and 5 of the frame, until the MeshalBox window is on the screen. MeshalBox writes its start-up step to
     # $statusFile (start -> types -> catalog -> window -> ready); inside a step the bar keeps creeping forward slowly,
     # so it never looks frozen, but it only reaches the next step's mark when MeshalBox really gets there.
-    $steps = @{ ''        = @(0, 12, 'Starting MeshalBox...')
-                'start'   = @(12, 22, 'Starting MeshalBox...')
-                'types'   = @(22, 48, 'Preparing...')
-                'catalog' = @(48, 75, 'Loading the apps...')
-                'window'  = @(75, 96, 'Opening the window...')
-                'ready'   = @(100, 100, 'MeshalBox is ready') }
-    $width = 30
-    $pct = 0.0
+    $marks = @{ '' = @(50, 56); 'start' = @(56, 62); 'types' = @(62, 74); 'catalog' = @(74, 86); 'window' = @(86, 99); 'ready' = @(100, 100) }
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $full = [string][char]0x2588; $empty = [string][char]0x2591
-    $canBlock = $true
-    try { $null = [Console]::OutputEncoding.GetBytes($full) } catch { $canBlock = $false }
-    if (-not $canBlock) { $full = '#'; $empty = '-' }
-    $last = ''
+    Set-MbStep 'apps' 'run'
     while ($true) {
         $step = ''
         try { if (Test-Path -LiteralPath $statusFile) { $step = ([IO.File]::ReadAllText($statusFile)).Trim() } } catch { }
-        if (-not $steps.ContainsKey($step)) { $step = '' }
-        $st = $steps[$step]
-        $lo = [double]$st[0]; $hi = [double]$st[1]
-        if ($pct -lt $lo) { $pct = $lo }
-        elseif ($pct -lt ($hi - 1)) { $pct += [Math]::Max(0.15, ($hi - 1 - $pct) * 0.06) }      # slow down near the step's end
+        if (-not $marks.ContainsKey($step)) { $step = '' }
+        $lo = [double]$marks[$step][0]; $hi = [double]$marks[$step][1]
+        if ($script:MbPct -lt $lo) { $script:MbPct = $lo }
+        elseif ($script:MbPct -lt ($hi - 1)) { $script:MbPct += [Math]::Max(0.15, ($hi - 1 - $script:MbPct) * 0.06) }   # slow down near the step's end
+        if (@('window', 'ready') -contains $step) { Set-MbStep 'apps' 'ok'; Set-MbStep 'window' 'run' }
         $done = ($step -eq 'ready')
-        if ($done) { $pct = 100 }
-        $n = [int][Math]::Round($width * $pct / 100.0)
-        $bar = ($full * $n) + ($empty * ($width - $n))
-        $line = ('  [{0}] {1,3}%  {2}' -f $bar, [int]$pct, $st[2])
-        if ($line -ne $last) { Write-Host ("`r" + $line.PadRight(70)) -NoNewline -ForegroundColor Cyan; $last = $line }
+        if ($done) { $script:MbPct = 100; Set-MbStep 'window' 'ok' }
+        Show-MbFrame
         if ($done) { break }
         $exited = $false
         try { if ($proc -and $proc.HasExited) { $exited = $true } } catch { }
-        if ($exited) { Write-Host ''; Write-Host '  MeshalBox stopped while starting.' -ForegroundColor Yellow; return }
-        if ($sw.Elapsed.TotalSeconds -gt 90) { break }      # never keep the console busy forever
-        Start-Sleep -Milliseconds 120
+        if ($exited) { Set-MbStep 'apps' 'fail'; Show-MbFrame; Write-Host ''; Write-MbLine 'MeshalBox stopped while starting.' @(251, 191, 36) 'Yellow'; return }
+        if ($sw.Elapsed.TotalSeconds -gt 90) { Set-MbStep 'apps' 'ok'; Set-MbStep 'window' 'ok'; Show-MbFrame; break }   # never keep the console busy forever
+        Start-Sleep -Milliseconds 90
     }
-    Write-Host ''
     try { Remove-Item -LiteralPath $statusFile -Force -ErrorAction SilentlyContinue } catch { }
 }
 
@@ -106,9 +225,7 @@ function Invoke-MeshalBoxLauncher {
     }
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
-    # Short progress lines go to the console. They are English on purpose: older consoles do not draw Arabic correctly.
-    $consoleMsg = @{ check = 'Checking for updates...'; download = 'Downloading the latest version...'; admin = 'Waiting for administrator permission...'; start = 'Starting MeshalBox - its window opens in a moment...' }
-    function Write-LauncherStep([string]$key) { if ($consoleMsg.ContainsKey($key)) { Write-Host ('  ' + $consoleMsg[$key]) -ForegroundColor DarkGray } }
+    # The console text is English on purpose: older consoles do not draw Arabic correctly.
 
     # Use the full (long) path of the profile folder: %TEMP% can be an 8.3 short path like C:\Users\5207~1
     # when the user name has Arabic / special characters, and that breaks Remove-Item and Expand-Archive.
@@ -133,20 +250,25 @@ function Invoke-MeshalBoxLauncher {
         if ($haveCopy -and (Test-Path -LiteralPath $verFile)) { $knownSha = ([IO.File]::ReadAllText($verFile)).Trim() }
     } catch { $knownSha = '' }
 
-    Write-LauncherStep 'check'
+    Set-MbStep 'check' 'run'; Set-MbPct 2; Show-MbFrame
     $chk = Get-MeshalLatestSha $repo $branch $etagFile $knownSha
     $sha = $chk.Sha
     $upToDate = $false
-    if ($haveCopy -and ($chk.Status -eq 'same') -and (-not $env:MESHALBOX_FORCE_UPDATE)) { $upToDate = $true }
+    $shortSha = ''; if ($sha) { $shortSha = $sha.Substring(0, 7) }
+    if ($haveCopy -and ($chk.Status -eq 'same') -and (-not $env:MESHALBOX_FORCE_UPDATE)) { $upToDate = $true; Set-MbStep 'check' 'ok' 'up to date' }
     elseif ($haveCopy -and ($chk.Status -eq 'failed')) {
         # GitHub could not be asked (offline / request limit): start the copy that is already on this PC instead of
         # downloading the whole repository blindly on every start
-        Write-Host '  Could not check GitHub for a new version right now - starting the copy on this PC.' -ForegroundColor Yellow
+        Set-MbStep 'check' 'ok' 'offline - using saved copy'
         $upToDate = $true
     }
+    else { Set-MbStep 'check' 'ok' 'new version' }
+    Set-MbPct 10
+    if ($upToDate) { Set-MbStep 'download' 'skip' 'not needed'; Set-MbPct 40 }
+    Show-MbFrame
 
     if (-not $upToDate) {
-    Write-LauncherStep 'download'
+    Set-MbStep 'download' 'run'; Set-MbPct 14; Show-MbFrame
     try {
         New-Item -ItemType Directory -Path $work -Force | Out-Null
         $zip = Join-Path $work 'src.zip'
@@ -193,14 +315,18 @@ function Invoke-MeshalBoxLauncher {
         Get-ChildItem -LiteralPath $appDir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
         # remember which version is installed (a missing id simply means "download again next time")
         try { if ($sha) { [IO.File]::WriteAllText($verFile, $sha) } elseif (Test-Path -LiteralPath $verFile) { Remove-Item -LiteralPath $verFile -Force } } catch { }
+        $dlNote = 'done'; if ($shortSha) { $dlNote = 'build ' + $shortSha }
+        Set-MbStep 'download' 'ok' $dlNote; Set-MbPct 40; Show-MbFrame
     }
     catch {
         if ((Test-Path -LiteralPath $script) -and (Test-Path -LiteralPath (Join-Path $appDir 'applications.json'))) {
-            Write-Host ('Could not download the latest version (' + $_.Exception.Message + '). Using the last downloaded copy.') -ForegroundColor Yellow
+            Set-MbStep 'download' 'skip' 'using saved copy'; Set-MbPct 40; Show-MbFrame
         }
         else {
-            Write-Host ('Could not download MeshalBox: ' + $_.Exception.Message) -ForegroundColor Red
-            Write-Host 'Check your internet connection and try again.' -ForegroundColor Red
+            Set-MbStep 'download' 'fail' 'failed'; Show-MbFrame
+            Write-Host ''
+            Write-MbLine ('Could not download MeshalBox: ' + $_.Exception.Message) @(248, 113, 113) 'Red'
+            Write-MbLine 'Check your internet connection and try again.' @(248, 113, 113) 'Red'
             return
         }
     }
@@ -221,22 +347,28 @@ function Invoke-MeshalBoxLauncher {
     $argLine = '-NoProfile -ExecutionPolicy RemoteSigned -STA -WindowStyle Hidden -File "{0}" -NoUpdateCheck -StatusFile "{1}"' -f $script, $statusFile
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     $proc = $null
-    Write-LauncherStep 'admin'
+    Set-MbStep 'admin' 'run'; Set-MbPct 42; Show-MbFrame
     try {
         if ($isAdmin) { $proc = Start-Process -FilePath $psExe -ArgumentList $argLine -PassThru }
         else          { $proc = Start-Process -FilePath $psExe -ArgumentList $argLine -Verb RunAs -PassThru }
     }
     catch {
-        Write-Host 'Administrator permission was not granted, so MeshalBox did not start.' -ForegroundColor Yellow
+        Set-MbStep 'admin' 'fail' 'not granted'; Show-MbFrame
+        Write-Host ''
+        Write-MbLine 'Administrator permission was not granted, so MeshalBox did not start.' @(251, 191, 36) 'Yellow'
         return
     }
+    $admNote = 'granted'; if ($isAdmin) { $admNote = 'already admin' }
+    Set-MbStep 'admin' 'ok' $admNote; Set-MbPct 50; Show-MbFrame
     Show-MeshalLoadingBar $proc $statusFile
-    Write-Host '  Close the MeshalBox window to finish.' -ForegroundColor Green
+    Write-Host ''
+    [Console]::Write('  '); Out-MbSeg ($script:MbOk + ' MeshalBox is ready') @(52, 211, 153) 'Green'; Out-MbSeg ('  ' + [char]0x2014 + '  close its window to finish.') @(107, 114, 128) 'DarkGray'; Out-MbEnd
+    try { [Console]::CursorVisible = $true } catch { }
 
     # keep this console open until MeshalBox is closed, then say goodbye
     try { if ($proc) { $proc.WaitForExit() } } catch { return }
     Write-Host ''
-    Write-Host '  MeshalBox closed. Thanks for using MeshalBox - see you next time!' -ForegroundColor Cyan
+    [Console]::Write('  '); Out-MbGrad 'MeshalBox closed. Thanks for using MeshalBox - see you next time!' 'Cyan'; Out-MbEnd
     Write-Host ''
 }
 
@@ -248,21 +380,14 @@ function Start-MeshalBoxLauncher {
     try { Clear-Host } catch { }
     # some hosts (Windows Terminal) keep the old lines in the scroll-back: also clear the screen and the scroll-back with VT codes
     try { [Console]::Write(([string][char]27) + '[2J' + ([string][char]27) + '[3J' + ([string][char]27) + '[H') } catch { }
-    try {
-        $banner = @'
-███╗   ███╗███████╗███████╗██╗  ██╗ █████╗ ██╗     ██████╗  ██████╗ ██╗  ██╗
-████╗ ████║██╔════╝██╔════╝██║  ██║██╔══██╗██║     ██╔══██╗██╔═══██╗╚██╗██╔╝
-██╔████╔██║█████╗  ███████╗███████║███████║██║     ██████╔╝██║   ██║ ╚███╔╝ 
-██║╚██╔╝██║██╔══╝  ╚════██║██╔══██║██╔══██║██║     ██╔══██╗██║   ██║ ██╔██╗ 
-██║ ╚═╝ ██║███████╗███████║██║  ██║██║  ██║███████╗██████╔╝╚██████╔╝██╔╝ ██╗
-╚═╝     ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═════╝  ╚═════╝ ╚═╝  ╚═╝
-'@
-        Write-Host ''
-        Write-Host $banner -ForegroundColor Cyan
-        Write-Host ''
-    } catch { }
+    try { [Console]::CursorVisible = $false } catch { }
+    try { Show-MbBanner } catch { }
     try { Invoke-MeshalBoxLauncher }
-    finally { try { if ($prevEnc) { [Console]::OutputEncoding = $prevEnc } } catch { } }
+    finally {
+        try { if ($script:MbVT) { [Console]::Write($script:MbE + '[0m') } } catch { }
+        try { [Console]::CursorVisible = $true } catch { }
+        try { if ($prevEnc) { [Console]::OutputEncoding = $prevEnc } } catch { }
+    }
 }
 
 Start-MeshalBoxLauncher
