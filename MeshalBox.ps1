@@ -9670,6 +9670,18 @@ $worker = {
                     $sync.Queue.Enqueue("log|$($app.Id)|User-scope app - retrying the removal without administrator rights...")
                     $code = Run-Winget $ucmd $app.Id 'install' $true
                 }
+                # a "failed" removal of a program that is not on the PC any more is a removal: its own uninstaller often finishes
+                # a moment after MeshalBox stopped waiting (Proton Mail...), and winget then fails on something already gone.
+                # Checked twice (Programs and Features by exact name, and winget's own list); only both "gone" count.
+                if ((@(0, 3010, -1978334967, -1978335212, -1978335210) -notcontains $code) -and ($app.Source -ne 'msstore') -and -not $sync.Cancel) {
+                    $coreF = Get-NameCore ([string]$app.Name)
+                    $leftF = @(); try { $leftF = @(Get-ArpFast | Where-Object { $_.DisplayName -and ((Get-NameCore ([string]$_.DisplayName)) -eq $coreF) }) } catch { $leftF = @('?') }
+                    $wgF = $true; try { $wgF = [bool](Test-WingetPresent ([string]$app.Id) ([string]$app.Name)) } catch { }
+                    if (($leftF.Count -eq 0) -and (-not $wgF)) {
+                        $sync.Queue.Enqueue("log|$($app.Id)|It is no longer installed (its own uninstaller finished the removal) - counted as removed.")
+                        $code = 0
+                    }
+                }
                 # Store apps (Quick Assist...): winget often cannot remove them by their Store id - the package is removed directly
                 if (($app.Source -eq 'msstore') -and (@(0, 3010, -1978334967, -1978335212) -notcontains $code) -and -not $sync.Cancel) {
                     $sync.Queue.Enqueue("log|$($app.Id)|winget could not remove the Store app - removing its package directly...")
@@ -10035,6 +10047,13 @@ $worker = {
                 $loc = Join-Path $pf $folder
                 $sync.Queue.Enqueue("log|$($app.Id)|Retrying with install location: $loc")
                 $code = Run-Winget ($wcmd + ' --location "' + $loc + '"') $app.Id 'install'
+            }
+            # the package is already on this PC for the user only (portable tools such as Process Explorer are installed per user):
+            # winget refuses to touch it from the administrator session (0x8A15007D) - the same command again WITHOUT administrator
+            # rights (winget then installs / updates it, or says it is already there)
+            if (($code -eq -1978335107) -and -not $sync.Cancel) {
+                $sync.Queue.Enqueue("log|$($app.Id)|User-scope app - retrying without administrator rights...")
+                $code = Run-Winget $wcmd $app.Id 'install' $true
             }
             # the maker's server refused winget's download (403 Forbidden): the same file, verified, the way a browser gets it
             if (($code -eq -2145844845) -and -not $sync.Cancel) {
