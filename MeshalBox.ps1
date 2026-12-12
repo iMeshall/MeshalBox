@@ -1454,6 +1454,13 @@ $Strings = @{
         menuImport    = 'Import selection'
         menuRescan    = 'Rescan this PC'
         menuShortcuts = 'Keyboard shortcuts'
+        menuSelfAdd   = 'MeshalBox shortcut on the desktop'
+        menuSelfDel   = 'Remove the MeshalBox shortcut'
+        selfLnkAsk    = 'Want a MeshalBox shortcut on the desktop? It always opens the latest version.'
+        selfLnkAdd    = 'Add shortcut'
+        selfLnkMade   = 'MeshalBox shortcut added to the desktop. You can remove it from the menu (...) any time.'
+        selfLnkGone   = 'MeshalBox shortcut removed from the desktop.'
+        selfLnkFail   = 'The MeshalBox shortcut could not be made: {0}'
         menuAbout     = 'About'
         moreTip       = 'More'
         viewGrid      = 'Grid view'
@@ -1728,6 +1735,13 @@ $Strings = @{
         menuImport    = 'استيراد التحديد'
         menuRescan    = 'إعادة فحص الجهاز'
         menuShortcuts = 'اختصارات لوحة المفاتيح'
+        menuSelfAdd   = 'اختصار MeshalBox على سطح المكتب'
+        menuSelfDel   = 'إزالة اختصار MeshalBox'
+        selfLnkAsk    = 'هل تريد اختصارًا لـ MeshalBox على سطح المكتب؟ يفتح دائمًا أحدث نسخة.'
+        selfLnkAdd    = 'إضافة الاختصار'
+        selfLnkMade   = 'تمت إضافة اختصار MeshalBox إلى سطح المكتب. يمكنك إزالته من القائمة (...) في أي وقت.'
+        selfLnkGone   = 'تمت إزالة اختصار MeshalBox من سطح المكتب.'
+        selfLnkFail   = 'تعذّر إنشاء اختصار MeshalBox: {0}'
         menuAbout     = 'حول البرنامج'
         moreTip       = 'المزيد'
         viewGrid      = 'عرض شبكي'
@@ -2278,7 +2292,7 @@ function Write-DebugLog {
 }
 
 function Save-Settings {
-    try { $v = $script:ViewMode; if (-not $v) { $v = $script:SavedView }; @{ lang = $script:Lang; theme = $script:Theme; palette = $script:Palette; view = $v; desktopShortcuts = [bool]$script:DeskShortcuts } | ConvertTo-Json | Set-Content -Path $SettingsFile -Encoding UTF8 } catch { }
+    try { $v = $script:ViewMode; if (-not $v) { $v = $script:SavedView }; @{ lang = $script:Lang; theme = $script:Theme; palette = $script:Palette; view = $v; desktopShortcuts = [bool]$script:DeskShortcuts; selfShortcutAsked = [bool]$script:SelfLnkAsked } | ConvertTo-Json | Set-Content -Path $SettingsFile -Encoding UTF8 } catch { }
 }
 
 # Saving settings writes a file; for theme clicks it is postponed (and merged) so it never delays the animation.
@@ -2326,6 +2340,9 @@ try {
 
 # desktop shortcuts for installed apps (the check line under the selection count); on unless the user turned it off
 $script:DeskShortcuts = $true
+# the one-time question "Want a MeshalBox shortcut on the desktop?" (asked once; the menu item stays for later)
+$script:SelfLnkAsked = $false
+try { if ($SettingsObj -and ($null -ne $SettingsObj.selfShortcutAsked)) { $script:SelfLnkAsked = [bool]$SettingsObj.selfShortcutAsked } } catch { }
 try { if ($SettingsObj -and ($null -ne $SettingsObj.desktopShortcuts)) { $script:DeskShortcuts = [bool]$SettingsObj.desktopShortcuts } } catch { }
 
 $script:SavedView = 'grid'
@@ -3566,6 +3583,7 @@ Add-BootMark 'settings + paths'
           <Button x:Name="btnExport" Style="{StaticResource MenuBtn}"/>
           <Button x:Name="btnImport" Style="{StaticResource MenuBtn}"/>
           <Button x:Name="btnRefresh" Style="{StaticResource MenuBtn}"/>
+          <Button x:Name="btnSelfLnk" Style="{StaticResource MenuBtn}"/>
           <Button x:Name="btnShortcuts" Style="{StaticResource MenuBtn}"/>
           <Button x:Name="btnAbout" Style="{StaticResource MenuBtn}"/>
         </StackPanel>
@@ -3600,7 +3618,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'chkDesk', 'moreWgRow', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -13684,12 +13702,81 @@ $btnViewList.Add_Click({ if ($script:ViewMode -ne 'list') { Set-ViewMode 'list' 
 function Close-Menu { $script:menuLayer.Visibility = 'Collapsed'; [void]$script:btnMore.Focus() }
 $btnMore.Add_Click({
         $script:themeLayer.Visibility = 'Collapsed'
+        try { Update-SelfLnkMenu } catch { }
         if ($script:menuLayer.Visibility -eq 'Visible') { Close-Menu } else { $script:menuLayer.Visibility = 'Visible'; Start-PopIn ($window.FindName('menuCard')); [void]$script:btnExport.Focus() }
     })
 $menuLayer.Add_MouseDown({
         param($s, $e)
         if ($e.OriginalSource -eq $script:menuLayer) { Close-Menu }
     })
+# ---- MeshalBox's own desktop shortcut ---------------------------------------------------------------------------
+# It runs the same launcher as the README ("irm ... | iex"), so every start brings the latest MeshalBox. It is made on this PC
+# (not downloaded), with MeshalBox's own icon saved in %LOCALAPPDATA%\MeshalBox. Asked once; the menu (...) can add or remove it later.
+$script:SelfLauncherUrl = 'https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps1'
+function Get-SelfLnks {
+    $found = @()
+    foreach ($dk in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))) {
+        if ((-not $dk) -or (-not (Test-Path -LiteralPath $dk))) { continue }
+        foreach ($f in @(Get-ChildItem -LiteralPath $dk -Filter '*.lnk' -File -ErrorAction SilentlyContinue)) {
+            try {
+                $l = (New-Object -ComObject WScript.Shell).CreateShortcut($f.FullName)
+                if (([string]$l.Arguments) -like ('*' + 'iMeshall/MeshalBox/main/Scripts/install.ps1' + '*')) { $found += $f.FullName }
+            } catch { }
+        }
+    }
+    return $found
+}
+function Update-SelfLnkMenu {
+    $t = $script:T
+    if (@(Get-SelfLnks).Count -gt 0) { $script:btnSelfLnk.Content = $t.menuSelfDel; $script:btnSelfLnk.Tag = 'del' }
+    else { $script:btnSelfLnk.Content = $t.menuSelfAdd; $script:btnSelfLnk.Tag = 'add' }
+}
+function New-SelfLnk {
+    try {
+        $dir = Join-Path $env:LOCALAPPDATA 'MeshalBox'
+        if (-not (Test-Path -LiteralPath $dir)) { [void](New-Item -ItemType Directory -Path $dir -Force) }
+        $ico = Join-Path $dir 'MeshalBox.ico'
+        [IO.File]::WriteAllBytes($ico, [Convert]::FromBase64String($AppIconB64))
+        $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        $dest = Join-Path ([Environment]::GetFolderPath('Desktop')) 'MeshalBox.lnk'
+        $ws = New-Object -ComObject WScript.Shell
+        $l = $ws.CreateShortcut($dest)
+        $l.TargetPath = $psExe
+        $l.Arguments = '-NoProfile -Command "irm ' + $script:SelfLauncherUrl + ' | iex"'
+        $l.WorkingDirectory = $env:USERPROFILE
+        $l.IconLocation = $ico + ',0'
+        $l.Description = 'MeshalBox - install many apps at once (opens the latest version)'
+        $l.Save()
+        Write-DebugLog ('MeshalBox shortcut made: ' + $dest)
+        try { Update-ShellIcons } catch { }
+        Show-Notice -Kind ok -Text $script:T.selfLnkMade
+    } catch { Show-Notice -Kind err -Text ($script:T.selfLnkFail -f $_.Exception.Message) }
+}
+function Remove-SelfLnks {
+    foreach ($f in @(Get-SelfLnks)) { try { Remove-Item -LiteralPath $f -Force -ErrorAction Stop } catch { } }
+    Write-DebugLog 'MeshalBox shortcut removed'
+    Show-Notice -Kind info -Text $script:T.selfLnkGone
+}
+$btnSelfLnk.Add_Click({
+        Close-Menu
+        if ([string]$script:btnSelfLnk.Tag -eq 'del') { Remove-SelfLnks } else { New-SelfLnk }
+        $script:SelfLnkAsked = $true; Save-Settings
+    })
+try { Update-SelfLnkMenu } catch { }
+# first start: ask once, a few seconds after the window is ready (only if there is no MeshalBox shortcut yet)
+$script:SelfLnkTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:SelfLnkTimer.Interval = [TimeSpan]::FromSeconds(4)
+$script:SelfLnkTimer.Add_Tick({
+        $script:SelfLnkTimer.Stop()
+        try {
+            if ($script:SelfLnkAsked -or $script:Busy) { return }
+            if ($script:bdNotice.Visibility -eq 'Visible') { $script:SelfLnkTimer.Start(); return }   # another message is showing: wait
+            $script:SelfLnkAsked = $true; Save-Settings
+            if (@(Get-SelfLnks).Count -gt 0) { return }
+            Show-Notice -Kind info -Text $script:T.selfLnkAsk -ActionText $script:T.selfLnkAdd -Action { New-SelfLnk; try { Update-SelfLnkMenu } catch { } }
+        } catch { }
+    })
+if (-not $script:SelfLnkAsked) { $script:SelfLnkTimer.Start() }
 $btnExport.Add_Click({ Close-Menu; Export-Selection })
 $btnImport.Add_Click({ Close-Menu; Import-Selection })
 $btnShortcuts.Add_Click({
