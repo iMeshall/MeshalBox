@@ -4056,29 +4056,34 @@ function Set-Theme {
         $window.Resources['MainNeb1'] = (& $mkNeb 0.72 0.22 0.35 0.30 ($nA[0] + $accR) ('#00' + $accR))
         $window.Resources['MainNeb2'] = (& $mkNeb 0.60 0.32 0.28 0.26 ($nA[1] + '8B5CF6') '#008B5CF6')
         $window.Resources['MainNeb3'] = (& $mkNeb 0.25 0.70 0.40 0.25 ($nA[2] + $accR) ('#00' + $accR))
-        # stars: one large tile (1400 x 900) of small dots in four brightness steps, repeated; same pattern every time
-        $starBase = 'FFFFFF'; $starA = @('14', '24', '38', '59'); if ($Name -eq 'light') { $starBase = '000000'; $starA = @('0A', '12', '1C', '2B') }
-        $groups = @(); for ($g = 0; $g -lt 4; $g++) { $groups += ,(New-Object System.Windows.Media.GeometryGroup) }
-        $rnd = New-Object System.Random(17)
-        for ($k = 0; $k -lt 240; $k++) {
-            $x = $rnd.NextDouble() * 1400; $y = $rnd.NextDouble() * 900
-            $big = ($rnd.NextDouble() -lt 0.12)
-            $rad = 0.7; if ($big) { $rad = 1.4 }
-            $lvl = [int][Math]::Floor($rnd.NextDouble() * 4); if ($big -and $lvl -lt 2) { $lvl = 2 }
-            [void]$groups[$lvl].Children.Add((New-Object System.Windows.Media.EllipseGeometry((New-Object System.Windows.Point($x, $y)), $rad, $rad)))
+        # stars: one large tile (1400 x 900) of small dots in four brightness steps, repeated; same pattern every time.
+        # They do not depend on the theme colour, only on dark / light: built once per mode and kept (a theme switch reuses it).
+        if (-not $script:StarBrushCache) { $script:StarBrushCache = @{} }
+        if (-not $script:StarBrushCache.ContainsKey($Name)) {
+            $starBase = 'FFFFFF'; $starA = @('14', '24', '38', '59'); if ($Name -eq 'light') { $starBase = '000000'; $starA = @('0A', '12', '1C', '2B') }
+            $groups = @(); for ($g = 0; $g -lt 4; $g++) { $groups += ,(New-Object System.Windows.Media.GeometryGroup) }
+            $rnd = New-Object System.Random(17)
+            for ($k = 0; $k -lt 240; $k++) {
+                $x = $rnd.NextDouble() * 1400; $y = $rnd.NextDouble() * 900
+                $big = ($rnd.NextDouble() -lt 0.12)
+                $rad = 0.7; if ($big) { $rad = 1.4 }
+                $lvl = [int][Math]::Floor($rnd.NextDouble() * 4); if ($big -and $lvl -lt 2) { $lvl = 2 }
+                [void]$groups[$lvl].Children.Add((New-Object System.Windows.Media.EllipseGeometry((New-Object System.Windows.Point($x, $y)), $rad, $rad)))
+            }
+            $dg = New-Object System.Windows.Media.DrawingGroup
+            [void]$dg.Children.Add((New-Object System.Windows.Media.GeometryDrawing([System.Windows.Media.Brushes]::Transparent, $null, (New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, 1400, 900)))))))
+            for ($g = 0; $g -lt 4; $g++) {
+                $sbr = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj ('#' + $starA[$g] + $starBase)))
+                [void]$dg.Children.Add((New-Object System.Windows.Media.GeometryDrawing($sbr, $null, $groups[$g])))
+            }
+            $db = New-Object System.Windows.Media.DrawingBrush($dg)
+            $db.TileMode = 'Tile'; $db.Stretch = 'None'
+            $db.Viewbox = New-Object System.Windows.Rect(0, 0, 1400, 900); $db.ViewboxUnits = 'Absolute'
+            $db.Viewport = New-Object System.Windows.Rect(0, 0, 1400, 900); $db.ViewportUnits = 'Absolute'
+            [System.Windows.Media.RenderOptions]::SetCachingHint($db, [System.Windows.Media.CachingHint]::Cache)
+            $db.Freeze(); $script:StarBrushCache[$Name] = [System.Windows.Media.Brush]$db
         }
-        $dg = New-Object System.Windows.Media.DrawingGroup
-        [void]$dg.Children.Add((New-Object System.Windows.Media.GeometryDrawing([System.Windows.Media.Brushes]::Transparent, $null, (New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, 1400, 900)))))))
-        for ($g = 0; $g -lt 4; $g++) {
-            $sbr = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj ('#' + $starA[$g] + $starBase)))
-            [void]$dg.Children.Add((New-Object System.Windows.Media.GeometryDrawing($sbr, $null, $groups[$g])))
-        }
-        $db = New-Object System.Windows.Media.DrawingBrush($dg)
-        $db.TileMode = 'Tile'; $db.Stretch = 'None'
-        $db.Viewbox = New-Object System.Windows.Rect(0, 0, 1400, 900); $db.ViewboxUnits = 'Absolute'
-        $db.Viewport = New-Object System.Windows.Rect(0, 0, 1400, 900); $db.ViewportUnits = 'Absolute'
-        [System.Windows.Media.RenderOptions]::SetCachingHint($db, [System.Windows.Media.CachingHint]::Cache)
-        $db.Freeze(); $window.Resources['MainStars'] = [System.Windows.Media.Brush]$db
+        $window.Resources['MainStars'] = $script:StarBrushCache[$Name]
         Set-ThemeColor 'WgBtnHover' ('#14' + $accR) $anim
     } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
