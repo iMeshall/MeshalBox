@@ -2441,6 +2441,7 @@ Add-BootMark 'settings + paths'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
+            <Grid>
             <Border x:Name="b" Width="44" Height="42" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BtnBorder}" Background="Transparent">
               <Grid>
                 <TextBlock x:Name="ico" Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}"/>
@@ -2448,14 +2449,16 @@ Add-BootMark 'settings + paths'
                 <Ellipse x:Name="dot" Width="7" Height="7" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,8,0" Visibility="Collapsed"/>
               </Grid>
             </Border>
+            <Border x:Name="gl" Height="1" VerticalAlignment="Bottom" Background="{DynamicResource BtnGlow}" Opacity="0.55" IsHitTestVisible="False"/>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="ico" Property="Foreground" Value="{DynamicResource TextPrimary}"/>
                 <Setter TargetName="slash" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
               </Trigger>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/></Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/><Setter TargetName="gl" Property="Opacity" Value="1"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/><Setter TargetName="gl" Property="Opacity" Value="0"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -2506,13 +2509,17 @@ Add-BootMark 'settings + paths'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}"
-                    BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
-              <Border.RenderTransform><ScaleTransform x:Name="bS"/></Border.RenderTransform>
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
+            <!-- thin edge + a short glowing line in the theme colour along the bottom (brighter on hover) -->
+            <Grid RenderTransformOrigin="0.5,0.5">
+              <Grid.RenderTransform><ScaleTransform x:Name="bS"/></Grid.RenderTransform>
+              <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}"
+                      BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <Border x:Name="gl" Height="1" VerticalAlignment="Bottom" Background="{DynamicResource BtnGlow}" Opacity="0.55" IsHitTestVisible="False"/>
+            </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.88"/><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.88"/><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/><Setter TargetName="gl" Property="Opacity" Value="1"/></Trigger>
               <Trigger Property="IsPressed" Value="True">
                 <Setter TargetName="b" Property="Opacity" Value="0.7"/>
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
@@ -2524,7 +2531,8 @@ Add-BootMark 'settings + paths'
                   <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.14"/>
                 </Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/><Setter TargetName="gl" Property="Opacity" Value="0"/></Trigger>
+              <Trigger Property="Tag" Value="filled"><Setter TargetName="gl" Property="Visibility" Value="Collapsed"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -2541,16 +2549,20 @@ Add-BootMark 'settings + paths'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="19" Padding="18,7"
-                    BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
-            </Border>
+            <Grid>
+              <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="19" Padding="18,7"
+                      BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+              </Border>
+              <Border x:Name="gl" Height="1" Margin="14,0" VerticalAlignment="Bottom" Background="{DynamicResource BtnGlow}" Opacity="0.55" IsHitTestVisible="False"/>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
+                <Setter TargetName="gl" Property="Opacity" Value="1"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.75"/></Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/><Setter TargetName="gl" Property="Opacity" Value="0"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -2561,10 +2573,12 @@ Add-BootMark 'settings + paths'
       <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Padding" Value="26,11"/>
+      <Setter Property="Tag" Value="filled"/>
     </Style>
     <Style x:Key="BtnDanger" TargetType="Button" BasedOn="{StaticResource Btn}">
       <Setter Property="Background" Value="#DC2626"/>
       <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Tag" Value="filled"/>
     </Style>
 
     <!-- Search box -->
@@ -3395,12 +3409,15 @@ Add-BootMark 'settings + paths'
             </Border>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-            <Border CornerRadius="10" BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1" Background="{DynamicResource BtnBg}" Padding="2" Margin="0,0,8,0">
-              <StackPanel Orientation="Horizontal">
-                <Button x:Name="btnViewGrid" Style="{StaticResource ViewBtn}" Content="&#xE80A;"/>
-                <Button x:Name="btnViewList" Style="{StaticResource ViewBtn}" Content="&#xE8FD;"/>
-              </StackPanel>
-            </Border>
+            <Grid Margin="0,0,8,0">
+              <Border CornerRadius="10" BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1" Background="{DynamicResource BtnBg}" Padding="2">
+                <StackPanel Orientation="Horizontal">
+                  <Button x:Name="btnViewGrid" Style="{StaticResource ViewBtn}" Content="&#xE80A;"/>
+                  <Button x:Name="btnViewList" Style="{StaticResource ViewBtn}" Content="&#xE8FD;"/>
+                </StackPanel>
+              </Border>
+              <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource BtnGlow}" Opacity="0.55" IsHitTestVisible="False"/>
+            </Grid>
             <Button x:Name="btnProfiles" Style="{StaticResource Btn}" Margin="0,0,6,0" Visibility="Collapsed"
                     Padding="0" MinWidth="46" Height="{Binding ActualHeight, ElementName=btnSelectVisible}">
               <!-- saved-setup icon (floppy disk): body in the theme colour, shutter in the colour that contrasts with it, label white (dark on a near-white theme colour); drawn here so it looks the same on every Windows version -->
@@ -3845,7 +3862,7 @@ function Get-ThemeTable {
             $t.BgPanel = Get-Mix $W $H (0.035 * $tn);   $t.Line = Get-Mix $W $H (0.10 * $tn)
             $c1 = Get-Mix $W $H (0.035 * $tn);         $t.HeaderBg = @($c1, $c1)
             $c2 = Get-Mix $W $H (0.06 * $tn);          $t.CardBg = @($c2, $c2)
-            $t.BtnBg = $c2;                    $t.BtnBorder = Get-Mix $W $H (0.15 * $tn);   $t.HoverBorder = Get-Mix $W $H (0.28 * $tn)
+            $t.BtnBg = $c2;                    $t.BtnBorder = Get-Mix $W $H (0.19 * $tn);   $t.HoverBorder = Get-Mix $W $H (0.32 * $tn)
             $t.InputBg = Get-Mix $W $H (0.045 * $tn);  $t.InputBgFocus = $c2;               $t.InputBorderHover = Get-Mix $W $H (0.20 * $tn)
             $t.Edge = Get-Mix $W $H (0.11 * $tn)
             $t.CatHover = Get-Mix $W $H (0.06 * $tn);  $t.CatSelected = Get-Mix $W $H (0.13 * $tn); $t.CardChecked = Get-Mix $W $H (0.075 * $tn)
@@ -4084,6 +4101,11 @@ function Set-Theme {
         $window.Resources['WgLineL1'] = (& $mkLine '#99' $true);  $window.Resources['WgLineL2'] = (& $mkLine '#40' $true)
         $window.Resources['WgLineR1'] = (& $mkLine '#99' $false); $window.Resources['WgLineR2'] = (& $mkLine '#40' $false)
         Set-ThemeColor 'WgBtnEdge' ('#99' + $accR) $anim
+        # buttons: a short line in the theme colour along the bottom edge, fading out toward both ends
+        $bgl = New-Object System.Windows.Media.LinearGradientBrush
+        $bgl.StartPoint = New-Object System.Windows.Point(0, 0); $bgl.EndPoint = New-Object System.Windows.Point(1, 0)
+        foreach ($st in @(@('#00', 0.15), @('#FF', 0.5), @('#00', 0.85))) { $bgl.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ($st[0] + $accR)), $st[1]))) }
+        $bgl.Freeze(); $window.Resources['BtnGlow'] = [System.Windows.Media.Brush]$bgl
         # frosted header: the window colour, see-through (the background and the cards show faintly through it)
         $bgw = $pal.BgWindow; if ($bgw -is [array]) { $bgw = $bgw[0] }
         $bgR = ([string]$bgw).TrimStart('#'); if ($bgR.Length -eq 8) { $bgR = $bgR.Substring(2) }
