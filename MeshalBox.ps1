@@ -1454,8 +1454,8 @@ $Strings = @{
         menuImport    = 'Import selection'
         menuRescan    = 'Rescan this PC'
         menuShortcuts = 'Keyboard shortcuts'
-        menuSelfAdd   = 'MeshalBox shortcut on the desktop'
-        menuSelfDel   = 'Remove the MeshalBox shortcut'
+        menuSelfAdd   = 'Add MeshalBox to desktop'
+        menuSelfDel   = 'Remove MeshalBox from desktop'
         selfLnkAsk    = 'Want a MeshalBox shortcut on the desktop? It always opens the latest version.'
         selfLnkAdd    = 'Add shortcut'
         selfLnkMade   = 'MeshalBox shortcut added to the desktop. You can remove it from the menu (...) any time.'
@@ -1735,8 +1735,8 @@ $Strings = @{
         menuImport    = 'استيراد التحديد'
         menuRescan    = 'إعادة فحص الجهاز'
         menuShortcuts = 'اختصارات لوحة المفاتيح'
-        menuSelfAdd   = 'اختصار MeshalBox على سطح المكتب'
-        menuSelfDel   = 'إزالة اختصار MeshalBox'
+        menuSelfAdd   = 'إضافة MeshalBox لسطح المكتب'
+        menuSelfDel   = 'إزالة MeshalBox من سطح المكتب'
         selfLnkAsk    = 'هل تريد اختصارًا لـ MeshalBox على سطح المكتب؟ يفتح دائمًا أحدث نسخة.'
         selfLnkAdd    = 'إضافة الاختصار'
         selfLnkMade   = 'تمت إضافة اختصار MeshalBox إلى سطح المكتب. يمكنك إزالته من القائمة (...) في أي وقت.'
@@ -3575,7 +3575,7 @@ Add-BootMark 'settings + paths'
 
     <!-- "More" menu (overlay: click outside closes it) -->
     <Grid x:Name="menuLayer" Grid.RowSpan="3" Background="#01000000" Visibility="Collapsed">
-      <Border x:Name="menuCard" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24,74,24,0" Width="214" CornerRadius="12" Padding="6"
+      <Border x:Name="menuCard" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24,74,24,0" Width="272" CornerRadius="12" Padding="6"
               Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" RenderTransformOrigin="1,0">
         <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
         <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.45" BlurRadius="24" ShadowDepth="6" Direction="270"/></Border.Effect>
@@ -13741,8 +13741,11 @@ function New-SelfLnk {
         $dest = Join-Path ([Environment]::GetFolderPath('Desktop')) 'MeshalBox.lnk'
         $ws = New-Object -ComObject WScript.Shell
         $l = $ws.CreateShortcut($dest)
-        $l.TargetPath = $psExe
-        $l.Arguments = '-NoProfile -Command "irm ' + $script:SelfLauncherUrl + ' | iex"'
+        # Windows Terminal when the PC has it (it draws the launcher's colour gradients; the classic console cannot)
+        $psArgs = '-NoProfile -Command "irm ' + $script:SelfLauncherUrl + ' | iex"'
+        $wt = $null; try { $wt = (Get-Command 'wt.exe' -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source } catch { }
+        if ($wt) { $l.TargetPath = $wt; $l.Arguments = 'powershell.exe ' + $psArgs }
+        else { $l.TargetPath = $psExe; $l.Arguments = $psArgs }
         $l.WorkingDirectory = $env:USERPROFILE
         $l.IconLocation = $ico + ',0'
         $l.Description = 'MeshalBox - install many apps at once (opens the latest version)'
