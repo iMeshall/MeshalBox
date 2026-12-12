@@ -3334,7 +3334,13 @@ Add-BootMark 'settings + paths'
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <Grid Grid.Row="0" Margin="6,0,12,10">
+        <!-- frosted header: once the list is scrolled, the title row gets a see-through background and a thin line, and the
+             cards fade out just under it (the list runs under the title row; nothing is blurred, so it costs nothing) -->
+        <Border x:Name="hdrGlass" Grid.Row="0" Margin="-18,-16,8,0" Panel.ZIndex="1" Opacity="0" IsHitTestVisible="False" Background="{DynamicResource HdrGlass}">
+          <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource HdrLine}"/>
+        </Border>
+        <Border x:Name="hdrFade" Grid.Row="2" Margin="-18,0,8,0" Height="26" VerticalAlignment="Top" Panel.ZIndex="1" Opacity="0" IsHitTestVisible="False" Background="{DynamicResource HdrFade}"/>
+        <Grid x:Name="hdrRow" Grid.Row="0" Margin="6,0,12,10" Panel.ZIndex="2">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
@@ -3413,9 +3419,9 @@ Add-BootMark 'settings + paths'
           </Border>
           <TextBlock x:Name="scanStatus" Margin="0,10,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
         </StackPanel>
-        <ScrollViewer x:Name="svApps" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="svApps" Grid.Row="0" Grid.RowSpan="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <ScrollViewer.RenderTransform><TranslateTransform x:Name="svAppsT"/></ScrollViewer.RenderTransform>
-          <StackPanel>
+          <StackPanel x:Name="svAppsPad" Margin="0,58,0,0">
             <ItemsControl x:Name="icApps" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
@@ -4020,6 +4026,22 @@ function Set-Theme {
         $window.Resources['WgLineL1'] = (& $mkLine '#99' $true);  $window.Resources['WgLineL2'] = (& $mkLine '#40' $true)
         $window.Resources['WgLineR1'] = (& $mkLine '#99' $false); $window.Resources['WgLineR2'] = (& $mkLine '#40' $false)
         Set-ThemeColor 'WgBtnEdge' ('#99' + $accR) $anim
+        # frosted header: the window colour, see-through (the background and the cards show faintly through it)
+        $bgw = $pal.BgWindow; if ($bgw -is [array]) { $bgw = $bgw[0] }
+        $bgR = ([string]$bgw).TrimStart('#'); if ($bgR.Length -eq 8) { $bgR = $bgR.Substring(2) }
+        Set-ThemeColor 'HdrGlass' ('#C7' + $bgR) $anim
+        $hl = New-Object System.Windows.Media.LinearGradientBrush
+        $hl.StartPoint = New-Object System.Windows.Point(0, 0); $hl.EndPoint = New-Object System.Windows.Point(1, 0)
+        $lineHex = 'FFFFFF'; if ($Name -eq 'light') { $lineHex = '000000' }
+        $hl.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $lineHex)), 0)))
+        $hl.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#26' + $lineHex)), 0.5)))
+        $hl.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $lineHex)), 1)))
+        $hl.Freeze(); $window.Resources['HdrLine'] = [System.Windows.Media.Brush]$hl
+        $hf = New-Object System.Windows.Media.LinearGradientBrush
+        $hf.StartPoint = New-Object System.Windows.Point(0, 0); $hf.EndPoint = New-Object System.Windows.Point(0, 1)
+        $hf.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#C7' + $bgR)), 0)))
+        $hf.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $bgR)), 1)))
+        $hf.Freeze(); $window.Resources['HdrFade'] = [System.Windows.Media.Brush]$hf
         # app area background "nebula + stars" (all static and frozen; Windows draws them once)
         $mkNeb = {
             param([double]$cx, [double]$cy, [double]$rx, [double]$ry, [string]$c1, [string]$c0)
@@ -13191,9 +13213,28 @@ $svApps.Add_ScrollChanged({ param($sender, $e) if ($e.ViewportWidthChange -ne 0)
 # the nebula clouds: drift up at 25 % of the scroll speed and fade to about a third over the first 600 px (soft, so they never
 # look "on top" of the cards); back at the top they are full again. The stars stay still. Two plain property sets: no redraw cost.
 $script:BgGlow = $window.FindName('bgGlow'); $script:BgGlowT = $window.FindName('bgGlowT')
+# frosted header: the list starts below the title row (its height can change with the language / window size), and the
+# glass + line + fade appear with a short fade as soon as the list is scrolled, and go again back at the top
+$script:HdrRow = $window.FindName('hdrRow'); $script:SvAppsPad = $window.FindName('svAppsPad')
+$script:HdrGlass = $window.FindName('hdrGlass'); $script:HdrFade = $window.FindName('hdrFade'); $script:HdrOn = $false
+$script:HdrRow.Add_SizeChanged({ try { $script:SvAppsPad.Margin = New-Object System.Windows.Thickness(0, ($script:HdrRow.ActualHeight + 10), 0, 0) } catch { } })
+function Set-HdrGlass([bool]$On) {
+    if ($On -eq $script:HdrOn) { return }
+    $script:HdrOn = $On
+    $to = 0.0; if ($On) { $to = 1.0 }
+    foreach ($el in @($script:HdrGlass, $script:HdrFade)) {
+        try {
+            if ($script:AnimOn) {
+                $da = New-Object System.Windows.Media.Animation.DoubleAnimation($to, (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(180))))
+                $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $da)
+            } else { $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null); $el.Opacity = $to }
+        } catch { }
+    }
+}
 $svApps.Add_ScrollChanged({
         param($sender, $e)
         if ($e.VerticalChange -eq 0) { return }
+        try { Set-HdrGlass ([double]$sender.VerticalOffset -gt 2) } catch { }
         try {
             $off = [double]$sender.VerticalOffset
             $script:BgGlow.Opacity = [Math]::Max(0.35, 1.0 - ($off / 600.0))
