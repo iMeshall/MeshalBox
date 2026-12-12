@@ -1447,6 +1447,14 @@ $Strings = @{
         appearance    = 'THEME'
         themeActive   = 'Active'
         themePreview  = 'Preview'
+        mpKindMouse   = 'mouse'
+        mpKindKbd     = 'keyboard'
+        mpKindHeadset = 'headset'
+        mpKindDevice  = 'device'
+        mpName        = '{0} {1} - choose your model'
+        mpDesc        = 'Windows reports only the maker of this device ({0}), not its model. Click to list the {0} models and pick yours: MeshalBox remembers your choice for this device.'
+        mpNotice      = 'Pick your {0} model in the list and install it. MeshalBox will remember it for this device next time.'
+        mpLearned     = 'Remembered: this device is your {0}.'
         refreshTip    = 'Rescan this PC'
         preview       = 'Preview'
         menuExport    = 'Export selection'
@@ -1728,6 +1736,14 @@ $Strings = @{
         appearance    = 'الثيم'
         themeActive   = 'مفعّل'
         themePreview  = 'معاينة'
+        mpKindMouse   = 'ماوس'
+        mpKindKbd     = 'كيبورد'
+        mpKindHeadset = 'سماعة'
+        mpKindDevice  = 'جهاز'
+        mpName        = '{1} {0} - اختر موديلك'
+        mpDesc        = 'ويندوز يذكر شركة هذا الجهاز فقط ({0}) بدون الموديل. اضغط لعرض موديلات {0} واختر موديلك: MeshalBox يتذكر اختيارك لهذا الجهاز.'
+        mpNotice      = 'اختر موديل {0} من القائمة وثبّته. MeshalBox سيتذكره لهذا الجهاز في المرة القادمة.'
+        mpLearned     = 'تم الحفظ: هذا الجهاز هو {0}.'
         refreshTip    = 'إعادة فحص الجهاز'
         preview       = 'معاينة'
         menuExport    = 'تصدير التحديد'
@@ -5353,7 +5369,7 @@ function Set-WgCardText {
 }
 
 function Update-WgCardTexts {
-    foreach ($a in $script:Apps) { if ($a.IsWinget) { Set-WgCardText $a } elseif ($a.IsVendor) { Set-VendorCardText $a } elseif ($a.IsDiscovered -or $a.IsDiscovery) { Set-DiscCardText $a } }
+    foreach ($a in $script:Apps) { if ($a.IsWinget) { Set-WgCardText $a } elseif ($a.IsVendor) { Set-VendorCardText $a } elseif ($a.IsDiscovered -or $a.IsDiscovery) { Set-DiscCardText $a } elseif ($a.Source -eq 'makerpick') { Set-MakerPickText $a } }
     if ($script:Lang -eq 'ar') {
         $vis = @($script:CurrentList | Where-Object { $_.IsWinget })
         if ($vis.Count -gt 0) { Request-WgTranslate $vis }
@@ -5681,6 +5697,13 @@ function Get-VendorResults {
             # "attack shark" / "attack sh" / "attack shark r" (a model is still being typed) -> the whole brand
             foreach ($sk in $m.SKeys) { if ($sk -and ($sk.StartsWith($qs) -or ($qs.StartsWith($sk) -and (($qs.Length - $sk.Length) -lt 2)))) { [void]$brandHits.Add($m); break } }
         }
+    }
+    # opened from a "choose your model" card: only that maker's models of the device's kind
+    $mp = $script:MakerPick
+    if ($mp -and ($Q -eq $mp.Query)) {
+        $flt = { param($x) ([string]$x.Maker -eq $mp.Maker) -and ($mp.Kinds -contains [string]$x.Kind) }
+        $modelHits = [System.Collections.ArrayList]@(@($modelHits) | Where-Object { & $flt $_ })
+        $brandHits = [System.Collections.ArrayList]@(@($brandHits) | Where-Object { & $flt $_ })
     }
     $limit = 12                                                    # a model search stays short
     if ($brandHits.Count -gt 0) { $limit = 1000 }                  # a brand search shows all its models
@@ -11957,6 +11980,15 @@ function Get-DeviceVendorModel {
         if ([bool]$m.Web -ne $Web) { continue }
         if (@($m.Ids) -contains $usb) { if ($All) { $bestAll.Add($m); return ,$bestAll }; return $m }
     }
+    # a model the person picked for this exact device before ("choose your model" card): the same as an exact id
+    $lrn = Get-LearnedModels $usb
+    if ($lrn.Count -gt 0) {
+        foreach ($m in $script:VendorModels) {
+            if ([bool]$m.Web -ne $Web) { continue }
+            if ($lrn -contains (([string]$m.Maker + '|' + [string]$m.Name).ToLowerInvariant())) { if ($All) { $bestAll.Add($m) } else { return $m } }
+        }
+        if ($All -and ($bestAll.Count -gt 0)) { return ,$bestAll }
+    }
     foreach ($m in $script:VendorModels) {
         if ([bool]$m.Web -ne $Web) { continue }                    # downloads and web tools are matched separately
         $maker = $false
@@ -12019,6 +12051,142 @@ function Get-DeviceVendorModel {
     }
     if ($All) { return ,$bestAll }
     return $best
+}
+
+# ---- "Choose your model": a device that reports only its maker (e.g. "AJAZZ 2.4G 8K") ------------------------------------
+# One card per such device. Clicking it lists that maker's models (of the device's kind) in Peripherals; the model the person
+# then installs is remembered for this exact USB id (learned-devices.json), so the next scan shows that model by itself.
+# Nothing is guessed and nothing is installed by the card itself.
+$script:LearnedDevices = $null
+$script:MakerPick = $null
+function Get-LearnedPath { return (Join-Path $script:SettingsDir 'learned-devices.json') }
+function Get-LearnedModels([string]$usb) {
+    if ($null -eq $script:LearnedDevices) {
+        $script:LearnedDevices = @{}
+        try {
+            $f = Get-LearnedPath
+            if (Test-Path -LiteralPath $f) {
+                $j = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json
+                foreach ($pr in $j.PSObject.Properties) { if ($pr.Name -match '^[0-9A-F]{4}:[0-9A-F]{4}$') { $script:LearnedDevices[$pr.Name] = @(@($pr.Value) | ForEach-Object { ([string]$_).ToLowerInvariant() }) } }
+            }
+        } catch { Write-DebugLog ('learned-devices.json: ' + $_.Exception.Message) }
+    }
+    $v = $script:LearnedDevices[([string]$usb).ToUpperInvariant()]
+    if ($v) { return ,@($v) }
+    return ,@()
+}
+function Save-LearnedModel([string]$usb, [string[]]$keys) {
+    [void](Get-LearnedModels $usb)
+    $script:LearnedDevices[$usb.ToUpperInvariant()] = @($keys | Select-Object -Unique)
+    try {
+        $o = [ordered]@{}; foreach ($k in ($script:LearnedDevices.Keys | Sort-Object)) { $o[$k] = @($script:LearnedDevices[$k]) }
+        if (-not (Test-Path -LiteralPath $script:SettingsDir)) { New-Item -ItemType Directory -Path $script:SettingsDir -Force | Out-Null }
+        ($o | ConvertTo-Json -Depth 4) | Set-Content -LiteralPath (Get-LearnedPath) -Encoding UTF8
+    } catch { Write-DebugLog ('learned-devices.json save: ' + $_.Exception.Message) }
+}
+
+# the maker named in the device text (or owning its USB vendor id), among the makers of vendors.json
+function Find-DeviceMaker($d) {
+    if ($script:VendorModels.Count -eq 0) { return $null }
+    $text = (@([string]$d.Text, [string]$d.Name, [string]$d.Product) -join ' ').ToLowerInvariant()
+    $tok = @([regex]::Matches($text, '[a-z0-9]+') | ForEach-Object { $_.Value })
+    $compact = ($tok -join '')
+    $vid = ([string]$d.Vid).ToUpperInvariant()
+    $found = @{}
+    foreach ($m in $script:VendorModels) {
+        $mk = [string]$m.Maker
+        if ($found.ContainsKey($mk)) { continue }
+        $keys = @((Normalize-WgKey $mk)); if ($mk -eq [string]$m.Vendor) { $keys += @($m.VKeys) }
+        $hit = $false
+        foreach ($k in $keys) {
+            if (-not $k) { continue }
+            if (($k.Length -ge 3) -and ($tok -contains $k)) { $hit = $true; break }
+            if (($k.Length -ge 5) -and $compact.Contains($k)) { $hit = $true; break }
+        }
+        if ((-not $hit) -and ($mk -eq [string]$m.Vendor) -and (@($m.Vids) -contains $vid)) { $hit = $true }
+        if ($hit) { $found[$mk] = $m }
+    }
+    if ($found.Count -ne 1) { return $null }        # no maker, or two makers in one name: no guessing
+    return @($found.Values)[0]
+}
+
+function Set-MakerPickText {
+    param($a)
+    $t = $script:T; $p = $a.VendorRef
+    $kw = [string]$t.mpKindDevice
+    if ($p.Kinds.Count -eq 1) { switch ([string]$p.Kinds[0]) { 'mouse' { $kw = [string]$t.mpKindMouse } 'keyboard' { $kw = [string]$t.mpKindKbd } 'headset' { $kw = [string]$t.mpKindHeadset } } }
+    $a.DisplayName = ($t.mpName -f [string]$p.Maker, $kw)
+    $a.Tip = ($t.mpDesc -f [string]$p.Maker)
+    $a.CategoryName = [string]$t['cat_MyPeripherals']
+}
+
+function New-MakerPickCard {
+    param($d)
+    $m0 = Find-DeviceMaker $d
+    if (-not $m0) { return $null }
+    $maker = [string]$m0.Maker
+    # the kinds this maker makes; the device's own classes narrow them down (a dongle may report keyboard AND mouse)
+    $mKinds = @($script:VendorModels | Where-Object { [string]$_.Maker -eq $maker } | ForEach-Object { [string]$_.Kind } | Select-Object -Unique)
+    $cls = @(([string]$d.Classes) -split ',')
+    $txt = ([string]$d.Text).ToLowerInvariant()
+    $want = @()
+    if ($txt -match '\bmouse\b') { $want = @('mouse') }
+    elseif ($txt -match '\bkeyboard\b') { $want = @('keyboard') }
+    else {
+        if ($cls -contains 'Mouse') { $want += 'mouse' }
+        if ($cls -contains 'Keyboard') { $want += 'keyboard' }
+        if ($cls -contains 'MEDIA') { $want += 'headset' }
+    }
+    $kinds = @($want | Where-Object { $mKinds -contains $_ })
+    if ($kinds.Count -eq 0) { $kinds = $mKinds }
+    $usb = ([string]$d.Vid + ':' + [string]$d.ProdId).ToUpperInvariant()
+    $a = New-Object MeshalApp
+    $a.Id = 'makerpick:' + $usb
+    if ($script:ById.ContainsKey($a.Id)) { return $script:ById[$a.Id] }
+    $a.Category = 'MyPeripherals'; $a.Source = 'makerpick'; $a.IsDevice = $true
+    $a.VendorRef = [pscustomobject]@{ Maker = $maker; Kinds = @($kinds); Usb = $usb }
+    $a.Domain = $m0.Domain
+    if ($m0.Domain) { $a.IconHost = $m0.Domain; $a.IconKey = $m0.Domain }
+    if ($m0.Domain -and $script:DomainLogoBytes -and $script:DomainLogoBytes.ContainsKey(([string]$m0.Domain).ToLowerInvariant())) {
+        try { $a.Icon = Load-CardIcon -Bytes $script:DomainLogoBytes[([string]$m0.Domain).ToLowerInvariant()]; $a.IconSize = 32; $a.IconKey = $null } catch { }
+    }
+    $ch = $maker.Substring(0, 1).ToUpper(); if ($ch -notmatch '[A-Z0-9]') { $ch = '?' }
+    $a.Initial = $ch
+    $sum = 0; foreach ($c in $a.Id.ToCharArray()) { $sum += [int]$c }
+    $a.Color = $palette[$sum % $palette.Count]
+    $a.NameEn = $maker; $a.NameAr = $maker
+    Set-MakerPickText $a
+    $script:Apps.Add($a)
+    $script:ById[$a.Id] = $a
+    if ($null -ne $script:IconTodo -and $a.IconKey) { $script:IconTodo.Add($a) }
+    return $a
+}
+
+# the card was clicked: list the maker's models in Peripherals (only the device's kind) and wait for the install
+function Open-MakerPick {
+    param($a)
+    $p = $a.VendorRef
+    $script:MakerPick = @{ Maker = [string]$p.Maker; Kinds = @($p.Kinds); Usb = [string]$p.Usb; Query = [string]$p.Maker }
+    $script:txtSearch.Text = [string]$p.Maker
+    if ($script:CatMap.ContainsKey('Peripherals') -and ($script:Cat -ne 'Peripherals')) { $script:lstCats.SelectedItem = $script:CatMap['Peripherals'] }
+    Show-Notice -Kind info -Text ($script:T.mpNotice -f [string]$p.Maker)
+}
+
+# Install was confirmed: models of the picked maker in it are remembered for the device
+function Save-MakerPickChoice {
+    param($sel)
+    $mp = $script:MakerPick
+    if (-not $mp) { return }
+    $keys = @(); $names = @()
+    foreach ($x in @($sel)) {
+        if ($x.IsVendor -and $x.VendorRef -and ([string]$x.VendorRef.Maker -eq $mp.Maker)) {
+            $keys += (([string]$x.VendorRef.Maker + '|' + [string]$x.VendorRef.Name).ToLowerInvariant()); $names += [string]$x.VendorRef.Name
+        }
+    }
+    if ($keys.Count -eq 0) { return }
+    Save-LearnedModel $mp.Usb $keys
+    $script:MakerPick = $null
+    Write-DebugLog ('learned device {0} = {1}' -f $mp.Usb, ($names -join ', '))
 }
 
 # One device at a time: find the programs that support it.
@@ -12104,7 +12272,13 @@ function Add-DeviceResult {
             try { if (Test-VendorModelInstalled $vm $true) { $script:InstalledIds[$sid] = $true; Set-Status $script:ById[$sid] 'st_installed'; Update-InstalledCount } } catch { Write-DebugLog ('suite check: ' + $_.Exception.Message) }
         }
     }
+    $mpCard = $null
+    if ((-not $matched) -and ($d.Vid -ne '045E')) {
+        # the device names its maker (a maker in vendors.json) but no model: one "choose your model" card instead of a search
+        try { $mpCard = New-MakerPickCard $d } catch { Write-DebugLog ('New-MakerPickCard: ' + $_.Exception.Message) }
+    }
     if ($matched) { $script:DevFound++ }
+    elseif ($mpCard) { $script:DevFound++ }
     elseif ($d.Vid -ne '045E') {                                  # no program: a card that searches for it (Microsoft's own devices are skipped)
         $cls = @(([string]$d.Classes) -split ',')
         $kind = ''
@@ -12122,7 +12296,7 @@ function Add-DeviceResult {
             } catch { Write-DebugLog ('New-DeviceCard: ' + $_.Exception.Message) }
         }
     }
-    if ($matched) { $mk = 'matched' } else { $mk = 'no match' }
+    if ($matched) { $mk = 'matched' } elseif ($mpCard) { $mk = 'maker only (choose-your-model card)' } else { $mk = 'no match' }
     if ($vm) { $mk += (' (vendor model: ' + $vm.Maker + ' ' + $vm.Name + ')') } elseif ($script:VendorModels.Count -eq 0) { $mk += ' (vendors.json not loaded)' }
     $script:DevLines.Add(('VID_{0} PID_{1} | {2} | {3} | product: {4} | {5}' -f $d.Vid, $d.ProdId, $mk, $d.Text, $d.Product, $d.Classes))
 }
@@ -13145,7 +13319,7 @@ function Start-Work {
 
 function Start-Install {
     # only apps that are not installed yet (installed ones are skipped)
-    $sel = @($script:Apps | Where-Object { $_.IsSelected -and (-not $script:InstalledIds.ContainsKey($_.Id)) })
+    $sel = @($script:Apps | Where-Object { $_.IsSelected -and ($_.Source -ne 'makerpick') -and (-not $script:InstalledIds.ContainsKey($_.Id)) })
     $t = $script:T
     if ($sel.Count -eq 0) { Show-Notice -Kind warn -Text $t.selectedNone; return }
     if (@($script:Apps | Where-Object { $_.IsSelected -and $script:InstalledIds.ContainsKey($_.Id) }).Count -gt 0) { Show-Notice -Kind warn -Text $t.mixedSel; return }
@@ -13157,6 +13331,7 @@ function Start-Install {
         @{ Id = 'go'; Text = ($t.btnInstallN -f $n); Kind = 'primary'; Focus = $true })
     if ($r -ne 'go') { return }
     Hide-Notice
+    try { Save-MakerPickChoice $sel } catch { Write-DebugLog ('Save-MakerPickChoice: ' + $_.Exception.Message) }
     Start-Work 'install' $sel
 }
 
@@ -13576,7 +13751,13 @@ $pbar.Add_ValueChanged({
     })
 
 $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
-    [System.Windows.RoutedEventHandler]{ Update-Selection })
+    [System.Windows.RoutedEventHandler]{
+        param($s, $e)
+        # a "choose your model" card is never selected: clicking it lists the maker's models
+        $dc = $null; try { $dc = $e.OriginalSource.DataContext } catch { }
+        if (($dc -is [MeshalApp]) -and ($dc.Source -eq 'makerpick')) { $dc.IsSelected = $false; Update-Selection; Open-MakerPick $dc; return }
+        Update-Selection
+    })
 
 # ----------------------------------------------------------------------------------------------------------------
 # Profiles ("profiles" in applications.json): one click SELECTS the programs a kind of user needs - nothing is installed
@@ -13812,7 +13993,7 @@ $btnProfiles.Add_Click({
     })
 
 $btnSelectVisible.Add_Click({
-        foreach ($i in $script:CurrentList) { $i.IsSelected = $true }
+        foreach ($i in $script:CurrentList) { if ($i.Source -ne 'makerpick') { $i.IsSelected = $true } }
         Update-Selection
     })
 
