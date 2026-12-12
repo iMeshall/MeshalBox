@@ -128,6 +128,9 @@ $InlineLogosB64 = @{ 'TCHelicon.GoXLR' = 'iVBORw0KGgoAAAANSUhEUgAAASAAAAEgCAYAAA
 # Apps whose logo tile is always black (or white) no matter what the automatic check says
 $TileOverride = @{ 'Valve.Steam' = 'black'; 'TCHelicon.GoXLR' = 'black'; 'HyperX.NGENUITY' = 'black' }
 $InlineLogosB64['TCHelicon.GoXLRDriver'] = $InlineLogosB64['TCHelicon.GoXLR']   # the driver card uses the same logo
+# makers that block downloads by country (their server answers 403 from those countries, the Microsoft Store says
+# "unavailable in your market"): the card carries a note, and a refused download is reported as the maker's block
+$RegionLimitedApps = @{ 'Malwarebytes.Malwarebytes' = $true }
 $TileOverride['TCHelicon.GoXLRDriver'] = 'black'
 
 # Self-update (GitHub Releases). Bump $AppVersion on every release - build.bat reads it for the EXE version.
@@ -1485,6 +1488,8 @@ $Strings = @{
         clearSel      = 'Clear selection'
         clearSearch   = 'Clear search'
         install       = 'Install'
+        deskOpt       = 'Add desktop shortcuts'
+        deskOptTip    = 'Off: no shortcut is added to the desktop, and the ones an installer adds by itself are removed. The apps stay in the Start menu.'
         installNone   = 'Install apps'
         allInstalled  = 'all installed - ready to remove'
         selRemoving   = 'Removing: {0}'
@@ -1518,6 +1523,7 @@ $Strings = @{
         st_searching  = [string][char]0x21BB + ' Searching...'
         st_blocked    = [string][char]0x26D4 + ' Blocked'
         st_network    = [string][char]0x26A0 + ' Network'
+        st_region     = [string][char]0x26A0 + ' Not available here'
         resNetwork    = '{0} network problem'
         netWhy_dns     = 'its address was not found (DNS)'
         netWhy_timeout = 'the connection timed out'
@@ -1755,6 +1761,8 @@ $Strings = @{
         clearSel      = 'إلغاء التحديد'
         clearSearch   = 'مسح البحث'
         install       = 'تثبيت'
+        deskOpt       = 'إضافة اختصارات لسطح المكتب'
+        deskOptTip    = 'عند الإيقاف: لا يُضاف اختصار لسطح المكتب، وتُحذف الاختصارات التي يضعها المثبّت بنفسه. تبقى البرامج في قائمة ابدأ.'
         installNone   = 'تثبيت البرامج'
         allInstalled  = 'كلها مثبّتة - جاهزة للإزالة'
         selRemoving   = 'جارٍ الحذف: {0}'
@@ -1788,6 +1796,7 @@ $Strings = @{
         st_searching  = [string][char]0x21BB + ' جارٍ البحث...'
         st_blocked    = [string][char]0x26D4 + ' محظور'
         st_network    = [string][char]0x26A0 + ' خطأ شبكة'
+        st_region     = [string][char]0x26A0 + ' غير متاح في منطقتك'
         resNetwork    = 'مشكلة شبكة في {0}'
         netWhy_dns     = 'لم يُعثر على عنوانه (DNS)'
         netWhy_timeout = 'انتهت مهلة الاتصال'
@@ -2180,6 +2189,21 @@ if (-not $catBuilt) { foreach ($e in $catApps) {
 } }
 
 
+# notes on cards (applied after either catalog builder): programs whose maker does not offer them in every country say so
+# before the user tries. A "note" / "noteAr" field in applications.json does the same for any other program.
+try {
+    foreach ($e in $catApps) {
+        $nid = [string]$e.id
+        if ((-not $nid) -or (-not $script:ById.ContainsKey($nid))) { continue }
+        $na = $script:ById[$nid]
+        if ($e.note) { $na.DescEn = ([string]$e.note + ' ' + $na.DescEn).Trim(); if ($e.noteAr) { $na.DescAr = ([string]$e.noteAr + ' ' + $na.DescAr).Trim() } }
+        elseif ($RegionLimitedApps.ContainsKey($nid)) {
+            # first, so the two-line card description never cuts it off
+            $na.DescEn = ('Not available in some countries, including Saudi Arabia. ' + $na.DescEn).Trim()
+            $na.DescAr = ('غير متاح في بعض الدول، ومنها السعودية. ' + $na.DescAr).Trim()
+        }
+    }
+} catch { }
 Add-BootMark 'app catalog (read + build the list)'
 # ----------------------------------------------------------------------------
 # 4. Settings, paths, language
@@ -2252,7 +2276,7 @@ function Write-DebugLog {
 }
 
 function Save-Settings {
-    try { $v = $script:ViewMode; if (-not $v) { $v = $script:SavedView }; @{ lang = $script:Lang; theme = $script:Theme; palette = $script:Palette; view = $v } | ConvertTo-Json | Set-Content -Path $SettingsFile -Encoding UTF8 } catch { }
+    try { $v = $script:ViewMode; if (-not $v) { $v = $script:SavedView }; @{ lang = $script:Lang; theme = $script:Theme; palette = $script:Palette; view = $v; desktopShortcuts = [bool]$script:DeskShortcuts } | ConvertTo-Json | Set-Content -Path $SettingsFile -Encoding UTF8 } catch { }
 }
 
 # Saving settings writes a file; for theme clicks it is postponed (and merged) so it never delays the animation.
@@ -2297,6 +2321,10 @@ try {
         }
     }
 } catch { }
+
+# desktop shortcuts for installed apps (the check line under the selection count); on unless the user turned it off
+$script:DeskShortcuts = $true
+try { if ($SettingsObj -and ($null -ne $SettingsObj.desktopShortcuts)) { $script:DeskShortcuts = [bool]$SettingsObj.desktopShortcuts } } catch { }
 
 $script:SavedView = 'grid'
 try {
@@ -2387,6 +2415,33 @@ Add-BootMark 'settings + paths'
     </Style>
 
     <!-- Rounded button -->
+    <!-- small check line under the selection count: "Add desktop shortcuts" (colours follow the theme) -->
+    <Style x:Key="DeskCheck" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource TextSec2}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <StackPanel Orientation="Horizontal" Background="Transparent">
+              <Border x:Name="box" Width="14" Height="14" CornerRadius="4" BorderThickness="1.5" BorderBrush="{DynamicResource HoverBorder}" Background="Transparent" VerticalAlignment="Center">
+                <Path x:Name="tick" Data="M2.6,7.2 L5.6,10 L11.2,3.8" Stroke="{DynamicResource OnAccent}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="-1.5" Visibility="Collapsed"/>
+              </Border>
+              <ContentPresenter Margin="7,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="box" Property="Background" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="BtnWgMore" TargetType="Button">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
@@ -3434,6 +3489,7 @@ Add-BootMark 'settings + paths'
             <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
               <TextBlock x:Name="txtProgress" Foreground="{DynamicResource TextSec2}" FontSize="12" TextTrimming="CharacterEllipsis"/>
               <TextBlock x:Name="txtPercent" Margin="8,0,0,0" Foreground="{DynamicResource TextSoft}" FontSize="12" FontWeight="SemiBold" FlowDirection="LeftToRight"/>
+              <CheckBox x:Name="chkDesk" Style="{StaticResource DeskCheck}" Margin="14,0,0,0" VerticalAlignment="Center" IsChecked="True"/>
             </StackPanel>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -3524,7 +3580,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'moreWgRow', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'chkDesk', 'moreWgRow', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -5763,6 +5819,11 @@ function Update-Selection {
     $n = 0; $ni = 0
     foreach ($sa0 in $script:Apps) { if ($sa0.IsSelected) { $n++; if ($script:InstalledIds.ContainsKey($sa0.Id)) { $ni++ } } }
     $script:btnUpgrade.IsEnabled = (-not $script:Busy)
+    # "Add desktop shortcuts": hidden while apps are being installed / removed (the progress uses that line then)
+    try {
+        $script:chkDesk.Content = $t.deskOpt; $script:chkDesk.ToolTip = $t.deskOptTip
+        if ($script:Busy) { $script:chkDesk.Visibility = 'Collapsed' } else { $script:chkDesk.Visibility = 'Visible' }
+    } catch { }
     $script:btnRefresh.IsEnabled = (-not $script:Busy) -and (-not $script:ScanBusy)
     # Uninstall only appears once the selection contains something that can be uninstalled
     if ($ni -gt 0) { $script:btnUninstall.Visibility = 'Visible' } else { $script:btnUninstall.Visibility = 'Collapsed' }
@@ -6692,8 +6753,38 @@ $worker = {
                     $pick = @($after.Keys | Where-Object { ([System.IO.Path]::GetFileNameWithoutExtension($_) -notmatch $skipRx) -and (Test-NameHit $_ $names $true) })
                 }
 
+                # ONE desktop shortcut per app. Installers often add variants to the Start Menu ("TreeSize Free" and
+                # "TreeSize Free (Administrator)", "... (Safe Mode)", "... Uninstall", "... x86"): only the main one is copied -
+                # the one named exactly like the app, otherwise one without a variant word, otherwise the shortest name.
+                if ($pick.Count -gt 1) {
+                    $varRx = '(?i)(administrator|\badmin\b|safe ?mode|debug|console|\bcli\b|command ?(line|prompt)|terminal|\bx86\b|32-?bit|portable|uninstall|readme|read me|\bhelp\b|manual|documentation|website|homepage|license|changelog|release notes|settings|configuration|\bconfig\b|updater|\bupdate\b|repair|diagnostic|troubleshoot|\bsupport\b)'
+                    $best = $null; $bestScore = [int]::MinValue
+                    foreach ($f in $pick) {
+                        $bn = [System.IO.Path]::GetFileNameWithoutExtension($f)
+                        $score = 0
+                        if ($names -contains (Get-Norm $bn)) { $score += 1000 }
+                        if ($bn -match $varRx) { $score -= 500 }
+                        if ($bn -match '\(') { $score -= 100 }
+                        $score -= $bn.Length
+                        if ($score -gt $bestScore) { $best = $f; $bestScore = $score }
+                    }
+                    $pick = @($best)
+                }
+                # the installer may already have put its own shortcut on the desktop (any name): then nothing is added
+                $deskTargets = @{}
+                try {
+                    $wsT = New-Object -ComObject WScript.Shell
+                    foreach ($dd in @($desktop, $publicDesktop)) {
+                        if ((-not $dd) -or (-not (Test-Path -LiteralPath $dd))) { continue }
+                        foreach ($dl in @(Get-ChildItem -LiteralPath $dd -Filter '*.lnk' -File -ErrorAction SilentlyContinue)) {
+                            try { $sl = $wsT.CreateShortcut($dl.FullName); $tp = [string]$sl.TargetPath; if ($tp) { $deskTargets[($tp + '|' + ([string]$sl.Arguments).Trim()).ToLowerInvariant()] = $true } } catch { }
+                        }
+                    }
+                } catch { }
+
                 $existed = $false
                 foreach ($f in $pick) {
+                    try { $fl = (New-Object -ComObject WScript.Shell).CreateShortcut($f); $ft = [string]$fl.TargetPath; if ($ft -and $deskTargets.ContainsKey(($ft + '|' + ([string]$fl.Arguments).Trim()).ToLowerInvariant())) { $existed = $true; continue } } catch { }   # same program AND same arguments (Riot games share one launcher)
                     $leaf = [System.IO.Path]::GetFileName($f)
                     $dest = Join-Path $desktop $leaf
                     if ((Test-Path -LiteralPath $dest) -or ($publicDesktop -and (Test-Path -LiteralPath (Join-Path $publicDesktop $leaf)))) { $existed = $true; continue }
@@ -7921,6 +8012,7 @@ $worker = {
 
         function Ensure-DesktopShortcut($app, $before, [string]$exeHint = '') {
             $made = @()
+            if ($sync.DeskOff) { return @() }                              # the user turned desktop shortcuts off
             try {
                 if ($app.Cli) { return @() }                              # command-line tools get no desktop shortcut
                 if ($exeHint) { $made = @(New-DirectShortcut $app $exeHint) }
@@ -8024,6 +8116,7 @@ $worker = {
         }
         function New-DirectShortcut($app, [string]$exeOverride = '') {
             $made = @()
+            if ($sync.DeskOff) { return @() }                              # the user turned desktop shortcuts off
             try {
                 $exe = $exeOverride
                 if ((-not $exe) -and $app.Url) { $exe = Get-DirectExe $app }
@@ -9233,7 +9326,36 @@ $worker = {
             return
         }
 
+        # desktop shortcuts turned off: whatever .lnk an installer puts on the desktop while ITS app is installed is removed
+        # again (only files that were not there before that app started; shortcuts the user already had are never touched).
+        # A web tool's shortcut IS the install, so it stays.
+        function Get-DeskLnkSet {
+            $set = @{}
+            foreach ($dk in @($desktop, $publicDesktop)) {
+                if ((-not $dk) -or (-not (Test-Path -LiteralPath $dk))) { continue }
+                foreach ($f in @(Get-ChildItem -LiteralPath $dk -Filter '*.lnk' -File -ErrorAction SilentlyContinue)) { $set[$f.FullName.ToLowerInvariant()] = $true }
+            }
+            return $set
+        }
+        function Clear-NewDeskLnks($snap, $forApp) {
+            if ((-not $snap) -or (-not $forApp) -or ([string]$forApp.Source -eq 'webtool')) { return }
+            $gone = @()
+            foreach ($dk in @($desktop, $publicDesktop)) {
+                if ((-not $dk) -or (-not (Test-Path -LiteralPath $dk))) { continue }
+                foreach ($f in @(Get-ChildItem -LiteralPath $dk -Filter '*.lnk' -File -ErrorAction SilentlyContinue)) {
+                    if ($snap.ContainsKey($f.FullName.ToLowerInvariant())) { continue }
+                    try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $gone += $f.BaseName } catch { }
+                }
+            }
+            if ($gone.Count -gt 0) { $sync.Queue.Enqueue("log|$($forApp.Id)|Desktop shortcuts are off - removed what the installer put there: $($gone -join ', ')"); try { Update-ShellIcons } catch { } }
+        }
+        $deskSnap = $null; $deskApp = $null
+
         foreach ($app in $apps) {
+            if ($sync.DeskOff) {
+                try { Clear-NewDeskLnks $deskSnap $deskApp } catch { }        # the previous app's installer is finished by now
+                try { $deskSnap = Get-DeskLnkSet; $deskApp = $app } catch { $deskSnap = $null }
+            }
             if ($sync.Cancel) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
 
             # ---- Uninstall mode ----
@@ -9858,6 +9980,7 @@ $worker = {
         }
         # programs that open a moment after their installer finished (the last app of the list especially)
         if ($mode -ne 'uninstall') { try { Invoke-LaunchWatch 5000 } catch { } }
+        if ($sync.DeskOff) { try { Clear-NewDeskLnks $deskSnap $deskApp } catch { } }      # the last app of the list
         while (($postUnWatch.Count -gt 0) -and -not $sync.Cancel) { try { Invoke-PostUninstallWatch } catch { break }; Start-Sleep -Milliseconds 400 }
         if ($mode -eq 'uninstall') { try { Test-RestoreExplorer; Start-Sleep -Milliseconds 1500; Test-RestoreExplorer } catch { } }
     }
@@ -12736,7 +12859,7 @@ function Read-WorkQueue {
                     -3           { Set-Status $item 'st_failed'; $item.Status = [string]$script:T.st_blocked; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.ddBlockedLog) }
                     -4           { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.ddNotConfirmedLog) }
                     # the maker's download server answered, but refused (403) or the file is gone (404): not a network problem
-                    -2145844845  { Set-Status $item 'st_failed'; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv403Log -f $hh)) }
+                    -2145844845  { Set-Status $item 'st_failed'; $item.Status = [string]$script:T.st_region; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv403Log -f $hh)) }
                     -1978335215  { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.hashLog) }
                     -2145844844  { Set-Status $item 'st_failed'; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv404Log -f $hh)) }
                     default      { Set-Status $item 'st_failed';  $r.fail++;    Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.failedCode -f $code)) }
@@ -12803,6 +12926,7 @@ function Start-Work {
     $script:Sync = [hashtable]::Synchronized(@{ Cancel = $false; Proc = $null })
     $script:Sync.Queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
     $script:Sync.Deep = (($Mode -eq 'uninstall') -and [bool]$script:DeepClean)
+    $script:Sync.DeskOff = (($Mode -ne 'uninstall') -and (-not [bool]$script:DeskShortcuts))
     $script:Sync.Left = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
 
     $list = @()
@@ -13453,6 +13577,13 @@ $btnNoticeClose.Add_Click({ Hide-Notice })
 $btnNoticeAction.Add_Click({ $a = $script:NoticeAction; Hide-Notice; if ($a) { & $a } })
 $bdNotice.Add_MouseEnter({ $script:NoticeTimer.Stop() })
 $bdNotice.Add_MouseLeave({ if (($script:bdNotice.Visibility -eq 'Visible') -and $script:NoticeAuto) { $script:NoticeTimer.Stop(); $script:NoticeTimer.Start() } })
+# "Add desktop shortcuts" (under the selection count): remembered in settings.json
+try { $chkDesk.IsChecked = [bool]$script:DeskShortcuts } catch { }
+$chkDesk.Add_Click({
+        $script:DeskShortcuts = [bool]$script:chkDesk.IsChecked
+        Save-Settings
+        Write-DebugLog ('Desktop shortcuts: ' + $script:DeskShortcuts)
+    })
 $btnMoreWg.Add_Click({
         $q = $script:txtSearch.Text.Trim()
         if (-not $q) { return }
