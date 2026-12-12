@@ -3316,8 +3316,13 @@ Add-BootMark 'settings + paths'
         </Grid>
       </Border>
 
-      <!-- background of the app area: a soft glow in the theme colour from the top (static brush, built in Set-Theme) -->
-      <Border Grid.Column="1" IsHitTestVisible="False" Background="{DynamicResource MainGlow}"/>
+      <!-- background of the app area: a soft glow in the theme colour from the top (static brush, built in Set-Theme).
+           It moves up with the list when scrolling, so it belongs to the top of the page and never sits over the cards. -->
+      <Grid Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True">
+        <Border x:Name="bgGlow" Background="{DynamicResource MainGlow}">
+          <Border.RenderTransform><TranslateTransform x:Name="bgGlowT"/></Border.RenderTransform>
+        </Border>
+      </Grid>
       <Grid Grid.Column="1" Margin="18,16,6,0">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/>
@@ -13125,6 +13130,9 @@ function Request-CardWidth {
 }
 $svApps.Add_SizeChanged({ param($sender, $e) if ($e.WidthChanged) { Request-CardWidth } })
 $svApps.Add_ScrollChanged({ param($sender, $e) if ($e.ViewportWidthChange -ne 0) { Request-CardWidth } })
+# the top glow scrolls away with the list (a plain move of one frozen brush: no cost)
+$script:BgGlowT = $window.FindName('bgGlowT')
+$svApps.Add_ScrollChanged({ param($sender, $e) if ($e.VerticalChange -ne 0) { try { $script:BgGlowT.Y = - [Math]::Min($sender.VerticalOffset, 2000) } catch { } } })
 $script:GridTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:GridTimer.Interval = [TimeSpan]::FromMilliseconds(16)
 $script:GridTimer.Add_Tick({
