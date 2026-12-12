@@ -391,7 +391,7 @@ function Invoke-MeshalBoxLauncher {
     Set-MbStep 'admin' 'ok' $admNote; Set-MbPct 50; Show-MbFrame
     Show-MeshalLoadingBar $proc $statusFile
     Write-Host ''
-    [Console]::Write('  '); Out-MbSeg ($script:MbOk + '  MeshalBox is ready') @(52, 211, 153) 'Green'; Out-MbSeg ('  ' + [char]0x2014 + '  close its window to finish.') @(107, 114, 128) 'DarkGray'; Out-MbEnd
+    [Console]::Write('  '); Out-MbSeg ($script:MbOk + '  MeshalBox is ready') @(52, 211, 153) 'Green'; Out-MbSeg ('  ' + [char]0x2014 + '  Close MeshalBox to finish.') @(107, 114, 128) 'DarkGray'; Out-MbEnd
     try { [Console]::CursorVisible = $true } catch { }
 
     # keep this console open until MeshalBox is closed, then say goodbye
