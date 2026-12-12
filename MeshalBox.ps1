@@ -3316,17 +3316,11 @@ Add-BootMark 'settings + paths'
         </Grid>
       </Border>
 
-      <!-- background of the app area: a soft glow in the theme colour from the top, and fine diagonal lines over the whole
-           area (a little softer toward the bottom) (static brushes, built in Set-Theme; nothing moves) -->
+      <!-- background of the app area: a soft glow in the theme colour from the top (static brush, built in Set-Theme).
+           While scrolling down it drifts up a little slower than the list and fades out; back at the top it is there again. -->
       <Grid Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True">
-        <Border Background="{DynamicResource MainGlow}"/>
-        <Border Background="{DynamicResource MainStripes}">
-          <Border.OpacityMask>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-              <GradientStop Color="#FF000000" Offset="0"/>
-              <GradientStop Color="#B3000000" Offset="1"/>
-            </LinearGradientBrush>
-          </Border.OpacityMask>
+        <Border x:Name="bgGlow" Background="{DynamicResource MainGlow}">
+          <Border.RenderTransform><TranslateTransform x:Name="bgGlowT"/></Border.RenderTransform>
         </Border>
       </Grid>
       <Grid Grid.Column="1" Margin="18,16,6,0">
@@ -4021,24 +4015,14 @@ function Set-Theme {
         $window.Resources['WgLineL1'] = (& $mkLine '#99' $true);  $window.Resources['WgLineL2'] = (& $mkLine '#40' $true)
         $window.Resources['WgLineR1'] = (& $mkLine '#99' $false); $window.Resources['WgLineR2'] = (& $mkLine '#40' $false)
         Set-ThemeColor 'WgBtnEdge' ('#99' + $accR) $anim
-        # app area background: glow from the top in the theme colour + fine diagonal lines (both static, frozen)
+        # app area background: a soft glow from the top in the theme colour (static, frozen)
         $rg = New-Object System.Windows.Media.RadialGradientBrush
         $rg.Center = New-Object System.Windows.Point(0.5, -0.08); $rg.GradientOrigin = $rg.Center
         $rg.RadiusX = 0.7; $rg.RadiusY = 0.55
-        $glowA = '#24'; if ($Name -eq 'light') { $glowA = '#1A' }
+        $glowA = '#33'; if ($Name -eq 'light') { $glowA = '#22' }
         $rg.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ($glowA + $accR)), 0)))
         $rg.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $accR)), 0.7)))
         $rg.Freeze(); $window.Resources['MainGlow'] = [System.Windows.Media.Brush]$rg
-        $lineC = '#08FFFFFF'; if ($Name -eq 'light') { $lineC = '#0B000000' }
-        $pen = New-Object System.Windows.Media.Pen((New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj $lineC))), 1)
-        $geo = [System.Windows.Media.Geometry]::Parse('M0,16 L16,0 M-1,1 L1,-1 M15,17 L17,15')
-        $gd = New-Object System.Windows.Media.GeometryDrawing($null, $pen, $geo)
-        $db = New-Object System.Windows.Media.DrawingBrush($gd)
-        $db.TileMode = 'Tile'; $db.Stretch = 'None'
-        $db.Viewbox = New-Object System.Windows.Rect(0, 0, 16, 16); $db.ViewboxUnits = 'Absolute'
-        $db.Viewport = New-Object System.Windows.Rect(0, 0, 16, 16); $db.ViewportUnits = 'Absolute'
-        [System.Windows.Media.RenderOptions]::SetCachingHint($db, [System.Windows.Media.CachingHint]::Cache)
-        $db.Freeze(); $window.Resources['MainStripes'] = [System.Windows.Media.Brush]$db
         Set-ThemeColor 'WgBtnHover' ('#14' + $accR) $anim
     } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
@@ -13170,6 +13154,18 @@ function Request-CardWidth {
 }
 $svApps.Add_SizeChanged({ param($sender, $e) if ($e.WidthChanged) { Request-CardWidth } })
 $svApps.Add_ScrollChanged({ param($sender, $e) if ($e.ViewportWidthChange -ne 0) { Request-CardWidth } })
+# the top glow: drifts up at 40 % of the scroll speed and fades out over the first 320 px (soft, so it never looks
+# "on top" of the cards); back at the top it is full again. Two plain property sets of one frozen brush: no redraw cost.
+$script:BgGlow = $window.FindName('bgGlow'); $script:BgGlowT = $window.FindName('bgGlowT')
+$svApps.Add_ScrollChanged({
+        param($sender, $e)
+        if ($e.VerticalChange -eq 0) { return }
+        try {
+            $off = [double]$sender.VerticalOffset
+            $script:BgGlow.Opacity = [Math]::Max(0.0, 1.0 - ($off / 320.0))
+            $script:BgGlowT.Y = - [Math]::Min($off * 0.4, 160.0)
+        } catch { }
+    })
 $script:GridTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:GridTimer.Interval = [TimeSpan]::FromMilliseconds(16)
 $script:GridTimer.Add_Tick({
