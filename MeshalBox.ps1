@@ -1444,10 +1444,9 @@ $Strings = @{
         langBtn       = 'العربية'
         themeToLight  = 'Switch to light mode'
         themeToDark   = 'Switch to dark mode'
-        appearance    = 'APPEARANCE'
-        modeDark      = 'Dark'
-        modeLight     = 'Light'
-        atmosphere    = 'COLORS'
+        appearance    = 'THEME'
+        themeActive   = 'Active'
+        themePreview  = 'Preview'
         refreshTip    = 'Rescan this PC'
         preview       = 'Preview'
         menuExport    = 'Export selection'
@@ -1726,10 +1725,9 @@ $Strings = @{
         langBtn       = 'English'
         themeToLight  = 'التبديل إلى الوضع الفاتح'
         themeToDark   = 'التبديل إلى الوضع الداكن'
-        appearance    = 'المظهر'
-        modeDark      = 'داكن'
-        modeLight     = 'فاتح'
-        atmosphere    = 'الألوان'
+        appearance    = 'الثيم'
+        themeActive   = 'مفعّل'
+        themePreview  = 'معاينة'
         refreshTip    = 'إعادة فحص الجهاز'
         preview       = 'معاينة'
         menuExport    = 'تصدير التحديد'
@@ -2319,12 +2317,12 @@ else {
 }
 $script:T = $Strings[$script:Lang]
 
-# Theme: 'dark' (default) or 'light' - remembered between runs
+# Theme: always 'dark' (light mode was removed; the colour palettes are the only theme choice)
 $script:Theme = 'dark'
 try {
     if ($SettingsObj) {
         $savedTheme = $SettingsObj.theme
-        if ($savedTheme -in @('dark', 'light')) { $script:Theme = $savedTheme }
+        # light mode was removed: MeshalBox is dark only (a saved 'light' simply opens dark with the same colour)
     }
 } catch { }
 
@@ -2949,6 +2947,32 @@ Add-BootMark 'settings + paths'
       </Setter>
     </Style>
 
+    <!-- Theme colour orb (Theme panel): Background = the orb's colour, BorderBrush = its ring; Tag="sel" marks the active one -->
+    <Style x:Key="OrbBtn" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Width" Value="28"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid Background="Transparent">
+              <Ellipse x:Name="ring" Width="28" Height="28" Stroke="{TemplateBinding BorderBrush}" StrokeThickness="2" Opacity="0"/>
+              <Ellipse x:Name="orb" Width="20" Height="20" Fill="{TemplateBinding Background}" RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform><ScaleTransform/></Ellipse.RenderTransform>
+              </Ellipse>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="orb" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.14" ScaleY="1.14"/></Setter.Value></Setter>
+              </Trigger>
+              <Trigger Property="Tag" Value="sel"><Setter TargetName="ring" Property="Opacity" Value="1"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- Small view-switch button (grid / list) -->
     <Style x:Key="ViewBtn" TargetType="Button">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
@@ -3554,23 +3578,37 @@ Add-BootMark 'settings + paths'
         <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
         <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.45" BlurRadius="24" ShadowDepth="6" Direction="270"/></Border.Effect>
         <StackPanel KeyboardNavigation.TabNavigation="Cycle">
-          <TextBlock x:Name="txtAppearance" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextSec}" Margin="2,0,0,10"/>
-          <UniformGrid Columns="2">
-            <Button x:Name="btnModeDark" Style="{StaticResource PalBtn}" Margin="0,0,4,0">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE708;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,0,9,0" VerticalAlignment="Center"/>
-                <TextBlock x:Name="txtModeDark" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
-            <Button x:Name="btnModeLight" Style="{StaticResource PalBtn}" Margin="4,0,0,0">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE706;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,0,9,0" VerticalAlignment="Center"/>
-                <TextBlock x:Name="txtModeLight" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
-          </UniformGrid>
-          <TextBlock x:Name="txtAtmosphere" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="2,18,0,8"/>
-          <UniformGrid x:Name="palGrid" Columns="2"/>
+          <TextBlock x:Name="txtAppearance" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,10"/>
+          <!-- live preview: a small picture of MeshalBox in the colour under the mouse (or the active one) -->
+          <Border x:Name="thPrev" Height="124" CornerRadius="10" BorderThickness="1" ClipToBounds="True" FlowDirection="LeftToRight">
+            <Grid>
+              <Border x:Name="thPrevGlow" CornerRadius="9"/>
+              <Grid Margin="8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="62"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border x:Name="thPrevSide" CornerRadius="6" Margin="0,0,6,0" Padding="6">
+                  <StackPanel>
+                    <Border x:Name="thPrevSel" Height="7" CornerRadius="3" Margin="0,0,0,7"/>
+                    <Border x:Name="thPrevL1" Height="5" CornerRadius="2.5" Margin="0,0,8,6"/>
+                    <Border x:Name="thPrevL2" Height="5" CornerRadius="2.5" Margin="0,0,14,6"/>
+                    <Border x:Name="thPrevL3" Height="5" CornerRadius="2.5" Margin="0,0,4,6"/>
+                    <Border x:Name="thPrevL4" Height="5" CornerRadius="2.5" Margin="0,0,18,0"/>
+                  </StackPanel>
+                </Border>
+                <UniformGrid x:Name="thPrevCards" Grid.Column="1" Columns="3" Rows="2"/>
+              </Grid>
+            </Grid>
+          </Border>
+          <Grid Margin="2,12,0,12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock x:Name="thName" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="thSub" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <Border x:Name="thPill" Grid.Column="1" VerticalAlignment="Center" CornerRadius="10" Padding="10,3">
+              <TextBlock x:Name="thPillTxt" FontSize="11" FontWeight="SemiBold"/>
+            </Border>
+          </Grid>
+          <UniformGrid x:Name="palGrid" Rows="1" FlowDirection="LeftToRight"/>
         </StackPanel>
       </Border>
     </Grid>
@@ -3617,7 +3655,7 @@ Add-BootMark 'window (XAML)'
 Start-Detail
 foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'bdSearchCount', 'txtSearchCount',
                 'btnClear', 'txtCatTitle', 'txtCatCount', 'icApps', 'svApps', 'txtEmpty', 'txtSelected', 'pbar', 'txtProgress', 'btnCancel', 'btnInstall', 'btnUpgrade', 'btnUninstall', 'txtLog', 'btnLog', 'txtPercent', 'btnClearSearch', 'btnTheme', 'btnUpdate', 'btnRefresh',
-                'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
+                'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'palGrid', 'thPrev', 'thPrevGlow', 'thPrevSide', 'thPrevSel', 'thPrevL1', 'thPrevL2', 'thPrevL3', 'thPrevL4', 'thPrevCards', 'thName', 'thSub', 'thPill', 'thPillTxt', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
@@ -4331,7 +4369,7 @@ $script:WarmTimer.Add_Tick({
                 $we = New-Object System.Windows.Media.EllipseGeometry
                 $wg = New-Object System.Windows.Media.CombinedGeometry([System.Windows.Media.GeometryCombineMode]::Exclude, (New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, 8, 8)))), $we)
                 [void][System.Windows.Media.Animation.DoubleAnimation]::new(0.0, 1.0, (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(10))))
-                foreach ($m in 'dark', 'light') { foreach ($k in $Palettes.Keys) { $script:WarmQueue.Enqueue(@($m, [string]$k)) } }
+                foreach ($m in @('dark')) { foreach ($k in $Palettes.Keys) { $script:WarmQueue.Enqueue(@($m, [string]$k)) } }
                 return
             }
             if ($script:WarmQueue.Count -gt 0) {
@@ -6007,9 +6045,6 @@ function Apply-Language {
     if ($ShowPreviewBadge) { $script:bdPreview.Visibility = 'Visible' } else { $script:bdPreview.Visibility = 'Collapsed' }
     $script:btnMore.ToolTip = $t.moreTip
     $script:txtAppearance.Text = $t.appearance
-    $script:txtAtmosphere.Text = $t.atmosphere
-    $script:txtModeDark.Text = $t.modeDark
-    $script:txtModeLight.Text = $t.modeLight
     Step-Detail 'texts'
     # the colour buttons of the appearance panel are built when the panel opens (Update-ThemePanel), not at start-up
     $script:PalBuiltLang = $null
@@ -13321,14 +13356,74 @@ $btnLang.Add_Click({
         Update-DevScanUi
     })
 
-# ---- Appearance panel: dark / light mode + colour palettes -------------------------------
+# ---- Theme panel (dark only): a live preview of MeshalBox + one glowing orb per colour palette -------------------
 $script:PalBuiltLang = $null
+function Get-PalColor([string]$hex, [string]$alpha = 'FF') { return [System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString('#' + $alpha + $hex.TrimStart('#')) }
+function New-PalBrush([string]$hex, [string]$alpha = 'FF') { $b = New-Object System.Windows.Media.SolidColorBrush (Get-PalColor $hex $alpha); $b.Freeze(); return $b }
+
+# draws the preview (and the name under it) in the colours of one palette; the panel itself keeps the active theme
+function Update-ThemePreview([string]$key) {
+    if (-not $Palettes.Contains($key)) { $key = $script:Palette }
+    if (-not $Palettes.Contains($key)) { return }
+    $p = $Palettes[$key]
+    $w = [string]$p.W; $ac = [string]$p.AccentDark
+    $script:thPrev.Background = New-PalBrush $w
+    $script:thPrev.BorderBrush = New-PalBrush (Get-Mix $w '#FFFFFF' 0.12)
+    # soft glow of the colour in the top-right corner, like the nebula behind the app list
+    $g = New-Object System.Windows.Media.RadialGradientBrush
+    $g.Center = New-Object System.Windows.Point(0.85, 0.0); $g.GradientOrigin = $g.Center; $g.RadiusX = 0.75; $g.RadiusY = 1.1
+    [void]$g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-PalColor $ac '40'), 0.0)))
+    [void]$g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-PalColor $ac '00'), 1.0)))
+    $g.Freeze(); $script:thPrevGlow.Background = $g
+    $soft = New-PalBrush 'FFFFFF' '1C'
+    $script:thPrevSide.Background = New-PalBrush 'FFFFFF' '08'
+    $script:thPrevSel.Background = New-PalBrush $ac
+    foreach ($l in $script:thPrevL1, $script:thPrevL2, $script:thPrevL3, $script:thPrevL4) { $l.Background = $soft }
+    $cardBg = New-PalBrush 'FFFFFF' '0A'; $cardLine = New-PalBrush 'FFFFFF' '12'; $accLine = New-PalBrush $ac
+    $icon = New-PalBrush 'FFFFFF' '22'; $txt = New-PalBrush 'FFFFFF' '26'
+    if ($script:thPrevCards.Children.Count -eq 0) {
+        for ($k = 0; $k -lt 6; $k++) {
+            $c = New-Object System.Windows.Controls.Border
+            $c.CornerRadius = New-Object System.Windows.CornerRadius(6); $c.BorderThickness = New-Object System.Windows.Thickness(1)
+            $c.Margin = New-Object System.Windows.Thickness(3)
+            $gd = New-Object System.Windows.Controls.Grid
+            $i1 = New-Object System.Windows.Controls.Border; $i1.Width = 12; $i1.Height = 12; $i1.CornerRadius = New-Object System.Windows.CornerRadius(4)
+            $i1.HorizontalAlignment = 'Left'; $i1.VerticalAlignment = 'Top'; $i1.Margin = New-Object System.Windows.Thickness(6, 6, 0, 0)
+            $i2 = New-Object System.Windows.Controls.Border; $i2.Height = 4; $i2.CornerRadius = New-Object System.Windows.CornerRadius(2)
+            $i2.VerticalAlignment = 'Bottom'; $i2.Margin = New-Object System.Windows.Thickness(6, 0, 18, 7)
+            [void]$gd.Children.Add($i1); [void]$gd.Children.Add($i2); $c.Child = $gd
+            [void]$script:thPrevCards.Children.Add($c)
+        }
+    }
+    $k = 0
+    foreach ($c in $script:thPrevCards.Children) {
+        $c.Background = $cardBg
+        if ($k -eq 1) { $c.BorderBrush = $accLine } else { $c.BorderBrush = $cardLine }
+        $c.Child.Children[0].Background = $icon; $c.Child.Children[1].Background = $txt
+        $k++
+    }
+    # name: the current language first, the other one under it
+    if ($script:Lang -eq 'ar') { $script:thName.Text = $p.Ar; $script:thSub.Text = $p.En } else { $script:thName.Text = $p.En; $script:thSub.Text = $p.Ar }
+    if ($key -eq $script:Palette) { $script:thPillTxt.Text = $script:T.themeActive } else { $script:thPillTxt.Text = $script:T.themePreview }
+    $script:thPill.Background = New-PalBrush $ac '24'
+    $script:thPillTxt.Foreground = New-PalBrush $ac
+}
+
 function Update-ThemePanel {
     # marked BEFORE building: Build-PaletteButtons ends by calling Update-ThemePanel (it must not build again)
     if ($script:PalBuiltLang -ne $script:Lang) { $script:PalBuiltLang = $script:Lang; Build-PaletteButtons; return }
-    if ($script:Theme -eq 'dark') { $script:btnModeDark.Tag = 'sel'; $script:btnModeLight.Tag = '' }
-    else                          { $script:btnModeDark.Tag = '';    $script:btnModeLight.Tag = 'sel' }
-    foreach ($c in $script:palGrid.Children) { if ([string]$c.DataContext -eq $script:Palette) { $c.Tag = 'sel' } else { $c.Tag = '' } }
+    foreach ($c in $script:palGrid.Children) {
+        $k = [string]$c.DataContext
+        if ($k -eq $script:Palette) {
+            $c.Tag = 'sel'
+            # glow around the active orb, in its own colour
+            $fx = New-Object System.Windows.Media.Effects.DropShadowEffect
+            $fx.Color = Get-PalColor ([string]$Palettes[$k].AccentDark); $fx.ShadowDepth = 0; $fx.BlurRadius = 14; $fx.Opacity = 0.85
+            $c.Effect = $fx
+        }
+        else { $c.Tag = ''; $c.Effect = $null }
+    }
+    Update-ThemePreview $script:Palette
 }
 
 $script:PalClick = {
@@ -13336,59 +13431,55 @@ $script:PalClick = {
     $newPal = [string]$s.DataContext
     if ($newPal -ne $script:Palette) {
         $script:Palette = $newPal
-        Invoke-ThemeChange $script:Theme $s
+        Invoke-ThemeChange 'dark' $s
         Request-SaveSettings
     }
     Update-ThemePanel
 }
+$script:PalHover = { param($s, $e) Update-ThemePreview ([string]$s.DataContext) }
 
 function Build-PaletteButtons {
     $script:palGrid.Children.Clear()
-    $i = 0
     foreach ($key in $Palettes.Keys) {
         $p = $Palettes[$key]
+        $ac = [string]$p.AccentDark
         $btn = New-Object System.Windows.Controls.Button
-        $btn.Style = $window.FindResource('PalBtn')
+        $btn.Style = $window.FindResource('OrbBtn')
         $btn.DataContext = $key
-        if ($i % 2 -eq 0) { $btn.Margin = New-Object System.Windows.Thickness(0, 0, 4, 8) } else { $btn.Margin = New-Object System.Windows.Thickness(4, 0, 0, 8) }
-        $sp = New-Object System.Windows.Controls.StackPanel
-        $sp.Orientation = 'Horizontal'
-        # colour preview: a circle, left half = highlight colour, right half = background colour
-        $sw = New-Object System.Windows.Controls.Grid
-        $sw.Width = 18; $sw.Height = 18; $sw.FlowDirection = 'LeftToRight'
-        $sw.Margin = New-Object System.Windows.Thickness(0, 0, 10, 0)
-        $el = New-Object System.Windows.Shapes.Ellipse
-        [System.Windows.Media.Brush]$bg = New-ThemeBrush 'x' $p.W
-        [System.Windows.Media.Brush]$ln = New-ThemeBrush 'x' (Get-Mix $p.W $p.Hi 0.45)
-        $el.Fill = $bg; $el.Stroke = $ln; $el.StrokeThickness = 1
-        $half = New-Object System.Windows.Shapes.Path
-        $half.Data = [System.Windows.Media.Geometry]::Parse('M9,0.5 A8.5,8.5 0 0 0 9,17.5 Z')
-        [System.Windows.Media.Brush]$ac = New-ThemeBrush 'x' $p.AccentDark
-        $half.Fill = $ac
-        [void]$sw.Children.Add($el); [void]$sw.Children.Add($half)
-        $tb = New-Object System.Windows.Controls.TextBlock
-        if ($script:Lang -eq 'ar') { $tb.Text = $p.Ar } else { $tb.Text = $p.En }
-        $tb.VerticalAlignment = 'Center'; $tb.TextTrimming = 'CharacterEllipsis'
-        [void]$sp.Children.Add($sw); [void]$sp.Children.Add($tb)
-        $btn.Content = $sp
+        $btn.HorizontalAlignment = 'Center'
+        # the orb: a small light spot at the top-left, the colour, and a deeper edge (a glossy ball)
+        $g = New-Object System.Windows.Media.RadialGradientBrush
+        $g.GradientOrigin = New-Object System.Windows.Point(0.35, 0.3); $g.Center = New-Object System.Windows.Point(0.4, 0.35); $g.RadiusX = 0.7; $g.RadiusY = 0.7
+        [void]$g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-PalColor (Get-Mix $ac '#FFFFFF' 0.65)), 0.0)))
+        [void]$g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-PalColor $ac), 0.5)))
+        [void]$g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-PalColor (Get-Mix $ac '#000000' 0.35)), 1.0)))
+        $g.Freeze()
+        $btn.Background = $g
+        $btn.BorderBrush = New-PalBrush $ac
+        if ($script:Lang -eq 'ar') { $btn.ToolTip = $p.Ar } else { $btn.ToolTip = $p.En }
+        [System.Windows.Automation.AutomationProperties]::SetName($btn, [string]$btn.ToolTip)
         $btn.Add_Click($script:PalClick)
+        $btn.Add_MouseEnter($script:PalHover)
+        $btn.Add_GotKeyboardFocus($script:PalHover)
         [void]$script:palGrid.Children.Add($btn)
-        $i++
     }
     Update-ThemePanel
 }
+# leaving the orbs shows the active colour again
+$palGrid.Add_MouseLeave({ Update-ThemePreview $script:Palette })
 
 function Close-ThemePanel { $script:themeLayer.Visibility = 'Collapsed'; [void]$script:btnTheme.Focus() }
 $btnTheme.Add_Click({
         if ($script:themeLayer.Visibility -eq 'Visible') { Close-ThemePanel }
-        else { $script:menuLayer.Visibility = 'Collapsed'; Update-ThemePanel; $script:themeLayer.Visibility = 'Visible'; Start-PopIn ($window.FindName('themeCard')); [void]$script:btnModeDark.Focus() }
+        else {
+            $script:menuLayer.Visibility = 'Collapsed'; Update-ThemePanel; $script:themeLayer.Visibility = 'Visible'; Start-PopIn ($window.FindName('themeCard'))
+            foreach ($c in $script:palGrid.Children) { if ($c.Tag -eq 'sel') { [void]$c.Focus() } }
+        }
     })
 $themeLayer.Add_MouseDown({
         param($s, $e)
         if ($e.OriginalSource -eq $script:themeLayer) { Close-ThemePanel }
     })
-$btnModeDark.Add_Click({ param($s, $e) if ($script:Theme -ne 'dark') { Invoke-ThemeChange 'dark' $s; Request-SaveSettings }; Update-ThemePanel })
-$btnModeLight.Add_Click({ param($s, $e) if ($script:Theme -ne 'light') { Invoke-ThemeChange 'light' $s; Request-SaveSettings }; Update-ThemePanel })
 
 # The selected section's highlight sits behind the list and slides to the chosen section (instantly on resize/scroll/language)
 function Move-CatSelector {
