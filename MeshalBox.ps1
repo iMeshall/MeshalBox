@@ -3316,10 +3316,18 @@ Add-BootMark 'settings + paths'
         </Grid>
       </Border>
 
-      <!-- background of the app area: a soft glow in the theme colour from the top (static brush, built in Set-Theme).
-           It moves up with the list when scrolling, so it belongs to the top of the page and never sits over the cards. -->
+      <!-- background of the app area: a fine line grid that fades out from the top centre (static brush, built in Set-Theme).
+           The grid moves with the list while scrolling (by its own tile size, so it never runs out), which keeps it behind
+           the cards; the fade itself stays in place. -->
       <Grid Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True">
-        <Border x:Name="bgGlow" Background="{DynamicResource MainGlow}">
+        <Grid.OpacityMask>
+          <RadialGradientBrush Center="0.5,0.1" GradientOrigin="0.5,0.1" RadiusX="0.85" RadiusY="0.95">
+            <GradientStop Color="#FF000000" Offset="0"/>
+            <GradientStop Color="#59000000" Offset="0.75"/>
+            <GradientStop Color="#26000000" Offset="1"/>
+          </RadialGradientBrush>
+        </Grid.OpacityMask>
+        <Border x:Name="bgGlow" Background="{DynamicResource MainGrid}" Margin="0,0,0,-40">
           <Border.RenderTransform><TranslateTransform x:Name="bgGlowT"/></Border.RenderTransform>
         </Border>
       </Grid>
@@ -4015,14 +4023,17 @@ function Set-Theme {
         $window.Resources['WgLineL1'] = (& $mkLine '#99' $true);  $window.Resources['WgLineL2'] = (& $mkLine '#40' $true)
         $window.Resources['WgLineR1'] = (& $mkLine '#99' $false); $window.Resources['WgLineR2'] = (& $mkLine '#40' $false)
         Set-ThemeColor 'WgBtnEdge' ('#99' + $accR) $anim
-        # app area background: a soft glow from the top in the theme colour (static, frozen)
-        $rg = New-Object System.Windows.Media.RadialGradientBrush
-        $rg.Center = New-Object System.Windows.Point(0.5, -0.08); $rg.GradientOrigin = $rg.Center
-        $rg.RadiusX = 0.7; $rg.RadiusY = 0.55
-        $glowA = '#33'; if ($Name -eq 'light') { $glowA = '#22' }
-        $rg.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ($glowA + $accR)), 0)))
-        $rg.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $accR)), 0.7)))
-        $rg.Freeze(); $window.Resources['MainGlow'] = [System.Windows.Media.Brush]$rg
+        # app area background: a fine line grid, 40 px squares (static, frozen; Windows draws one tile and repeats it)
+        $lineC = '#0DFFFFFF'; if ($Name -eq 'light') { $lineC = '#0F000000' }
+        $pen = New-Object System.Windows.Media.Pen((New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj $lineC))), 1)
+        $geo = [System.Windows.Media.Geometry]::Parse('M0,0.5 L40,0.5 M0.5,0 L0.5,40')
+        $gd = New-Object System.Windows.Media.GeometryDrawing($null, $pen, $geo)
+        $db = New-Object System.Windows.Media.DrawingBrush($gd)
+        $db.TileMode = 'Tile'; $db.Stretch = 'None'
+        $db.Viewbox = New-Object System.Windows.Rect(0, 0, 40, 40); $db.ViewboxUnits = 'Absolute'
+        $db.Viewport = New-Object System.Windows.Rect(0, 0, 40, 40); $db.ViewportUnits = 'Absolute'
+        [System.Windows.Media.RenderOptions]::SetCachingHint($db, [System.Windows.Media.CachingHint]::Cache)
+        $db.Freeze(); $window.Resources['MainGrid'] = [System.Windows.Media.Brush]$db
         Set-ThemeColor 'WgBtnHover' ('#14' + $accR) $anim
     } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
@@ -9336,6 +9347,30 @@ $worker = {
         if ($mode -eq 'upgradeall') {
             $global:UpCount = 0
             $sync.Queue.Enqueue('ustart|all|')
+            # first: how many updates are there? (the table rows under winget's "-----" line; works in every Windows language)
+            $avail = -1
+            try {
+                $lst = @(& winget upgrade --accept-source-agreements --disable-interactivity 2>&1 | ForEach-Object { [string]$_ })
+                $sepAt = -1
+                for ($li = 0; $li -lt $lst.Count; $li++) { if ($lst[$li] -match '^\s*-{10,}\s*$') { $sepAt = $li; break } }
+                if ($sepAt -ge 0) {
+                    $avail = 0
+                    for ($li = $sepAt + 1; $li -lt $lst.Count; $li++) {
+                        $row = $lst[$li]
+                        if (-not $row.Trim()) { break }
+                        if ($row -match '^\s*\d+\s+\S') { break }                 # "2 upgrades available." closes the table
+                        if (([regex]::Matches($row, '\d+(\.\d+)+')).Count -ge 2) { $avail++ }   # installed + available version
+                    }
+                }
+                elseif (($LASTEXITCODE -eq 0) -or ($LASTEXITCODE -eq -1978335212)) { $avail = 0 }   # no table at all: nothing to update
+            } catch { $avail = -1 }
+            if ($avail -eq 0) {
+                $sync.Queue.Enqueue('log|all|No updates available - every app winget knows is already up to date.')
+                $sync.Queue.Enqueue('upcount|all|0')
+                $sync.Queue.Enqueue('done|all|-1978335189')
+                return
+            }
+            if ($avail -gt 0) { $sync.Queue.Enqueue("log|all|$avail update(s) available - updating...") }
             $code = Run-Winget 'winget upgrade --all --silent --accept-package-agreements --accept-source-agreements --disable-interactivity' 'all' 'upgrade'
             if ($sync.Cancel -and (@(0, -1978335189) -notcontains $code)) { $code = -999 }
             $sync.Queue.Enqueue("upcount|all|$($global:UpCount)")
@@ -13130,9 +13165,9 @@ function Request-CardWidth {
 }
 $svApps.Add_SizeChanged({ param($sender, $e) if ($e.WidthChanged) { Request-CardWidth } })
 $svApps.Add_ScrollChanged({ param($sender, $e) if ($e.ViewportWidthChange -ne 0) { Request-CardWidth } })
-# the top glow scrolls away with the list (a plain move of one frozen brush: no cost)
+# the background grid moves with the list (by less than one 40 px square, so it always covers the area): no redraw, no cost
 $script:BgGlowT = $window.FindName('bgGlowT')
-$svApps.Add_ScrollChanged({ param($sender, $e) if ($e.VerticalChange -ne 0) { try { $script:BgGlowT.Y = - [Math]::Min($sender.VerticalOffset, 2000) } catch { } } })
+$svApps.Add_ScrollChanged({ param($sender, $e) if ($e.VerticalChange -ne 0) { try { $script:BgGlowT.Y = - ($sender.VerticalOffset % 40) } catch { } } })
 $script:GridTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:GridTimer.Interval = [TimeSpan]::FromMilliseconds(16)
 $script:GridTimer.Add_Tick({
