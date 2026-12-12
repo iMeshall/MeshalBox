@@ -3316,17 +3316,18 @@ Add-BootMark 'settings + paths'
         </Grid>
       </Border>
 
-      <!-- background of the app area: a fine line grid that fades out from the top centre (static brush, built in Set-Theme).
-           It stays still while the list scrolls over it (moving it with the list made the lines shimmer). -->
+      <!-- background of the app area: a soft glow in the theme colour from the top, and fine diagonal lines over the whole
+           area (a little softer toward the bottom) (static brushes, built in Set-Theme; nothing moves) -->
       <Grid Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True">
-        <Grid.OpacityMask>
-          <RadialGradientBrush Center="0.5,0.1" GradientOrigin="0.5,0.1" RadiusX="0.85" RadiusY="0.95">
-            <GradientStop Color="#FF000000" Offset="0"/>
-            <GradientStop Color="#59000000" Offset="0.75"/>
-            <GradientStop Color="#26000000" Offset="1"/>
-          </RadialGradientBrush>
-        </Grid.OpacityMask>
-        <Border Background="{DynamicResource MainGrid}"/>
+        <Border Background="{DynamicResource MainGlow}"/>
+        <Border Background="{DynamicResource MainStripes}">
+          <Border.OpacityMask>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+              <GradientStop Color="#FF000000" Offset="0"/>
+              <GradientStop Color="#B3000000" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.OpacityMask>
+        </Border>
       </Grid>
       <Grid Grid.Column="1" Margin="18,16,6,0">
         <Grid.RowDefinitions>
@@ -4020,17 +4021,24 @@ function Set-Theme {
         $window.Resources['WgLineL1'] = (& $mkLine '#99' $true);  $window.Resources['WgLineL2'] = (& $mkLine '#40' $true)
         $window.Resources['WgLineR1'] = (& $mkLine '#99' $false); $window.Resources['WgLineR2'] = (& $mkLine '#40' $false)
         Set-ThemeColor 'WgBtnEdge' ('#99' + $accR) $anim
-        # app area background: a fine line grid, 40 px squares (static, frozen; Windows draws one tile and repeats it)
-        $lineC = '#0DFFFFFF'; if ($Name -eq 'light') { $lineC = '#0F000000' }
+        # app area background: glow from the top in the theme colour + fine diagonal lines (both static, frozen)
+        $rg = New-Object System.Windows.Media.RadialGradientBrush
+        $rg.Center = New-Object System.Windows.Point(0.5, -0.08); $rg.GradientOrigin = $rg.Center
+        $rg.RadiusX = 0.7; $rg.RadiusY = 0.55
+        $glowA = '#24'; if ($Name -eq 'light') { $glowA = '#1A' }
+        $rg.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ($glowA + $accR)), 0)))
+        $rg.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $accR)), 0.7)))
+        $rg.Freeze(); $window.Resources['MainGlow'] = [System.Windows.Media.Brush]$rg
+        $lineC = '#08FFFFFF'; if ($Name -eq 'light') { $lineC = '#0B000000' }
         $pen = New-Object System.Windows.Media.Pen((New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj $lineC))), 1)
-        $geo = [System.Windows.Media.Geometry]::Parse('M0,0.5 L40,0.5 M0.5,0 L0.5,40')
+        $geo = [System.Windows.Media.Geometry]::Parse('M0,16 L16,0 M-1,1 L1,-1 M15,17 L17,15')
         $gd = New-Object System.Windows.Media.GeometryDrawing($null, $pen, $geo)
         $db = New-Object System.Windows.Media.DrawingBrush($gd)
         $db.TileMode = 'Tile'; $db.Stretch = 'None'
-        $db.Viewbox = New-Object System.Windows.Rect(0, 0, 40, 40); $db.ViewboxUnits = 'Absolute'
-        $db.Viewport = New-Object System.Windows.Rect(0, 0, 40, 40); $db.ViewportUnits = 'Absolute'
+        $db.Viewbox = New-Object System.Windows.Rect(0, 0, 16, 16); $db.ViewboxUnits = 'Absolute'
+        $db.Viewport = New-Object System.Windows.Rect(0, 0, 16, 16); $db.ViewportUnits = 'Absolute'
         [System.Windows.Media.RenderOptions]::SetCachingHint($db, [System.Windows.Media.CachingHint]::Cache)
-        $db.Freeze(); $window.Resources['MainGrid'] = [System.Windows.Media.Brush]$db
+        $db.Freeze(); $window.Resources['MainStripes'] = [System.Windows.Media.Brush]$db
         Set-ThemeColor 'WgBtnHover' ('#14' + $accR) $anim
     } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
@@ -13317,6 +13325,7 @@ $txtSearch.Add_TextChanged({
         if ($script:txtSearch.Text.Length -gt 0) { $script:txtPlaceholder.Visibility = 'Collapsed' } else { $script:txtPlaceholder.Visibility = 'Visible' }
         if ($script:txtSearch.Text.Length -gt 0) { $script:btnClearSearch.Visibility = 'Visible'; $script:bdKbd.Visibility = 'Collapsed' } else { $script:btnClearSearch.Visibility = 'Collapsed'; $script:bdKbd.Visibility = 'Visible' }
         $script:WgExpandedQ = $null            # any change of the search text (also clearing it) folds WinGet results back behind the button
+        if ($script:txtSearch.Text.Trim().Length -eq 0) { try { Update-SearchCount $false 0 } catch { } }   # "36 results" goes at once with the text
         $script:SearchTimer.Stop(); $script:SearchTimer.Start()
     })
 
