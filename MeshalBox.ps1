@@ -3316,15 +3316,15 @@ Add-BootMark 'settings + paths'
         </Grid>
       </Border>
 
-      <!-- background of the app area: a soft glow in the theme colour from the top, and fine diagonal lines that fade out
-           toward the bottom (static brushes, built in Set-Theme; nothing moves) -->
+      <!-- background of the app area: a soft glow in the theme colour from the top, and fine diagonal lines over the whole
+           area (a little softer toward the bottom) (static brushes, built in Set-Theme; nothing moves) -->
       <Grid Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True">
         <Border Background="{DynamicResource MainGlow}"/>
         <Border Background="{DynamicResource MainStripes}">
           <Border.OpacityMask>
             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
               <GradientStop Color="#FF000000" Offset="0"/>
-              <GradientStop Color="#00000000" Offset="0.95"/>
+              <GradientStop Color="#B3000000" Offset="1"/>
             </LinearGradientBrush>
           </Border.OpacityMask>
         </Border>
