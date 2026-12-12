@@ -2415,7 +2415,7 @@ Add-BootMark 'settings + paths'
     </Style>
 
     <!-- Rounded button -->
-    <!-- small switch under the selection count: "Desktop shortcuts" (colours follow the theme) -->
+    <!-- small switch after the selected apps' icons (a thin divider, then the switch): "Desktop shortcuts" (colours follow the theme) -->
     <Style x:Key="DeskCheck" TargetType="CheckBox">
       <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
       <Setter Property="FontSize" Value="12"/>
@@ -2425,6 +2425,7 @@ Add-BootMark 'settings + paths'
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
             <StackPanel Orientation="Horizontal" Background="Transparent">
+              <Border Width="1" Height="22" Margin="0,0,14,0" Background="{DynamicResource BtnBorder}" VerticalAlignment="Center"/>
               <Border x:Name="track" Width="26" Height="14" CornerRadius="7" Background="{DynamicResource BtnBorder}" VerticalAlignment="Center">
                 <Ellipse x:Name="thumb" Width="10" Height="10" HorizontalAlignment="Left" Margin="2,0,0,0" Fill="{DynamicResource TextMuted}">
                   <Ellipse.RenderTransform><TranslateTransform x:Name="thumbT" X="0"/></Ellipse.RenderTransform>
@@ -3493,11 +3494,11 @@ Add-BootMark 'settings + paths'
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
               <TextBlock x:Name="txtSelMore" Foreground="{DynamicResource TextSec2}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" FlowDirection="LeftToRight"/>
+              <CheckBox x:Name="chkDesk" Style="{StaticResource DeskCheck}" Margin="16,0,0,0" VerticalAlignment="Center" IsChecked="True"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
               <TextBlock x:Name="txtProgress" Foreground="{DynamicResource TextSec2}" FontSize="12" TextTrimming="CharacterEllipsis"/>
               <TextBlock x:Name="txtPercent" Margin="8,0,0,0" Foreground="{DynamicResource TextSoft}" FontSize="12" FontWeight="SemiBold" FlowDirection="LeftToRight"/>
-              <CheckBox x:Name="chkDesk" Style="{StaticResource DeskCheck}" Margin="14,0,0,0" VerticalAlignment="Center" IsChecked="True"/>
             </StackPanel>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
