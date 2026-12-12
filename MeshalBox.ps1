@@ -1527,6 +1527,7 @@ $Strings = @{
         netLog        = 'Could not reach {0}: {1}. The app itself is fine; the connection failed ({2}).'
         srv403Log     = 'the maker''s download server ({0}) refuses downloads from your country or internet provider (403 Forbidden), from WinGet and from a browser alike. Your internet and MeshalBox are fine. It installs normally through a VPN; MeshalBox does not change your connection by itself.'
         srv404Log     = 'the download link on {0} no longer exists (404 Not Found). The maker removed this version; WinGet''s list usually gets the new link within a day or two. Try again later.'
+        hashLog       = 'the maker replaced the installer file and WinGet''s list still has the old file''s fingerprint, so WinGet refused it for safety. WinGet''s list is usually updated within a day; try again then.'
         netTitle      = 'Some downloads could not reach their server'
         netMsg        = 'Nothing is wrong with these apps. Their download server could not be reached from this network.'
         netTips       = 'What you can do:' + "`n" + [string][char]0x2022 + ' Make sure the internet is working, then press Try again.' + "`n" + [string][char]0x2022 + ' The site may be down for a while: try again later.'
@@ -1796,6 +1797,7 @@ $Strings = @{
         netLog        = 'تعذّر الوصول إلى {0}: {1}. البرنامج نفسه سليم، والمشكلة في الاتصال ({2}).'
         srv403Log     = 'خادم تنزيل الشركة ({0}) يمنع التنزيل من دولتك أو من مزوّد الإنترنت عندك (403 Forbidden)، سواء من WinGet أو من المتصفح. الإنترنت عندك وMeshalBox سليمان. يتثبّت عادي عند تشغيل VPN، وMeshalBox لا يغيّر اتصالك من تلقاء نفسه.'
         srv404Log     = 'رابط التنزيل على {0} لم يعد موجودًا (404 Not Found). الشركة حذفت هذا الإصدار، وعادةً تحدّث قائمة WinGet الرابط خلال يوم أو يومين. جرّب لاحقًا.'
+        hashLog       = 'الشركة استبدلت ملف التثبيت، وقائمة WinGet ما زال فيها بصمة الملف القديم، فرفضه WinGet للأمان. عادةً تتحدّث القائمة خلال يوم، جرّب بعدها.'
         netTitle      = 'بعض التنزيلات لم تصل إلى خادمها'
         netMsg        = 'لا توجد مشكلة في هذه البرامج. لم يتمكن الجهاز من الوصول إلى خادم تنزيلها من هذه الشبكة.'
         netTips       = 'ماذا تستطيع أن تفعل:' + "`n" + [string][char]0x2022 + ' تأكد أن الإنترنت يعمل، ثم اضغط «إعادة المحاولة».' + "`n" + [string][char]0x2022 + ' قد يكون الموقع متوقفًا مؤقتًا: جرّب لاحقًا.'
@@ -2385,6 +2387,40 @@ Add-BootMark 'settings + paths'
     </Style>
 
     <!-- Rounded button -->
+    <Style x:Key="BtnWgMore" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="Background" Value="{DynamicResource BtnBg}"/>
+      <Setter Property="Padding" Value="22,9"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}"
+                    BorderBrush="{DynamicResource WgBtnEdge}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+              <Border.RenderTransform><ScaleTransform x:Name="bS"/></Border.RenderTransform>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="b" Property="Background" Value="{DynamicResource WgBtnHover}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="b" Property="Opacity" Value="0.75"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.07"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.07"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.14"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.14"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="Btn" TargetType="Button">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
@@ -3315,7 +3351,19 @@ Add-BootMark 'settings + paths'
                 <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
             </ItemsControl>
-            <Button x:Name="btnMoreWg" Style="{StaticResource Btn}" Margin="0,6,0,24" HorizontalAlignment="Center" Visibility="Collapsed"/>
+            <!-- "More from WinGet": a double line on each side that fades out, the button in the middle (colours follow the theme) -->
+            <Grid x:Name="moreWgRow" Margin="0,14,0,26" MaxWidth="980" Visibility="Collapsed">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0" IsHitTestVisible="False">
+                <Border Height="1" Background="{DynamicResource WgLineL1}"/>
+                <Border Height="1" Margin="0,3,0,0" Background="{DynamicResource WgLineL2}"/>
+              </StackPanel>
+              <Button x:Name="btnMoreWg" Grid.Column="1" Style="{StaticResource BtnWgMore}"/>
+              <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False">
+                <Border Height="1" Background="{DynamicResource WgLineR1}"/>
+                <Border Height="1" Margin="0,3,0,0" Background="{DynamicResource WgLineR2}"/>
+              </StackPanel>
+            </Grid>
           </StackPanel>
         </ScrollViewer>
         <StackPanel x:Name="emptyPanel" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Visibility="Collapsed">
@@ -3476,7 +3524,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'btnModeDark', 'btnModeLight', 'txtModeDark', 'txtModeLight', 'txtAtmosphere', 'palGrid', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'moreWgRow', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -3889,6 +3937,20 @@ function Set-Theme {
         $f.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $accR)), 0.85)))
         $f.Freeze(); [System.Windows.Media.Brush]$fb = $f
         $window.Resources['CatSelFill'] = $fb
+        # "More from WinGet": the double lines fade in toward the button, the button edge is the theme colour
+        $mkLine = {
+            param([string]$aHex, [bool]$toRight)
+            $lb = New-Object System.Windows.Media.LinearGradientBrush
+            $lb.StartPoint = New-Object System.Windows.Point(0, 0); $lb.EndPoint = New-Object System.Windows.Point(1, 0)
+            $c0 = '#00' + $accR; $c1 = $aHex + $accR
+            if ($toRight) { $lb.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $c0), 0))); $lb.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $c1), 1))) }
+            else { $lb.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $c1), 0))); $lb.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $c0), 1))) }
+            $lb.Freeze(); return [System.Windows.Media.Brush]$lb
+        }
+        $window.Resources['WgLineL1'] = (& $mkLine '#99' $true);  $window.Resources['WgLineL2'] = (& $mkLine '#40' $true)
+        $window.Resources['WgLineR1'] = (& $mkLine '#99' $false); $window.Resources['WgLineR2'] = (& $mkLine '#40' $false)
+        Set-ThemeColor 'WgBtnEdge' ('#99' + $accR) $anim
+        Set-ThemeColor 'WgBtnHover' ('#14' + $accR) $anim
     } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
 
@@ -5523,7 +5585,7 @@ function Refresh-Grid {
     if (($list.Count -eq 0) -and (-not (($cat -eq 'MyPeripherals') -and $script:DevBusy))) { $script:emptyPanel.Visibility = 'Visible' } else { $script:emptyPanel.Visibility = 'Collapsed' }
     Update-DevScanUi
     $script:btnMoreWg.Content = $script:T.wgMore
-    if ($offerMore) { $script:btnMoreWg.Visibility = 'Visible' } else { $script:btnMoreWg.Visibility = 'Collapsed' }
+    if ($offerMore) { $script:moreWgRow.Visibility = 'Visible' } else { $script:moreWgRow.Visibility = 'Collapsed' }
 }
 
 function Update-InstalledCount {
@@ -6825,10 +6887,17 @@ $worker = {
                 if ($hitE) { return $hitE.FullName }
             }
             $exes = @(Get-ChildItem -LiteralPath $d -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch $badRx })
+            # named like the app: the exact name first (Autoruns.exe, not the console autorunsc.exe), else the shortest name
+            $byName = @()
             foreach ($e in $exes) {
                 $bn = Get-Norm ([System.IO.Path]::GetFileNameWithoutExtension($e.Name))
-                foreach ($k in $keys) { if ($bn.Length -ge 3 -and ($bn -eq $k -or $k.Contains($bn) -or $bn.Contains($k))) { return $e.FullName } }
+                foreach ($k in $keys) {
+                    if ($bn.Length -lt 3) { break }
+                    if ($bn -eq $k) { return $e.FullName }
+                    if ($k.Contains($bn) -or $bn.Contains($k)) { $byName += $e; break }
+                }
             }
+            if ($byName.Count -gt 0) { return (@($byName | Sort-Object { $_.Name.Length }, Name)[0]).FullName }
             # the description written inside the file ("Sysinternals Process Explorer"); of several such files the shortest
             # name is the main one (procexp.exe starts the right 64-bit / ARM copy by itself)
             $byDesc = @()
@@ -8791,6 +8860,129 @@ $worker = {
             return $null
         }
 
+        # ---- Sysinternals: WinGet's fingerprint is out of date ---------------------------------------------------------
+        # Microsoft replaces the Sysinternals zip files at the same address when it updates a tool, and WinGet's list keeps
+        # the old fingerprint for a day or two, so WinGet refuses the new file (hash mismatch). MeshalBox then takes the
+        # file itself from Microsoft's own site (download.sysinternals.com only) and, in place of the fingerprint, checks
+        # that EVERY program file inside is signed by Microsoft Corporation with a valid signature. One file that is not
+        # = nothing is installed. The tool is put in %LOCALAPPDATA%\Programs\Sysinternals\<tool> and listed in
+        # "Installed apps" (so MeshalBox sees it and can remove it; Windows Settings can remove it too).
+        function Install-SysinternalsDirect($app) {
+            $id = [string]$app.Id
+            if ($id -notmatch '^Microsoft\.Sysinternals\.([A-Za-z0-9]+)$') { return $null }
+            $tool = $Matches[1]
+            try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+            $sync.Queue.Enqueue("log|$id|WinGet's list still has the fingerprint of Microsoft's previous file - getting the file from Microsoft's site and checking Microsoft's digital signature instead...")
+            # the address winget uses (always on download.sysinternals.com)
+            $show = ''
+            try { $show = (& winget show --id $id --exact --source winget --accept-source-agreements --disable-interactivity 2>&1 | Out-String) } catch { }
+            $um = [regex]::Match($show, 'https://download\.sysinternals\.com/files/[A-Za-z0-9._\-]+\.zip')
+            if (-not $um.Success) { $sync.Queue.Enqueue("log|$id|Microsoft's download address was not found."); return $null }
+            $url = $um.Value
+            $work = Join-Path ([IO.Path]::GetTempPath()) ('MeshalBox_sysint_' + $tool)
+            Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+            [void](New-Item -ItemType Directory -Path $work -Force)
+            $zip = Join-Path $work ($tool + '.zip')
+            $unz = Join-Path $work 'files'
+            try {
+                $sync.Queue.Enqueue("log|$id|Downloading: $url")
+                $req = [Net.HttpWebRequest]::Create($url)
+                $req.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+                $req.Timeout = 30000; $req.ReadWriteTimeout = 60000
+                $resp = $req.GetResponse(); $total = [int64]$resp.ContentLength
+                if (($resp.ResponseUri.Host -ne 'download.sysinternals.com') -and ($resp.ResponseUri.Host -notmatch '(^|\.)microsoft\.com$')) { $resp.Close(); throw "unexpected server $($resp.ResponseUri.Host)" }
+                $inS = $resp.GetResponseStream(); $outS = [System.IO.File]::Create($zip)
+                try {
+                    $buf = New-Object byte[] 131072; $got = 0L; $last = 0.0
+                    while (($n = $inS.Read($buf, 0, $buf.Length)) -gt 0) {
+                        if ($sync.Cancel) { throw 'cancelled' }
+                        $outS.Write($buf, 0, $n); $got += $n
+                        if ($total -gt 0) { $fr = $got / $total; if (($fr - $last) -ge 0.01) { $last = $fr; $sync.Queue.Enqueue("prog|$id|" + ([double]$fr).ToString([Globalization.CultureInfo]::InvariantCulture)) } }
+                    }
+                } finally { $outS.Close(); $inS.Close(); $resp.Close() }
+                Add-Type -AssemblyName System.IO.Compression.FileSystem
+                [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $unz)
+            }
+            catch {
+                $sync.Queue.Enqueue("log|$id|Download from Microsoft failed: $($_.Exception.Message)")
+                Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+                return $null
+            }
+            # every program file must carry Microsoft's valid signature
+            $bins = @(Get-ChildItem -LiteralPath $unz -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^\.(exe|dll|sys)$' })
+            $bad = @()
+            foreach ($f in $bins) {
+                $sig = $null; try { $sig = Get-AuthenticodeSignature -LiteralPath $f.FullName } catch { }
+                $ok = $sig -and ([string]$sig.Status -eq 'Valid') -and $sig.SignerCertificate -and ([string]$sig.SignerCertificate.Subject -match 'O=Microsoft Corporation')
+                if (-not $ok) { $bad += $f.Name }
+            }
+            if (($bins.Count -eq 0) -or ($bad.Count -gt 0)) {
+                if ($bins.Count -eq 0) { $sync.Queue.Enqueue("log|$id|The file from Microsoft has no programs in it - nothing was installed.") }
+                else { $sync.Queue.Enqueue("log|$id|Not signed by Microsoft: $($bad -join ', ') - deleted, nothing was installed.") }
+                Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+                return $null
+            }
+            $sync.Queue.Enqueue("log|$id|All $($bins.Count) program file(s) are signed by Microsoft Corporation - installing...")
+            # put it in place
+            $dest = Join-Path $env:LOCALAPPDATA ('Programs\Sysinternals\' + $tool)
+            try {
+                if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction Stop }
+                [void](New-Item -ItemType Directory -Path $dest -Force)
+                Copy-Item -Path (Join-Path $unz '*') -Destination $dest -Recurse -Force -ErrorAction Stop
+            }
+            catch {
+                $sync.Queue.Enqueue("log|$id|Could not copy the files (is the tool open?): $($_.Exception.Message)")
+                Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+                return $null
+            }
+            Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+            # command-line tools: their folder goes on the user's PATH, like WinGet does
+            $onPath = $false
+            if ($app.Cli) {
+                try {
+                    $ek = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+                    $cur = [string]$ek.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+                    if (@($cur -split ';' | Where-Object { $_.TrimEnd('\') -ieq $dest }).Count -eq 0) {
+                        $nv = (($cur.TrimEnd(';') + ';' + $dest).TrimStart(';'))
+                        $ek.SetValue('Path', $nv, [Microsoft.Win32.RegistryValueKind]::ExpandString)
+                    }
+                    $ek.Close(); $onPath = $true
+                } catch { }
+            }
+            # listed in "Installed apps", with an uninstaller that removes the folder, the PATH entry and the entry itself
+            $main = $null
+            try {
+                $keys = @((Get-Norm ([string]$app.Name)), (Get-Norm $tool)) | Where-Object { $_.Length -ge 3 } | Select-Object -Unique
+                $main = Find-ExeInDir $app $dest @($keys) '(?i)unins|uninstall|setup|install|update|upgrade|crash|helper|repair|redist|vc_|dxsetup|elevat|report'
+            } catch { }
+            $ver = ''
+            if ($main) { try { $ver = [string]([System.Diagnostics.FileVersionInfo]::GetVersionInfo($main).ProductVersion) } catch { } }
+            $rk = 'MeshalBox_' + $id
+            $unScript = "`$ErrorActionPreference='SilentlyContinue'; Remove-Item -LiteralPath '" + $dest.Replace("'", "''") + "' -Recurse -Force; " +
+                "`$k=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment',`$true); if(`$k){`$p=[string]`$k.GetValue('Path','',[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); " +
+                "`$n=(@(`$p -split ';' | Where-Object { `$_ -and (`$_.TrimEnd('\') -ine '" + $dest.Replace("'", "''") + "') }) -join ';'); if(`$n -ne `$p){`$k.SetValue('Path',`$n,[Microsoft.Win32.RegistryValueKind]::ExpandString)}; `$k.Close()}; " +
+                "Remove-Item -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\" + $rk + "' -Recurse -Force"
+            $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($unScript))
+            $unCmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand ' + $enc
+            try {
+                $uk = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\Windows\CurrentVersion\Uninstall\' + $rk)
+                $uk.SetValue('DisplayName', [string]$app.Name)
+                $uk.SetValue('Publisher', 'Microsoft Corporation')
+                if ($ver) { $uk.SetValue('DisplayVersion', $ver) }
+                $uk.SetValue('InstallLocation', $dest)
+                if ($main) { $uk.SetValue('DisplayIcon', $main) }
+                $uk.SetValue('UninstallString', $unCmd)
+                $uk.SetValue('QuietUninstallString', $unCmd)
+                $uk.SetValue('NoModify', 1, [Microsoft.Win32.RegistryValueKind]::DWord)
+                $uk.SetValue('NoRepair', 1, [Microsoft.Win32.RegistryValueKind]::DWord)
+                $uk.SetValue('InstallDate', (Get-Date -Format 'yyyyMMdd'))
+                $uk.Close()
+            } catch { $sync.Queue.Enqueue("log|$id|Could not add it to Installed apps: $($_.Exception.Message)") }
+            $where = $dest; if ($onPath) { $where += ' (added to PATH)' }
+            $sync.Queue.Enqueue("log|$id|Installed from Microsoft's site: $where")
+            return 0
+        }
+
         function Remove-ByFallback($app, [bool]$tryName) {
             $id = [string]$app.Id
 
@@ -9607,6 +9799,13 @@ $worker = {
                 $dc = $null
                 try { $dc = Install-ByDirectDownload $app } catch { $sync.Queue.Enqueue("log|$($app.Id)|Direct download: $($_.Exception.Message)") }
                 if ($null -ne $dc) { $code = [int]$dc }
+            }
+            # Sysinternals: WinGet still has the fingerprint of Microsoft's previous file (hash mismatch) - the file comes
+            # from Microsoft's site instead and is accepted only when every program in it is signed by Microsoft
+            if (($code -eq -1978335215) -and ([string]$app.Id -like 'Microsoft.Sysinternals.*') -and -not $sync.Cancel) {
+                $sc = $null
+                try { $sc = Install-SysinternalsDirect $app } catch { $sync.Queue.Enqueue("log|$($app.Id)|Sysinternals direct install: $($_.Exception.Message)") }
+                if ($null -ne $sc) { $code = [int]$sc }
             }
 
             $sync.Queue.Enqueue("t|$($app.Id)|wg1|" + [DateTime]::UtcNow.Ticks)   # timing: winget (and any retry) finished
@@ -12538,6 +12737,7 @@ function Read-WorkQueue {
                     -4           { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.ddNotConfirmedLog) }
                     # the maker's download server answered, but refused (403) or the file is gone (404): not a network problem
                     -2145844845  { Set-Status $item 'st_failed'; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv403Log -f $hh)) }
+                    -1978335215  { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.hashLog) }
                     -2145844844  { Set-Status $item 'st_failed'; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv404Log -f $hh)) }
                     default      { Set-Status $item 'st_failed';  $r.fail++;    Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.failedCode -f $code)) }
                 }
