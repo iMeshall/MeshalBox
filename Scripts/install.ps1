@@ -375,35 +375,7 @@ function Invoke-MeshalBoxLauncher {
     Write-Host ''
 }
 
-# The classic console (conhost) cannot draw the colour gradients; Windows Terminal can. When this launcher was started from a
-# shortcut or the Run box (its console window exists only for MeshalBox) and Windows Terminal is on the PC, it opens itself
-# again in Windows Terminal and this window closes. When someone typed the command in a PowerShell window of their own, that
-# window is theirs: the launcher simply runs there.
-function Test-MeshalMoveToTerminal {
-    if ($env:WT_SESSION) { return $false }                       # already in Windows Terminal
-    if ($env:MESHALBOX_NO_WT) { return $false }                  # opened by this check already (never loop)
-    $wt = $null
-    try { $wt = (Get-Command 'wt.exe' -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source } catch { }
-    if (-not $wt) { return $false }                              # Windows 10 without Windows Terminal
-    # who started this PowerShell? Explorer = a shortcut or the Run box; a shell (cmd, PowerShell, Terminal) = typed by a person
-    $parentName = ''
-    try {
-        $me = Get-CimInstance Win32_Process -Filter ("ProcessId = " + $PID) -ErrorAction Stop
-        $parent = Get-CimInstance Win32_Process -Filter ("ProcessId = " + $me.ParentProcessId) -ErrorAction Stop
-        $parentName = ([string]$parent.Name).ToLowerInvariant()
-    } catch { return $false }
-    if ($parentName -ne 'explorer.exe') { return $false }
-    try {
-        $cmd = "irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps1 | iex"
-        $env:MESHALBOX_NO_WT = '1'
-        Start-Process -FilePath $wt -ArgumentList ('powershell.exe -NoProfile -Command "' + $cmd + '"') -ErrorAction Stop | Out-Null
-        return $true
-    } catch { return $false }
-    finally { Remove-Item Env:\MESHALBOX_NO_WT -ErrorAction SilentlyContinue }
-}
-
 function Start-MeshalBoxLauncher {
-    if (Test-MeshalMoveToTerminal) { return }                  # it continues in Windows Terminal; this window closes
     # the banner uses block characters: switch the console to UTF-8 while we run, then restore it
     $prevEnc = $null
     try { $prevEnc = [Console]::OutputEncoding; [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
