@@ -157,11 +157,11 @@ function Show-MbFrame {
             default { $ico = $script:MbDot; $ic = @(75, 85, 99);   $icF = 'DarkGray'; $tc = @(107, 114, 128); $tcF = 'DarkGray' }
         }
         $note = [string]$s.Note
-        $room = $in - 4 - $note.Length
+        $room = $in - 5 - $note.Length                                     # icon + two spaces (the tick is drawn a little wide)
         $txt = [string]$s.Text; if ($txt.Length -gt $room) { $txt = $txt.Substring(0, $room) }
         [Console]::Write('  '); Out-MbSeg ($script:MbV + ' ') $frameCol 'DarkGray'
         Out-MbSeg $ico $ic $icF
-        Out-MbSeg (' ' + $txt.PadRight($room)) $tc $tcF
+        Out-MbSeg ('  ' + $txt.PadRight($room)) $tc $tcF
         Out-MbSeg $note @(107, 114, 128) 'DarkGray'
         Out-MbSeg (' ' + $script:MbV) $frameCol 'DarkGray'; Out-MbEnd
     }
@@ -365,7 +365,7 @@ function Invoke-MeshalBoxLauncher {
     Set-MbStep 'admin' 'ok' $admNote; Set-MbPct 50; Show-MbFrame
     Show-MeshalLoadingBar $proc $statusFile
     Write-Host ''
-    [Console]::Write('  '); Out-MbSeg ($script:MbOk + ' MeshalBox is ready') @(52, 211, 153) 'Green'; Out-MbSeg ('  ' + [char]0x2014 + '  close its window to finish.') @(107, 114, 128) 'DarkGray'; Out-MbEnd
+    [Console]::Write('  '); Out-MbSeg ($script:MbOk + '  MeshalBox is ready') @(52, 211, 153) 'Green'; Out-MbSeg ('  ' + [char]0x2014 + '  close its window to finish.') @(107, 114, 128) 'DarkGray'; Out-MbEnd
     try { [Console]::CursorVisible = $true } catch { }
 
     # keep this console open until MeshalBox is closed, then say goodbye
