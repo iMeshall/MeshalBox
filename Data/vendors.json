@@ -3,7 +3,10 @@
   "note": "Official driver sources. Every link below was copied from the maker's own website; none is built from a model name.",
   "searchNote": "aliases (per vendor) and makerAliases (per maker): other spellings typed in the search box, e.g. Arabic. Typing a brand lists ALL its models; typing a model lists that model. Search only: device detection does not use them.",
   "makerDomains": {
-    "AJAZZ": "a-jazz.com"
+    "AJAZZ": "a-jazz.com",
+    "VXE": "atk.store",
+    "AKKO": "akkogear.com",
+    "Dareu": "dareu.com"
   },
   "makerAliases": {
     "AJAZZ": [
@@ -15,6 +18,35 @@
     "Ximeng": [
       "زيمنغ",
       "شيمنغ"
+    ],
+    "VXE": [
+      "vxe",
+      "في اكس اي"
+    ],
+    "AKKO": [
+      "akko",
+      "اكو",
+      "أكو"
+    ],
+    "Dareu": [
+      "dareu",
+      "داريو"
+    ],
+    "NIZ": [
+      "niz",
+      "نيز"
+    ],
+    "MACHENIKE": [
+      "machenike",
+      "ماشينيك"
+    ],
+    "FEKER": [
+      "feker",
+      "فيكر"
+    ],
+    "Skyloong": [
+      "skyloong",
+      "سكايلونغ"
     ]
   },
   "vendors": [
@@ -2598,9 +2630,2357 @@
           "kind": "mouse",
           "web": "https://hub.f.gg/"
         }
+      ]
+    },
+    {
+      "id": "redragon",
+      "name": "Redragon",
+      "domain": "redragonshop.com",
+      "page": "https://redragonshop.com/pages/software",
+      "hosts": [
+        "cdn.shopify.com",
+        "s3.us-east-1.amazonaws.com",
+        "s3.dualstack.us-east-1.amazonaws.com",
+        "storage.googleapis.com",
+        "shopify-delivery-app-storage.s3.amazonaws.com"
+      ],
+      "webHosts": [],
+      "aliases": [
+        "redragon",
+        "red dragon",
+        "ريدراجون",
+        "ريدراغون",
+        "ريد دراجون",
+        "ريد دراغون"
+      ],
+      "models": [
+        {
+          "name": "VIPER M925",
+          "kind": "mouse",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/REDRAGON%20M925%20Gaming%20Mouse.exe",
+          "alt": [
+            "M925"
+          ]
+        },
+        {
+          "name": "DARKING M619",
+          "kind": "mouse",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/REDRAGON%20M619%20Gaming%20Mouse.exe",
+          "alt": [
+            "M619"
+          ]
+        },
+        {
+          "name": "PRISM M997 PRO (1K Hz)",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_Redragon_M997-PR0-1K_Gaming_Mouse_Software.exe",
+          "alt": [
+            "M997 PRO"
+          ]
+        },
+        {
+          "name": "STEALTH M923",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_M923_Wired_Gaming_Mouse_Software.exe",
+          "alt": [
+            "M923"
+          ]
+        },
+        {
+          "name": "MIRAGE MAX M690",
+          "kind": "mouse",
+          "url": "https://s3.dualstack.us-east-1.amazonaws.com/s3.downloadcenter/Redragon%20M690-MAX%20Software.exe"
+        },
+        {
+          "name": "K1NG M916 PLUS (1K Hz)",
+          "kind": "mouse",
+          "url": "https://s3.dualstack.us-east-1.amazonaws.com/s3.downloadcenter/Redragon%20M916-PLUS%20Software.exe",
+          "alt": [
+            "M916 PLUS"
+          ]
+        },
+        {
+          "name": "NAGA M730",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M730-RGB_Software.exe",
+          "alt": [
+            "M730"
+          ]
+        },
+        {
+          "name": "EBONY M998 STD",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M998-STD-Software.exe",
+          "alt": [
+            "M998 STD"
+          ]
+        },
+        {
+          "name": "M602U-KS",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M602U-KS_Software.exe"
+        },
+        {
+          "name": "M815-STD",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_Redragon_M815-STD_Software.exe"
+        },
+        {
+          "name": "M816-PRO",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M816-PRO_Software.exe"
+        },
+        {
+          "name": "M617-LIT",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M617-LIT_Software.exe"
+        },
+        {
+          "name": "M914P-RGB-KS",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M914P-RGB-KS_Software.exe"
+        },
+        {
+          "name": "M816-STD",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M816-STD_Software.exe"
+        },
+        {
+          "name": "M915RGB-WL",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M915RGB_Software.exe"
+        },
+        {
+          "name": "M917",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M917_Software.exe"
+        },
+        {
+          "name": "M915",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0655/1289/8735/files/Redragon_M915-RGB.exe"
+        },
+        {
+          "name": "M910-KS",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M910KS_Software.rar"
+        },
+        {
+          "name": "M901K",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M901K_Software.exe"
+        },
+        {
+          "name": "M910-WS",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M910-WS_Software.exe"
+        },
+        {
+          "name": "M910W",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M910_W__Software.exe"
+        },
+        {
+          "name": "M901P-KS",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M901P-KS_Software.exe"
+        },
+        {
+          "name": "M914-RGB",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M914-RGB_Software.zip"
+        },
+        {
+          "name": "M815",
+          "kind": "mouse",
+          "url": "https://shopify-delivery-app-storage.s3.amazonaws.com/files/1a54a0-a5.myshopify.com/44947559547055/Redragon%20M815%20Gaming%20Mouse_%20Setup.exe"
+        },
+        {
+          "name": "M814RGB-PRO",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M814RGB-PRO_Software.exe"
+        },
+        {
+          "name": "M815 PRO",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M815-PRO_Software.exe"
+        },
+        {
+          "name": "Sniper Pro M801P-RGB",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M801P-RGB_Software.exe",
+          "alt": [
+            "M801P-RGB"
+          ]
+        },
+        {
+          "name": "M812-RGB",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_M812-RGB_Software.exe"
+        },
+        {
+          "name": "M801",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M801-RGB_Software.exe"
+        },
+        {
+          "name": "M614",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M614_Software.exe"
+        },
+        {
+          "name": "M694",
+          "kind": "mouse",
+          "url": "https://shopify-delivery-app-storage.s3.amazonaws.com/files/1a54a0-a5.myshopify.com/44947582124207/Redragon%C2%A0M694-RGB%2020240914.exe"
+        },
+        {
+          "name": "M602W",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M602W_software.exe"
+        },
+        {
+          "name": "M602KS",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M602KS_Software.exe"
+        },
+        {
+          "name": "M602A-RGB",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon-M602A-RGB_Software.exe"
+        },
+        {
+          "name": "PREDATOR M612",
+          "kind": "mouse",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/REDRAGON%20Gaming%20Mouse.exe"
+        },
+        {
+          "name": "PREDATOR M612 PRO",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_Redragon_M612RGB-PRO_v1.0.0.4_2024.05.30_setup.exe",
+          "alt": [
+            "M612 PRO"
+          ]
+        },
+        {
+          "name": "TRIDENT M616",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M616-RGB_Setup_V1.0.5_20241028_V1.exe",
+          "alt": [
+            "M616"
+          ]
+        },
+        {
+          "name": "AZZMACH M618 (1K HZ)",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M618_Wired_Setup_V1.0.5_20250426.exe",
+          "alt": [
+            "M618"
+          ]
+        },
+        {
+          "name": "GAINER M656 MAX",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M656_Setup_v1.1_20220408.zip",
+          "alt": [
+            "M656 MAX"
+          ]
+        },
+        {
+          "name": "MIRAGE M690 PRO",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M690-PRO_Setup_v1.0_20221125.zip",
+          "alt": [
+            "M690 PRO"
+          ]
+        },
+        {
+          "name": "VAMPIRE ELITE M686",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M686_gaming_mouse.zip",
+          "alt": [
+            "M686"
+          ]
+        },
+        {
+          "name": "TRIDENT M693",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_M693-RGB_Setup_v1.0_20221013_2910-B_TX_V3_CX52850_P3104.zip"
+        },
+        {
+          "name": "TRIDENT M693 LIT",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M693RGB-LIT_v1.0.0.43_2025.04.23_setup.exe",
+          "alt": [
+            "M693 LIT"
+          ]
+        },
+        {
+          "name": "CHAZZIS M695",
+          "kind": "mouse",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/REDRAGON%20M695%20Gaming%20Mouse_20250618.rar",
+          "alt": [
+            "M695"
+          ]
+        },
+        {
+          "name": "COBRA M711",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_Gaming_Mouse_20220728_V1058.rar"
+        },
+        {
+          "name": "COBRA-FPS M711-FPS",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_Gaming_Mouse_20220728_V1058.rar",
+          "alt": [
+            "M711-FPS"
+          ]
+        },
+        {
+          "name": "INVADER M719",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_Gaming_Mouse_20220728_V1058.rar"
+        },
+        {
+          "name": "VAMPIRE M720",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_Gaming_Mouse_20220728_V1058.rar",
+          "alt": [
+            "M720"
+          ]
+        },
+        {
+          "name": "INVADER M719 PRO",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M719RGB-PRO_Setup_v3.1_20230519.zip",
+          "alt": [
+            "M719 PRO"
+          ]
+        },
+        {
+          "name": "LONEWOLF2 M721-PRO",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_Gaming_Mouse_20220728_V1058.rar",
+          "alt": [
+            "M721-PRO"
+          ]
+        },
+        {
+          "name": "BULLSEYE M806",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_M806_Gaming_Mouse_20220728_V1058.rar"
+        },
+        {
+          "name": "K1NG M724 (1K Hz)",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/M724_Gaming_Mouse.exe",
+          "alt": [
+            "M724"
+          ]
+        },
+        {
+          "name": "BULLSEYE M806 PRO",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M806RGB-PRO_Setup_v1.0_20230506.zip",
+          "alt": [
+            "M806 PRO"
+          ]
+        },
+        {
+          "name": "STORM M808",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_Gaming_Mouse_20220728_V1058.rar"
+        },
+        {
+          "name": "STORM M808-N (No Backlit)",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_Gaming_Mouse_20220728_V1058.rar",
+          "alt": [
+            "M808-N"
+          ]
+        },
+        {
+          "name": "STORM PRO M808 RGB Wireless",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M808_2.4G_Software.zip",
+          "alt": [
+            "M808 RGB WIRELESS"
+          ]
+        },
+        {
+          "name": "TAIPAN PRO M810",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M810RGB-PRO_Setup_v3.1_20220523.exe",
+          "alt": [
+            "M810"
+          ]
+        },
+        {
+          "name": "AATROX M811",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_Gaming_Mouse_20220728_V1058.rar"
+        },
+        {
+          "name": "AATROX M811 PRO",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M811RGB-PRO_Software.exe",
+          "alt": [
+            "M811 PRO"
+          ]
+        },
+        {
+          "name": "RIND M813",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/M813-RGB_Gaming_Mouse_20231018_2_2972-A_HT560_P3333.rar",
+          "alt": [
+            "M813"
+          ]
+        },
+        {
+          "name": "KLYAMOOR M817",
+          "kind": "mouse",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/REDRAGON%20M817%20Gaming%20Mouse.exe",
+          "alt": [
+            "M817"
+          ]
+        },
+        {
+          "name": "IMPACT M908",
+          "kind": "mouse",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/REDRAGON%20Gaming%20Mouse.exe"
+        },
+        {
+          "name": "IMPACT M908 SE",
+          "kind": "mouse",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/REDRAGON%20M908WB%20Gaming%20Mouse.exe",
+          "alt": [
+            "M908 SE"
+          ]
+        },
+        {
+          "name": "IMPACT ELITE M913",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/M913_Gaming_Mouse_Software.exe",
+          "alt": [
+            "M913"
+          ]
+        },
+        {
+          "name": "K1NG M916 (2.4Ghz Wireless)",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M916-2.4G_Wireless_software.zip"
+        },
+        {
+          "name": "K1NG M916 STD (1K Hz)",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/M916-STD-1K_3-Mode_Mouse_v1.0.0.43_2024.10.26.exe",
+          "alt": [
+            "M916 STD"
+          ]
+        },
+        {
+          "name": "K1NG M916 PRO 4K",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M916-PRO-4K_v1.0.0.4_2023.11.29_setup_2986-G1_nRF52833_P3395.zip",
+          "alt": [
+            "M916 PRO 4K"
+          ]
+        },
+        {
+          "name": "K1NG M916 PRO 1K",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M916-PRO-1K_v1.0.0.4_2023.11.29_setup_2986-B_CX52850P_P3395_1.zip",
+          "alt": [
+            "M916 PRO 1K"
+          ]
+        },
+        {
+          "name": "K1NG M916 ULT (8K Hz)",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M916-ULT_Gaming_Mouse_setup_v1.0.0.43_2025.01.10_V1.rar",
+          "alt": [
+            "M916 ULT"
+          ]
+        },
+        {
+          "name": "K1NG MAX M918 PRO (1KHz)",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M918-PRO_4025_2986-B1_TX_V2_CX52850E_P3395_1.exe",
+          "alt": [
+            "M918 PRO"
+          ]
+        },
+        {
+          "name": "K1NG M916 LIT (1K Hz)",
+          "kind": "mouse",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/Redragon%20M916-LIT-1K.exe",
+          "alt": [
+            "M916 LIT"
+          ]
+        },
+        {
+          "name": "LEGEND CHROMA M990",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/M990-RGB-1_REDRAGON_Gaming_Mouse_20220323_V1052.rar",
+          "alt": [
+            "M990"
+          ]
+        },
+        {
+          "name": "M991 Wireless FPS",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M991_Setup_v3.1_20210916.exe"
+        },
+        {
+          "name": "AZZINOTH M921",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_M921-RGB_Gaming_Mouse.exe",
+          "alt": [
+            "M921"
+          ]
+        },
+        {
+          "name": "SABER M922 PRO (1K Hz)",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/M922-PRO-1K_Gaming_Mouse_v1.0.0.43_2025.01.15.exe",
+          "alt": [
+            "M922 PRO"
+          ]
+        },
+        {
+          "name": "K1NG M996 (8K Hz)",
+          "kind": "mouse",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/REDRAGON%20M996%20Setup%282987%284005-C%29%28VS09M52A%2BP3395%2B8K%29.exe",
+          "alt": [
+            "M996"
+          ]
+        },
+        {
+          "name": "FYZU M995",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M995_Wired.rar",
+          "alt": [
+            "M995"
+          ]
+        },
+        {
+          "name": "WOKI M994",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_M994_Setup_20221103.rar",
+          "alt": [
+            "M994"
+          ]
+        },
+        {
+          "name": "APEX-HIVE K774 PRO",
+          "kind": "keyboard",
+          "url": "https://s3.dualstack.us-east-1.amazonaws.com/s3.downloadcenter/Redragon%20APEX-HIVE%20%20K774-WL%20Software.exe",
+          "alt": [
+            "K774 PRO"
+          ]
+        },
+        {
+          "name": "HORUS K618 HE",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K618RGB-M_Software.zip",
+          "alt": [
+            "K618 HE"
+          ]
+        },
+        {
+          "name": "EISA K768 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K768_PRO_Software.exe",
+          "alt": [
+            "K768 PRO"
+          ]
+        },
+        {
+          "name": "SHIVA K525 MAX",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K525RGB-MAX_Software.zip",
+          "alt": [
+            "K525 MAX"
+          ]
+        },
+        {
+          "name": "TRUNDLE K668 Wireless",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K668WBO-WL_Software.exe",
+          "alt": [
+            "K668 WIRELESS"
+          ]
+        },
+        {
+          "name": "CASTOR K631 HE",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon-_K631_RGB-Software.exe",
+          "alt": [
+            "K631 HE"
+          ]
+        },
+        {
+          "name": "VATA K580 HE",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K580-Magnetic_Keyboard_Software.zip",
+          "alt": [
+            "K580 HE"
+          ]
+        },
+        {
+          "name": "VOLCANO K526 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K526-PRO_3_Modes_Membrane_Keyboard_Software.zip",
+          "alt": [
+            "K526 PRO"
+          ]
+        },
+        {
+          "name": "FIZZ K617 HE",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K617RGB-M_Installer_V2.06.04.exe",
+          "alt": [
+            "K617 HE"
+          ]
+        },
+        {
+          "name": "ANTONIUM K745 HE",
+          "kind": "keyboard",
+          "url": "https://s3.dualstack.us-east-1.amazonaws.com/s3.downloadcenter/Redragon%20K745%20HE%20Software.zip",
+          "alt": [
+            "K745 HE"
+          ]
+        },
+        {
+          "name": "K552-KR",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K552-KR_Software.exe"
+        },
+        {
+          "name": "ABYSSAL K758",
+          "kind": "keyboard",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/Redragon%20K758RGB.exe",
+          "alt": [
+            "K758"
+          ]
+        },
+        {
+          "name": "K552P-KR EU",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K552P-KR_EU_UK_Software.exe"
+        },
+        {
+          "name": "K681-SP",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K681SP-Software.exe"
+        },
+        {
+          "name": "K708GGB-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://storage.googleapis.com/shopify-delivery-app-production-internal/1a54a0-a5.myshopify.com/44762109116591/Redragon%20K708GGB-RGB-PRO.exe"
+        },
+        {
+          "name": "K725SP-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K725SP-RGB-PRO_Software.exe"
+        },
+        {
+          "name": "K725GBP-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K725GBP-RGB-PRO_Software.exe"
+        },
+        {
+          "name": "K688SP-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K688-RGB-PRO_Software_dc9f8bba-8bee-4c9b-82df-81dc360290ff.exe"
+        },
+        {
+          "name": "K708WLB-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://storage.googleapis.com/shopify-delivery-app-production-internal/1a54a0-a5.myshopify.com/45449532244143/Redragon%20K708WLB-RGB-PRO.exe"
+        },
+        {
+          "name": "K708AK-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://storage.googleapis.com/shopify-delivery-app-production-internal/1a54a0-a5.myshopify.com/44544502366383/Redragon%20K708AK-RGB-PRO.exe"
+        },
+        {
+          "name": "K746-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K746-RGB-PRO_Software.exe"
+        },
+        {
+          "name": "K671-KS",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K671-KS_Software.exe"
+        },
+        {
+          "name": "K725LBY-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K725-RGB-PRO_Software.exe"
+        },
+        {
+          "name": "K636LGR-KR",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K636LGR-KR_Software.exe"
+        },
+        {
+          "name": "K738-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K738-RGB-PRO_Software.exe"
+        },
+        {
+          "name": "K734WCG-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K734WCG-RGB-PRO_Software.exe"
+        },
+        {
+          "name": "K503",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K503_Software.exe"
+        },
+        {
+          "name": "K734BWG-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K734BWG-RGB-PRO_Software.exe"
+        },
+        {
+          "name": "K734SP-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K734SP-RGB-PRO_Software.exe"
+        },
+        {
+          "name": "K713RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0655/1289/8735/files/Redragon_K713RGB-PRO_Setup_v2.0_20241007.exe"
+        },
+        {
+          "name": "K517RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K517RGB-PRO_Software.exe"
+        },
+        {
+          "name": "K732SP & K732MC-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K732SP_K732MC-RGB-PRO_Software.exe"
+        },
+        {
+          "name": "K636CLO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K636CLO-Software.exe"
+        },
+        {
+          "name": "K721WRB-RGB",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0655/1289/8735/files/K721WRB-RGB_TOOL.zip"
+        },
+        {
+          "name": "K629",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K629-Software.exe"
+        },
+        {
+          "name": "K636GLR",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K636GLR-Software.exe"
+        },
+        {
+          "name": "K688GB-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K688-RGB-PRO_Software.exe"
+        },
+        {
+          "name": "K664",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K664-Software.exe"
+        },
+        {
+          "name": "K633RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K633RGB-Software.exe"
+        },
+        {
+          "name": "K671",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K671_Software.exe"
+        },
+        {
+          "name": "K552P-KB",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K552P-K_Software.exe"
+        },
+        {
+          "name": "K565-US",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K565-US_Software.exe"
+        },
+        {
+          "name": "K552-KRS",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K552-KRS_Software.exe"
+        },
+        {
+          "name": "K681",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K681_Software.exe"
+        },
+        {
+          "name": "K684",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K684WB-RGB-PRO_Software.exe"
+        },
+        {
+          "name": "K599-KRS",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K599-KRS_Software.exe"
+        },
+        {
+          "name": "K636GLR-R",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K636GLR-R_Software.zip"
+        },
+        {
+          "name": "K708-RGB-PRO",
+          "kind": "keyboard",
+          "url": "https://storage.googleapis.com/shopify-delivery-app-production-internal/1a54a0-a5.myshopify.com/46308586225839/Redragon%20K708-RGB-PRO.exe"
+        },
+        {
+          "name": "K633CGO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K633CGO-Software.exe"
+        },
+        {
+          "name": "K629-RGB",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K629-RGB_Software.zip"
+        },
+        {
+          "name": "K565-RGB 104-Key",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K565-RGB104_Software.zip"
+        },
+        {
+          "name": "SHIVA K516",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K516-RGB_setup_1.0.4.2.exe"
+        },
+        {
+          "name": "SHIVA K522",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K522-RGB_setup_1.0.4.1.zip",
+          "alt": [
+            "K522"
+          ]
+        },
+        {
+          "name": "SHIVA K516 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K516RGB-PRO_setup_1.0.4.3.exe",
+          "alt": [
+            "K516 PRO"
+          ]
+        },
+        {
+          "name": "SHIVA LITE K525",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K525-RGB_setup_1.0.4.3.exe"
+        },
+        {
+          "name": "DRACONIC K530 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K530RGB_Pro_Setup_V1.3_20221025.exe",
+          "alt": [
+            "K530 PRO"
+          ]
+        },
+        {
+          "name": "DEVARAJAS K556 SE",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K556RGB_Mechanical_Keyboard_5d6e4784-4d9f-4604-8bd4-585c64575a51.exe",
+          "alt": [
+            "K556 SE"
+          ]
+        },
+        {
+          "name": "DEVARAJAS K556",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K556RGB_Mechanical_Keyboard.exe"
+        },
+        {
+          "name": "DEVARAJAS K556 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K556SP-RGB-PRO_Setup_v2.0_20251119.zip",
+          "alt": [
+            "K556 PRO"
+          ]
+        },
+        {
+          "name": "DHARMA K556 HE",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K556BP-RGB-M_magnetic_switch_keyboard_Installer_V2.06.01.exe",
+          "alt": [
+            "K556 HE"
+          ]
+        },
+        {
+          "name": "DITI K585 HE",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K585RGB-M_Installer_V2.06.02_V1.exe",
+          "alt": [
+            "K585 HE"
+          ]
+        },
+        {
+          "name": "DITI K585",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/New_version-Redragon_K585RGB_Keyboard.exe"
+        },
+        {
+          "name": "FIZZ K617",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K617-RGB_Setup.exe"
+        },
+        {
+          "name": "FIZZ K617 (Magnetic Switch)",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/REDRAGON_K617M_Keyboard_Installer_V2.04.03.zip"
+        },
+        {
+          "name": "HORUS K618",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K618RGB-PRO_Setup_v2.0_20231201.exe"
+        },
+        {
+          "name": "HORUS TKL K621",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K621-RGB_Setup_V1.6.6_20211106.exe",
+          "alt": [
+            "K621"
+          ]
+        },
+        {
+          "name": "CASTOR K631",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K631-RGB_Wired_Software.zip"
+        },
+        {
+          "name": "GAREN K656 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K656_Software.zip",
+          "alt": [
+            "K656 PRO"
+          ]
+        },
+        {
+          "name": "CASTOR K631 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K631RGB-PRO_Setup_V1.6.9_20220730.zip",
+          "alt": [
+            "K631 PRO"
+          ]
+        },
+        {
+          "name": "TRUNDLE K668",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K668WBO-RGB_Setup_V1.6.6_20230612.exe"
+        },
+        {
+          "name": "UCAL K673 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K673RGB-PRO_Setup_v2.0_20240910.exe",
+          "alt": [
+            "K673 PRO"
+          ]
+        },
+        {
+          "name": "UCAL MAX K673",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K673MAX-PRO_Setup_v2.0_20240910.exe"
+        },
+        {
+          "name": "UCAL K673 HE",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K673WB-RGB-M_magnetic_switch_keyboard_Installer_V2.06.01.exe",
+          "alt": [
+            "K673 HE"
+          ]
+        },
+        {
+          "name": "EISA K686 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K686-RGB-PRO_Setup_v2.0_20240110.exe",
+          "alt": [
+            "K686 PRO"
+          ]
+        },
+        {
+          "name": "EISA K686 HE",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K686BG-RGB-M_magnetic_switch_keyboard_Installer_V2.06.01.exe",
+          "alt": [
+            "K686 HE"
+          ]
+        },
+        {
+          "name": "PENUMBRA K687",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K687-RGB_Setup_v2.0_20250304.exe"
+        },
+        {
+          "name": "PENUMBRA K687 HE",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K687SP-RGB-M_Installer_V2.06.02.exe",
+          "alt": [
+            "K687 HE"
+          ]
+        },
+        {
+          "name": "PENUMBRA K687 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K687GG-RGB-PRO_Setup_v2.0_20241011_1.exe",
+          "alt": [
+            "K687 PRO"
+          ]
+        },
+        {
+          "name": "WYVERN K689",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K689-RGB_Setup_v2.0_20240910.exe"
+        },
+        {
+          "name": "WYVERN K689 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K689-RGB-PRO_Setup_v2.0_20240925.exe",
+          "alt": [
+            "K689 PRO"
+          ]
+        },
+        {
+          "name": "STAR BLADE K707",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K707-RGB_Setup_v2.0_20241011.exe"
+        },
+        {
+          "name": "STAR BLADE K707 HE",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K707-RGB-M_Installer_V2.06.02.exe",
+          "alt": [
+            "K707 HE"
+          ]
+        },
+        {
+          "name": "STAR BLADE K707 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K707-RGB-PRO_Setup_v2.0_20241010.exe",
+          "alt": [
+            "K707 PRO"
+          ]
+        },
+        {
+          "name": "NOVA K709",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K709-RGB_Setup_V1.6.6_20240722.exe"
+        },
+        {
+          "name": "AETHER K706 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K706RGB-PRO_Setup_V1.6.6_20240509_4891b705-3a6e-4d32-aa9d-75cfbaceee4d.exe",
+          "alt": [
+            "K706 PRO"
+          ]
+        },
+        {
+          "name": "NOVA K709 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K709-RGB-PRO_Setup_V1.6.6_20240729.exe",
+          "alt": [
+            "K709 PRO"
+          ]
+        },
+        {
+          "name": "ARTEMIS K719 PRO",
+          "kind": "keyboard",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/K719-RGB-PRO.exe",
+          "alt": [
+            "K719 PRO"
+          ]
+        },
+        {
+          "name": "CAESURA K718",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K718GB-R_Setup_V1.0_20241104.exe",
+          "alt": [
+            "K718"
+          ]
+        },
+        {
+          "name": "BEHEMOTH K724 PRO",
+          "kind": "keyboard",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/Redragon%C2%A0K724-RGB-PRO.exe",
+          "alt": [
+            "K724 PRO"
+          ]
+        },
+        {
+          "name": "IRONGUARD K722",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K722-RGB_Setup_v2.0_20241119_1_V1.exe"
+        },
+        {
+          "name": "IRONGUARD K722 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K722-RGB-PRO_Setup_v2.0_20241127_1_V1.exe",
+          "alt": [
+            "K722 PRO"
+          ]
+        },
+        {
+          "name": "ECLIPSE K720 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K720-RGB-PRO_Setup_v2.0_20241008_420843cf-2518-493b-a14e-043d8e96c127.exe",
+          "alt": [
+            "K720 PRO"
+          ]
+        },
+        {
+          "name": "ANTONIUM K728 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K728WBB-RGB-PRO_Setup_V1.6.7_20241202_1_V1.exe",
+          "alt": [
+            "K728 PRO"
+          ]
+        },
+        {
+          "name": "OTIIM K729",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K729WBP-RGB_Setup_v2.0_20250606.exe"
+        },
+        {
+          "name": "OTIIM K729 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K729-RGB-PRO_Setup_v2.0_20250507_1.exe",
+          "alt": [
+            "K729 PRO"
+          ]
+        },
+        {
+          "name": "GHOSTBLADE K735",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K735-RGB_MAGNETIC_GAMING_KEYBOARD_Installer_V2.06.01.exe",
+          "alt": [
+            "K735"
+          ]
+        },
+        {
+          "name": "NEPHRITE K736 PRO",
+          "kind": "keyboard",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/K736-PRO-M_setup_2.1.91%28WIN20250225%29.exe",
+          "alt": [
+            "K736 PRO"
+          ]
+        },
+        {
+          "name": "URANUS K737 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K737B-RGB-PRO_Setup_v2.0_20250522.exe",
+          "alt": [
+            "K737 PRO"
+          ]
+        },
+        {
+          "name": "DHARMA K740 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K740BP-RGB-PRO_Setup_v2.0_20250515.exe",
+          "alt": [
+            "K740 PRO"
+          ]
+        },
+        {
+          "name": "DHARMA K740",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K740BG-RGB_Setup_v2.0_20250604.exe"
+        },
+        {
+          "name": "ANTONIUM K743 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K743-RGB-PRO_Setup_v2.0_20250409.exe",
+          "alt": [
+            "K743 PRO"
+          ]
+        },
+        {
+          "name": "ANTONIUM K745 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K745-RGB-PRO_Setup_v2.0_20250523.exe",
+          "alt": [
+            "K745 PRO"
+          ]
+        },
+        {
+          "name": "ANTONIUM K745",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K745-RGB_Wired_Setup_v2.0_20251027.exe"
+        },
+        {
+          "name": "FAYE K744 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K744-RGB-PRO_Setup_v2.0_20250604.exe",
+          "alt": [
+            "K744 PRO"
+          ]
+        },
+        {
+          "name": "WYVERN K761 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0012/4957/4961/files/Redragon_K761-RGB-PRO_Setup_v2.0_20260119.exe",
+          "alt": [
+            "K761 PRO"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lamzu",
+      "name": "LAMZU",
+      "domain": "lamzu.com",
+      "page": "https://lamzu.com/pages/download",
+      "hosts": [
+        "download.s21i.co99.net",
+        "cdn.shopify.com"
+      ],
+      "webHosts": [],
+      "aliases": [
+        "lamzu",
+        "لامزو",
+        "لامزوو"
+      ],
+      "models": [
+        {
+          "name": "MAYA X V2",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/34008927/0/0/ABUIABBQGAAgt9ud1gYogOmpyQM.rar"
+        },
+        {
+          "name": "MAYA S V2",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/34008927/0/0/ABUIABBQGAAgt9ud1gYogOmpyQM.rar"
+        },
+        {
+          "name": "ORCUS",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/34008927/0/0/ABUIABBQGAAgt9ud1gYogOmpyQM.rar"
+        },
+        {
+          "name": "THORN V2",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/34008927/0/0/ABUIABBQGAAgt9ud1gYogOmpyQM.rar"
+        },
+        {
+          "name": "MAYA X",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/34008927/0/0/ABUIABBQGAAgt9ud1gYogOmpyQM.rar"
+        },
+        {
+          "name": "TACHI",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/34008927/0/0/ABUIABBQGAAgt9ud1gYogOmpyQM.rar"
+        },
+        {
+          "name": "INCA",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/34008927/0/0/ABUIABBQGAAgt9ud1gYogOmpyQM.rar"
+        },
+        {
+          "name": "PARO AURORA",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/34008927/0/0/ABUIABBQGAAgt9ud1gYogOmpyQM.rar"
+        },
+        {
+          "name": "REJECT MAYA",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/34008927/0/0/ABUIABBQGAAgt9ud1gYogOmpyQM.rar"
+        },
+        {
+          "name": "MAYA [Champion Edition]",
+          "kind": "mouse",
+          "url": "https://download.s21i.co99.net/34008927/0/0/ABUIABBQGAAgt9ud1gYogOmpyQM.rar"
+        },
+        {
+          "name": "MAYA DOODLE",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0581/9675/4466/files/LAMZU_CRYSTAL_WIRELESS_v2.1.0.43_2025.04.18.exe"
+        },
+        {
+          "name": "ATLANTIS MINI [Champion Edition]",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0581/9675/4466/files/LAMZU_CRYSTAL_WIRELESS_v2.1.0.43_2025.04.18.exe"
+        },
+        {
+          "name": "LAMZU + FNATIC MAYA 8K",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0581/9675/4466/files/LAMZU_CRYSTAL_WIRELESS_v2.1.0.43_2025.04.18.exe"
+        },
+        {
+          "name": "PARO",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0581/9675/4466/files/LAMZU_CRYSTAL_WIRELESS_v2.1.0.43_2025.04.18.exe"
+        },
+        {
+          "name": "ATLANTIS MINI PRO/4K",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0581/9675/4466/files/LAMZU_v1.6.0.43_2025.04.18.exe"
+        },
+        {
+          "name": "ATLANTIS OG V2 PRO/4K",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0581/9675/4466/files/LAMZU_v1.6.0.43_2025.04.18.exe"
+        },
+        {
+          "name": "THORN",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0581/9675/4466/files/LAMZU_v1.6.0.43_2025.04.18.exe"
+        },
+        {
+          "name": "MAYA",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0581/9675/4466/files/LAMZU_v1.6.0.43_2025.04.18.exe"
+        },
+        {
+          "name": "Atlantis OG V1 & V2",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0581/9675/4466/files/LAMZU_Gaming_Mouse_Setup_v1.0_20240220.exe"
+        },
+        {
+          "name": "Atlantis MINI",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0581/9675/4466/files/LAMZU_Gaming_Mouse_Setup_v1.0_20240220.exe"
+        },
+        {
+          "name": "Atlantis PRO Keyboard",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0581/9675/4466/files/LAMZU_Atlantis_Pro_Setup_v1.0.1_20240618.exe"
+        },
+        {
+          "name": "ATLANTIS PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0581/9675/4466/files/LAMZU_Atlantis_Pro_Setup_v1.0.1_20240618.exe"
+        }
+      ]
+    },
+    {
+      "id": "keychron",
+      "name": "Keychron",
+      "domain": "keychron.com",
+      "page": "https://launcher.keychron.com/",
+      "hosts": [],
+      "webHosts": [
+        "launcher.keychron.com"
+      ],
+      "aliases": [
+        "keychron",
+        "كيكرون",
+        "كي كرون",
+        "كيكرن"
       ],
       "vids": [
-        "373B"
+        "3434"
+      ],
+      "models": [
+        {
+          "name": "Keychron Launcher",
+          "kind": "keyboard",
+          "web": "https://launcher.keychron.com/",
+          "all": true
+        }
+      ]
+    },
+    {
+      "id": "finalmouse",
+      "name": "Finalmouse",
+      "domain": "finalmouse.com",
+      "page": "https://xpanel.finalmouse.com/",
+      "hosts": [],
+      "webHosts": [
+        "xpanel.finalmouse.com"
+      ],
+      "aliases": [
+        "finalmouse",
+        "final mouse",
+        "فاينل ماوس",
+        "فاينال ماوس",
+        "فاينل"
+      ],
+      "vids": [
+        "361D"
+      ],
+      "models": [
+        {
+          "name": "Finalmouse XPANEL",
+          "kind": "mouse",
+          "web": "https://xpanel.finalmouse.com/",
+          "all": true,
+          "ids": [
+            "361D:0201"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pulsar",
+      "name": "Pulsar",
+      "domain": "pulsar.gg",
+      "page": "https://www.pulsar.gg/pages/download",
+      "hosts": [],
+      "webHosts": [
+        "bbb.pulsar.gg"
+      ],
+      "aliases": [
+        "pulsar",
+        "pulsar gaming gears",
+        "بولسار",
+        "بلسار",
+        "بالسار"
+      ],
+      "vids": [
+        "3710"
+      ],
+      "models": [
+        {
+          "name": "Pulsar Web Driver",
+          "kind": "mouse",
+          "web": "https://bbb.pulsar.gg/",
+          "all": true,
+          "ids": [
+            "3554:F40A",
+            "3710:2402",
+            "3710:2403",
+            "3710:2404",
+            "3710:2407",
+            "3710:2408",
+            "3710:2502",
+            "3710:2503",
+            "3710:2504",
+            "3710:2506",
+            "3710:2507",
+            "3710:3414",
+            "3710:3415",
+            "3710:3501",
+            "3710:3502",
+            "3710:3503",
+            "3710:3504",
+            "3710:3505",
+            "3710:3506",
+            "3710:3507",
+            "3710:3508",
+            "3710:3509",
+            "3710:3510",
+            "3710:3511",
+            "3710:3512",
+            "3710:3513",
+            "3710:3514",
+            "3710:3515",
+            "3710:3516",
+            "3710:3517",
+            "3710:3518",
+            "3710:3519",
+            "3710:3520",
+            "3710:3521",
+            "3710:3522",
+            "3710:3523",
+            "3710:3524",
+            "3710:3525",
+            "3710:3526",
+            "3710:3527",
+            "3710:3528",
+            "3710:3529",
+            "3710:3601",
+            "3710:3603",
+            "3710:3604",
+            "3710:3605",
+            "3710:3606",
+            "3710:3607",
+            "3710:3608",
+            "3710:3609",
+            "3710:3610",
+            "3710:3611",
+            "3710:3612",
+            "3710:3613",
+            "3710:3614",
+            "3710:3615",
+            "3710:3618",
+            "3710:3619",
+            "3710:5405",
+            "3710:5406",
+            "3710:5407",
+            "3710:5501",
+            "3710:5502",
+            "3710:5503",
+            "3710:5504",
+            "3710:5601",
+            "3710:5602",
+            "3710:5603",
+            "3710:5604",
+            "3710:5606",
+            "3710:5609",
+            "3710:7401",
+            "3710:7501",
+            "3710:7502",
+            "3710:7503",
+            "3710:7504",
+            "3710:7505",
+            "3710:7506",
+            "3710:7507",
+            "3710:7508",
+            "3710:7509",
+            "3710:7510",
+            "3710:7601",
+            "3710:7602",
+            "3710:7603",
+            "3710:7604",
+            "3710:7605",
+            "3710:8601",
+            "3710:9502",
+            "3710:9503",
+            "3710:9601",
+            "3710:9602",
+            "3710:9604",
+            "3710:9605",
+            "3710:9606",
+            "3710:F003",
+            "3710:F004",
+            "3710:F005"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "atk",
+      "name": "ATK",
+      "domain": "atk.store",
+      "page": "https://hub.atk.pro/",
+      "hosts": [],
+      "webHosts": [
+        "hub.atk.pro"
+      ],
+      "aliases": [
+        "atk",
+        "vxe",
+        "اي تي كي",
+        "ايه تي كي",
+        "في اكس اي"
+      ],
+      "models": [
+        {
+          "name": "ATK V HUB",
+          "kind": "mouse",
+          "web": "https://hub.atk.pro/",
+          "ids": [
+            "3554:F502",
+            "3554:F506",
+            "3554:F50A",
+            "373B:1014",
+            "373B:1015",
+            "373B:1016",
+            "373B:1017",
+            "373B:1018",
+            "373B:1019",
+            "373B:102E",
+            "373B:102F",
+            "373B:1030",
+            "373B:103C",
+            "373B:103D",
+            "373B:1045",
+            "373B:104A",
+            "373B:105B",
+            "373B:1086",
+            "373B:1087",
+            "373B:109C",
+            "373B:10AC",
+            "373B:10C9",
+            "373B:10D8",
+            "373B:10E9",
+            "373B:10EC",
+            "373B:10FD",
+            "373B:1106",
+            "373B:1107",
+            "373B:110D",
+            "373B:110E",
+            "373B:1115",
+            "373B:1116",
+            "373B:1117",
+            "373B:1119",
+            "373B:112D",
+            "373B:1135",
+            "373B:113E",
+            "373B:113F",
+            "373B:1147",
+            "373B:1149",
+            "373B:1154",
+            "373B:1157",
+            "373B:1158",
+            "373B:115B",
+            "373B:115C",
+            "373B:115D",
+            "373B:11A0",
+            "373B:11A6",
+            "373B:11AA",
+            "373B:11B6",
+            "373B:11CC",
+            "373B:11CF",
+            "373B:11DB",
+            "373B:11DD",
+            "373B:11E3",
+            "373B:11E4",
+            "373B:11E5",
+            "373B:11E7",
+            "373B:11EC",
+            "373B:11ED",
+            "373B:11F0",
+            "373B:11F2",
+            "373B:11F3",
+            "373B:11F5",
+            "373B:11F6",
+            "373B:11F7",
+            "373B:1201",
+            "373B:120A",
+            "373B:120B",
+            "373B:120D",
+            "373B:120E",
+            "373B:1211",
+            "373B:1222",
+            "373B:1223",
+            "373B:1224",
+            "373B:1230",
+            "373B:123A",
+            "373B:1245",
+            "373B:124E",
+            "373B:1251",
+            "373B:1256",
+            "373B:125A",
+            "373B:1263",
+            "373B:1264",
+            "373B:1266",
+            "373B:1268",
+            "373B:1269",
+            "373B:126C",
+            "373B:126D",
+            "373B:126E",
+            "373B:126F",
+            "373B:1270",
+            "373B:1274",
+            "373B:127C",
+            "373B:127E",
+            "373B:127F",
+            "373B:1285",
+            "373B:1286",
+            "373B:1287",
+            "373B:1288",
+            "373B:1289",
+            "373B:128A",
+            "373B:128B",
+            "373B:128C",
+            "373B:128D",
+            "373B:128E",
+            "373B:128F",
+            "373B:1292",
+            "373B:1293",
+            "373B:1296",
+            "373B:1299",
+            "373B:129B",
+            "373B:129C",
+            "373B:129D",
+            "373B:129E",
+            "373B:12A2",
+            "373B:12A3",
+            "373B:12A7",
+            "373B:12A8",
+            "373B:12A9",
+            "373B:12AB",
+            "373B:12AF",
+            "373B:12B0",
+            "373B:12B3",
+            "373B:12B4",
+            "373B:12C6",
+            "373B:12CE",
+            "373B:12D0",
+            "373B:12D7",
+            "373B:12D8",
+            "373B:12D9",
+            "373B:12DE",
+            "373B:12E1",
+            "373B:12E3",
+            "373B:12EC",
+            "373B:12F1",
+            "373B:12F7",
+            "373B:12F9",
+            "373B:12FA",
+            "373B:12FB",
+            "373B:12FF",
+            "373B:1300",
+            "373B:1301",
+            "373B:1304",
+            "373B:1305",
+            "373B:1307",
+            "373B:1308",
+            "373B:130B",
+            "373B:130E",
+            "373B:130F",
+            "373B:1312",
+            "373B:1314",
+            "373B:1316",
+            "373B:131A",
+            "373B:1324",
+            "373B:1325",
+            "373B:1326",
+            "373B:132A",
+            "373B:1331",
+            "373B:1337",
+            "373B:1338",
+            "373B:133B",
+            "373B:133C",
+            "373B:133D",
+            "373B:1340",
+            "373B:1341",
+            "373B:1343",
+            "373B:1344",
+            "373B:1345",
+            "373B:134C",
+            "373B:134D",
+            "373B:134E",
+            "373B:134F",
+            "373B:1350",
+            "373B:1357",
+            "373B:135A",
+            "373B:135E",
+            "373B:1363",
+            "373B:1369",
+            "373B:1371",
+            "373B:1372",
+            "373B:1374",
+            "373B:1376",
+            "373B:137E",
+            "373B:1385",
+            "373B:3010",
+            "373B:3028",
+            "373B:3045",
+            "373B:3062",
+            "373B:3180",
+            "373B:3198",
+            "373B:31B0",
+            "373B:3280",
+            "373B:3298",
+            "373B:32B0",
+            "373B:4010",
+            "373B:4028",
+            "373B:4045",
+            "373B:4062",
+            "373B:4180",
+            "373B:4198",
+            "373B:41B0",
+            "373B:41C8",
+            "373B:5010",
+            "373B:5028",
+            "373B:5045",
+            "373B:5062",
+            "373B:5180",
+            "373B:5198",
+            "373B:51B0",
+            "373B:6010",
+            "373B:6028",
+            "373B:6045",
+            "373B:6062",
+            "373B:6180",
+            "373B:6198",
+            "373B:61B0",
+            "373B:7010",
+            "373B:7028",
+            "373B:7045",
+            "373B:7180",
+            "373B:7198",
+            "373B:71B0",
+            "373B:8010",
+            "373B:8028",
+            "373B:8045",
+            "373B:8180",
+            "373B:8198",
+            "373B:81B0",
+            "373B:9010",
+            "373B:9028",
+            "373B:9045",
+            "373B:9180",
+            "373B:9198",
+            "373B:91B0",
+            "373B:A010",
+            "373B:A045",
+            "373B:A180",
+            "373B:A198",
+            "373B:A1B0"
+          ]
+        },
+        {
+          "name": "VXE (ATK V HUB)",
+          "maker": "VXE",
+          "kind": "mouse",
+          "web": "https://hub.atk.pro/",
+          "ids": [
+            "3554:F58C",
+            "3554:F58F",
+            "373B:103E",
+            "373B:103F",
+            "373B:104B",
+            "373B:104C",
+            "373B:1065",
+            "373B:1067",
+            "373B:1068",
+            "373B:1069",
+            "373B:106A",
+            "373B:1084",
+            "373B:10C7",
+            "373B:10CA",
+            "373B:10CB",
+            "373B:10CC",
+            "373B:10E7",
+            "373B:10E8",
+            "373B:114A",
+            "373B:114B",
+            "373B:114C",
+            "373B:11AB",
+            "373B:11D2",
+            "373B:11F9",
+            "373B:1213",
+            "373B:1214",
+            "373B:1215",
+            "373B:121F",
+            "373B:1248",
+            "373B:1249",
+            "373B:124A",
+            "373B:124C",
+            "373B:124D",
+            "373B:1271",
+            "373B:1272",
+            "373B:1273",
+            "373B:127B",
+            "373B:129A",
+            "373B:12B1",
+            "373B:12BF",
+            "373B:12D2",
+            "373B:12DC",
+            "373B:1306",
+            "373B:1310",
+            "373B:1311",
+            "373B:132B",
+            "373B:1358",
+            "373B:1359",
+            "373B:135B",
+            "373B:135C",
+            "373B:135D",
+            "373B:1366",
+            "373B:1367",
+            "373B:1368"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "monsgeek",
+      "name": "MonsGeek",
+      "domain": "monsgeek.com",
+      "page": "https://www.monsgeek.com/download/",
+      "hosts": [
+        "files.monsgeek.com"
+      ],
+      "webHosts": [
+        "app.monsgeek.com"
+      ],
+      "aliases": [
+        "monsgeek",
+        "mons geek",
+        "مونس جيك",
+        "مونسجيك",
+        "مونز جيك"
+      ],
+      "models": [
+        {
+          "name": "MonsGeek Driver",
+          "kind": "keyboard",
+          "url": "https://files.monsgeek.com/MonsGeek_v4_setup_500.3.11_WIN2026125.zip",
+          "all": true
+        },
+        {
+          "name": "MonsGeek Web Driver",
+          "kind": "keyboard",
+          "web": "https://app.monsgeek.com/",
+          "all": true
+        }
+      ]
+    },
+    {
+      "id": "rk",
+      "name": "Royal Kludge",
+      "domain": "rkgamingstore.com",
+      "page": "https://rkgamingstore.com/pages/software",
+      "hosts": [
+        "s3.us-east-1.amazonaws.com"
+      ],
+      "webHosts": [
+        "drive.rkgaming.com"
+      ],
+      "aliases": [
+        "rk",
+        "royal kludge",
+        "rkgaming",
+        "رويال كلودج",
+        "رويال كلادج",
+        "ار كي",
+        "آر كي"
+      ],
+      "detectTokens": [
+        "rk",
+        "rkgaming"
+      ],
+      "models": [
+        {
+          "name": "RK Software",
+          "kind": "keyboard",
+          "url": "https://s3.us-east-1.amazonaws.com/s3.downloadcenter/RK_Keyboard_Software_Setup_V4.6%2020250617.exe",
+          "all": true
+        },
+        {
+          "name": "RK Web Driver",
+          "kind": "keyboard",
+          "web": "https://drive.rkgaming.com/",
+          "all": true
+        }
+      ]
+    },
+    {
+      "id": "epomaker",
+      "name": "EPOMAKER",
+      "domain": "epomaker.com",
+      "page": "https://epomaker.com/blogs/software",
+      "hosts": [
+        "orders.epomaker.com"
+      ],
+      "webHosts": [
+        "hub.epomaker.com"
+      ],
+      "aliases": [
+        "epomaker",
+        "epo maker",
+        "ايبوميكر",
+        "إيبوميكر",
+        "ابوميكر"
+      ],
+      "models": [
+        {
+          "name": "EPOMAKER Driver",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/EPOMAKER_v4_setup_3.2.31_WIN2026109.zip"
+        },
+        {
+          "name": "EPOMAKER Hub",
+          "kind": "keyboard",
+          "web": "https://hub.epomaker.com/",
+          "all": true
+        },
+        {
+          "name": "EM3",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/EPOMAKER_v4_setup_3.2.31_WIN2026109.zip"
+        },
+        {
+          "name": "HE60",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/EPOMAKER_v4_setup_3.2.31_WIN2026109.zip"
+        },
+        {
+          "name": "HE65 V2 TMR",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/EPOMAKER_v4_setup_3.2.20_WIN20260528.zip"
+        },
+        {
+          "name": "HE75 V2 TMR",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/EPOMAKER_v4_setup_3.2.20_WIN20260528.zip"
+        },
+        {
+          "name": "HE75 Tri",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/Epomaker_Upgear_Driver_1.0.0.3.zip"
+        },
+        {
+          "name": "EA75",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/EPOMAKER_EA75_Driver_1.0.0.2.zip"
+        },
+        {
+          "name": "TH99",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/Epomaker_TH99_Driver_1.0.0.0.zip"
+        },
+        {
+          "name": "EK98",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/Epomaker_EK98_Driver.zip"
+        },
+        {
+          "name": "EK68",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/EPOMAKER_EK68_Driver_V1.1.zip"
+        },
+        {
+          "name": "EK68 ISO",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/EPOMAKER_EK68_ISO_Driver.zip"
+        },
+        {
+          "name": "SK96S",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/GK6XPlus_Driver6.0.0.63.zip"
+        },
+        {
+          "name": "SK87",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/GK6XPlus_Driver6.0.0.63.zip"
+        },
+        {
+          "name": "SK61",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/GK6XPlus_Driver6.0.0.63.zip"
+        },
+        {
+          "name": "SK64",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/GK6XPlus_Driver6.0.0.63.zip"
+        },
+        {
+          "name": "SK71",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/GK6XPlus_Driver6.0.0.63.zip"
+        },
+        {
+          "name": "SK68",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/GK6XPlus_Driver6.0.0.63.zip"
+        },
+        {
+          "name": "SK66",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/GK6XPlus_Driver6.0.0.63.zip"
+        },
+        {
+          "name": "Lite",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/GK6XPlus_Driver6.0.0.63.zip"
+        },
+        {
+          "name": "GK84",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/GK6XPlus_Driver6.0.0.63.zip"
+        },
+        {
+          "name": "GK73X",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/GK6XPlus_Driver6.0.0.63.zip"
+        },
+        {
+          "name": "NT68",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/GK6XPlus_Driver6.0.0.56.zip"
+        },
+        {
+          "name": "Skyline 87",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/EPOMAKER_setup_1.2.50(220609).zip"
+        },
+        {
+          "name": "B21",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/EpomakerB21-1.01.zip"
+        },
+        {
+          "name": "Galaxy80",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/Galaxy80_Driver_1.0.0.8.zip"
+        },
+        {
+          "name": "Alice60",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/FEKER_Driver_1.0.0.0.zip"
+        },
+        {
+          "name": "F75 MAX",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/AULA_F75_Max_Gasket_Mechanical_Keyboard_Driver_1.0.0.5.zip",
+          "alt": [
+            "AULA F75 MAX"
+          ]
+        },
+        {
+          "name": "F75",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/AULA_F75_Setup_v2.zip",
+          "alt": [
+            "AULA F75"
+          ]
+        },
+        {
+          "name": "F75 Wired",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/AULA_F75_Wired_setup_1.0.3.4.zip",
+          "alt": [
+            "AULA F75 Wired"
+          ]
+        },
+        {
+          "name": "F87 Pro",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/AULA_F87_Pro_driver.zip",
+          "alt": [
+            "AULA F87 Pro"
+          ]
+        },
+        {
+          "name": "F99",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/AULA_F99_Setup_v2.zip",
+          "alt": [
+            "AULA F99"
+          ]
+        },
+        {
+          "name": "F99 PRO",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/AULA_F99_pro_Setup_v2.zip",
+          "alt": [
+            "AULA F99 PRO"
+          ]
+        },
+        {
+          "name": "F99 MAX",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/AULA_F99_MAX_Setup_1.0.3.rar",
+          "alt": [
+            "AULA F99 MAX"
+          ]
+        },
+        {
+          "name": "F108",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/F108_Setup_v2.0.zip",
+          "alt": [
+            "AULA F108"
+          ]
+        },
+        {
+          "name": "F108 PRO",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/AULA_F108Pro_Driver_1.0.0.1.zip",
+          "alt": [
+            "AULA F108 PRO"
+          ]
+        },
+        {
+          "name": "EA75 Max",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/EA75MAX_Driver_1.0.0.0(1).zip",
+          "alt": [
+            "AULA EA75 Max"
+          ]
+        },
+        {
+          "name": "Akko Cloud",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/Akko%20Cloud_setup.zip",
+          "maker": "AKKO"
+        },
+        {
+          "name": "GK61 / GK68",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/GK6X_Setup_8.0.7.zip",
+          "maker": "Skyloong"
+        },
+        {
+          "name": "A84 Pro",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/Dareu_A84_PRO_Driver_V1.1.zip",
+          "maker": "Dareu"
+        },
+        {
+          "name": "A98 Pro",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/Dareu_A98PRO_Driver.zip",
+          "maker": "Dareu"
+        },
+        {
+          "name": "Z82",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/DAREU_Z82_Driver.zip",
+          "maker": "Dareu"
+        },
+        {
+          "name": "IK75",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/FEKER_setup_1.2.54.zip",
+          "maker": "FEKER"
+        },
+        {
+          "name": "IK85 Pro",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/IK85PRO-Driver.zip",
+          "maker": "FEKER"
+        },
+        {
+          "name": "IK85 Plus",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/Feker_IK85_Plus_driver.zip",
+          "maker": "FEKER"
+        },
+        {
+          "name": "Alice 98",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/FEKER_Alice98_Driver.zip",
+          "maker": "FEKER"
+        },
+        {
+          "name": "K600S",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/K600S_B100W.zip",
+          "maker": "MACHENIKE"
+        },
+        {
+          "name": "KT68",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/KT68_Driver.zip",
+          "maker": "MACHENIKE"
+        },
+        {
+          "name": "X108",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/X108.zip",
+          "maker": "NIZ"
+        },
+        {
+          "name": "X87",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/X87.zip",
+          "maker": "NIZ"
+        },
+        {
+          "name": "ATOM 68",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/ATOM68.zip",
+          "maker": "NIZ"
+        },
+        {
+          "name": "ATOM 66",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/ATOM66.zip",
+          "maker": "NIZ"
+        },
+        {
+          "name": "Micro 84",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/MICRO84.zip",
+          "maker": "NIZ"
+        },
+        {
+          "name": "Micro 82",
+          "kind": "keyboard",
+          "url": "https://orders.epomaker.com/software/MICRO82.zip",
+          "maker": "NIZ"
+        }
+      ]
+    },
+    {
+      "id": "aula",
+      "name": "AULA",
+      "domain": "aulagaming.com",
+      "page": "https://www.aulagaming.com/pages/download",
+      "hosts": [
+        "cdn.shopify.com",
+        "www.aulastar.com"
+      ],
+      "webHosts": [
+        "hub.aulacn.com"
+      ],
+      "aliases": [
+        "aula",
+        "aulastar",
+        "اولا",
+        "أولا",
+        "اولاء"
+      ],
+      "models": [
+        {
+          "name": "S99 PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0695/6987/1965/files/AULA_S99_PRO_Driver.exe"
+        },
+        {
+          "name": "F87",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0695/6987/1965/files/AULA_F87_Software.exe"
+        },
+        {
+          "name": "S75 Pro",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0695/6987/1965/files/AULA_S75_Pro_Software.exe"
+        },
+        {
+          "name": "F108",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0695/6987/1965/files/AULA_F108_Software.exe"
+        },
+        {
+          "name": "F108 Pro",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0695/6987/1965/files/AULA_F108Pro_Software.exe"
+        },
+        {
+          "name": "F2088",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0695/6987/1965/files/AULA_F2088_Driver_setup_v1.0.5.7_1_1.exe"
+        },
+        {
+          "name": "WIN60 HE PRO",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0695/6987/1965/files/WIN60_HE_PRO_V1.1.1.exe"
+        },
+        {
+          "name": "H108",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0695/6987/1965/files/AULA_H108_Setup_v2.0_20251022_1.exe"
+        },
+        {
+          "name": "F98 Pro",
+          "kind": "keyboard",
+          "url": "https://cdn.shopify.com/s/files/1/0695/6987/1965/files/AULA_F98Pro_Software.exe"
+        },
+        {
+          "name": "SC620",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0695/6987/1965/files/AULA_SC620-V1.2.2.exe"
+        },
+        {
+          "name": "SC580",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0695/6987/1965/files/AULA_SC580_Software.exe"
+        },
+        {
+          "name": "S12 PRO",
+          "kind": "mouse",
+          "url": "https://cdn.shopify.com/s/files/1/0695/6987/1965/files/AULA_S12PRO.exe"
+        },
+        {
+          "name": "AULA HUB",
+          "kind": "keyboard",
+          "url": "https://www.aulastar.com/AULA%20HUB.zip"
+        },
+        {
+          "name": "AULA Web Hub",
+          "kind": "keyboard",
+          "web": "https://hub.aulacn.com/"
+        }
       ]
     }
   ],
@@ -2646,5 +5026,6 @@
   ],
   "idsNote": "\"ids\" on a model: exact USB VID:PID of a device that was checked by hand. Device Detection then shows that model only (no guessing between editions).",
   "vidsNote": "\"vids\" on a vendor: USB vendor ids that belong to that maker only (they count like its name in the device text).",
-  "hintIdsNote": "\"hintIds\" on a model: USB VID:PID values the maker's own driver page lists for this model, but that other models share too (one chip, many products). Used only when the device also names its maker: the \"choose your model\" card then lists just these models (one model -> it is shown directly). Collected from the makers' official web drivers."
+  "hintIdsNote": "\"hintIds\" on a model: USB VID:PID values the maker's own driver page lists for this model, but that other models share too (one chip, many products). Used only when the device also names its maker: the \"choose your model\" card then lists just these models (one model -> it is shown directly). Collected from the makers' official web drivers.",
+  "allNote": "\"all\": true on a model = the maker's ONE program for all its models (the maker says so on its site). Device Detection shows it directly when the device names that maker, carries its own USB vendor id (\"vids\") or one of its \"detectTokens\" (a short brand name matched as a whole word, e.g. RK); a model found by name or id always wins."
 }
