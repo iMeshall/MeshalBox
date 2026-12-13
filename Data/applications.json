@@ -2738,7 +2738,7 @@
       "ar": "رايزر سيناپس 4",
       "category": "Peripherals",
       "installed": {"names": ["Razer Synapse 4"], "paths": ["%ProgramFiles(x86)%\\Razer\\RazerAppEngine", "%ProgramFiles%\\Razer\\RazerAppEngine"]},
-      "detect": {"kw": ["Razer"]},
+      "detect": {"kw": ["Razer"], "vid": ["1532"]},
       "domain": "razer.com",
       "desc": "Razer's software to configure Razer mice, keyboards, and lighting.",
       "descAr": "برنامج Razer لضبط فأرات ولوحات مفاتيح وإضاءة Razer."
@@ -2768,7 +2768,7 @@
       "en": "SteelSeries GG",
       "ar": "ستيل سيريز GG",
       "category": "Peripherals",
-      "detect": {"kw": ["SteelSeries"]},
+      "detect": {"kw": ["SteelSeries"], "vid": ["1038"]},
       "domain": "steelseries.com",
       "desc": "SteelSeries software for gear settings, Sonar audio, and Moments clips.",
       "descAr": "برنامج SteelSeries لإعدادات الأجهزة وصوت Sonar ومقاطع Moments."
@@ -2890,7 +2890,7 @@
       "en": "ROCCAT Swarm",
       "ar": "روكات سوارم",
       "category": "Peripherals",
-      "detect": {"kw": ["ROCCAT"], "group": "turtlebeach", "models": ["ROCCAT"]},
+      "detect": {"kw": ["ROCCAT"], "vid": ["1E7D"], "group": "turtlebeach", "models": ["ROCCAT"]},
       "domain": "roccat.com",
       "desc": "ROCCAT Swarm configures ROCCAT mice, keyboards, and headsets.",
       "descAr": "ROCCAT Swarm يضبط فأرات ولوحات مفاتيح وسماعات ROCCAT."
@@ -2909,7 +2909,7 @@
       "en": "Wacom Tablet Driver",
       "ar": "تعريف واكوم",
       "category": "Peripherals",
-      "detect": {"kw": ["Wacom"]},
+      "detect": {"kw": ["Wacom"], "vid": ["056A"]},
       "domain": "wacom.com",
       "desc": "The driver and settings for Wacom pen tablets.",
       "descAr": "تعريف وإعدادات أجهزة القلم Wacom."
@@ -5494,7 +5494,7 @@
       "en": "8BitDo Ultimate Software V2",
       "ar": "برنامج 8BitDo Ultimate V2",
       "category": "Peripherals",
-      "detect": {"kw": ["8BitDo"]},
+      "detect": {"kw": ["8BitDo"], "vid": ["2DC8"]},
       "domain": "8bitdo.com",
       "desc": "Remap buttons, tune sticks and triggers and update the firmware of supported 8BitDo controllers.",
       "descAr": "أعد تعيين الأزرار وضبط العصي والمحفزات وحدّث البرنامج الثابت لأذرع 8BitDo المدعومة."
