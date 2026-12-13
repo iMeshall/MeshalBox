@@ -5616,6 +5616,9 @@ function Load-Vendors {
                 $vk = @($vkL.ToArray())
                 $idL = [System.Collections.Generic.List[string]]::new()
                 foreach ($x in @($m.ids)) { $sx = [string]$x; if ($sx -match '^[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}$') { $idL.Add($sx.ToUpperInvariant()) } }
+                # "hintIds": ids the maker's own driver lists for this model but that other models share (see vendors.json hintIdsNote)
+                $hiL = [System.Collections.Generic.List[string]]::new()
+                foreach ($x in @($m.hintIds)) { $sx = [string]$x; if ($sx -match '^[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}$') { $hiL.Add($sx.ToUpperInvariant()) } }
                 # search-only names of the brand (search box): vendor + maker names and their "aliases" (Arabic spellings ...).
                 # Kept apart from VKeys, which the device detection uses, so detection behaves exactly as before.
                 $sk = [System.Collections.Generic.List[string]]::new()
@@ -5624,7 +5627,7 @@ function Load-Vendors {
                     $n0 = $skCache[$nms]; if ($null -eq $n0) { $n0 = Normalize-SearchKey $nms; $skCache[$nms] = $n0 }
                     if (($n0.Length -ge 2) -and (-not $sk.Contains($n0))) { $sk.Add($n0) }
                 }
-                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Ids = @($idL.ToArray()); Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray(); Inst = $v.installed; Vids = @(@($v.vids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }) })
+                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Ids = @($idL.ToArray()); HintIds = @($hiL.ToArray()); Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray(); Inst = $v.installed; Vids = @(@($v.vids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }) })
                 $ok++
             }
         }
@@ -5735,7 +5738,7 @@ function Get-VendorResults {
     # opened from a "choose your model" card: only that maker's models of the device's kind
     $mp = $script:MakerPick
     if ($mp -and ($Q -eq $mp.Query)) {
-        $flt = { param($x) ([string]$x.Maker -eq $mp.Maker) -and ($mp.Kinds -contains [string]$x.Kind) }
+        $flt = { param($x) ([string]$x.Maker -eq $mp.Maker) -and ($mp.Kinds -contains [string]$x.Kind) -and ((@($mp.Hint).Count -eq 0) -or (@($mp.Hint) -contains (([string]$x.Maker + '|' + [string]$x.Name).ToLowerInvariant()))) }
         $modelHits = [System.Collections.ArrayList]@(@($modelHits) | Where-Object { & $flt $_ })
         $brandHits = [System.Collections.ArrayList]@(@($brandHits) | Where-Object { & $flt $_ })
     }
@@ -12174,6 +12177,16 @@ function Get-DeviceVendorModel {
         }
         if ($All -and ($bestAll.Count -gt 0)) { return ,$bestAll }
     }
+    # the device names its maker and its id is one the maker's own driver lists ("hintIds"): when every such model opens the
+    # same driver (one download, or one driver page), that is the answer; otherwise the "choose your model" card lists only them
+    $hm = @(Get-HintModels $d)
+    if ($hm.Count -gt 0) {
+        $tg = @{}; foreach ($x in $hm) { $tg[([string]$x.Url).ToLowerInvariant()] = $true }
+        if ($tg.Count -eq 1) {
+            foreach ($x in $hm) { if ([bool]$x.Web -eq $Web) { if ($All) { $bestAll.Add($x) } else { return $x } } }
+            if ($All -and ($bestAll.Count -gt 0)) { return ,$bestAll }
+        }
+    }
     foreach ($m in $script:VendorModels) {
         if ([bool]$m.Web -ne $Web) { continue }                    # downloads and web tools are matched separately
         $maker = $false
@@ -12270,6 +12283,27 @@ function Save-LearnedModel([string]$usb, [string[]]$keys) {
     } catch { Write-DebugLog ('learned-devices.json save: ' + $_.Exception.Message) }
 }
 
+# models whose "hintIds" hold this device's id AND whose maker the device names (text or the maker's own USB vendor id)
+function Get-HintModels($d) {
+    $out = New-Object System.Collections.Generic.List[object]
+    $usb = ([string]$d.Vid + ':' + [string]$d.ProdId).ToUpperInvariant()
+    $text = (@([string]$d.Text, [string]$d.Name, [string]$d.Product) -join ' ').ToLowerInvariant()
+    $compact = (@([regex]::Matches($text, '[a-z0-9]+') | ForEach-Object { $_.Value }) -join '')
+    $vid = ([string]$d.Vid).ToUpperInvariant()
+    $named = @{}
+    foreach ($m in $script:VendorModels) {
+        if (@($m.HintIds) -notcontains $usb) { continue }
+        $mk = [string]$m.Maker
+        if (-not $named.ContainsKey($mk)) {
+            $ok = (@($m.Vids) -contains $vid)
+            if (-not $ok) { foreach ($k in @((Normalize-WgKey $mk)) + @($m.VKeys)) { if ($k -and ($k.Length -ge 3) -and $compact.Contains($k)) { $ok = $true; break } } }
+            $named[$mk] = $ok
+        }
+        if ($named[$mk]) { $out.Add($m) }
+    }
+    return ,$out
+}
+
 # the maker named in the device text (or owning its USB vendor id), among the makers of vendors.json
 function Find-DeviceMaker($d) {
     if ($script:VendorModels.Count -eq 0) { return $null }
@@ -12325,11 +12359,14 @@ function New-MakerPickCard {
     $kinds = @($want | Where-Object { $mKinds -contains $_ })
     if ($kinds.Count -eq 0) { $kinds = $mKinds }
     $usb = ([string]$d.Vid + ':' + [string]$d.ProdId).ToUpperInvariant()
+    # the maker's own drivers list this id for a few models: the card lists only those
+    $hint = @(@(Get-HintModels $d) | Where-Object { [string]$_.Maker -eq $maker } | ForEach-Object { ([string]$_.Maker + '|' + [string]$_.Name).ToLowerInvariant() } | Select-Object -Unique)
+    if ($hint.Count -gt 0) { $kinds = @($script:VendorModels | Where-Object { $hint -contains (([string]$_.Maker + '|' + [string]$_.Name).ToLowerInvariant()) } | ForEach-Object { [string]$_.Kind } | Select-Object -Unique) }
     $a = New-Object MeshalApp
     $a.Id = 'makerpick:' + $usb
     if ($script:ById.ContainsKey($a.Id)) { return $script:ById[$a.Id] }
     $a.Category = 'MyPeripherals'; $a.Source = 'makerpick'; $a.IsDevice = $true
-    $a.VendorRef = [pscustomobject]@{ Maker = $maker; Kinds = @($kinds); Usb = $usb }
+    $a.VendorRef = [pscustomobject]@{ Maker = $maker; Kinds = @($kinds); Usb = $usb; Hint = @($hint) }
     $a.Domain = $m0.Domain
     if ($m0.Domain) { $a.IconHost = $m0.Domain; $a.IconKey = $m0.Domain }
     if ($m0.Domain -and $script:DomainLogoBytes -and $script:DomainLogoBytes.ContainsKey(([string]$m0.Domain).ToLowerInvariant())) {
@@ -12351,7 +12388,7 @@ function New-MakerPickCard {
 function Open-MakerPick {
     param($a)
     $p = $a.VendorRef
-    $script:MakerPick = @{ Maker = [string]$p.Maker; Kinds = @($p.Kinds); Usb = [string]$p.Usb; Query = [string]$p.Maker }
+    $script:MakerPick = @{ Maker = [string]$p.Maker; Kinds = @($p.Kinds); Usb = [string]$p.Usb; Query = [string]$p.Maker; Hint = @($p.Hint) }
     $script:txtSearch.Text = [string]$p.Maker
     if ($script:CatMap.ContainsKey('Peripherals') -and ($script:Cat -ne 'Peripherals')) { $script:lstCats.SelectedItem = $script:CatMap['Peripherals'] }
     Show-Notice -Kind info -Text ($script:T.mpNotice -f [string]$p.Maker)
