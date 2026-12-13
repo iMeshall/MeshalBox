@@ -5627,7 +5627,7 @@ function Load-Vendors {
                     $n0 = $skCache[$nms]; if ($null -eq $n0) { $n0 = Normalize-SearchKey $nms; $skCache[$nms] = $n0 }
                     if (($n0.Length -ge 2) -and (-not $sk.Contains($n0))) { $sk.Add($n0) }
                 }
-                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Ids = @($idL.ToArray()); HintIds = @($hiL.ToArray()); Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray(); Inst = $v.installed; Vids = @(@($v.vids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }) })
+                $script:VendorModels.Add([pscustomobject]@{ Vendor = [string]$v.name; Maker = $maker; Name = [string]$m.name; Kind = [string]$m.kind; Url = $url; Web = $web; Ids = @($idL.ToArray()); HintIds = @($hiL.ToArray()); Domain = $mDomain; Page = [string]$v.page; Keys = $keys.ToArray(); VKeys = $vk; SKeys = $sk.ToArray(); Inst = $v.installed; Vids = @(@($v.vids) | Where-Object { ([string]$_) -match '^[0-9A-Fa-f]{4}$' } | ForEach-Object { ([string]$_).ToUpperInvariant() }); All = ($m.all -eq $true); DTok = @(@($v.detectTokens) | Where-Object { ([string]$_) -match '^[A-Za-z0-9]{2,}$' } | ForEach-Object { ([string]$_).ToLowerInvariant() }) })
                 $ok++
             }
         }
@@ -12247,8 +12247,38 @@ function Get-DeviceVendorModel {
             if ($pre.Count -eq 1) { return $pre[0] }
         }
     }
+    # still nothing: the maker's ONE program for all its models ("all": true in vendors.json, e.g. Keychron Launcher),
+    # shown when the device names that maker or carries the maker's own USB vendor id. A specific model above always wins.
+    if (($bestAll.Count -eq 0) -and (-not $best)) {
+        $uni = Get-UniversalModels $d $Web
+        if ($uni.Count -gt 0) { if ($All) { return ,$uni }; return $uni[0] }
+    }
     if ($All) { return ,$bestAll }
     return $best
+}
+
+# models marked "all" (one program for every model of the maker) whose maker the device names or whose USB vendor id it has
+function Get-UniversalModels($d, [bool]$Web) {
+    $out = New-Object System.Collections.Generic.List[object]
+    $text = (@([string]$d.Text, [string]$d.Name, [string]$d.Product) -join ' ').ToLowerInvariant()
+    $tok = @([regex]::Matches($text, '[a-z0-9]+') | ForEach-Object { $_.Value })
+    $compact = ($tok -join '')
+    $vid = ([string]$d.Vid).ToUpperInvariant()
+    $makers = @{}
+    foreach ($m in $script:VendorModels) {
+        if ((-not $m.All) -or ([bool]$m.Web -ne $Web)) { continue }
+        $mk = [string]$m.Maker
+        if (-not $makers.ContainsKey($mk)) {
+            $ok = ((@($m.Vids) -contains $vid) -and ($mk -eq [string]$m.Vendor))
+            if (-not $ok) { foreach ($k in @((Normalize-WgKey $mk)) + @($m.VKeys)) { if ($k -and ($k.Length -ge 3) -and $compact.Contains($k)) { $ok = $true; break } } }
+            if ((-not $ok) -and ($mk -eq [string]$m.Vendor)) { foreach ($k in @($m.DTok)) { if ($tok -contains $k) { $ok = $true; break } } }
+            $makers[$mk] = $ok
+        }
+        if ($makers[$mk]) { $out.Add($m) }
+    }
+    $mks = @{}; foreach ($x in $out) { $mks[[string]$x.Maker] = $true }
+    if ($mks.Count -gt 1) { return ,(New-Object System.Collections.Generic.List[object]) }   # two makers named: no guessing
+    return ,$out
 }
 
 # ---- "Choose your model": a device that reports only its maker (e.g. "AJAZZ 2.4G 8K") ------------------------------------
@@ -12323,6 +12353,7 @@ function Find-DeviceMaker($d) {
             if (($k.Length -ge 5) -and $compact.Contains($k)) { $hit = $true; break }
         }
         if ((-not $hit) -and ($mk -eq [string]$m.Vendor) -and (@($m.Vids) -contains $vid)) { $hit = $true }
+        if ((-not $hit) -and ($mk -eq [string]$m.Vendor)) { foreach ($k in @($m.DTok)) { if ($tok -contains $k) { $hit = $true; break } } }   # "detectTokens": a short brand name as a whole word ("RK")
         if ($hit) { $found[$mk] = $m }
     }
     if ($found.Count -ne 1) { return $null }        # no maker, or two makers in one name: no guessing
