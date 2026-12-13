@@ -7667,11 +7667,15 @@ $worker = {
                 $btnCond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
                 foreach ($w in @($AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition))) {
                     $wp = 0; try { $wp = [int]$w.Current.ProcessId } catch { continue }
-                    if (($wp -eq $PID) -or $pidsBefore.Contains($wp)) { continue }
+                    if ($wp -eq $PID) { continue }
                     $pn = ''; try { $pn = (Get-Process -Id $wp -ErrorAction Stop).ProcessName } catch { continue }
+                    # the Riot Client asks "Uninstall?" in its own window, and it is often running already (tray) before the
+                    # removal starts: while a Riot game is being removed, the Riot Client's windows are looked at too
+                    $riotWin = ($uiaState.RiotUninst -and ($pn -match '(?i)^Riot ?Client'))
+                    if ($pidsBefore.Contains($wp) -and (-not $riotWin)) { continue }
                     if ($pn -match '(?i)^(explorer|meshalbox|powershell|pwsh|searchhost|startmenuexperiencehost|shellexperiencehost|textinputhost|iexplore|openwith)$') { continue }
                     try { if (([string]$w.Current.Name) -match '(?i)^Application Unavailable$') { continue } } catch { }
-                    if (-not (Test-UninstallerProc $wp)) { continue }
+                    if ((-not $riotWin) -and (-not (Test-UninstallerProc $wp))) { continue }
                     $pick = $null
                     $allBtn = @($w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond))
                     foreach ($b in $allBtn) {
@@ -9795,6 +9799,7 @@ $worker = {
                 try { if ($fpLite) { Stop-AppProcesses @($fpLite.Dirs) } } catch { }                                       # close its tray / background programs first
                 if ($sync.Deep) { $fp = $fpLite }                                               # deep clean: note what the program owns before it is gone
                 $wId = ''; if ($app.Lingers) { $wId = $app.Id }
+                $uiaState.RiotUninst = ([string]$app.Id -match '^RiotGames\.')
                 $unPids = $null; try { $unPids = Get-PidSet } catch { }
                 $quietDone = $false
                 if ($app.Id -ne 'TCHelicon.GoXLRDriver') {
