@@ -10251,6 +10251,13 @@ $worker = {
         while (($postUnWatch.Count -gt 0) -and -not $sync.Cancel) { try { Invoke-PostUninstallWatch } catch { break }; Start-Sleep -Milliseconds 400 }
         if ($mode -eq 'uninstall') { try { Test-RestoreExplorer; Start-Sleep -Milliseconds 1500; Test-RestoreExplorer } catch { } }
     }
+    catch {
+        # an unexpected error stopped the run: say where, instead of ending silently (the card would stay on "Removing...")
+        $ln = 0; try { $ln = [int]$_.InvocationInfo.ScriptLineNumber } catch { }
+        $cmdTxt = ''; try { $cmdTxt = ([string]$_.InvocationInfo.Line).Trim() } catch { }
+        if ($cmdTxt.Length -gt 160) { $cmdTxt = $cmdTxt.Substring(0, 160) + '...' }
+        $sync.Queue.Enqueue('log||MeshalBox internal error (please send this line to the developer): ' + $_.Exception.Message + ' | worker line ' + $ln + ' | ' + $cmdTxt)
+    }
     finally {
         $sync.Queue.Enqueue('finished||')
     }
@@ -13306,7 +13313,10 @@ function Read-WorkQueue {
             'finished' { Write-InstTimingSummary; Flush-LogBatch; Finish-Install }      # the log is complete before the summary / dialogs appear
         }
       }
-      catch { Write-DebugLog ('work message "' + [string]$msg + '": ' + $_.Exception.Message) }
+      catch {
+          Write-DebugLog ('work message "' + [string]$msg + '": ' + $_.Exception.Message)
+          try { Write-Log ('MeshalBox internal error (please send this line to the developer): message "' + [string]$msg + '" - ' + $_.Exception.Message + ' | line ' + [int]$_.InvocationInfo.ScriptLineNumber) } catch { }
+      }
     }
 }
 
