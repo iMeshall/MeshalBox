@@ -1246,6 +1246,24 @@ public static class MeshalDwm
         catch { }
     }
 }
+// Windows gives the temp folder of a user name in Arabic (or any non-Latin script) a short 8.3 name ("C:\Users\5207~1\...").
+// Some PowerShell commands fail on such a path (Remove-Item: "An object at the specified path C:\Users\5207~1 does not exist"),
+// so MeshalBox uses the full name; cmd.exe batch files get the short one (they cannot read the other script reliably).
+public static class MeshalPath
+{
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern uint GetLongPathName(string s, System.Text.StringBuilder l, uint n);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern uint GetShortPathName(string s, System.Text.StringBuilder l, uint n);
+    public static string Long(string p)
+    {
+        try { var sb = new System.Text.StringBuilder(1024); uint r = GetLongPathName(p, sb, 1024); if (r > 0 && r < 1024) return sb.ToString(); } catch { }
+        return p;
+    }
+    public static string Short(string p)
+    {
+        try { var sb = new System.Text.StringBuilder(1024); uint r = GetShortPathName(p, sb, 1024); if (r > 0 && r < 1024) return sb.ToString(); } catch { }
+        return p;
+    }
+}
 // Classic Win32 buttons of uninstaller windows (Opera's "Uninstall", "Yes" in a confirm box...). Some of them are not
 // reachable through UI Automation; they are listed here and "pressed" with a Space key message, which works where a
 // simulated mouse click does not.
@@ -1433,6 +1451,11 @@ public static class MeshalSnap
 }
 
 Add-BootMark 'C# helpers (typecache)'
+# the temp folder by its full name (see MeshalPath): set for this process, so the install engine and every program it runs use it
+try {
+    $tmpLong = [MeshalPath]::Long([string]$env:TEMP)
+    if ($tmpLong -and ($tmpLong -ne $env:TEMP) -and [System.IO.Directory]::Exists($tmpLong)) { $env:TEMP = $tmpLong; $env:TMP = $tmpLong }
+} catch { }
 # ----------------------------------------------------------------------------
 # 2. Translations  (add another language by adding another key here)
 # ----------------------------------------------------------------------------
@@ -9424,7 +9447,10 @@ $worker = {
                 if ($limited) {
                     # Run winget WITHOUT administrator rights (needed to remove apps installed for the current user only).
                     # A scheduled task with RunLevel Limited starts a normal, non-elevated process in the user's session.
-                    $bat = "@echo off`r`n" + $wcmd + ' > "' + $logFile + '" 2>&1' + "`r`n" + 'echo %errorlevel% > "' + $codeFile + '"' + "`r`n"
+                    # the batch file names the temp folder by its short 8.3 name (a user name in Arabic would be garbled in it)
+                    $tmpS = $env:TEMP; try { $tmpS = [MeshalPath]::Short([string]$env:TEMP) } catch { }
+                    $logS = Join-Path $tmpS ([IO.Path]::GetFileName($logFile)); $codeS = Join-Path $tmpS ([IO.Path]::GetFileName($codeFile))
+                    $bat = "@echo off`r`nchcp 65001 >nul`r`n" + $wcmd + ' > "' + $logS + '" 2>&1' + "`r`n" + 'echo %errorlevel% > "' + $codeS + '"' + "`r`n"
                     [System.IO.File]::WriteAllText($batFile, $bat, (New-Object System.Text.UTF8Encoding($false)))
                     $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
                     $act = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument ('--headless cmd.exe /d /c "' + $batFile + '"')
@@ -9533,7 +9559,7 @@ $worker = {
             finally {
                 $sync.Proc = $null
                 if ($limited) { try { Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue } catch { } }
-                Remove-Item -LiteralPath $logFile, $codeFile, $batFile -Force -ErrorAction SilentlyContinue
+                foreach ($tf in @($logFile, $codeFile, $batFile)) { try { if ([System.IO.File]::Exists($tf)) { [System.IO.File]::Delete($tf) } } catch { } }
             }
 
             return [int]$code
