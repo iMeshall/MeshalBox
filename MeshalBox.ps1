@@ -7349,7 +7349,10 @@ $worker = {
             try {
                 $prod = Get-RiotProduct $app
                 $dl = @($dirs | Where-Object { $_ -and ([string]$_).Length -gt 3 })
-                if (($dl.Count -eq 0) -and (-not $prod)) { return $snap }
+                # shortcuts named after the app are remembered too (its uninstaller may delete the files a while after it says "done")
+                $nmK = @()
+                $k1 = Get-Norm ([string]$app.Name); if ($k1.Length -ge 3) { $nmK += $k1 }
+                if ($app.Source -ne 'msstore') { $pp = @(([string]$app.Id) -split '\.'); if ($pp.Count -gt 1) { $k2 = Get-Norm (($pp[1..($pp.Count - 1)]) -join ''); if ($k2.Length -ge 3) { $nmK += $k2 } } }
                 $ws = New-Object -ComObject WScript.Shell
                 foreach ($folder in @($desktop, $publicDesktop)) {
                     if ((-not $folder) -or (-not (Test-Path -LiteralPath $folder))) { continue }
@@ -7360,6 +7363,7 @@ $worker = {
                         foreach ($d in $dl) {
                             if ($t -and $t.StartsWith(([string]$d).TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) { $snap[$f.FullName] = 'missing'; break }
                         }
+                        if ((-not $snap.ContainsKey($f.FullName)) -and $t -and ($nmK.Count -gt 0) -and (Test-NameHit $f.FullName $nmK $true)) { $snap[$f.FullName] = 'name' }
                     }
                 }
             } catch { }
@@ -7382,7 +7386,7 @@ $worker = {
                     while ($swL.Elapsed.TotalSeconds -lt 15) {
                         $alive = 0
                         foreach ($pth in @($snap.Keys)) {
-                            if ([string]$snap[$pth] -eq 'always') { continue }
+                            if (@('always', 'name') -contains [string]$snap[$pth]) { continue }     # name-only ones: checked again at the end of the run
                             if (-not (Test-Path -LiteralPath $pth)) { continue }
                             $t = ''; try { $t = [string]$ws.CreateShortcut($pth).TargetPath } catch { }
                             if ($t) { try { if (Test-Path -LiteralPath $t) { $alive++ } } catch { } }
@@ -7425,6 +7429,7 @@ $worker = {
                 }
                 # b) shortcuts that pointed into the app's folders before the uninstall
                 if ($snap) {
+                    $stillReg = $null
                     foreach ($pth in @($snap.Keys)) {
                         if (-not (Test-Path -LiteralPath $pth)) { continue }
                         $mode = [string]$snap[$pth]
@@ -7433,6 +7438,12 @@ $worker = {
                         else {
                             $t = ''; try { $t = [string]$ws.CreateShortcut($pth).TargetPath } catch { }
                             if ($t) { try { if (-not (Test-Path -LiteralPath $t)) { $isGone = $true } } catch { } }
+                            # it pointed INTO the program's own folder and the program is not registered any more: its uninstaller
+                            # simply left the file behind - the shortcut goes with the program (a shortcut matched by name only never does)
+                            if ((-not $isGone) -and ($mode -eq 'missing')) {
+                                if ($null -eq $stillReg) { $stillReg = $true; try { $stillReg = (@(Get-ArpEntries $app).Count -gt 0) } catch { } }
+                                if (-not $stillReg) { $isGone = $true }
+                            }
                         }
                         if ($isGone) { try { Remove-Item -LiteralPath $pth -Force -ErrorAction Stop; $removed += [System.IO.Path]::GetFileNameWithoutExtension($pth) } catch { } }
                     }
@@ -9628,6 +9639,7 @@ $worker = {
             if ($gone.Count -gt 0) { $sync.Queue.Enqueue("log|$($forApp.Id)|Desktop shortcuts are off - removed what the installer put there: $($gone -join ', ')"); try { Update-ShellIcons } catch { } }
         }
         $deskSnap = $null; $deskApp = $null
+        $lateLnk = New-Object System.Collections.ArrayList          # removed apps: their shortcuts are checked once more at the end
 
         foreach ($app in $apps) {
             if ($sync.DeskOff) {
@@ -9882,6 +9894,7 @@ $worker = {
                         $fdirs = @(); if ($fpLite) { $fdirs = @($fpLite.Dirs) }
                         $gone = @(); if ($app.Id -ne 'TCHelicon.GoXLRDriver') { $gone = @(Remove-AppResidue $app $fdirs $snap) }   # never touch the GoXLR app's shortcuts
                         if ($gone.Count -gt 0) { $sync.Queue.Enqueue("log|$($app.Id)|Removed leftover shortcuts / startup entries: $($gone -join ', ')") }
+                        if (($app.Id -ne 'TCHelicon.GoXLRDriver') -and $snap -and ($snap.Count -gt 0)) { [void]$lateLnk.Add(@{ App = $app; Dirs = $fdirs; Snap = $snap }) }
                     } catch { }
                     # GoXLR is one card for the app AND its audio driver (2 in 1): the driver goes together with the app
                     if (($app.Id -eq 'TCHelicon.GoXLR') -and (-not $sync.Cancel)) {
@@ -10281,6 +10294,32 @@ $worker = {
         if ($sync.DeskOff) { try { Clear-NewDeskLnks $deskSnap $deskApp } catch { } }      # the last app of the list
         while (($postUnWatch.Count -gt 0) -and -not $sync.Cancel) { try { Invoke-PostUninstallWatch } catch { break }; Start-Sleep -Milliseconds 400 }
         if ($mode -eq 'uninstall') { try { Test-RestoreExplorer; Start-Sleep -Milliseconds 1500; Test-RestoreExplorer } catch { } }
+        # some uninstallers delete the program's files a while after they report "done": the shortcuts they still had are
+        # checked again for up to 20 s (only the shortcuts that were remembered for each removed program)
+        if (($mode -eq 'uninstall') -and ($lateLnk.Count -gt 0) -and -not $sync.Cancel) {
+            $swLate = [System.Diagnostics.Stopwatch]::StartNew()
+            $wsL = $null; try { $wsL = New-Object -ComObject WScript.Shell } catch { }
+            while (($lateLnk.Count -gt 0) -and ($swLate.Elapsed.TotalSeconds -lt 20) -and -not $sync.Cancel) {
+                $inUseL = @(); try { $inUseL = @(Get-InUseDirs) } catch { }
+                foreach ($ll in @($lateLnk)) {
+                    # only shortcuts still waiting for their program to go: a shortcut that opens a program which is still installed
+                    # (another edition with a similar name, e.g. Discord PTB) is left alone at once instead of being waited for
+                    $left = @($ll.Snap.Keys | Where-Object {
+                            if (-not (Test-Path -LiteralPath $_)) { return $false }
+                            $tL = ''; try { $tL = [string]$wsL.CreateShortcut($_).TargetPath } catch { }
+                            if (-not $tL) { return $true }
+                            foreach ($u in $inUseL) { if ($tL.StartsWith(([string]$u).TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { return $false } }
+                            return $true
+                        })
+                    if ($left.Count -eq 0) { $lateLnk.Remove($ll); continue }
+                    try {
+                        $g2 = @(Remove-AppResidue $ll.App $ll.Dirs $ll.Snap)
+                        if ($g2.Count -gt 0) { $sync.Queue.Enqueue("log|$($ll.App.Id)|Removed leftover shortcuts / startup entries: $($g2 -join ', ')") }
+                    } catch { }
+                }
+                Start-Sleep -Milliseconds 2000
+            }
+        }
     }
     catch {
         # an unexpected error stopped the run: say where, instead of ending silently (the card would stay on "Removing...")
