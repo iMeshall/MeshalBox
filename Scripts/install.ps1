@@ -401,6 +401,44 @@ function Invoke-MeshalBoxLauncher {
     Write-Host ''
 }
 
+# The classic console (and Windows PowerShell's window) has "Quick Edit": one mouse click starts a text selection and PAUSES
+# the program until Enter / Esc - the spinner and MeshalBox's start-up then look frozen. It is switched off for this window
+# while MeshalBox starts, and put back as it was at the end. (Windows Terminal has no such pause: nothing changes there.)
+# The Windows functions are declared at run time without compiling (Add-Type would add 1-2 s to every start).
+function Get-MbConsoleApi {
+    if ($script:MbConApi) { return $script:MbConApi }
+    $ab = [AppDomain]::CurrentDomain.DefineDynamicAssembly((New-Object Reflection.AssemblyName 'MbConsoleApi'), [Reflection.Emit.AssemblyBuilderAccess]::Run)
+    $tb = $ab.DefineDynamicModule('MbConsoleApi').DefineType('MbConsoleApi.K32', 'Public, Class')
+    foreach ($d in @(@('GetStdHandle', [IntPtr], @([int])), @('GetConsoleMode', [bool], @([IntPtr], [uint32].MakeByRefType())), @('SetConsoleMode', [bool], @([IntPtr], [uint32])))) {
+        $m = $tb.DefinePInvokeMethod($d[0], 'kernel32.dll', [Reflection.MethodAttributes]'Public, Static, PinvokeImpl', [Reflection.CallingConventions]::Standard,
+            $d[1], [Type[]]$d[2], [Runtime.InteropServices.CallingConvention]::Winapi, [Runtime.InteropServices.CharSet]::Auto)
+        $m.SetImplementationFlags([Reflection.MethodImplAttributes]::PreserveSig)
+    }
+    $script:MbConApi = $tb.CreateType()
+    return $script:MbConApi
+}
+function Disable-MbQuickEdit {
+    try {
+        $k = Get-MbConsoleApi
+        $h = $k::GetStdHandle(-10)                                        # the console's input
+        $mode = [uint32]0
+        if ($k::GetConsoleMode($h, [ref]$mode)) {
+            $script:MbConMode = $mode
+            $new = [uint32]$mode
+            if (($new -band 0x40) -ne 0) { $new = [uint32]($new - 0x40) }    # no Quick Edit (0x40)
+            if (($new -band 0x80) -eq 0) { $new = [uint32]($new + 0x80) }    # 0x80: makes Windows apply that flag
+            if ($new -ne $mode) { [void]$k::SetConsoleMode($h, $new) }
+        }
+    } catch { }
+}
+function Restore-MbQuickEdit {
+    try {
+        if ($null -eq $script:MbConMode) { return }
+        $k = Get-MbConsoleApi
+        [void]$k::SetConsoleMode($k::GetStdHandle(-10), [uint32]$script:MbConMode)
+    } catch { }
+}
+
 function Start-MeshalBoxLauncher {
     # the banner uses block characters: switch the console to UTF-8 while we run, then restore it
     $prevEnc = $null
@@ -410,12 +448,14 @@ function Start-MeshalBoxLauncher {
     # some hosts (Windows Terminal) keep the old lines in the scroll-back: also clear the screen and the scroll-back with VT codes
     try { [Console]::Write(([string][char]27) + '[2J' + ([string][char]27) + '[3J' + ([string][char]27) + '[H') } catch { }
     try { [Console]::CursorVisible = $false } catch { }
+    Disable-MbQuickEdit
     try { Show-MbBanner } catch { }
     try { Invoke-MeshalBoxLauncher }
     finally {
         try { if ($script:MbVT) { [Console]::Write($script:MbE + '[0m') } } catch { }
         try { [Console]::CursorVisible = $true } catch { }
         try { if ($prevEnc) { [Console]::OutputEncoding = $prevEnc } } catch { }
+        Restore-MbQuickEdit
     }
 }
 
