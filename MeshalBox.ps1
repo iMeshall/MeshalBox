@@ -1605,6 +1605,7 @@ $Strings = @{
         upgradingNow  = 'Upgrading all apps... please wait'
         upDone        = 'Upgrade finished: {0} app(s) updated.'
         upFinished    = 'Upgrade finished.'
+        workFinished  = 'Finished.'
         upNone        = 'Everything is already up to date.'
         upFailed      = 'Upgrade finished with some errors. Check the log.'
         upCancelled   = 'Upgrade stopped.'
@@ -1693,6 +1694,7 @@ $Strings = @{
         shortcutRows  = @('Ctrl+K / Ctrl+F|Search apps', 'Esc|Clear the search, or close a menu', 'F5|Rescan this PC', 'Ctrl+S|Export selection', 'Ctrl+O|Import selection', 'Tab|Jump between sidebar, apps and actions', 'Arrow keys|Move between apps', 'Space|Select or unselect the focused app')
         emptyNoMatch  = 'No apps match "{0}"'
         wgMore        = 'More from WinGet'
+        wgHide        = 'Hide WinGet results'
         vdDescDl      = 'Official driver for {0} ({1} file, direct from the maker). Downloaded, installed automatically and placed on your desktop ready to use.'
         vdDescWeb     = 'Official web tool ({1}) for {0}: Install puts a shortcut on your desktop that opens it in your browser.'
         vdKeyboard    = 'keyboard'; vdMouse = 'mouse'; vdHeadset = 'headset'; vdOther = 'device'
@@ -1894,6 +1896,7 @@ $Strings = @{
         upgradingNow  = 'جارٍ تحديث كل البرامج... الرجاء الانتظار'
         upDone        = 'اكتمل التحديث: تم تحديث {0} برنامج.'
         upFinished    = 'اكتمل التحديث.'
+        workFinished  = 'انتهى.'
         upNone        = 'كل البرامج محدّثة بالفعل.'
         upFailed      = 'اكتمل التحديث مع بعض الأخطاء. راجع السجل.'
         upCancelled   = 'تم إيقاف التحديث.'
@@ -1982,6 +1985,7 @@ $Strings = @{
         shortcutRows  = @('Ctrl+K / Ctrl+F|بحث عن برنامج', 'Esc|مسح البحث أو إغلاق قائمة', 'F5|إعادة فحص الجهاز', 'Ctrl+S|تصدير التحديد', 'Ctrl+O|استيراد التحديد', 'Tab|الانتقال بين القائمة الجانبية والبرامج والأزرار', 'مفاتيح الأسهم|التنقل بين البرامج', 'Space|تحديد البرنامج المُركَّز عليه أو إلغاء تحديده')
         emptyNoMatch  = 'لا توجد برامج تطابق "{0}"'
         wgMore        = 'المزيد من WinGet'
+        wgHide        = 'إخفاء نتائج WinGet'
         vdDescDl      = 'التعريف الرسمي لـ {0} (ملف {1}، مباشرة من الشركة). يُنزَّل ويُثبَّت تلقائيًا ويوضع على سطح المكتب جاهزًا للاستخدام.'
         vdDescWeb     = 'الأداة الرسمية على الويب ({1}) لـ {0}: التثبيت يضع اختصارًا على سطح المكتب يفتحها في المتصفح.'
         vdKeyboard    = 'لوحة مفاتيح'; vdMouse = 'ماوس'; vdHeadset = 'سماعة'; vdOther = 'جهاز'
@@ -3499,6 +3503,12 @@ Add-BootMark 'settings + paths'
                 <Border Height="1" Margin="0,3,0,0" Background="{DynamicResource WgLineR2}"/>
               </StackPanel>
             </Grid>
+            <!-- WinGet results opened with the button: listed under it, so the button (now "Hide") stays right above them -->
+            <ItemsControl x:Name="icWg" Margin="0,0,0,26" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
           </StackPanel>
         </ScrollViewer>
         <StackPanel x:Name="emptyPanel" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Visibility="Collapsed">
@@ -3674,7 +3684,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'palGrid', 'thPrev', 'thPrevGlow', 'thPrevSide', 'thPrevSel', 'thPrevL1', 'thPrevL2', 'thPrevL3', 'thPrevL4', 'thPrevCards', 'thName', 'thSub', 'thPill', 'thPillTxt', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'icWg', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -4468,7 +4478,7 @@ function Get-ResultSummary {
             $out.Add(([string]$script:T[[string]$p[0]]) -f $num)
         }
     }
-    if ($out.Count -eq 0) { return [string]$script:T.upFinished }
+    if ($out.Count -eq 0) { return [string]$script:T.workFinished }
     if ($script:Lang -eq 'ar') { $sep = [string][char]0x060C + ' ' } else { $sep = ', ' }
     $s = $out -join $sep
     if ($script:Lang -ne 'ar') { $s = $s.Substring(0, 1).ToUpper() + $s.Substring(1) }
@@ -4691,6 +4701,7 @@ function Add-LogText {
 
 function Set-Status {
     param([MeshalApp]$Item, [string]$Key)
+    if (-not $Item) { return }
     $Item.StatusKey = $Key
     if ($Key) { $Item.Status = $script:T[$Key] } else { $Item.Status = '' }
 }
@@ -5741,6 +5752,30 @@ function Update-SearchCount([bool]$On, [int]$N) {
     $script:txtSearch.Padding = New-Object System.Windows.Thickness(40, 10, $right, 10)
 }
 
+# "More from WinGet" / "Hide WinGet results" (with how many there are): one button that opens and closes the WinGet results
+function Set-WgMoreButton([bool]$Open, [int]$N) {
+    $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
+    $tx = New-Object System.Windows.Controls.TextBlock; $tx.VerticalAlignment = 'Center'
+    if ($Open) { $tx.Text = [string]$script:T.wgHide } else { $tx.Text = [string]$script:T.wgMore }
+    [void]$sp.Children.Add($tx)
+    if ($Open -and ($N -gt 0)) {
+        $bd = New-Object System.Windows.Controls.Border
+        $bd.CornerRadius = New-Object System.Windows.CornerRadius(9); $bd.Padding = New-Object System.Windows.Thickness(7, 1, 7, 1)
+        $bd.Margin = New-Object System.Windows.Thickness(8, 0, 0, 0); $bd.VerticalAlignment = 'Center'
+        $bd.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'WgBtnHover')
+        $bt = New-Object System.Windows.Controls.TextBlock; $bt.Text = [string]$N; $bt.FontSize = 11
+        $bt.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'Accent')
+        $bd.Child = $bt; [void]$sp.Children.Add($bd)
+    }
+    $ch = New-Object System.Windows.Controls.TextBlock
+    $ch.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe Fluent Icons, Segoe MDL2 Assets'); $ch.FontSize = 10
+    $ch.VerticalAlignment = 'Center'; $ch.Margin = New-Object System.Windows.Thickness(9, 1, 0, 0)
+    if ($Open) { $ch.Text = [string][char]0xE70E } else { $ch.Text = [string][char]0xE70D }
+    [void]$sp.Children.Add($ch)
+    $script:btnMoreWg.Content = $sp
+    [System.Windows.Automation.AutomationProperties]::SetName($script:btnMoreWg, $tx.Text)
+}
+
 function Refresh-Grid {
     $q = $script:txtSearch.Text.Trim()
     $cat = $script:Cat
@@ -5786,10 +5821,16 @@ function Refresh-Grid {
     $wgN = 0
     $wantWg = $hasQ -and ($q.Length -ge 2) -and ($cat -eq 'All')       # WinGet results exist only in "All apps"
     $offerMore = $wantWg -and ($list.Count -gt 0) -and ($script:WgExpandedQ -ne $q)
+    $wgOpen = $wantWg -and ($list.Count -gt 0) -and ($script:WgExpandedQ -eq $q)     # opened with the button: listed under it
+    $script:WgItems.Clear()
     if ($wantWg -and (-not $offerMore)) {
-        try { $wgRes = Get-WgResults $q; foreach ($c in $wgRes) { $list.Add($c) }; $wgN = $wgRes.Count }
+        try {
+            $wgRes = Get-WgResults $q; $wgN = $wgRes.Count
+            if ($wgOpen) { foreach ($c in $wgRes) { $script:WgItems.Add($c) } } else { foreach ($c in $wgRes) { $list.Add($c) } }
+        }
         catch { Write-DebugLog ('Get-WgResults: ' + $_.Exception.Message) }
     }
+    $shownN = $list.Count + $script:WgItems.Count
     $script:CurrentList = $list
     $script:PendingScroll = $null
     $script:GridTimer.Stop()
@@ -5801,20 +5842,20 @@ function Refresh-Grid {
     $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]
     if ($hasQ) {
         # a search is active: show "1 of 14" so a filtered list is never mistaken for the whole category
-        if ($wgN -gt 0) { $script:txtCatCount.Text = ($script:T.wgCount -f ($list.Count - $wgN), $catTotal, $wgN) }
-        elseif ($script:Lang -eq 'ar') { $script:txtCatCount.Text = ('{0} من {1}' -f $list.Count, $catTotal) }
-        else { $script:txtCatCount.Text = ('{0} of {1} apps' -f $list.Count, $catTotal) }
+        if ($wgN -gt 0) { $script:txtCatCount.Text = ($script:T.wgCount -f ($shownN - $wgN), $catTotal, $wgN) }
+        elseif ($script:Lang -eq 'ar') { $script:txtCatCount.Text = ('{0} من {1}' -f $shownN, $catTotal) }
+        else { $script:txtCatCount.Text = ('{0} of {1} apps' -f $shownN, $catTotal) }
     }
     elseif ($cat -eq 'MyPeripherals') { $script:txtCatCount.Text = ($script:T.devSummary -f $script:DevFound, $list.Count) }
     else { $script:txtCatCount.Text = (Format-Apps $list.Count) }
-    Update-SearchCount ([bool]$hasQ) ([int]$list.Count)
+    Update-SearchCount ([bool]$hasQ) ([int]$shownN)
     Update-CatCountBadge
     Update-EmptyText
     # while the scan is running the scanning panel is the feedback, so the "nothing found" message waits for the end
     if (($list.Count -eq 0) -and (-not (($cat -eq 'MyPeripherals') -and $script:DevBusy))) { $script:emptyPanel.Visibility = 'Visible' } else { $script:emptyPanel.Visibility = 'Collapsed' }
     Update-DevScanUi
-    $script:btnMoreWg.Content = $script:T.wgMore
-    if ($offerMore) { $script:moreWgRow.Visibility = 'Visible' } else { $script:moreWgRow.Visibility = 'Collapsed' }
+    Set-WgMoreButton $wgOpen $wgN
+    if ($offerMore -or $wgOpen) { $script:moreWgRow.Visibility = 'Visible' } else { $script:moreWgRow.Visibility = 'Collapsed' }
 }
 
 function Update-InstalledCount {
@@ -7060,6 +7101,9 @@ $worker = {
         function Send-WingetLine([string]$id, [string]$raw) {
             $line = $raw.Trim()
             if ($line.Length -eq 0) { return }
+            # "The package installed for user scope cannot be uninstalled when running with administrator privileges."
+            # (its exit code differs between install / uninstall and winget versions: the message itself is the sure sign)
+            if ($line -match '(?i)user scope.*administrator|administrator.*user scope') { $sync.UserScope = $true }
             $f = Get-Frac $line
             if ($line -match '(?i)verified installer hash|starting package install') { $f = 1.0 }
             if ($f -ge 0) { $sync.Queue.Enqueue("prog|$id|" + ([double]$f).ToString([Globalization.CultureInfo]::InvariantCulture)) }
@@ -9369,6 +9413,7 @@ $worker = {
         # running after the work is done (Riot Client...) the real state is checked and the job is finished once it matches.
         function Run-Winget([string]$wcmd, [string]$lineId, [string]$lineMode, [bool]$limited = $false, [string]$watchId = '', [string]$watchWant = '', [string]$watchName = '') {
             $code = -1
+            $sync.UserScope = $false
             $lastOutAt = Get-Date; $lastProbeAt = Get-Date; $hits = 0; $assumed = $false
             $logFile = Join-Path $env:TEMP ('meshalbox_' + [guid]::NewGuid().ToString('N') + '.log')
             $codeFile = $logFile + '.code'
@@ -9405,8 +9450,8 @@ $worker = {
                 $acBefore = $null; $acLast = 0L; $lwLast = 0L
                 if ($wcmd -like 'winget uninstall*') { try { $acBefore = Get-PidSet } catch { } }
                 while ($true) {
-                    if ($acBefore -and (($swRun.ElapsedMilliseconds - $acLast) -ge 1200)) { $acLast = $swRun.ElapsedMilliseconds; Invoke-AutoConfirm $acBefore }
-                    if (($wcmd -like 'winget install*') -and ($launchWatch.Count -gt 0) -and (($swRun.ElapsedMilliseconds - $lwLast) -ge 700)) { $lwLast = $swRun.ElapsedMilliseconds; try { Invoke-LaunchWatch 0 -Live } catch { } }
+                    if ($acBefore -and (($swRun.ElapsedMilliseconds - $acLast) -ge 1200)) { $acLast = $swRun.ElapsedMilliseconds; $null = Invoke-AutoConfirm $acBefore }
+                    if (($wcmd -like 'winget install*') -and ($launchWatch.Count -gt 0) -and (($swRun.ElapsedMilliseconds - $lwLast) -ge 700)) { $lwLast = $swRun.ElapsedMilliseconds; try { $null = Invoke-LaunchWatch 0 -Live } catch { } }
                     if ($limited) {
                         $exited = Test-Path -LiteralPath $codeFile
                         if (-not $exited) {
@@ -9444,7 +9489,7 @@ $worker = {
                                                 $ln = $sb.ToString()
                                                 # only real messages reset the silence timer, not spinner frames or "12 MB / 40 MB" progress redraws
                                                 if (($ln -match '[A-Za-z]{4,}') -and ($ln -notmatch '\d\s*[KMG]?B\s*/')) { $lastOutAt = Get-Date }
-                                                Send-Line $lineMode $lineId $ln; [void]$sb.Clear()
+                                                $null = Send-Line $lineMode $lineId $ln; [void]$sb.Clear()
                                             }
                                         }
                                         else { [void]$sb.Append($ch) }
@@ -9470,7 +9515,7 @@ $worker = {
                     if ($exited) { break }
                     Start-Sleep -Milliseconds 150
                 }
-                if ($sb.Length -gt 0) { Send-Line $lineMode $lineId $sb.ToString() }
+                if ($sb.Length -gt 0) { $null = Send-Line $lineMode $lineId $sb.ToString() }
                 if ($limited) {
                     $code = -1
                     try { if (Test-Path -LiteralPath $codeFile) { $code = [int](([System.IO.File]::ReadAllText($codeFile)).Trim()) } } catch { }
@@ -9749,7 +9794,7 @@ $worker = {
                     else { $sync.Queue.Enqueue("log|$($app.Id)|winget found more than one match and none carries exactly this name - nothing was removed, to keep your other programs safe.") }
                 }
                 # user-scope package + elevated session -> winget refuses (0x8A15007D-style error); retry without admin rights
-                if (($code -eq -1978335107) -and -not $sync.Cancel) {
+                if ((($code -eq -1978335107) -or $sync.UserScope) -and -not $sync.Cancel) {
                     $sync.Queue.Enqueue("log|$($app.Id)|User-scope app - retrying the removal without administrator rights...")
                     $code = Run-Winget $ucmd $app.Id 'install' $true
                 }
@@ -9790,7 +9835,7 @@ $worker = {
                         if ($still.Count -eq 0) { break }
                         if ($swU.Elapsed.TotalSeconds -lt 1) { $sync.Queue.Enqueue("log|$($app.Id)|Waiting for its uninstaller to finish...") }
                         $waitedU = $true
-                        Invoke-AutoConfirm $unPids
+                        $null = Invoke-AutoConfirm $unPids
                         if ($sync.Cancel) { break }
                         Start-Sleep -Milliseconds 800
                     }
@@ -10134,7 +10179,7 @@ $worker = {
             # the package is already on this PC for the user only (portable tools such as Process Explorer are installed per user):
             # winget refuses to touch it from the administrator session (0x8A15007D) - the same command again WITHOUT administrator
             # rights (winget then installs / updates it, or says it is already there)
-            if (($code -eq -1978335107) -and -not $sync.Cancel) {
+            if ((($code -eq -1978335107) -or $sync.UserScope) -and -not $sync.Cancel) {
                 $sync.Queue.Enqueue("log|$($app.Id)|User-scope app - retrying without administrator rights...")
                 $code = Run-Winget $wcmd $app.Id 'install' $true
             }
@@ -12714,6 +12759,15 @@ function Finish-Install {
     # the finished cards were left in the list (showing "Installed" / "Removed") while the others ran: now they are
     # unselected, but stay on screen with their status until the view changes
     try { foreach ($di in @($script:DoneItems)) { $di.IsSelected = $false }; $script:DoneItems.Clear() } catch { }
+    # safety net: a card whose result never arrived must not stay on "Removing..." / "Installing..." / "Queued" for ever
+    try {
+        foreach ($sa in $script:Apps) {
+            if (@('st_uninstalling', 'st_installing', 'st_queued') -contains [string]$sa.StatusKey) {
+                Write-DebugLog ('no result for ' + $sa.Id + ' (' + $sa.StatusKey + ') - status cleared')
+                if ($script:InstalledIds.ContainsKey($sa.Id)) { Set-Status $sa 'st_installed' } else { Set-Status $sa '' }
+            }
+        }
+    } catch { }
     $script:Busy = $false
     try { Update-Selection } catch { }
     $script:btnCancel.Visibility = 'Collapsed'
@@ -13110,6 +13164,7 @@ function Process-Queue {
 function Read-WorkQueue {
     $msg = $null
     while ($script:Sync.Queue.TryDequeue([ref]$msg)) {
+      try {
         $p    = ([string]$msg) -split '\|', 3
         $type = $p[0]
         $id   = $p[1]
@@ -13188,7 +13243,10 @@ function Read-WorkQueue {
                 $script:AppActive = $false; $script:AppFrac = 0.0; Update-Bar
             }
             'done' {
-                $code = [int]$txt
+                $code = -1
+                $cm = [regex]::Matches([string]$txt, '-?\d+')
+                if ($cm.Count -gt 0) { $code = [int]$cm[$cm.Count - 1].Value }
+                if ([string]$txt -notmatch '^\s*-?\d+\s*$') { Write-DebugLog ('done message with extra text: "' + [string]$txt + '" -> exit code ' + $code) }
                 Stop-InstTiming $id ('exit ' + $code)
                 if ($script:Mode -eq 'upgradeall') {
                     if ($code -eq 0) { }
@@ -13247,6 +13305,8 @@ function Read-WorkQueue {
             }
             'finished' { Write-InstTimingSummary; Flush-LogBatch; Finish-Install }      # the log is complete before the summary / dialogs appear
         }
+      }
+      catch { Write-DebugLog ('work message "' + [string]$msg + '": ' + $_.Exception.Message) }
     }
 }
 
@@ -13396,6 +13456,8 @@ $script:GridItems   = New-Object 'System.Collections.ObjectModel.ObservableColle
 $script:CurrentList = New-Object 'System.Collections.Generic.List[MeshalApp]'
 $script:GridPos     = 0
 $icApps.ItemsSource = $script:GridItems
+$script:WgItems = New-Object 'System.Collections.ObjectModel.ObservableCollection[MeshalApp]'
+$icWg.ItemsSource = $script:WgItems
 
 # Cards stretch so the row always fills the whole width (no empty strip on the right).
 $window.Resources['CardW'] = [double]290
@@ -13458,6 +13520,7 @@ function Set-ViewMode {
     Invoke-ListSwap -ToTop -DeferStream:$anim {
         if ($script:ViewMode -eq 'grid') { $script:icApps.ItemTemplate = [System.Windows.DataTemplate]$window.Resources['tplGrid'] }
         else { $script:icApps.ItemTemplate = [System.Windows.DataTemplate]$window.Resources['tplList'] }
+        $script:icWg.ItemTemplate = $script:icApps.ItemTemplate
         Update-ViewButtons
         $script:LastCardW = 0.0
         Update-CardWidth
@@ -13758,6 +13821,7 @@ $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
         if (($dc -is [MeshalApp]) -and ($dc.Source -eq 'makerpick')) { $dc.IsSelected = $false; Update-Selection; Open-MakerPick $dc; return }
         Update-Selection
     })
+$icWg.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{ Update-Selection })
 
 # ----------------------------------------------------------------------------------------------------------------
 # Profiles ("profiles" in applications.json): one click SELECTS the programs a kind of user needs - nothing is installed
@@ -13994,6 +14058,7 @@ $btnProfiles.Add_Click({
 
 $btnSelectVisible.Add_Click({
         foreach ($i in $script:CurrentList) { if ($i.Source -ne 'makerpick') { $i.IsSelected = $true } }
+        foreach ($i in $script:WgItems) { $i.IsSelected = $true }
         Update-Selection
     })
 
@@ -14138,7 +14203,7 @@ Update-DeskTip
 $btnMoreWg.Add_Click({
         $q = $script:txtSearch.Text.Trim()
         if (-not $q) { return }
-        $script:WgExpandedQ = $q
+        if ($script:WgExpandedQ -eq $q) { $script:WgExpandedQ = $null } else { $script:WgExpandedQ = $q }   # the same button opens and closes them
         $off = $script:svApps.VerticalOffset
         Refresh-Grid
         # stay where the user was: the new cards appear below the catalog results
