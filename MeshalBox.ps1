@@ -7948,8 +7948,65 @@ $worker = {
             return $removed
         }
         # one call for every removal path: desktop shortcuts + Start Menu + start-with-Windows entries
+        # ---- desktop shortcuts that appeared while an app was being installed (by its installer or by MeshalBox) -----------------
+        # They are written down per app (%LOCALAPPDATA%\MeshalBox\app-shortcuts.json) and removed with the app, whatever their
+        # name or target. Only .lnk files that did NOT exist before that app's install started are written down.
+        $lnkStoreFile = Join-Path $env:LOCALAPPDATA 'MeshalBox\app-shortcuts.json'
+        function Get-AllDeskLnk {
+            $h = @{}
+            foreach ($dk in @($desktop, $publicDesktop)) {
+                if ((-not $dk) -or (-not [System.IO.Directory]::Exists($dk))) { continue }
+                foreach ($f in [System.IO.Directory]::GetFiles($dk, '*.lnk')) { $h[$f.ToLowerInvariant()] = $f }
+            }
+            return $h
+        }
+        function Read-LnkStore {
+            $st = @{}
+            try {
+                if ([System.IO.File]::Exists($lnkStoreFile)) {
+                    $j = [System.IO.File]::ReadAllText($lnkStoreFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+                    foreach ($pr in $j.PSObject.Properties) { $st[$pr.Name] = @(@($pr.Value) | ForEach-Object { [string]$_ }) }
+                }
+            } catch { }
+            return $st
+        }
+        function Write-LnkStore($st) {
+            try {
+                $dir = Split-Path -Parent $lnkStoreFile
+                if (-not [System.IO.Directory]::Exists($dir)) { [void][System.IO.Directory]::CreateDirectory($dir) }
+                $o = [ordered]@{}; foreach ($k in ($st.Keys | Sort-Object)) { if (@($st[$k]).Count -gt 0) { $o[$k] = @($st[$k]) } }
+                [System.IO.File]::WriteAllText($lnkStoreFile, ($o | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
+            } catch { }
+        }
+        function Save-NewLnks($forApp, $pre) {
+            if ((-not $forApp) -or ($null -eq $pre)) { return }
+            $now = Get-AllDeskLnk
+            $new = @($now.Keys | Where-Object { -not $pre.ContainsKey($_) } | ForEach-Object { $now[$_] })
+            if ($new.Count -eq 0) { return }
+            $st = Read-LnkStore
+            $id = [string]$forApp.Id
+            $st[$id] = @(@($st[$id]) + $new | Where-Object { $_ } | Select-Object -Unique)
+            Write-LnkStore $st
+        }
+        function Remove-RecordedLnks($app) {
+            $gone = @()
+            $st = Read-LnkStore
+            $id = [string]$app.Id
+            if (-not $st.ContainsKey($id)) { return $gone }
+            foreach ($lp in @($st[$id])) {
+                try {
+                    if (([IO.Path]::GetExtension($lp) -eq '.lnk') -and [System.IO.File]::Exists($lp)) { [System.IO.File]::Delete($lp); $gone += [IO.Path]::GetFileNameWithoutExtension($lp) }
+                } catch { }
+            }
+            [void]$st.Remove($id)
+            Write-LnkStore $st
+            if ($gone.Count -gt 0) { try { Update-ShellIcons } catch { } }
+            return $gone
+        }
+
         function Remove-AppResidue($app, $dirs, $snap = $null) {
             $all = @()
+            try { $all += @(Remove-RecordedLnks $app) } catch { }          # the shortcuts its install made: always go with it
             $dl = @(@($dirs) | Where-Object { $_ })
             try { $all += @(Remove-DesktopShortcuts $app $snap) } catch { }
             try { $all += @(Remove-DanglingStartup $app $dl) } catch { }
@@ -9641,10 +9698,15 @@ $worker = {
         $deskSnap = $null; $deskApp = $null
         $lateLnk = New-Object System.Collections.ArrayList          # removed apps: their shortcuts are checked once more at the end
 
+        $lnkPre = $null; $lnkApp = $null
         foreach ($app in $apps) {
             if ($sync.DeskOff) {
                 try { Clear-NewDeskLnks $deskSnap $deskApp } catch { }        # the previous app's installer is finished by now
                 try { $deskSnap = Get-DeskLnkSet; $deskApp = $app } catch { $deskSnap = $null }
+            }
+            if ($mode -ne 'uninstall') {
+                try { Save-NewLnks $lnkApp $lnkPre } catch { }                 # the shortcuts the previous app's install left
+                try { $lnkPre = Get-AllDeskLnk; $lnkApp = $app } catch { $lnkPre = $null; $lnkApp = $null }
             }
             if ($sync.Cancel) { $sync.Queue.Enqueue("skip|$($app.Id)|"); continue }
 
@@ -10292,6 +10354,7 @@ $worker = {
         # programs that open a moment after their installer finished (the last app of the list especially)
         if ($mode -ne 'uninstall') { try { Invoke-LaunchWatch 5000 } catch { } }
         if ($sync.DeskOff) { try { Clear-NewDeskLnks $deskSnap $deskApp } catch { } }      # the last app of the list
+        if ($mode -ne 'uninstall') { try { Save-NewLnks $lnkApp $lnkPre } catch { } }
         while (($postUnWatch.Count -gt 0) -and -not $sync.Cancel) { try { Invoke-PostUninstallWatch } catch { break }; Start-Sleep -Milliseconds 400 }
         if ($mode -eq 'uninstall') { try { Test-RestoreExplorer; Start-Sleep -Milliseconds 1500; Test-RestoreExplorer } catch { } }
         # some uninstallers delete the program's files a while after they report "done": the shortcuts they still had are
