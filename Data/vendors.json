@@ -78,7 +78,10 @@
         {
           "name": "X68 HE",
           "kind": "keyboard",
-          "url": "https://download.attackshark.pro/ATTACKSHARK/X68HE/ATTACKSHARKX68HE.zip"
+          "url": "https://download.attackshark.pro/ATTACKSHARK/X68HE/ATTACKSHARKX68HE.zip",
+          "hintIds": [
+            "3151:502D"
+          ]
         },
         {
           "name": "X820 ULTRA",
@@ -98,7 +101,10 @@
         {
           "name": "X68 MAX",
           "kind": "keyboard",
-          "url": "https://download.attackshark.pro/ATTACKSHARK/X68MAX/ATTACKSHARKX68MAX.zip"
+          "url": "https://download.attackshark.pro/ATTACKSHARK/X68MAX/ATTACKSHARKX68MAX.zip",
+          "hintIds": [
+            "3151:502D"
+          ]
         },
         {
           "name": "K86",
@@ -108,27 +114,44 @@
         {
           "name": "X85 PRO",
           "kind": "keyboard",
-          "url": "https://download.attackshark.pro/ATTACKSHARK/X85PRO/ATTACKSHARKX85PRO.zip"
+          "url": "https://download.attackshark.pro/ATTACKSHARK/X85PRO/ATTACKSHARKX85PRO.zip",
+          "hintIds": [
+            "3151:4015",
+            "3151:5025"
+          ]
         },
         {
           "name": "K85",
           "kind": "keyboard",
-          "url": "https://download.attackshark.pro/ATTACKSHARK/K85/ATTACKSHARKK85.zip"
+          "url": "https://download.attackshark.pro/ATTACKSHARK/K85/ATTACKSHARKK85.zip",
+          "hintIds": [
+            "3151:4015",
+            "3151:502D"
+          ]
         },
         {
           "name": "X68 PRO HE",
           "kind": "keyboard",
-          "url": "https://download.attackshark.pro/ATTACKSHARK/X68PROHE/ATTACKSHARKX68PROHE.zip"
+          "url": "https://download.attackshark.pro/ATTACKSHARK/X68PROHE/ATTACKSHARKX68PROHE.zip",
+          "hintIds": [
+            "3151:502F"
+          ]
         },
         {
           "name": "X82 PRO HE",
           "kind": "keyboard",
-          "url": "https://download.attackshark.pro/ATTACKSHARK/X82PROHE/ATTACKSHARKX82PROHE.zip"
+          "url": "https://download.attackshark.pro/ATTACKSHARK/X82PROHE/ATTACKSHARKX82PROHE.zip",
+          "hintIds": [
+            "3151:502F"
+          ]
         },
         {
           "name": "X98 PRO",
           "kind": "keyboard",
-          "url": "https://download.attackshark.pro/ATTACKSHARK/X98PRO/ATTACKSHARKX98PRO.zip"
+          "url": "https://download.attackshark.pro/ATTACKSHARK/X98PRO/ATTACKSHARKX98PRO.zip",
+          "hintIds": [
+            "3151:4015"
+          ]
         },
         {
           "name": "X66",
@@ -141,6 +164,9 @@
           "url": "https://download.attackshark.pro/ATTACKSHARK/X65HE/ATTACKSHARKX65.zip",
           "alt": [
             "x65"
+          ],
+          "hintIds": [
+            "3151:502D"
           ]
         },
         {
@@ -161,7 +187,11 @@
         {
           "name": "X86",
           "kind": "keyboard",
-          "url": "https://download.attackshark.pro/ATTACKSHARK/X86/ATTACKSHARKX86.zip"
+          "url": "https://download.attackshark.pro/ATTACKSHARK/X86/ATTACKSHARKX86.zip",
+          "hintIds": [
+            "3151:4015",
+            "3151:5025"
+          ]
         },
         {
           "name": "M71",
@@ -307,7 +337,10 @@
         {
           "name": "X3 PRO",
           "kind": "mouse",
-          "url": "https://download.attackshark.pro/ATTACKSHARK/X3PRO/ATTACKSHARKX3PRO.zip"
+          "url": "https://download.attackshark.pro/ATTACKSHARK/X3PRO/ATTACKSHARKX3PRO.zip",
+          "hintIds": [
+            "3151:402A"
+          ]
         },
         {
           "name": "R3",
@@ -1620,7 +1653,11 @@
           "kind": "keyboard",
           "web": "https://ajazz.driveall.cn/#/",
           "ids": [
-            "0C45:8033"
+            "0C45:8033",
+            "0C45:8070",
+            "0C45:809B",
+            "0C45:80A0",
+            "0C45:FEFD"
           ]
         },
         {
@@ -1642,7 +1679,10 @@
         {
           "name": "AJ139 V2 MC",
           "kind": "mouse",
-          "web": "https://139v2mc.yjx2012.com/"
+          "web": "https://139v2mc.yjx2012.com/",
+          "hintIds": [
+            "A8A4:2255"
+          ]
         },
         {
           "name": "AK820 MAX Magnetic Switch Tri-mode with Screen RGB",
@@ -1650,6 +1690,9 @@
           "web": "http://qmk.top/",
           "alt": [
             "ak820max"
+          ],
+          "hintIds": [
+            "3151:4015"
           ]
         },
         {
@@ -1658,6 +1701,14 @@
           "web": "http://qmk.top/",
           "alt": [
             "ak680max"
+          ],
+          "hintIds": [
+            "3151:4015",
+            "3151:502C",
+            "3151:502D",
+            "3151:502E",
+            "3151:502F",
+            "3151:5030"
           ]
         },
         {
@@ -1666,6 +1717,14 @@
           "web": "http://qmk.top/",
           "alt": [
             "ak680max"
+          ],
+          "hintIds": [
+            "3151:4015",
+            "3151:502C",
+            "3151:502D",
+            "3151:502E",
+            "3151:502F",
+            "3151:5030"
           ]
         },
         {
@@ -1674,6 +1733,14 @@
           "web": "http://qmk.top/",
           "alt": [
             "ak680max"
+          ],
+          "hintIds": [
+            "3151:4015",
+            "3151:502C",
+            "3151:502D",
+            "3151:502E",
+            "3151:502F",
+            "3151:5030"
           ]
         },
         {
@@ -1682,6 +1749,10 @@
           "web": "http://qmk.top/",
           "alt": [
             "alux68"
+          ],
+          "hintIds": [
+            "3151:502D",
+            "3151:5030"
           ]
         },
         {
@@ -1690,6 +1761,10 @@
           "web": "http://qmk.top/",
           "alt": [
             "alux60"
+          ],
+          "hintIds": [
+            "3151:502D",
+            "3151:5030"
           ]
         },
         {
@@ -1698,27 +1773,47 @@
           "web": "http://qmk.top/",
           "alt": [
             "alux60"
+          ],
+          "hintIds": [
+            "3151:502D",
+            "3151:5030"
           ]
         },
         {
           "name": "AJ159 PRO",
           "kind": "mouse",
-          "web": "http://qmk.top/"
+          "web": "http://qmk.top/",
+          "hintIds": [
+            "3151:4026"
+          ]
         },
         {
           "name": "AJ159 APEX",
           "kind": "mouse",
-          "web": "http://qmk.top/"
+          "web": "http://qmk.top/",
+          "hintIds": [
+            "3151:4026",
+            "3151:5007",
+            "3151:503F"
+          ]
         },
         {
           "name": "AJ179 PRO",
           "kind": "mouse",
-          "web": "http://qmk.top/"
+          "web": "http://qmk.top/",
+          "hintIds": [
+            "3151:4026"
+          ]
         },
         {
           "name": "AJ179 APEX",
           "kind": "mouse",
-          "web": "http://qmk.top/"
+          "web": "http://qmk.top/",
+          "hintIds": [
+            "3151:4026",
+            "3151:5007",
+            "3151:503F"
+          ]
         },
         {
           "name": "AJ159P MC PRO",
@@ -1736,6 +1831,14 @@
           "web": "https://ajazz.driveall.cn/",
           "alt": [
             "ak980max"
+          ],
+          "ids": [
+            "0C45:8043",
+            "0C45:8050",
+            "0C45:8051",
+            "0C45:8052",
+            "0C45:8053",
+            "0C45:8054"
           ]
         },
         {
@@ -1744,12 +1847,20 @@
           "web": "https://ajazz.driveall.cn/",
           "alt": [
             "ak980v2pro"
+          ],
+          "hintIds": [
+            "0C45:8802",
+            "0C45:8803"
           ]
         },
         {
           "name": "SK98",
           "kind": "keyboard",
-          "web": "https://ajazz.driveall.cn/"
+          "web": "https://ajazz.driveall.cn/",
+          "ids": [
+            "0C45:800D",
+            "0C45:800F"
+          ]
         },
         {
           "name": "AK820 MAX Magnetic Switch Single Mode RGB",
@@ -1813,6 +1924,10 @@
           "web": "https://ajazz.driveall.cn/",
           "alt": [
             "ak680max"
+          ],
+          "hintIds": [
+            "0C45:80B2",
+            "0C45:80B4"
           ]
         },
         {
@@ -1821,6 +1936,10 @@
           "web": "https://ajazz.driveall.cn/",
           "alt": [
             "ak680max"
+          ],
+          "hintIds": [
+            "0C45:80B2",
+            "0C45:80B4"
           ]
         },
         {
@@ -1829,6 +1948,13 @@
           "web": "https://ajazz.driveall.cn/",
           "alt": [
             "ak680v2"
+          ],
+          "ids": [
+            "0C45:80BC",
+            "0C45:80C2"
+          ],
+          "hintIds": [
+            "0C45:80C1"
           ]
         },
         {
@@ -1837,6 +1963,11 @@
           "web": "https://ajazz.driveall.cn/",
           "alt": [
             "ak029"
+          ],
+          "hintIds": [
+            "0C45:8044",
+            "0C45:8045",
+            "0C45:8046"
           ]
         },
         {
@@ -1845,6 +1976,10 @@
           "web": "https://ajazz.driveall.cn/",
           "alt": [
             "ak039"
+          ],
+          "ids": [
+            "0C45:80D5",
+            "0C45:80D6"
           ]
         },
         {
@@ -1853,6 +1988,11 @@
           "web": "https://ajazz.driveall.cn/",
           "alt": [
             "ak029"
+          ],
+          "hintIds": [
+            "0C45:8044",
+            "0C45:8045",
+            "0C45:8046"
           ]
         },
         {
@@ -1916,12 +2056,20 @@
         {
           "name": "AJ139P V3 MC",
           "kind": "mouse",
-          "web": "https://ajazz.yjx2012.com/"
+          "web": "https://ajazz.yjx2012.com/",
+          "hintIds": [
+            "A8A4:2266",
+            "A8A5:2266"
+          ]
         },
         {
           "name": "AJ139P V3 MAX",
           "kind": "mouse",
-          "web": "https://ajazz.yjx2012.com/"
+          "web": "https://ajazz.yjx2012.com/",
+          "hintIds": [
+            "A8A4:2266",
+            "A8A5:2266"
+          ]
         },
         {
           "name": "AF82 Tri-mode Digital Screen RGB",
@@ -1979,12 +2127,20 @@
         {
           "name": "AJ139 NL V3 Pro+",
           "kind": "mouse",
-          "web": "https://ajazz.r-z.co/#/Device"
+          "web": "https://ajazz.r-z.co/#/Device",
+          "ids": [
+            "7768:6437",
+            "7768:6D37"
+          ]
         },
         {
           "name": "AJ139P NL V3 Ultra",
           "kind": "mouse",
-          "web": "https://ajazz.r-z.co/#/Device"
+          "web": "https://ajazz.r-z.co/#/Device",
+          "ids": [
+            "7768:6438",
+            "7768:6D38"
+          ]
         },
         {
           "name": "AJ159 V2",
@@ -2014,17 +2170,30 @@
         {
           "name": "AJ200 NL AI MC",
           "kind": "mouse",
-          "web": "https://ajazz.x.isparkchip.com/#/"
+          "web": "https://ajazz.x.isparkchip.com/#/",
+          "ids": [
+            "363C:ED03",
+            "363C:ED05"
+          ]
         },
         {
           "name": "AJ200 P NL AI MC",
           "kind": "mouse",
-          "web": "https://ajazz.x.isparkchip.com/#/"
+          "web": "https://ajazz.x.isparkchip.com/#/",
+          "ids": [
+            "363C:ED00",
+            "363C:ED06"
+          ]
         },
         {
           "name": "AJ200 NL AI PRO+",
           "kind": "mouse",
-          "web": "https://ajazz.x.isparkchip.com/#/"
+          "web": "https://ajazz.x.isparkchip.com/#/",
+          "ids": [
+            "363C:ED07",
+            "363C:ED08",
+            "363C:FC08"
+          ]
         },
         {
           "name": "AJ200 P NL AI Ultra",
@@ -2034,7 +2203,12 @@
         {
           "name": "AJ200 P AI Master",
           "kind": "mouse",
-          "web": "https://ajazz.x.isparkchip.com/#/"
+          "web": "https://ajazz.x.isparkchip.com/#/",
+          "ids": [
+            "363C:ED1B",
+            "363C:ED1C",
+            "363C:FC1C"
+          ]
         },
         {
           "name": "T520 AI",
@@ -2049,12 +2223,23 @@
         {
           "name": "AJ159 V2 SE",
           "kind": "mouse",
-          "web": "https://ajazz.x.isparkchip.com/#/"
+          "web": "https://ajazz.x.isparkchip.com/#/",
+          "ids": [
+            "A8A7:2222",
+            "A8A9:2222"
+          ]
         },
         {
           "name": "AJ139 AI SE",
           "kind": "mouse",
-          "web": "https://ajazz.x.isparkchip.com/#/"
+          "web": "https://ajazz.x.isparkchip.com/#/",
+          "ids": [
+            "A8A7:2213",
+            "A8A9:2213"
+          ],
+          "hintIds": [
+            "A8A4:2255"
+          ]
         },
         {
           "name": "NACODEX NK61 RGB Wired Edition",
@@ -2070,6 +2255,10 @@
           "web": "https://nacodex.yjx2012.com/",
           "alt": [
             "nj07"
+          ],
+          "ids": [
+            "A8A4:2157",
+            "A8A5:2157"
           ]
         },
         {
@@ -2078,6 +2267,10 @@
           "web": "https://nacodex.yjx2012.com/",
           "alt": [
             "nj07mc"
+          ],
+          "ids": [
+            "A8A4:2167",
+            "A8A5:2167"
           ]
         },
         {
@@ -2086,6 +2279,10 @@
           "web": "https://nacodex.yjx2012.com/",
           "alt": [
             "nj07ultra"
+          ],
+          "hintIds": [
+            "A8A4:2255",
+            "A8A5:2255"
           ]
         },
         {
@@ -2094,6 +2291,10 @@
           "web": "https://nacodex.yjx2012.com/",
           "alt": [
             "nj07v2"
+          ],
+          "hintIds": [
+            "A8A4:2255",
+            "A8A5:2255"
           ]
         },
         {
@@ -2102,6 +2303,10 @@
           "web": "https://nacodex.yjx2012.com/",
           "alt": [
             "nj08"
+          ],
+          "ids": [
+            "A8A4:2158",
+            "A8A5:2158"
           ]
         },
         {
@@ -2110,6 +2315,10 @@
           "web": "https://nacodex.yjx2012.com/",
           "alt": [
             "nj08mc"
+          ],
+          "ids": [
+            "A8A4:2168",
+            "A8A5:2168"
           ]
         },
         {
@@ -2118,6 +2327,10 @@
           "web": "https://nacodex.yjx2012.com/",
           "alt": [
             "nj08ultra"
+          ],
+          "hintIds": [
+            "A8A4:2255",
+            "A8A5:2255"
           ]
         },
         {
@@ -2126,6 +2339,10 @@
           "web": "https://nacodex.yjx2012.com/",
           "alt": [
             "nj08v2"
+          ],
+          "hintIds": [
+            "A8A4:2255",
+            "A8A5:2255"
           ]
         },
         {
@@ -2150,6 +2367,10 @@
           "web": "https://nacodex.yjx2012.com/",
           "alt": [
             "nj09"
+          ],
+          "hintIds": [
+            "A8A4:2255",
+            "A8A5:2255"
           ]
         },
         {
@@ -2158,6 +2379,10 @@
           "web": "https://nacodex.yjx2012.com/",
           "alt": [
             "nj11"
+          ],
+          "hintIds": [
+            "A8A4:2255",
+            "A8A5:2255"
           ]
         },
         {
@@ -2166,6 +2391,10 @@
           "web": "https://nacodex.yjx2012.com/",
           "alt": [
             "nj11mc"
+          ],
+          "hintIds": [
+            "A8A4:2255",
+            "A8A5:2255"
           ]
         },
         {
@@ -2174,6 +2403,10 @@
           "web": "https://nacodex.yjx2012.com/",
           "alt": [
             "nj11ultra"
+          ],
+          "hintIds": [
+            "A8A4:2255",
+            "A8A5:2255"
           ]
         },
         {
@@ -2182,6 +2415,9 @@
           "web": "https://ajazz.shinetek-ic.net/",
           "alt": [
             "ak108"
+          ],
+          "hintIds": [
+            "1A2C:8FFF"
           ]
         },
         {
@@ -2190,6 +2426,9 @@
           "web": "https://ajazz.shinetek-ic.net/",
           "alt": [
             "ak820v2"
+          ],
+          "hintIds": [
+            "1A2C:8FFF"
           ]
         },
         {
@@ -2198,6 +2437,9 @@
           "web": "https://ajazz.shinetek-ic.net/",
           "alt": [
             "ak820"
+          ],
+          "hintIds": [
+            "1A2C:8FFF"
           ]
         },
         {
@@ -2206,6 +2448,9 @@
           "web": "https://ajazz.shinetek-ic.net/",
           "alt": [
             "ak820"
+          ],
+          "hintIds": [
+            "1A2C:8FFF"
           ]
         },
         {
@@ -2214,6 +2459,9 @@
           "web": "https://ajazz.shinetek-ic.net/",
           "alt": [
             "ak820max"
+          ],
+          "hintIds": [
+            "1A2C:8FFF"
           ]
         },
         {
@@ -2291,14 +2539,19 @@
         {
           "name": "MAD60 HE",
           "kind": "keyboard",
-          "web": "https://hub.f.gg/"
+          "web": "https://hub.f.gg/",
+          "ids": [
+            "373B:11C2"
+          ]
         },
         {
           "name": "MAD68 HE",
           "kind": "keyboard",
           "web": "https://hub.f.gg/",
           "ids": [
-            "373B:1058"
+            "373B:1058",
+            "373B:105A",
+            "373B:2026"
           ]
         },
         {
@@ -2314,7 +2567,10 @@
         {
           "name": "MAD LIGHT 60HE",
           "kind": "keyboard",
-          "web": "https://hub.f.gg/"
+          "web": "https://hub.f.gg/",
+          "ids": [
+            "373B:10F6"
+          ]
         },
         {
           "name": "TITAN 75 TURBO",
@@ -2324,7 +2580,13 @@
         {
           "name": "NANO68",
           "kind": "keyboard",
-          "web": "https://hub.f.gg/"
+          "web": "https://hub.f.gg/",
+          "ids": [
+            "373B:10A3",
+            "373B:10C5",
+            "373B:204A",
+            "373B:206A"
+          ]
         },
         {
           "name": "NANO68 V2",
@@ -2383,5 +2645,6 @@
     }
   ],
   "idsNote": "\"ids\" on a model: exact USB VID:PID of a device that was checked by hand. Device Detection then shows that model only (no guessing between editions).",
-  "vidsNote": "\"vids\" on a vendor: USB vendor ids that belong to that maker only (they count like its name in the device text)."
+  "vidsNote": "\"vids\" on a vendor: USB vendor ids that belong to that maker only (they count like its name in the device text).",
+  "hintIdsNote": "\"hintIds\" on a model: USB VID:PID values the maker's own driver page lists for this model, but that other models share too (one chip, many products). Used only when the device also names its maker: the \"choose your model\" card then lists just these models (one model -> it is shown directly). Collected from the makers' official web drivers."
 }
