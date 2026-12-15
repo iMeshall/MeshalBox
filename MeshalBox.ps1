@@ -1191,20 +1191,27 @@ public static class MeshalDwm
     [DllImport("uxtheme.dll")]
     private static extern int SetWindowThemeAttribute(IntPtr hwnd, int attr, ref WTA_OPTIONS opt, uint size);
 
-    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
-    [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
-    [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+    [DllImport("user32.dll", SetLastError = true)] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll", SetLastError = true)] static extern int SetWindowLong(IntPtr h, int i, int v);
+    [DllImport("user32.dll", SetLastError = true)] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+    [DllImport("user32.dll")] static extern int GetClassLong(IntPtr h, int i);
+    public static string LastAlphaError = "";
     // Makes the whole window see-through (0 = invisible, 255 = normal). While it is invisible, clicks go through it.
     public static bool SetAlpha(IntPtr h, byte a, bool clickThrough)
     {
         try
         {
-            int ex = GetWindowLong(h, -20) | 0x80000;              // WS_EX_LAYERED
+            int before = GetWindowLong(h, -20);
+            int ex = before | 0x80000;                             // WS_EX_LAYERED
             if (clickThrough) ex |= 0x20; else ex &= ~0x20;        // WS_EX_TRANSPARENT
             SetWindowLong(h, -20, ex);
-            return SetLayeredWindowAttributes(h, 0, a, 2);         // LWA_ALPHA
+            int after = GetWindowLong(h, -20);
+            bool ok = SetLayeredWindowAttributes(h, 0, a, 2);      // LWA_ALPHA
+            int err = ok ? 0 : Marshal.GetLastWin32Error();
+            LastAlphaError = string.Format("ex style 0x{0:X} -> 0x{1:X}, class style 0x{2:X}, error {3}", before, after, GetClassLong(h, -26), err);
+            return ok;
         }
-        catch { return false; }
+        catch (Exception e) { LastAlphaError = e.Message; return false; }
     }
 
     // the title bar shows only the name: the small icon is not drawn there (the taskbar and Alt+Tab keep the icon)
@@ -15801,7 +15808,8 @@ try {
         # when ready. Hidden any other way (off-screen, cloaked), WPF only drew it for real once it was visible - that
         # first real drawing took ~0.7 s and Windows showed the empty window, white, meanwhile. Off-screen = fallback.
         $script:GateClear = $false
-        try { if ($script:Hwnd -and [MeshalDwm]::SetAlpha($script:Hwnd, 0, $true)) { $script:GateClear = $true } } catch { }
+        try { if ($script:Hwnd -and [MeshalDwm]::SetAlpha($script:Hwnd, 0, $true)) { $script:GateClear = $true } } catch { $script:GateClearErr = $_.Exception.Message }
+        try { Write-DebugLog ('Startup: see-through while loading: {0} ({1}{2})' -f $script:GateClear, [MeshalDwm]::LastAlphaError, [string]$script:GateClearErr) } catch { Write-DebugLog ('Startup: see-through check failed: ' + $_.Exception.Message) }
         if (-not $script:GateClear) {
             $window.WindowStartupLocation = 'Manual'
             $window.Left = -20000; $window.Top = -20000
