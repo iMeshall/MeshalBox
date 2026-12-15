@@ -2783,6 +2783,7 @@ Add-BootMark 'settings + paths'
                 </Border.Background>
               </Border>
               <Border x:Name="glass" Margin="-16,-14,-14,-12" CornerRadius="13" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border x:Name="glassH" Margin="-16,-14,-14,-12" CornerRadius="13" Background="{DynamicResource CardGlassHover}" Opacity="0" IsHitTestVisible="False"/>
               <Border x:Name="shine" Margin="-16,-14,-14,-12" CornerRadius="13" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
               <Grid>
                 <Grid.RowDefinitions>
@@ -2836,17 +2837,18 @@ Add-BootMark 'settings + paths'
                   <TextBlock Grid.Column="0" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5"
                              VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   <StackPanel Grid.Column="1">
-                    <Border CornerRadius="9" Padding="0,2" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" MaxWidth="110">
+                    <Border CornerRadius="9" Padding="0,2" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" MaxWidth="110" RenderTransformOrigin="0.5,0.5">
+                    <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
                     <Border.Style>
                       <Style TargetType="Border">
                         <Setter Property="Background" Value="Transparent"/>
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_queued"><Setter Property="Background" Value="Transparent"/></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_installing"><Setter Property="Background" Value="Transparent"/></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_uninstalling"><Setter Property="Background" Value="Transparent"/></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_installing"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard Name="pulseCI"><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.55" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="pulseCI"/></DataTrigger.ExitActions></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_uninstalling"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard Name="pulseCU"><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.55" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="pulseCU"/></DataTrigger.ExitActions></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_manual"><Setter Property="Background" Value="Transparent"/></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_already"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
@@ -2881,8 +2883,7 @@ Add-BootMark 'settings + paths'
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
-                <Setter TargetName="glow" Property="Opacity" Value="0.22"/>
-                <Setter TargetName="glass" Property="Background" Value="{DynamicResource CardGlassHover}"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.22" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
                 <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource TickHover}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
@@ -3070,11 +3071,11 @@ Add-BootMark 'settings + paths'
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
       <Style.Triggers>
-        <DataTrigger Binding="{Binding StatusKey}" Value="st_installing"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/></DataTrigger>
-        <DataTrigger Binding="{Binding StatusKey}" Value="st_uninstalling"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/></DataTrigger>
-        <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="st_installing"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/><DataTrigger.EnterActions><BeginStoryboard Name="pulseRI"><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.55" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="pulseRI"/></DataTrigger.ExitActions></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="st_uninstalling"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/><DataTrigger.EnterActions><BeginStoryboard Name="pulseRU"><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.55" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="pulseRU"/></DataTrigger.ExitActions></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_manual"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/></DataTrigger>
-        <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_already"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Foreground" Value="{DynamicResource StErrFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
@@ -3102,6 +3103,7 @@ Add-BootMark 'settings + paths'
                 </Border.Background>
               </Border>
               <Border x:Name="glass" Margin="-14,-8,-16,-8" CornerRadius="11" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border x:Name="glassH" Margin="-14,-8,-16,-8" CornerRadius="11" Background="{DynamicResource CardGlassHover}" Opacity="0" IsHitTestVisible="False"/>
               <Border x:Name="shine" Margin="-14,-8,-16,-8" CornerRadius="11" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
               <Grid>
                 <Grid.ColumnDefinitions>
@@ -3135,7 +3137,7 @@ Add-BootMark 'settings + paths'
                   <TextBlock Text="{Binding Tip}" Foreground="{DynamicResource TextSec2}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
                 </StackPanel>
                 <TextBlock Grid.Column="2" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Column="3" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="3" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><ScaleTransform/></TextBlock.RenderTransform></TextBlock>
                 <Border x:Name="tick" Grid.Column="4" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                         BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" VerticalAlignment="Center">
                   <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
@@ -3147,8 +3149,7 @@ Add-BootMark 'settings + paths'
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
                 <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource TickHover}"/>
-                <Setter TargetName="glow" Property="Opacity" Value="0.22"/>
-                <Setter TargetName="glass" Property="Background" Value="{DynamicResource CardGlassHover}"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.22" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="card" Property="Background" Value="{DynamicResource CardChecked}"/>
@@ -3721,6 +3722,7 @@ try {
 if (-not $script:AnimOn) {
     # one-shot animations finish at once; the looping logo / radar keep their own timing (a zero-length loop would spin)
     try { foreach ($n in @($xaml.SelectNodes('//*[@Duration][not(ancestor-or-self::*[@RepeatBehavior])]'))) { $n.SetAttribute('Duration', '0:0:0') } } catch { }
+    try { foreach ($n in @($xaml.SelectNodes("//*[local-name()='DoubleAnimation'][@To='0.55'][@RepeatBehavior]"))) { $n.SetAttribute('To', '1') } } catch { }   # status pulse
 }
 
 $reader = New-Object System.Xml.XmlNodeReader $xaml
@@ -4543,7 +4545,8 @@ $script:DlgXaml = @'
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False"
         SizeToContent="Height" Width="500" WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Ideal" FontFamily="Segoe UI Variable Text, Segoe UI">
-  <Border Margin="20" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="14" Padding="24,22,24,18">
+  <Border x:Name="dRoot" Margin="20" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="14" Padding="24,22,24,18" RenderTransformOrigin="0.5,0.5">
+    <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
     <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.45" BlurRadius="24" ShadowDepth="6" Direction="270"/></Border.Effect>
     <StackPanel>
       <TextBlock x:Name="dTitle" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
@@ -4657,6 +4660,7 @@ function Show-Dialog {
     $script:DlgResult = $script:DlgCancelId        # Alt+F4 / Esc = the safe way out
     $fb = $focusBtn
     $d.Add_Loaded({ [void]$fb.Focus() }.GetNewClosure())
+    $d.Add_Loaded({ param($s, $e) try { Start-PopIn ($s.FindName('dRoot')) } catch { } })     # opens like the menus (not a closure: it needs $script:AnimOn)
     $d.Add_PreviewKeyDown({ param($s, $e) if ($e.Key -eq 'Escape') { $script:DlgResult = $script:DlgCancelId; $e.Handled = $true; $s.Close() } })
     [void]$d.ShowDialog()
     return $script:DlgResult
@@ -4676,10 +4680,39 @@ $script:NoticeTimer  = New-Object System.Windows.Threading.DispatcherTimer
 $script:NoticeTimer.Interval = [TimeSpan]::FromSeconds(12)
 $script:NoticeTimer.Add_Tick({ $script:NoticeTimer.Stop(); Hide-Notice })
 
+$script:NoticeGen = 0
+$script:NoticeHideGen = -1
 function Hide-Notice {
     $script:NoticeTimer.Stop()
     $script:NoticeAction = $null
-    $script:bdNotice.Visibility = 'Collapsed'
+    if ($script:bdNotice.Visibility -ne 'Visible') { return }
+    $script:NoticeGen++
+    if (-not $script:AnimOn) { $script:bdNotice.Visibility = 'Collapsed'; return }
+    # fade out first, then collapse - unless a new notice was shown meanwhile (no closure: it could not see $script:)
+    $script:NoticeHideGen = $script:NoticeGen
+    $fa = New-MotionAnim ([double]$script:bdNotice.Opacity) 0.0 130
+    $fa.FillBehavior = 'HoldEnd'
+    $fa.Add_Completed({
+            if ($script:NoticeGen -ne $script:NoticeHideGen) { return }
+            $script:bdNotice.Visibility = 'Collapsed'
+            $script:bdNotice.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+        })
+    $script:bdNotice.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
+}
+function Start-NoticeMotion([bool]$WasHidden) {
+    $script:bdNotice.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+    if (-not $script:AnimOn) { return }
+    try {
+        if (-not ($script:bdNotice.RenderTransform -is [System.Windows.Media.TranslateTransform])) { $script:bdNotice.RenderTransform = New-Object System.Windows.Media.TranslateTransform }
+        if ($WasHidden) {
+            # rises 8 px into place while it fades in
+            $script:bdNotice.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 0.0 1.0 160))
+            $script:bdNotice.RenderTransform.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, (New-MotionAnim 8.0 0.0 200))
+        } else {
+            # already on screen with another message: a short dip so the change is noticed
+            $script:bdNotice.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 0.35 1.0 180))
+        }
+    } catch { }
 }
 
 function Show-Notice {
@@ -4702,7 +4735,10 @@ function Show-Notice {
     $script:NoticeAction = $Action
     if ($ActionText) { $script:btnNoticeAction.Content = $ActionText; $script:btnNoticeAction.Visibility = 'Visible' }
     else { $script:btnNoticeAction.Visibility = 'Collapsed' }
+    $script:NoticeGen++
+    $wasHidden = ($script:bdNotice.Visibility -ne 'Visible') -or ($script:bdNotice.Opacity -lt 0.5)
     $script:bdNotice.Visibility = 'Visible'
+    Start-NoticeMotion $wasHidden
     # success and info fade away after 12 s (paused while the mouse is over them); warnings and errors stay until dismissed
     $script:NoticeTimer.Stop()
     $script:NoticeAuto = ($Kind -eq 'ok' -or $Kind -eq 'info')
