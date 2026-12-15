@@ -1618,6 +1618,7 @@ $Strings = @{
         scanTitle     = 'Scanning your devices'
         scanSub       = 'Searching for compatible applications...'
         scanStatus    = 'Detecting available software'
+        scanMatching  = 'Matching software to your devices'
         devSummary    = '{0} device(s) · {1} app(s)'
         st_searching  = [string][char]0x21BB + ' Searching...'
         st_blocked    = [string][char]0x26D4 + ' Blocked'
@@ -1923,6 +1924,7 @@ $Strings = @{
         scanTitle     = 'جارٍ فحص أجهزتك'
         scanSub       = 'جارٍ البحث عن التطبيقات المتوافقة...'
         scanStatus    = 'جارٍ اكتشاف البرامج المتاحة'
+        scanMatching  = 'جارٍ مطابقة البرامج مع أجهزتك'
         devSummary    = '{0} جهاز · {1} برنامج'
         st_searching  = [string][char]0x21BB + ' جارٍ البحث...'
         st_blocked    = [string][char]0x26D4 + ' محظور'
@@ -12754,6 +12756,7 @@ function Start-ScanRadar {
     $rot.Duration = New-Object System.Windows.Duration $T
     $rot.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
     $script:scanSweepRot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $rot)
+    try { Start-RadarMon } catch { }
     $i = 0
     foreach ($pair in @(@($script:scanRing1, $script:scanRing1S), @($script:scanRing2, $script:scanRing2S))) {
         $sc = New-Object System.Windows.Media.Animation.DoubleAnimation
@@ -12780,7 +12783,32 @@ function Start-ScanRadar {
     $script:scanBlipC.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-ScanKeyAnim @(@(0,0), @(1.6,0), @(1.7,1), @(2.4,0)) 2.4))
 }
 
+# measurement (debug log): while the radar turns, every pause of the window's thread over 50 ms, with the last timer
+$script:RadarMon = New-Object System.Windows.Threading.DispatcherTimer
+$script:RadarMon.Interval = [TimeSpan]::FromMilliseconds(16)
+$script:RadarMon.Add_Tick({ Step-RadarMon })
+function Step-RadarMon {
+    $ms = $script:RadarMonSw.Elapsed.TotalMilliseconds
+    $script:RadarMonSw.Restart()
+    $gc = [GC]::CollectionCount(2); $gcHit = ($gc -ne $script:RadarMonGc); $script:RadarMonGc = $gc
+    if (($ms -gt 50) -and ($script:RadarMonList.Count -lt 10)) {
+        [void]$script:RadarMonList.Add(('{0:N0} ms (last timer: {1}{2})' -f $ms, [string]$script:LastTickName, $(if ($gcHit) { ', full GC' } else { '' })))
+    }
+}
+function Start-RadarMon {
+    $script:RadarMonSw = [System.Diagnostics.Stopwatch]::StartNew()
+    $script:RadarMonGc = [GC]::CollectionCount(2); $script:RadarMonList = New-Object System.Collections.ArrayList
+    $script:RadarMon.Start()
+}
+function Stop-RadarMon {
+    if (-not $script:RadarMon.IsEnabled) { return }
+    Step-RadarMon
+    $script:RadarMon.Stop()
+    Write-DebugLog ('Radar: {0} pause(s) over 50 ms' -f $script:RadarMonList.Count)
+    foreach ($x in @($script:RadarMonList)) { Write-DebugLog ('Radar pause: ' + $x) }
+}
 function Stop-ScanRadar {
+    try { Stop-RadarMon } catch { }
     $script:scanSweepRot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $null)
     foreach ($tr in @($script:scanRing1S, $script:scanRing2S)) {
         $tr.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $null)
@@ -12882,12 +12910,25 @@ function Start-DeviceScan {
     if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
 }
 
+function Complete-DeviceMatching {
+    try {
+        $r = $script:DevResult
+        $sw = [System.Diagnostics.Stopwatch]::StartNew()
+        while ($script:DevIdx -lt $r.Items.Count) { Add-DeviceResult $r.Items[$script:DevIdx]; $script:DevIdx++ }
+        Write-DebugLog ('Device matching after the radar: {0} device(s) in {1:N0} ms' -f $r.Items.Count, $sw.Elapsed.TotalMilliseconds)
+    } catch { Write-DebugLog ('Complete-DeviceMatching: ' + $_.Exception.Message); $script:DevIdx = $script:DevResult.Items.Count }
+    Finish-DeviceScan
+}
 function Step-DeviceScan {
     try {
         $r = $script:DevResult
         $n = $r.Items.Count
         $fresh = $false
-        while ($script:DevIdx -lt $n) {
+        # While the radar is on screen the devices are NOT matched yet: matching one device takes 60-270 ms on the window's
+        # thread, and the radar froze each time a device was found. The list is hidden behind the radar anyway, so they are
+        # matched together right after it stops (Complete-DeviceMatching). Same function, same order: same results.
+        $radarOn = ($script:scanPanel.Visibility -eq 'Visible')
+        while ((-not $radarOn) -and ($script:DevIdx -lt $n)) {
             Add-DeviceResult $r.Items[$script:DevIdx]
             $script:DevIdx++
             $fresh = $true
@@ -12902,10 +12943,22 @@ function Step-DeviceScan {
             $script:DevShow = $true
             Update-DevScanUi
         }
-        if ($r.Done -and ($script:DevIdx -ge $r.Items.Count)) {
-            $panelOn = ($script:scanPanel.Visibility -eq 'Visible')
-            if ((-not $panelOn) -or ((([DateTime]::UtcNow - $script:DevShownAt).TotalMilliseconds) -ge 900)) { Finish-DeviceScan }
+        if ($r.Done -and $radarOn -and ((([DateTime]::UtcNow - $script:DevShownAt).TotalMilliseconds) -ge 900)) {
+            # Windows has listed every device: the radar stops (nothing moves while the matching runs, so nothing can
+            # stutter) and says what is happening; the matching starts right after that text is on screen
+            $script:DevTimer.Stop()
+            try {
+                if ($script:scanTT) {
+                    $script:scanTT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $null)
+                    $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $null)
+                    $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $null)
+                }
+                Stop-ScanRadar
+                $script:scanStatus.Text = [string]$script:T.scanMatching
+            } catch { }
+            [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Background, [Action]{ Complete-DeviceMatching })
         }
+        elseif ($r.Done -and ($script:DevIdx -ge $r.Items.Count) -and (-not $radarOn)) { Finish-DeviceScan }
     }
     catch {
         Write-DebugLog ('Step-DeviceScan: ' + $_.Exception.Message)
@@ -15967,6 +16020,7 @@ try {
     # every window timer notes its name when it has run (read by the "Startup busy" log lines above)
     try {
         foreach ($tv in @(Get-Variable -Scope Script | Where-Object { $_.Value -is [System.Windows.Threading.DispatcherTimer] })) {
+            if ($tv.Name -eq 'RadarMon') { continue }
             $tv.Value.Tag = [string]$tv.Name
             $tv.Value.Add_Tick({ param($s, $e) $script:LastTickName = [string]$s.Tag })
         }
