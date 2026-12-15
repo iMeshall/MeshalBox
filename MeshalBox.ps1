@@ -12337,6 +12337,16 @@ function Get-DeviceVendorModel {
     $tok = @([regex]::Matches($text, '[a-z0-9]+') | ForEach-Object { $_.Value })
     if ($tok.Count -eq 0) { return $null }
     $compact = ($tok -join '')
+    # Speed only - the same test as before, prepared once: every run of 1-3 words of the device name joined together
+    # ($grams), and the words themselves ($tokSet). "Is this model key one of them?" is then one look-up instead of a loop
+    # over the words for every key of every model (that loop was ~0.1 s per device - the pause after the radar).
+    $grams = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    for ($i = 0; $i -lt $tok.Count; $i++) {
+        $j = ''
+        for ($n = 0; ($n -lt 3) -and (($i + $n) -lt $tok.Count); $n++) { $j += $tok[$i + $n]; [void]$grams.Add($j) }
+    }
+    $tokSet = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($t0 in $tok) { [void]$tokSet.Add($t0) }
     $best = $null; $bestLen = 0
     $bestAll = New-Object System.Collections.Generic.List[object]   # -All: every model that matches as well as the best one
     # exact USB id listed in vendors.json ("ids": ["0C45:8033"]): that model and nothing else - no guessing between editions
@@ -12380,17 +12390,9 @@ function Get-DeviceVendorModel {
                 else { $mk0 = @{}; foreach ($o in $script:VendorModels) { if ($o.Keys -contains $k) { $mk0[([string]$o.Maker).ToLowerInvariant()] = $true } }; $dup = $mk0.Count }
                 if ($dup -ne 1) { continue }
             }
-            $hit = $false
-            for ($i = 0; ($i -lt $tok.Count) -and (-not $hit); $i++) {
-                $j = ''
-                for ($n = 0; ($n -lt 3) -and (($i + $n) -lt $tok.Count); $n++) {
-                    $j += $tok[$i + $n]
-                    if ($j -eq $k) { $hit = $true; break }
-                    if ($j.Length -gt $k.Length + 12) { break }
-                }
-                if ((-not $hit) -and $tok[$i].Length -gt $k.Length) {            # "attacksharkr85he" written as one word
-                    foreach ($vk in $m.VKeys) { if ($vk -and ($tok[$i] -eq ($vk + $k))) { $hit = $true; break } }
-                }
+            $hit = $grams.Contains($k)                                         # the key is 1-3 words of the name
+            if (-not $hit) {                                                   # "attacksharkr85he" written as one word
+                foreach ($vk in $m.VKeys) { if ($vk -and $tokSet.Contains($vk + $k)) { $hit = $true; break } }
             }
             if ($hit) {
                 if ($k.Length -gt $bestLen) { $bestAll.Clear() }
