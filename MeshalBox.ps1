@@ -15800,15 +15800,45 @@ try {
                 $window.Top = $wa.Top + [Math]::Max(0, ($wa.Height - $h) / 2)
                 $window.Topmost = $true; [void]$window.Activate(); $window.Topmost = $false
             } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) }
-            # measurement only: how long until the first frame is drawn after the window appears (the white frame lasts that long)
+            # measurement only (debug log): when the first two frames start after the window appears - the gap between them is
+            # the first frame's own layout + drawing - and every piece of work over 60 ms in the next 3 s, with its priority
             try {
                 $script:FirstFrameSw = [System.Diagnostics.Stopwatch]::StartNew()
+                $script:FrameMarks = New-Object System.Collections.ArrayList
                 $script:FirstFrameH = [EventHandler]{
-                    [System.Windows.Media.CompositionTarget]::remove_Rendering($script:FirstFrameH)
-                    Write-DebugLog ('Startup: first frame on screen {0:N0} ms after the window was shown' -f $script:FirstFrameSw.Elapsed.TotalMilliseconds)
+                    [void]$script:FrameMarks.Add($script:FirstFrameSw.Elapsed.TotalMilliseconds)
+                    if ($script:FrameMarks.Count -ge 2) {
+                        [System.Windows.Media.CompositionTarget]::remove_Rendering($script:FirstFrameH)
+                        Write-DebugLog ('Startup: frames start {0:N0} ms and {1:N0} ms after the window was shown (first frame took {2:N0} ms)' -f $script:FrameMarks[0], $script:FrameMarks[1], ($script:FrameMarks[1] - $script:FrameMarks[0]))
+                    }
                 }
                 [System.Windows.Media.CompositionTarget]::add_Rendering($script:FirstFrameH)
             } catch { }
+            try {
+                $script:GwStart = @{}; $script:GwN = 0
+                $script:GwS = [System.Windows.Threading.DispatcherHookEventHandler]{
+                    param($s, $e)
+                    $script:GwStart[$e.Operation.GetHashCode()] = $script:FirstFrameSw.Elapsed.TotalMilliseconds
+                }
+                $script:GwC = [System.Windows.Threading.DispatcherHookEventHandler]{
+                    param($s, $e)
+                    $now = $script:FirstFrameSw.Elapsed.TotalMilliseconds
+                    $k = $e.Operation.GetHashCode()
+                    if ($script:GwStart.ContainsKey($k)) {
+                        $d = $now - $script:GwStart[$k]; $script:GwStart.Remove($k)
+                        if (($d -gt 60) -and ($script:GwN -lt 12)) {
+                            $script:GwN++
+                            Write-DebugLog ('Startup busy: {0:N0} ms from +{1:N0} ms, priority {2}, last timer: {3}' -f $d, ($now - $d), $e.Operation.Priority, [string]$script:LastTickName)
+                        }
+                    }
+                    if ($now -gt 3000) {
+                        $window.Dispatcher.Hooks.remove_OperationStarted($script:GwS)
+                        $window.Dispatcher.Hooks.remove_OperationCompleted($script:GwC)
+                    }
+                }
+                $window.Dispatcher.Hooks.add_OperationStarted($script:GwS)
+                $window.Dispatcher.Hooks.add_OperationCompleted($script:GwC)
+            } catch { Write-DebugLog ('startup watch: ' + $_.Exception.Message) }
             Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds)
             Set-StartupStatus 'ready'
             Set-LaunchStep 'ready'
@@ -15845,6 +15875,13 @@ try {
         $script:GateTimer.Start()
     }
 
+    # every window timer notes its name when it has run (read by the "Startup busy" log lines above)
+    try {
+        foreach ($tv in @(Get-Variable -Scope Script | Where-Object { $_.Value -is [System.Windows.Threading.DispatcherTimer] })) {
+            $tv.Value.Tag = [string]$tv.Name
+            $tv.Value.Add_Tick({ param($s, $e) $script:LastTickName = [string]$s.Tag })
+        }
+    } catch { }
     [void]$window.ShowDialog()
 }
 catch {
