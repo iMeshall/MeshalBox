@@ -131,6 +131,8 @@ $InlineLogosB64['TCHelicon.GoXLRDriver'] = $InlineLogosB64['TCHelicon.GoXLR']   
 # makers that block downloads by country (their server answers 403 from those countries, the Microsoft Store says
 # "unavailable in your market"): the card carries a note, and a refused download is reported as the maker's block
 $RegionLimitedApps = @{ 'Malwarebytes.Malwarebytes' = $true }
+# Store apps that run on top of Microsoft Edge: they fail to install (0x80073D31) when Edge is missing
+$EdgeNeededApps = @{ '9WZDNCRFJ3TJ' = $true }   # Netflix
 $TileOverride['TCHelicon.GoXLRDriver'] = 'black'
 
 # Self-update (GitHub Releases). Bump $AppVersion on every release - build.bat reads it for the EXE version.
@@ -1536,6 +1538,9 @@ $Strings = @{
         selectedNone  = 'No apps selected. Click a card to select it.'
         mixedShort    = 'Install is off: your selection includes installed apps'
         mixedSel      = 'Install is off because your selection mixes apps that are already installed with new ones. Select only new apps to install them, or only installed apps to uninstall them.'
+        reqVpnMb      = 'Malwarebytes: its maker blocks downloads in Saudi Arabia and some other countries. Turn on a VPN before you press Install.'
+        reqVpn        = '{0}: its maker blocks downloads in some countries. Turn on a VPN before you press Install.'
+        reqEdge       = '{0} runs on Microsoft Edge, which is not on this PC. Select Microsoft Edge too, or install it first.'
         cancel        = 'Stop'
         selected      = 'Selected: {0}'
         ready         = 'Ready'
@@ -1561,7 +1566,7 @@ $Strings = @{
         st_searching  = [string][char]0x21BB + ' Searching...'
         st_blocked    = [string][char]0x26D4 + ' Blocked'
         st_network    = [string][char]0x26A0 + ' Network'
-        st_region     = [string][char]0x26A0 + ' Not available here'
+        st_region     = [string][char]0x26A0 + ' Needs a VPN in your region'
         resNetwork    = '{0} network problem'
         netWhy_dns     = 'its address was not found (DNS)'
         netWhy_timeout = 'the connection timed out'
@@ -1570,6 +1575,15 @@ $Strings = @{
         netWhy_tls     = 'a secure connection could not be opened'
         netLog        = 'Could not reach {0}: {1}. The app itself is fine; the connection failed ({2}).'
         srv403Log     = 'the maker''s download server ({0}) refuses downloads from your country or internet provider (403 Forbidden), from WinGet and from a browser alike. Your internet and MeshalBox are fine. It installs normally through a VPN; MeshalBox does not change your connection by itself.'
+        whyTitle      = 'Why some apps were not installed'
+        whyMsg        = 'These apps could not be installed for a reason outside MeshalBox. Here is why, and what you can do:'
+        why403        = 'Its maker blocks downloads in your country or from your internet provider. Turn on a VPN, then install it again.'
+        why403Mb      = 'Malwarebytes does not allow downloads in Saudi Arabia and some other countries. Turn on a VPN, then install it again.'
+        whyEdge       = 'It runs on Microsoft Edge. Install or update Microsoft Edge (it is in MeshalBox), then install it again.'
+        why404        = 'Its maker removed this download link. The new link usually arrives within a day or two: try again later.'
+        whyHash       = 'Its maker just replaced the installer, so it was not installed for your safety. Try again later (usually within a day).'
+        whyBlocked    = 'Its installer could not be verified as safe, so nothing was installed.'
+        btnGotIt      = 'Got it'
         srv404Log     = 'the download link on {0} no longer exists (404 Not Found). The maker removed this version; WinGet''s list usually gets the new link within a day or two. Try again later.'
         hashLog       = 'the maker replaced the installer file and WinGet''s list still has the old file''s fingerprint, so WinGet refused it for safety. WinGet''s list is usually updated within a day; try again then.'
         edgeDepLog    = 'this Store app needs Microsoft Edge (and the Windows App Runtime) installed and up to date - Netflix and Prime Video run on top of Edge. Install or update Microsoft Edge from MeshalBox, then try again.'
@@ -1827,6 +1841,9 @@ $Strings = @{
         selectedNone  = 'لم تحدد أي برنامج. اضغط على بطاقة لتحديدها.'
         mixedShort    = 'التثبيت متوقف: تحديدك يضم برامج مثبّتة'
         mixedSel      = 'التثبيت متوقف لأن تحديدك يجمع برامج مثبّتة بالفعل مع برامج جديدة. حدّد برامج جديدة فقط لتثبيتها، أو برامج مثبّتة فقط لإزالتها.'
+        reqVpnMb      = 'Malwarebytes: الشركة تمنع تحميله في السعودية وبعض الدول. شغّل VPN قبل الضغط على تثبيت.'
+        reqVpn        = '{0}: الشركة تمنع تحميله في بعض الدول. شغّل VPN قبل الضغط على تثبيت.'
+        reqEdge       = '{0} يعمل فوق متصفح Microsoft Edge، وهو غير موجود في جهازك. حدّد Microsoft Edge معه، أو ثبّته أولًا.'
         cancel        = 'إيقاف'
         selected      = 'المحدد: {0}'
         ready         = 'جاهز'
@@ -1852,7 +1869,7 @@ $Strings = @{
         st_searching  = [string][char]0x21BB + ' جارٍ البحث...'
         st_blocked    = [string][char]0x26D4 + ' محظور'
         st_network    = [string][char]0x26A0 + ' خطأ شبكة'
-        st_region     = [string][char]0x26A0 + ' غير متاح في منطقتك'
+        st_region     = [string][char]0x26A0 + ' يحتاج VPN في منطقتك'
         resNetwork    = 'مشكلة شبكة في {0}'
         netWhy_dns     = 'لم يُعثر على عنوانه (DNS)'
         netWhy_timeout = 'انتهت مهلة الاتصال'
@@ -1861,6 +1878,15 @@ $Strings = @{
         netWhy_tls     = 'تعذّر فتح اتصال آمن'
         netLog        = 'تعذّر الوصول إلى {0}: {1}. البرنامج نفسه سليم، والمشكلة في الاتصال ({2}).'
         srv403Log     = 'خادم تنزيل الشركة ({0}) يمنع التنزيل من دولتك أو من مزوّد الإنترنت عندك (403 Forbidden)، سواء من WinGet أو من المتصفح. الإنترنت عندك وMeshalBox سليمان. يتثبّت عادي عند تشغيل VPN، وMeshalBox لا يغيّر اتصالك من تلقاء نفسه.'
+        whyTitle      = 'لماذا لم تُثبَّت بعض التطبيقات'
+        whyMsg        = 'تعذّر تثبيت هذه التطبيقات لسبب خارج MeshalBox. هذا السبب، وما يمكنك فعله:'
+        why403        = 'الشركة المصنّعة تمنع تحميله في دولتك أو من مزوّد الإنترنت عندك. شغّل VPN ثم أعد التثبيت.'
+        why403Mb      = 'Malwarebytes لا تسمح بتحميله في السعودية وبعض الدول. شغّل VPN ثم أعد التثبيت.'
+        whyEdge       = 'يعمل فوق متصفح Microsoft Edge. ثبّت Microsoft Edge أو حدّثه (موجود في MeshalBox)، ثم أعد التثبيت.'
+        why404        = 'الشركة حذفت رابط التحميل هذا. الرابط الجديد يصل عادةً خلال يوم أو يومين، جرّب لاحقًا.'
+        whyHash       = 'الشركة استبدلت ملف التثبيت للتو، فلم يُثبَّت حفاظًا على أمانك. جرّب لاحقًا (عادةً خلال يوم).'
+        whyBlocked    = 'تعذّر التأكد من أن ملف التثبيت آمن، فلم يُثبَّت شيء.'
+        btnGotIt      = 'حسنًا'
         srv404Log     = 'رابط التنزيل على {0} لم يعد موجودًا (404 Not Found). الشركة حذفت هذا الإصدار، وعادةً تحدّث قائمة WinGet الرابط خلال يوم أو يومين. جرّب لاحقًا.'
         hashLog       = 'الشركة استبدلت ملف التثبيت، وقائمة WinGet ما زال فيها بصمة الملف القديم، فرفضه WinGet للأمان. عادةً تتحدّث القائمة خلال يوم، جرّب بعدها.'
         edgeDepLog    = 'هذا التطبيق من المتجر يحتاج Microsoft Edge (ومكوّن Windows App Runtime) مثبّتًا ومحدّثًا - Netflix و Prime Video يعملان فوق Edge. ثبّت Microsoft Edge أو حدّثه من MeshalBox، ثم حاول مرة أخرى.'
@@ -2258,8 +2284,8 @@ try {
         if ($e.note) { $na.DescEn = ([string]$e.note + ' ' + $na.DescEn).Trim(); if ($e.noteAr) { $na.DescAr = ([string]$e.noteAr + ' ' + $na.DescAr).Trim() } }
         elseif ($RegionLimitedApps.ContainsKey($nid)) {
             # first, so the two-line card description never cuts it off
-            $na.DescEn = ('Not available in some countries, including Saudi Arabia. ' + $na.DescEn).Trim()
-            $na.DescAr = ('غير متاح في بعض الدول، ومنها السعودية. ' + $na.DescAr).Trim()
+            $na.DescEn = ('Blocked by its maker in some countries, including Saudi Arabia: turn on a VPN before installing. ' + $na.DescEn).Trim()
+            $na.DescAr = ('محظور من الشركة في بعض الدول، ومنها السعودية: شغّل VPN قبل التثبيت. ' + $na.DescAr).Trim()
         }
     }
 } catch { }
@@ -6093,6 +6119,35 @@ function Update-Selection {
     # tell the user once when the selection becomes mixed, and clear the message when it stops being mixed
     if ($mixed -and (-not $script:MixedShown)) { $script:MixedShown = $true; Show-Notice -Kind warn -Text $t.mixedSel }
     elseif ((-not $mixed) -and $script:MixedShown) { $script:MixedShown = $false; Hide-Notice }
+    if (-not $mixed) { Update-RequirementNotice }
+}
+
+# apps that need something before they can install (a VPN in some countries, Microsoft Edge): when one is selected the
+# reason is shown on screen right away, the same way as the mixed-selection message - once per app, cleared when deselected
+$script:ReqShown = @{}
+$script:ReqNoticeOn = $false
+function Update-RequirementNotice {
+    $t = $script:T
+    if ($script:Busy) { return }
+    $edgeOn = $script:InstalledIds.ContainsKey('Microsoft.Edge') -or [bool](@($script:Apps | Where-Object { ($_.Id -eq 'Microsoft.Edge') -and $_.IsSelected }).Count)
+    $now = [ordered]@{}
+    foreach ($a in @($script:Apps | Where-Object { $_.IsSelected -and (-not $script:InstalledIds.ContainsKey($_.Id)) })) {
+        $id = [string]$a.Id
+        if ($RegionLimitedApps.ContainsKey($id)) {
+            if ($id -like 'Malwarebytes.*') { $now[$id] = [string]$t.reqVpnMb } else { $now[$id] = ([string]$t.reqVpn -f $a.DisplayName) }
+        }
+        elseif ($EdgeNeededApps.ContainsKey($id) -and (-not $edgeOn)) { $now[$id] = ([string]$t.reqEdge -f $a.DisplayName) }
+    }
+    foreach ($k in @($script:ReqShown.Keys)) { if (-not $now.Contains($k)) { $script:ReqShown.Remove($k) } }
+    if ($now.Count -eq 0) {
+        if ($script:ReqNoticeOn) { $script:ReqNoticeOn = $false; Hide-Notice }
+        return
+    }
+    $fresh = @($now.Keys | Where-Object { -not $script:ReqShown.ContainsKey($_) })
+    if ($fresh.Count -eq 0) { return }          # nothing new selected: the person already saw (or closed) this message
+    foreach ($k in $fresh) { $script:ReqShown[$k] = $true }
+    $script:ReqNoticeOn = $true
+    Show-Notice -Kind warn -Text ((@($now.Values)) -join "`n")
 }
 
 function Initialize-Categories {
@@ -13803,6 +13858,10 @@ function Finish-Install {
         Move-Pbar 100
         $script:ResetTimer.Start()
     }
+    # failures with a known reason: explained to the person in a dialog (not only in the log)
+    if (($script:Mode -ne 'uninstall') -and $script:WhyFailed -and ($script:WhyFailed.Count -gt 0) -and $script:Sync -and (-not $script:Sync.Cancel)) {
+        [void]$window.Dispatcher.BeginInvoke([Action]{ try { Show-FailReasons } catch { Write-Log $_.Exception.Message } }, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle)
+    }
     # downloads that could not reach their server: explain it and offer a retry (after this run has fully finished)
     if (($script:Mode -eq 'install') -and ($r.net -gt 0) -and $script:Sync -and (-not $script:Sync.Cancel)) {
         [void]$window.Dispatcher.BeginInvoke([Action]{ try { Show-NetworkHelp } catch { Write-Log $_.Exception.Message } }, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle)
@@ -14059,6 +14118,26 @@ function Restore-TempDns {
 # MeshalBox was closed (or crashed) while the temporary DNS was on: put the person's settings back now
 if (Test-Path -LiteralPath $script:DnsBackupFile) { try { Restore-TempDns } catch { } }
 
+# failures whose reason is known (blocked in the country, needs Microsoft Edge, link removed...): one dialog that explains
+# each in plain words and says what to do - the log keeps the technical details
+function Show-FailReasons {
+    $list = @($script:WhyFailed)
+    if ($list.Count -eq 0) { return }
+    $t = $script:T
+    $rows = New-Object System.Collections.Generic.List[object]
+    $seen = @{}
+    foreach ($w in $list) {
+        if (-not $w.Item) { continue }
+        $id = [string]$w.Item.Id
+        if ($seen.ContainsKey($id)) { continue }
+        $seen[$id] = $true
+        $key = [string]$w.Why
+        if (($key -eq 'why403') -and $RegionLimitedApps.ContainsKey($id) -and ($id -like 'Malwarebytes.*')) { $key = 'why403Mb' }
+        $rows.Add([pscustomobject]@{ Key = [string]$w.Item.DisplayName; Desc = [string]$t[$key] })
+    }
+    if ($rows.Count -eq 0) { return }
+    [void](Show-Dialog -Title $t.whyTitle -Message $t.whyMsg -Rows $rows -Wide -Buttons @(@{ Id = 'ok'; Text = $t.btnGotIt; Kind = 'primary'; Cancel = $true; Focus = $true }))
+}
 function Show-NetworkHelp {
     $list = @($script:NetFailed)
     if ($list.Count -eq 0) { return }
@@ -14286,13 +14365,13 @@ function Read-WorkQueue {
                     -1978335189  { Set-Status $item 'st_already'; $r.already++; Write-Log ([string][char]0x2714 + ' ' + $item.NameEn + ' (already up to date)') }
                     -1978334967  { Set-Status $item 'st_done';    $r.ok++;      Write-Log ([string][char]0x2714 + ' ' + $item.NameEn + ' - ' + $script:T.reboot) }
                     3010         { Set-Status $item 'st_done';    $r.ok++;      Write-Log ([string][char]0x2714 + ' ' + $item.NameEn + ' - ' + $script:T.reboot) }
-                    -3           { Set-Status $item 'st_failed'; $item.Status = [string]$script:T.st_blocked; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.ddBlockedLog) }
+                    -3           { Set-Status $item 'st_failed'; $item.Status = [string]$script:T.st_blocked; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.ddBlockedLog) ; [void]$script:WhyFailed.Add(@{ Item = $item; Why = 'whyBlocked' }) }
                     -4           { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.ddNotConfirmedLog) }
                     # the maker's download server answered, but refused (403) or the file is gone (404): not a network problem
-                    -2145844845  { Set-Status $item 'st_failed'; $item.Status = [string]$script:T.st_region; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv403Log -f $hh)) }
-                    -1978335215  { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.hashLog) }
-                    -2147009231  { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.edgeDepLog) }   # 0x80073D31
-                    -2145844844  { Set-Status $item 'st_failed'; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv404Log -f $hh)) }
+                    -2145844845  { Set-Status $item 'st_failed'; $item.Status = [string]$script:T.st_region; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv403Log -f $hh)) ; [void]$script:WhyFailed.Add(@{ Item = $item; Why = 'why403' }) }
+                    -1978335215  { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.hashLog) ; [void]$script:WhyFailed.Add(@{ Item = $item; Why = 'whyHash' }) }
+                    -2147009231  { Set-Status $item 'st_failed'; $r.fail++; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + $script:T.edgeDepLog) ; [void]$script:WhyFailed.Add(@{ Item = $item; Why = 'whyEdge' }) }   # 0x80073D31
+                    -2145844844  { Set-Status $item 'st_failed'; $r.fail++; $hh = '?'; try { if ($script:NetSeen[$id].Host) { $hh = [string]$script:NetSeen[$id].Host } } catch { }; Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.srv404Log -f $hh)) ; [void]$script:WhyFailed.Add(@{ Item = $item; Why = 'why404' }) }
                     default      { Set-Status $item 'st_failed';  $r.fail++;    Write-Log ([string][char]0x2716 + ' ' + $item.NameEn + ' - ' + ($script:T.failedCode -f $code)) }
                 }
                 }
@@ -14345,6 +14424,7 @@ function Start-Work {
     if ($Mode -ne 'upgradeall') { $total = @($Sel).Count }
     $script:Res = @{ ok = 0; already = 0; fail = 0; cancel = 0; manual = 0; net = 0; done = 0; total = $total }
     $script:NetFailed = New-Object System.Collections.ArrayList
+    $script:WhyFailed = New-Object System.Collections.ArrayList   # failures with a known reason: explained in one dialog at the end
     $script:NetSeen = @{}
     try { Update-Selection } catch { }      # "Removing: 1" / "Installing: 3" instead of the selection summary
     $script:ResetTimer.Stop()
