@@ -14728,6 +14728,7 @@ $window.Add_Closing({
 # ----------------------------------------------------------------------------
 # 10. Start
 # ----------------------------------------------------------------------------
+$script:UseGate = [bool]($SignalFile -or $StatusFile)   # started by a launcher: the window opens ready (see Open-Gate)
 try {
     Import-LogoPack; Add-BootMark 'logo pack'
     [void](Apply-BundledLogos); Add-BootMark 'bundled logos on the cards'
@@ -14759,8 +14760,8 @@ try {
             if ($script:Started) { return }
             $script:Started = $true
             Add-BootMark 'first layout + draw'
-            Set-LaunchStep 'ready'
-            if ($SignalFile) { $script:GateSw.Restart(); Set-StartupStatus 'logos' }
+            if ($script:UseGate) { Set-LaunchStep 'scan' } else { Set-LaunchStep 'ready' }   # launcher: the window waits off-screen for the installed-apps scan
+            if ($script:UseGate) { $script:GateSw.Restart(); Set-StartupStatus 'logos' }
             try { Start-StoreLogos } catch { Write-DebugLog ('Start-StoreLogos: ' + $_.Exception.Message) }
             Add-BootMark 'Store logos (start)'
             [void](Load-CachedIcons -Async); Add-BootMark 'cached logos (decoded on other threads)'
@@ -14776,11 +14777,11 @@ try {
             if ($script:CatalogSkipped -gt 0) { Write-Log ($script:T.catSkipped -f $script:CatalogSkipped) }
             if (-not $NoUpdateCheck) { try { Start-UpdateCheck } catch { } }
             Add-BootMark 'update check (start)'
-            if (-not $SignalFile) { Request-BootSummary }       # opened directly: the window is already on screen
+            if (-not $script:UseGate) { Request-BootSummary }   # opened directly: the window is already on screen
         })
 
     # ------------------------------------------------------------------------------------------
-    # Launcher mode (-SignalFile): the window is created off-screen and moved on screen as soon as the first screen of
+    # Launcher mode (-SignalFile, or -StatusFile from Scripts\install.ps1): the window is created off-screen and moved on screen as soon as the first screen of
     # cards is drawn. Logos and the installed-apps scan keep loading in the background and update the cards when they
     # arrive (that is how WinGet search results already behave). Run directly (no -SignalFile) the window opens at once.
     # ------------------------------------------------------------------------------------------
@@ -14788,8 +14789,8 @@ try {
         if (-not $SignalFile) { return }
         try { [System.IO.File]::WriteAllText(($SignalFile + '.status'), $Phase) } catch { }
     }
-    if ($SignalFile) {
-        try { Remove-Item -LiteralPath $SignalFile -Force -ErrorAction SilentlyContinue } catch { }
+    if ($script:UseGate) {
+        if ($SignalFile) { try { Remove-Item -LiteralPath $SignalFile -Force -ErrorAction SilentlyContinue } catch { } }
         $script:GateOpen = $false
         $script:GateProcSw = [System.Diagnostics.Stopwatch]::StartNew()
         $script:GateSw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -14813,6 +14814,7 @@ try {
             } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) }
             Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds)
             Set-StartupStatus 'ready'
+            Set-LaunchStep 'ready'
             if ($SignalFile) { try { [System.IO.File]::WriteAllText($SignalFile, 'ready') } catch { } }
             Request-BootSummary
         }
@@ -14834,7 +14836,10 @@ try {
                     # the logos of the first screen of cards are decoded on other threads in a moment: the window waits for
                     # them (at most 0.8 s), so it appears complete instead of filling in
                     $logos1 = (-not $script:IconAsync) -or $script:IconAsync.FirstDone
-                    if (($grid -and ($logos1 -or ($t -ge 0.8))) -or ($t -ge 1.5)) {
+                    # the installed-apps scan IS waited for (at most 12 s): the window opens with every card already showing
+                    # "Installed" or not, so nothing changes under the person's mouse. Logos still fill in afterwards.
+                    $scanOk = $scan -or ($t -ge 12)
+                    if (((($grid -and ($logos1 -or ($t -ge 0.8))) -or ($t -ge 1.5)) -and $scanOk) -or ($t -ge 12)) {
                         $why = 'first screen ready; first logos ' + $(if ($logos1) { 'shown' } else { 'still loading' }) + ', scan ' + $(if ($scan) { 'done' } else { 'running' })
                         Open-Gate $why
                     }
