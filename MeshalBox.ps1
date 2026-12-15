@@ -1522,7 +1522,8 @@ $Strings = @{
         profAmbig     = ', {0} device(s) have several programs - choose them in Device Detection'
         profNothing   = '{0}: everything is already installed.'
         profScanning  = '{0}: {1} selected - now looking for your devices...'
-        profHint      = 'Point at a profile to see what it includes. One click selects its apps.'
+        profPick      = 'Choose a profile'
+        profHint      = 'One click selects all its apps. Nothing installs until you press Install.'
         profWait      = 'Still checking which programs are installed - try the profile again in a moment.'
         clearAll      = 'Clear'
         clearSel      = 'Clear selection'
@@ -1826,7 +1827,8 @@ $Strings = @{
         profAmbig     = '، و{0} من أجهزتك لها أكثر من برنامج - اخترها من كشف الأجهزة'
         profNothing   = '{0}: كل البرامج مثبتة مسبقًا.'
         profScanning  = '{0}: تم تحديد {1} - جارٍ البحث عن أجهزتك...'
-        profHint      = 'مرّر الماوس على بروفايل لترى ما يحتويه. ضغطة واحدة تحدّد برامجه.'
+        profPick      = 'اختر بروفايلًا'
+        profHint      = 'ضغطة واحدة تحدّد كل برامجه، ولا يُثبَّت شيء حتى تضغط تثبيت.'
         profWait      = 'ما زال البرنامج يفحص البرامج المثبتة - جرّب البروفايل بعد لحظات.'
         clearAll      = 'مسح'
         clearSel      = 'إلغاء التحديد'
@@ -2956,11 +2958,11 @@ Add-BootMark 'settings + paths'
               <Border x:Name="shine" Margin="1" CornerRadius="11" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
               <!-- hover: the cards' brighter glass and edge (neutral, not the theme colour) -->
               <Border x:Name="tint" CornerRadius="12" Background="{DynamicResource CardGlassHover}" BorderThickness="1" BorderBrush="{DynamicResource HoverBorder}" Opacity="0" IsHitTestVisible="False"/>
-              <Grid Margin="13,11,10,11">
-                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Top" RecognizesAccessKey="False"/>
-                <Border x:Name="chk" Width="20" Height="20" CornerRadius="10" HorizontalAlignment="Right" VerticalAlignment="Top"
+              <Grid Margin="10,9,9,9">
+                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" RecognizesAccessKey="False" Margin="0,0,20,0"/>
+                <Border x:Name="chk" Width="16" Height="16" CornerRadius="8" HorizontalAlignment="Right" VerticalAlignment="Center"
                         Background="{DynamicResource Accent}" Visibility="Collapsed">
-                  <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Foreground="{DynamicResource OnAccent}"
+                  <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9" Foreground="{DynamicResource OnAccent}"
                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
               </Grid>
@@ -3488,14 +3490,26 @@ Add-BootMark 'settings + paths'
               </Viewbox>
             </Button>
             <Popup x:Name="popProfiles" PlacementTarget="{Binding ElementName=btnProfiles}" Placement="Bottom" VerticalOffset="6"
-                   StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-              <Border CornerRadius="12" Padding="6" Margin="0,0,14,14" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
+                   StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+              <Border x:Name="profPanel" CornerRadius="12" Padding="6" Margin="0,0,14,14" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"
+                      RenderTransformOrigin="0,0">
+                <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
                 <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.4" BlurRadius="18" ShadowDepth="5" Direction="270"/></Border.Effect>
                 <StackPanel Width="344">
+                  <!-- header: name of the menu and how many profiles there are -->
+                  <Grid Margin="8,4,8,6">
+                    <TextBlock x:Name="profHead" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock x:Name="profCount" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}"/>
+                  </Grid>
                   <UniformGrid x:Name="profList" Columns="2"/>
-                  <Border Height="1" Margin="8,6,8,0" Background="{DynamicResource Edge}"/>
-                  <TextBlock x:Name="profDesc" Margin="10,8,10,4" MinHeight="50" FontSize="12" LineHeight="16.5" LineStackingStrategy="BlockLineHeight"
-                             TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}"/>
+                  <!-- what the profile under the mouse includes (its name, then the list) -->
+                  <Border Margin="3,6,3,3" CornerRadius="10" Padding="11,8,11,9" Background="{DynamicResource CatEngrave}">
+                    <StackPanel>
+                      <TextBlock x:Name="profDescTitle" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,2"/>
+                      <TextBlock x:Name="profDesc" MinHeight="50" FontSize="12" LineHeight="16.5" LineStackingStrategy="BlockLineHeight"
+                                 TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}"/>
+                    </StackPanel>
+                  </Border>
                 </StackPanel>
               </Border>
             </Popup>
@@ -3739,7 +3753,7 @@ $window = [Windows.Markup.XamlReader]::Load($reader)
 Set-LaunchStep 'window'
 Add-BootMark 'window (XAML)'
 Start-Detail
-foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'profDesc', 'bdSearchCount', 'txtSearchCount',
+foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'profDesc', 'profDescTitle', 'profHead', 'profCount', 'profPanel', 'bdSearchCount', 'txtSearchCount',
                 'btnClear', 'txtCatTitle', 'txtCatCount', 'icApps', 'svApps', 'txtEmpty', 'txtSelected', 'pbar', 'txtProgress', 'btnCancel', 'btnInstall', 'btnUpgrade', 'btnUninstall', 'txtLog', 'btnLog', 'txtPercent', 'btnClearSearch', 'btnTheme', 'btnUpdate', 'btnRefresh',
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'palGrid', 'thPrev', 'thPrevGlow', 'thPrevSide', 'thPrevSel', 'thPrevL1', 'thPrevL2', 'thPrevL3', 'thPrevL4', 'thPrevCards', 'thName', 'thSub', 'thPill', 'thPillTxt', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
@@ -14986,11 +15000,24 @@ $script:ProfileRun = $null
 # Profiles menu: a two-column grid of tiles (icon, name, number of apps). What a profile includes is shown in one line
 # under the grid while the mouse is over its tile (or it has keyboard focus), so the menu stays short.
 $script:ProfDescs = @{}
-function Reset-ProfileDesc { if ($script:profDesc) { $script:profDesc.Text = [string]$script:T.profHint } }
+$script:ProfNames = @{}
+$script:popProfiles.Add_Opened({ try { Start-PopIn $script:profPanel } catch { } })    # opens like the other menus
+function Reset-ProfileDesc {
+    if (-not $script:profDesc) { return }
+    $script:profDescTitle.Text = [string]$script:T.profPick
+    $script:profDesc.Text = [string]$script:T.profHint
+}
+function Show-ProfileDesc([string]$Id) {
+    $script:profDescTitle.Text = [string]$script:ProfNames[$Id]
+    $script:profDesc.Text = [string]$script:ProfDescs[$Id]
+}
 function Build-ProfileMenu {
     $script:profList.Children.Clear()
     $script:ProfDescs = @{}
+    $script:ProfNames = @{}
     Reset-ProfileDesc
+    $script:profHead.Text = [string]$script:T.profilesBtn
+    $script:profCount.Text = [string]@($script:Profiles).Count
     if ($script:Profiles.Count -eq 0) { $script:btnProfiles.Visibility = 'Collapsed'; return }
     $script:btnProfiles.Visibility = 'Visible'
     $ar = ($script:Lang -eq 'ar')
@@ -15002,7 +15029,7 @@ function Build-ProfileMenu {
         $b.HorizontalContentAlignment = 'Stretch'
         $name = $(if ($ar -and $p.ar) { [string]$p.ar } else { [string]$p.en })
         [System.Windows.Automation.AutomationProperties]::SetName($b, $name)
-        $sp = New-Object System.Windows.Controls.StackPanel
+        $sp = New-Object System.Windows.Controls.DockPanel      # icon on the left, name + count fill the rest (long names wrap)
         # icon: the same engraved tile and line drawing as the side list ("icon" = a side-list key or a 24x24 path);
         # older profiles files without "icon" keep the Segoe glyph
         $geo = $null
@@ -15013,7 +15040,7 @@ function Build-ProfileMenu {
         }
         if ($geo) {
             $tg = New-Object System.Windows.Controls.Grid
-            $tg.Width = 30; $tg.Height = 30; $tg.HorizontalAlignment = 'Left'; $tg.Margin = New-Object System.Windows.Thickness(0, 0, 0, 8)
+            $tg.Width = 30; $tg.Height = 30; $tg.VerticalAlignment = 'Center'; $tg.Margin = New-Object System.Windows.Thickness(0, 0, 10, 0)
             $t1 = New-Object System.Windows.Controls.Border; $t1.CornerRadius = New-Object System.Windows.CornerRadius(8)
             $t1.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'CatEngrave')
             $t2 = New-Object System.Windows.Controls.Border; $t2.CornerRadius = New-Object System.Windows.CornerRadius(8); $t2.BorderThickness = New-Object System.Windows.Thickness(1.2)
@@ -15031,24 +15058,27 @@ function Build-ProfileMenu {
             $g = New-Object System.Windows.Controls.TextBlock
             $g.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe Fluent Icons, Segoe MDL2 Assets')
             try { $g.Text = [string][char]([Convert]::ToInt32([string]$p.glyph, 16)) } catch { }
-            $g.FontSize = 20; $g.Margin = New-Object System.Windows.Thickness(0, 0, 24, 6); $g.HorizontalAlignment = 'Left'
+            $g.FontSize = 18; $g.Margin = New-Object System.Windows.Thickness(2, 0, 12, 0); $g.VerticalAlignment = 'Center'
             $g.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'Accent')
             [void]$sp.Children.Add($g)
         }
+        $col = New-Object System.Windows.Controls.StackPanel; $col.VerticalAlignment = 'Center'
+        [void]$sp.Children.Add($col)
         $tt = New-Object System.Windows.Controls.TextBlock
         $tt.Text = $name; $tt.FontWeight = 'SemiBold'; $tt.FontSize = 13.5; $tt.TextWrapping = 'Wrap'   # long names wrap; the grid keeps every tile the same height
-        [void]$sp.Children.Add($tt)
+        [void]$col.Children.Add($tt)
         $n = @($p.apps | Where-Object { $_ }).Count
         if ($n -gt 0) {
             $c = New-Object System.Windows.Controls.TextBlock
             $c.Text = (Format-Apps $n); $c.FontSize = 11.5; $c.Margin = New-Object System.Windows.Thickness(0, 2, 0, 0)
             $c.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted')
-            [void]$sp.Children.Add($c)
+            [void]$col.Children.Add($c)
         }
         $b.Content = $sp
         $script:ProfDescs[[string]$p.id] = $(if ($ar -and $p.descAr) { [string]$p.descAr } else { [string]$p.desc })
-        $b.Add_MouseEnter({ param($s, $e) $script:profDesc.Text = [string]$script:ProfDescs[[string]$s.Uid] })
-        $b.Add_GotKeyboardFocus({ param($s, $e) $script:profDesc.Text = [string]$script:ProfDescs[[string]$s.Uid] })
+        $script:ProfNames[[string]$p.id] = $name
+        $b.Add_MouseEnter({ param($s, $e) Show-ProfileDesc ([string]$s.Uid) })
+        $b.Add_GotKeyboardFocus({ param($s, $e) Show-ProfileDesc ([string]$s.Uid) })
         $b.Add_MouseLeave({ param($s, $e) if (-not $s.IsKeyboardFocused) { Reset-ProfileDesc } })
         $b.Add_Click({ param($s, $e) $script:popProfiles.IsOpen = $false; Invoke-Profile ([string]$s.Uid) })
         [void]$script:profList.Children.Add($b)
