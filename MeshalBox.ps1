@@ -4472,6 +4472,12 @@ $script:WarmTimer.Interval = [TimeSpan]::FromMilliseconds(90)
 $script:WarmTimer.Add_Tick({
         try {
             if (Test-UserActive) { return }       # the user is clicking: rehearse a moment later
+            # each step re-applies the theme to the whole window (~0.5 s): never just before or right after the window
+            # appears (seen in the log: a step right after it appeared = the white frame)
+            if ($script:UseGate) {
+                if ((-not $script:GateOpen) -and (-not $script:ScanBusy)) { return }
+                if ($script:GateOpen -and ((([DateTime]::UtcNow) - $script:GateOpenedAt).TotalMilliseconds -lt 2500)) { return }
+            }
             if ($script:WarmStep -eq 0) {
                 $script:WarmStep = 1
                 $bx = New-Object System.Windows.Controls.Border
@@ -4513,7 +4519,8 @@ $script:WarmTimer.Add_Tick({
                         $tb2.BeginAnimation([System.Windows.Media.SolidColorBrush]::ColorProperty, $null)
                     } catch { }
                 }
-                Write-DebugLog ("Theme warm-up $($script:WarmStep - 1): $($swW.ElapsedMilliseconds) ms")
+                $since = ''; if ($script:GateOpenedAt) { $since = ' ({0:N1}s after the window appeared)' -f ((([DateTime]::UtcNow) - $script:GateOpenedAt).TotalSeconds) }
+                Write-DebugLog ("Theme warm-up $($script:WarmStep - 1): $($swW.ElapsedMilliseconds) ms" + $since)
                 return
             }
             $script:WarmTimer.Stop()
@@ -15782,6 +15789,7 @@ try {
         function Open-Gate([string]$Why) {
             if ($script:GateOpen) { return }
             $script:GateOpen = $true
+            $script:GateOpenedAt = [DateTime]::UtcNow
             Add-BootMark 'waiting for the first screen of cards'
             try { $script:GateTimer.Stop() } catch { }
             try {
