@@ -1191,6 +1191,14 @@ public static class MeshalDwm
     [DllImport("uxtheme.dll")]
     private static extern int SetWindowThemeAttribute(IntPtr hwnd, int attr, ref WTA_OPTIONS opt, uint size);
 
+    // DWMWA_CLOAK (13): the window exists, is laid out and drawn, but Windows does not show it on screen. MeshalBox opens
+    // cloaked and uncloaks once its first screen is drawn, so the white empty frame of a new window is never seen.
+    public static bool Cloak(IntPtr hwnd, bool on)
+    {
+        try { int v = on ? 1 : 0; return DwmSetWindowAttribute(hwnd, 13, ref v, 4) == 0; }
+        catch { return false; }
+    }
+
     // the title bar shows only the name: the small icon is not drawn there (the taskbar and Alt+Tab keep the icon)
     public static void HideCaptionIcon(IntPtr hwnd)
     {
@@ -15774,8 +15782,15 @@ try {
         $script:GateOpen = $false
         $script:GateProcSw = [System.Diagnostics.Stopwatch]::StartNew()
         $script:GateSw = [System.Diagnostics.Stopwatch]::StartNew()
-        $window.WindowStartupLocation = 'Manual'
-        $window.Left = -20000; $window.Top = -20000
+        # Hidden until its first screen is drawn. Moving a window in from off-screen showed a white frame for a moment
+        # (Windows had not composed its picture there yet), so it opens cloaked in its real place instead: it is drawn
+        # normally, only not shown, and appears complete the moment it is uncloaked. Off-screen stays as the fallback.
+        $script:GateCloaked = $false
+        try { if ($script:Hwnd -and [MeshalDwm]::Cloak($script:Hwnd, $true)) { $script:GateCloaked = $true } } catch { }
+        if (-not $script:GateCloaked) {
+            $window.WindowStartupLocation = 'Manual'
+            $window.Left = -20000; $window.Top = -20000
+        }
         $window.ShowInTaskbar = $false
         $window.ShowActivated = $false
         function Open-Gate([string]$Why) {
@@ -15783,7 +15798,14 @@ try {
             $script:GateOpen = $true
             Add-BootMark 'waiting for the first screen of cards'
             try { $script:GateTimer.Stop() } catch { }
-            try {
+            if ($script:GateCloaked) {
+                try {
+                    $window.ShowInTaskbar = $true
+                    [void][MeshalDwm]::Cloak($script:Hwnd, $false)
+                    $window.Topmost = $true; [void]$window.Activate(); $window.Topmost = $false
+                } catch { Write-DebugLog ('Open-Gate (uncloak): ' + $_.Exception.Message); try { [void][MeshalDwm]::Cloak($script:Hwnd, $false) } catch { } }
+            }
+            else { try {
                 $wa = [System.Windows.SystemParameters]::WorkArea
                 $w = [Math]::Min($window.ActualWidth, $wa.Width); $h = [Math]::Min($window.ActualHeight, $wa.Height)
                 if ($w -le 0) { $w = $window.Width }; if ($h -le 0) { $h = $window.Height }
@@ -15791,7 +15813,7 @@ try {
                 $window.Top = $wa.Top + [Math]::Max(0, ($wa.Height - $h) / 2)
                 $window.ShowInTaskbar = $true
                 $window.Topmost = $true; [void]$window.Activate(); $window.Topmost = $false
-            } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) }
+            } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) } }
             Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds)
             Set-StartupStatus 'ready'
             Set-LaunchStep 'ready'
