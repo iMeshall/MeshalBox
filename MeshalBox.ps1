@@ -13287,10 +13287,38 @@ public static class MeshalDevProbe
         if (n.Hw.Count > 0) o.AppendLine(indent + "Hardware IDs: " + string.Join(" ; ", n.Hw.ToArray()));
         if (n.Compat.Count > 0) o.AppendLine(indent + "Compatible IDs: " + string.Join(" ; ", n.Compat.ToArray()));
         foreach (string k in Order) { string v; if (n.P.TryGetValue(k, out v)) o.AppendLine(indent + k + ": " + v); }
+        string u = n.Id.ToUpperInvariant();
+        bool hidNode = u.StartsWith("HID\\");
         foreach (KeyValuePair<string, string> m in n.Miss)
-            if (m.Key != "Parent") miss.Add(Short(n.Id) + " - " + m.Key + ": " + m.Value);
+        {
+            if (m.Key == "Parent") continue;
+            if (m.Key == "Friendly name" && m.Value.StartsWith("not set")) continue;                 // Windows sets it only for some classes
+            if (hidNode && m.Value.StartsWith("not set") || hidNode && m.Value == "empty")
+                if (m.Key == "Compatible IDs" || m.Key == "Bus-reported name" || m.Key == "Location" || m.Key == "Location paths" || m.Key == "Service") continue;   // never set for HID collections
+            miss.Add(m.Key + ": " + m.Value + "|" + Short(n.Id));
+        }
     }
     static string Short(string id) { int i = id.LastIndexOf('\\'); return i > 0 ? id.Substring(0, i) : id; }
+
+    static void WriteMiss(StringBuilder o, List<string> miss)
+    {
+        // "what: why|where" lines: one line per what/why, with the places it applies to
+        List<string> keys = new List<string>(); Dictionary<string, List<string>> at = new Dictionary<string, List<string>>();
+        foreach (string m in miss)
+        {
+            int b = m.LastIndexOf('|'); string k = b >= 0 ? m.Substring(0, b) : m; string w = b >= 0 ? m.Substring(b + 1) : "";
+            List<string> l; if (!at.TryGetValue(k, out l)) { l = new List<string>(); at[k] = l; keys.Add(k); }
+            if (w.Length > 0 && !l.Contains(w)) l.Add(w);
+        }
+        if (keys.Count == 0) { o.AppendLine("  [Not available] nothing - every value that applies to this device was read"); return; }
+        o.AppendLine("  [Not available] (values Windows never sets for this kind of device are not listed)");
+        foreach (string k in keys)
+        {
+            List<string> l = at[k];
+            string where = l.Count == 0 ? "" : l.Count == 1 ? " - " + l[0] : " - " + l.Count + " parts of the device";
+            o.AppendLine("    - " + k + where);
+        }
+    }
 
     public static string BuildReport(string[] scanLines, string appVersion)
     {
@@ -13318,18 +13346,41 @@ public static class MeshalDevProbe
         Dictionary<string, List<Node>> kids = new Dictionary<string, List<Node>>(StringComparer.OrdinalIgnoreCase);
         foreach (Node n in nodes.Values) { if (n.Parent.Length == 0) continue; List<Node> l; if (!kids.TryGetValue(n.Parent, out l)) { l = new List<Node>(); kids[n.Parent] = l; } l.Add(n); }
 
-        // physical USB devices: USB\VID_xxxx&PID_xxxx without &MI_, not hubs
+        // physical USB devices: USB\VID_xxxx&PID_xxxx without &MI_, not hubs, not the virtual XInput node (&IG_) that
+        // Windows adds for game controllers (that one is listed under its real device, through the shared container id)
         List<Node> roots = new List<Node>();
         foreach (Node n in nodes.Values)
         {
             string u = n.Id.ToUpperInvariant();
-            if (!u.StartsWith("USB\\VID_") || u.Contains("&MI_")) continue;
+            if (!u.StartsWith("USB\\VID_") || u.Contains("&MI_") || u.Contains("&IG_")) continue;
             string svc; n.P.TryGetValue("Service", out svc);
             if (svc != null && svc.ToLowerInvariant().Contains("usbhub")) continue;
             roots.Add(n);
         }
         roots.Sort(delegate (Node a, Node b) { return string.Compare(a.Id, b.Id, StringComparison.OrdinalIgnoreCase); });
         HashSet<string> used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // pass 1: every device takes its own interfaces and HID collections (all descendants) before any container matching
+        Dictionary<string, List<Node>> descOf = new Dictionary<string, List<Node>>(StringComparer.OrdinalIgnoreCase);
+        foreach (Node r in roots) used.Add(r.Id);
+        foreach (Node r in roots)
+        {
+            List<Node> stack = new List<Node>(); List<Node> desc = new List<Node>();
+            List<Node> k0; if (kids.TryGetValue(r.Id, out k0)) stack.AddRange(k0);
+            while (stack.Count > 0) { Node x = stack[0]; stack.RemoveAt(0); if (used.Contains(x.Id)) continue; used.Add(x.Id); desc.Add(x); List<Node> kk; if (kids.TryGetValue(x.Id, out kk)) stack.AddRange(kk); }
+            desc.Sort(delegate (Node a, Node b) { return string.Compare(a.Id, b.Id, StringComparison.OrdinalIgnoreCase); });
+            descOf[r.Id] = desc;
+        }
+        // pass 2: what is left in the same physical container (the XInput node, filter-driver collections, Bluetooth)
+        Dictionary<string, List<Node>> relOf = new Dictionary<string, List<Node>>(StringComparer.OrdinalIgnoreCase);
+        foreach (Node r in roots)
+        {
+            List<Node> rel = new List<Node>();
+            if (r.Container.Length > 0 && r.Container != "{00000000-0000-0000-ffff-ffffffffffff}" && r.Container != "00000000-0000-0000-ffff-ffffffffffff")
+                foreach (Node x in nodes.Values)
+                    if (!used.Contains(x.Id) && x.Container == r.Container) { used.Add(x.Id); rel.Add(x); }
+            rel.Sort(delegate (Node a, Node b) { return string.Compare(a.Id, b.Id, StringComparison.OrdinalIgnoreCase); });
+            relOf[r.Id] = rel;
+        }
         int num = 0;
         foreach (Node r in roots)
         {
@@ -13344,43 +13395,42 @@ public static class MeshalDevProbe
             o.AppendLine("  Current detection (unchanged): " + (scan ?? "this device was not in the last scan list"));
             o.AppendLine("  [Windows - USB device]");
             WriteNode(o, r, "    ", miss);
-            used.Add(r.Id);
             try { ReadUsb(r, hubPaths, o, miss, fp); } catch (Exception ex) { miss.Add("USB descriptors: " + ex.Message); }
-
-            // interfaces and their HID collections (all descendants)
-            List<Node> stack = new List<Node>(); List<Node> desc = new List<Node>();
-            List<Node> k0; if (kids.TryGetValue(r.Id, out k0)) stack.AddRange(k0);
-            while (stack.Count > 0) { Node x = stack[0]; stack.RemoveAt(0); if (used.Contains(x.Id)) continue; used.Add(x.Id); desc.Add(x); List<Node> kk; if (kids.TryGetValue(x.Id, out kk)) stack.AddRange(kk); }
-            desc.Sort(delegate (Node a, Node b) { return string.Compare(a.Id, b.Id, StringComparison.OrdinalIgnoreCase); });
             List<string> hidFp = new List<string>();
-            foreach (Node x in desc)
+            bool onBt = false;
+            List<Node> all = new List<Node>(descOf[r.Id]);
+            int nDesc = all.Count;
+            all.AddRange(relOf[r.Id]);
+            for (int i = 0; i < all.Count; i++)
             {
-                bool isHid = x.Id.ToUpperInvariant().StartsWith("HID\\");
-                o.AppendLine(isHid ? "  [HID collection]" : "  [Windows - interface / child device]");
+                Node x = all[i];
+                string ux = x.Id.ToUpperInvariant();
+                bool isHid = ux.StartsWith("HID\\");
+                bool isBt = ux.StartsWith("BTH") || (isHid && (ux.Contains("00001124") || ux.Contains("00001812")));
+                if (isBt) onBt = true;
+                if (i < nDesc) o.AppendLine(isHid ? "  [HID collection]" : "  [Windows - interface / child device]");
+                else o.AppendLine(isBt ? "  [Same physical device - Bluetooth]" : (isHid ? "  [Same physical device - HID collection (virtual or filter driver)]" : "  [Same physical device - virtual node]"));
                 WriteNode(o, x, "    ", miss);
                 if (x.Hid != null)
                 {
                     foreach (KeyValuePair<string, string> kv in x.Hid.P) o.AppendLine("    " + kv.Key + ": " + kv.Value);
-                    foreach (KeyValuePair<string, string> kv in x.Hid.Miss) miss.Add(Short(x.Id) + " - " + kv.Key + ": " + kv.Value);
+                    foreach (KeyValuePair<string, string> kv in x.Hid.Miss) miss.Add(kv.Key + ": " + kv.Value + "|" + Short(x.Id));
                     if (x.Hid.Fp.Length > 0)
                     {
-                        string col = ""; string u = x.Id.ToUpperInvariant();
-                        int mi = u.IndexOf("&MI_"); if (mi >= 0 && mi + 6 <= u.Length) col += "mi" + u.Substring(mi + 4, 2);
-                        int cc = u.IndexOf("&COL"); if (cc >= 0 && cc + 6 <= u.Length) col += "c" + u.Substring(cc + 4, 2);
+                        string col = "";
+                        int mi = ux.IndexOf("&MI_"); if (mi >= 0 && mi + 6 <= ux.Length) col += "mi" + ux.Substring(mi + 4, 2);
+                        int cc = ux.IndexOf("&COL"); if (cc >= 0 && cc + 6 <= ux.Length) col += "c" + ux.Substring(cc + 4, 2);
+                        int ig = ux.IndexOf("&IG_"); if (ig >= 0 && ig + 6 <= ux.Length) col += "ig" + ux.Substring(ig + 4, 2);
+                        if (i >= nDesc && !col.StartsWith("ig")) col = "x" + col;
                         hidFp.Add(col + "=" + x.Hid.Fp);
                     }
                 }
-                else if (isHid) miss.Add(Short(x.Id) + " - HID capabilities: no HID interface path for this collection");
+                else if (isHid) miss.Add("HID capabilities: no HID interface path for this collection|" + Short(x.Id));
             }
-            // other devices in the same physical container (e.g. the same device over Bluetooth)
-            if (r.Container.Length > 0 && r.Container != "{00000000-0000-0000-ffff-ffffffffffff}")
-                foreach (Node x in nodes.Values)
-                    if (!used.Contains(x.Id) && x.Container == r.Container && !x.Id.ToUpperInvariant().StartsWith("USB\\"))
-                    { used.Add(x.Id); o.AppendLine("  [Same physical device - other connection]"); WriteNode(o, x, "    ", miss); }
             hidFp.Sort();
-            o.AppendLine("  [Bluetooth] " + "not connected over Bluetooth now (USB)");
+            o.AppendLine("  [Bluetooth] " + (onBt ? "this device is also connected over Bluetooth (see above)" : "not connected over Bluetooth now"));
             o.AppendLine("  [Fingerprint] " + vid + ":" + pid + "|" + string.Join("|", fp.ToArray()) + (hidFp.Count > 0 ? "|hid=" + string.Join(";", hidFp.ToArray()) : ""));
-            if (miss.Count > 0) { o.AppendLine("  [Not available]"); foreach (string m in miss) o.AppendLine("    - " + m); }
+            WriteMiss(o, miss);
             o.AppendLine();
         }
 
@@ -13413,12 +13463,12 @@ public static class MeshalDevProbe
                     if (n.Hid != null)
                     {
                         foreach (KeyValuePair<string, string> kv in n.Hid.P) o.AppendLine("    " + kv.Key + ": " + kv.Value);
-                        foreach (KeyValuePair<string, string> kv in n.Hid.Miss) miss.Add(Short(n.Id) + " - " + kv.Key + ": " + kv.Value);
+                        foreach (KeyValuePair<string, string> kv in n.Hid.Miss) miss.Add(kv.Key + ": " + kv.Value + "|" + Short(n.Id));
                         if (n.Hid.Fp.Length > 0) hidFp.Add(n.Hid.Fp);
                     }
                 }
                 if (hidFp.Count > 0) o.AppendLine("  [Fingerprint] bt|hid=" + string.Join(";", hidFp.ToArray()));
-                if (miss.Count > 0) { o.AppendLine("  [Not available]"); foreach (string m in miss) o.AppendLine("    - " + m); }
+                WriteMiss(o, miss);
                 o.AppendLine();
             }
         }
@@ -13430,7 +13480,6 @@ public static class MeshalDevProbe
         return o.ToString();
     }
 }
-
 '@
 $script:DevInfoWorker = {
     param($src, $lines, $outFile, $tcDir, $ver)
