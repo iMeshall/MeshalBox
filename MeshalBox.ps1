@@ -1522,6 +1522,7 @@ $Strings = @{
         profAmbig     = ', {0} device(s) have several programs - choose them in Device Detection'
         profNothing   = '{0}: everything is already installed.'
         profScanning  = '{0}: {1} selected - now looking for your devices...'
+        profHint      = 'Point at a profile to see what it includes. One click selects its apps.'
         profWait      = 'Still checking which programs are installed - try the profile again in a moment.'
         clearAll      = 'Clear'
         clearSel      = 'Clear selection'
@@ -1825,6 +1826,7 @@ $Strings = @{
         profAmbig     = '، و{0} من أجهزتك لها أكثر من برنامج - اخترها من كشف الأجهزة'
         profNothing   = '{0}: كل البرامج مثبتة مسبقًا.'
         profScanning  = '{0}: تم تحديد {1} - جارٍ البحث عن أجهزتك...'
+        profHint      = 'مرّر الماوس على بروفايل لترى ما يحتويه. ضغطة واحدة تحدّد برامجه.'
         profWait      = 'ما زال البرنامج يفحص البرامج المثبتة - جرّب البروفايل بعد لحظات.'
         clearAll      = 'مسح'
         clearSel      = 'إلغاء التحديد'
@@ -2883,8 +2885,8 @@ Add-BootMark 'settings + paths'
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
-                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.22" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
                 <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource TickHover}"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.22" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="card" Property="Background" Value="{DynamicResource CardChecked}"/>
@@ -2943,18 +2945,17 @@ Add-BootMark 'settings + paths'
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
       <Setter Property="FontSize" Value="14"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Margin" Value="0,1"/>
+      <Setter Property="Margin" Value="3"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Grid>
-              <Border x:Name="b" CornerRadius="9" Background="Transparent" BorderThickness="1" BorderBrush="Transparent"/>
-              <Border x:Name="tint" CornerRadius="9" Background="{DynamicResource Accent}" Opacity="0"/>
-              <Border x:Name="bar" Width="3.5" CornerRadius="2" Margin="3,9" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Opacity="0"/>
-              <Grid Margin="16,10,12,10">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" RecognizesAccessKey="False"/>
-                <Border x:Name="chk" Grid.Column="1" Width="20" Height="20" CornerRadius="10" Margin="10,0,0,0" VerticalAlignment="Center"
+              <Border x:Name="b" CornerRadius="10" Background="{DynamicResource BadgeBg}" BorderThickness="1" BorderBrush="{DynamicResource Edge}"/>
+              <Border x:Name="tint" CornerRadius="10" Background="{DynamicResource Accent}" Opacity="0"/>
+              <Border x:Name="bar" Width="3.5" CornerRadius="2" Margin="3,12" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Opacity="0"/>
+              <Grid Margin="13,11,10,11">
+                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Top" RecognizesAccessKey="False"/>
+                <Border x:Name="chk" Width="20" Height="20" CornerRadius="10" HorizontalAlignment="Right" VerticalAlignment="Top"
                         Background="{DynamicResource Accent}" Visibility="Collapsed">
                   <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Foreground="{DynamicResource OnAccent}"
                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -3487,7 +3488,12 @@ Add-BootMark 'settings + paths'
                    StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
               <Border CornerRadius="12" Padding="6" Margin="0,0,14,14" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
                 <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.4" BlurRadius="18" ShadowDepth="5" Direction="270"/></Border.Effect>
-                <StackPanel x:Name="profList" Width="300"/>
+                <StackPanel Width="344">
+                  <UniformGrid x:Name="profList" Columns="2"/>
+                  <Border Height="1" Margin="8,6,8,0" Background="{DynamicResource Edge}"/>
+                  <TextBlock x:Name="profDesc" Margin="10,8,10,4" MinHeight="50" FontSize="12" LineHeight="16.5" LineStackingStrategy="BlockLineHeight"
+                             TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}"/>
+                </StackPanel>
               </Border>
             </Popup>
             <Button x:Name="btnSelectVisible" Style="{StaticResource Btn}" Margin="0,0,6,0"/>
@@ -3730,7 +3736,7 @@ $window = [Windows.Markup.XamlReader]::Load($reader)
 Set-LaunchStep 'window'
 Add-BootMark 'window (XAML)'
 Start-Detail
-foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'bdSearchCount', 'txtSearchCount',
+foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'profDesc', 'bdSearchCount', 'txtSearchCount',
                 'btnClear', 'txtCatTitle', 'txtCatCount', 'icApps', 'svApps', 'txtEmpty', 'txtSelected', 'pbar', 'txtProgress', 'btnCancel', 'btnInstall', 'btnUpgrade', 'btnUninstall', 'txtLog', 'btnLog', 'txtPercent', 'btnClearSearch', 'btnTheme', 'btnUpdate', 'btnRefresh',
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'palGrid', 'thPrev', 'thPrevGlow', 'thPrevSide', 'thPrevSel', 'thPrevL1', 'thPrevL2', 'thPrevL3', 'thPrevL4', 'thPrevCards', 'thName', 'thSub', 'thPill', 'thPillTxt', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
@@ -14974,8 +14980,14 @@ Add-BootMark 'events + profiles'
 $script:ProfileWaitDevices = $false
 $script:ProfileRun = $null
 
+# Profiles menu: a two-column grid of tiles (icon, name, number of apps). What a profile includes is shown in one line
+# under the grid while the mouse is over its tile (or it has keyboard focus), so the menu stays short.
+$script:ProfDescs = @{}
+function Reset-ProfileDesc { if ($script:profDesc) { $script:profDesc.Text = [string]$script:T.profHint } }
 function Build-ProfileMenu {
     $script:profList.Children.Clear()
+    $script:ProfDescs = @{}
+    Reset-ProfileDesc
     if ($script:Profiles.Count -eq 0) { $script:btnProfiles.Visibility = 'Collapsed'; return }
     $script:btnProfiles.Visibility = 'Visible'
     $ar = ($script:Lang -eq 'ar')
@@ -14985,28 +14997,32 @@ function Build-ProfileMenu {
         $b.Uid = [string]$p.id
         $b.Tag = ''
         $b.HorizontalContentAlignment = 'Stretch'
+        $name = $(if ($ar -and $p.ar) { [string]$p.ar } else { [string]$p.en })
+        [System.Windows.Automation.AutomationProperties]::SetName($b, $name)
         $sp = New-Object System.Windows.Controls.StackPanel
-        $h = New-Object System.Windows.Controls.StackPanel; $h.Orientation = 'Horizontal'
         if ($p.glyph) {
             $g = New-Object System.Windows.Controls.TextBlock
             $g.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe Fluent Icons, Segoe MDL2 Assets')
             try { $g.Text = [string][char]([Convert]::ToInt32([string]$p.glyph, 16)) } catch { }
-            $g.FontSize = 16; $g.Margin = New-Object System.Windows.Thickness(0, 1, 10, 0); $g.VerticalAlignment = 'Center'
+            $g.FontSize = 20; $g.Margin = New-Object System.Windows.Thickness(0, 0, 24, 6); $g.HorizontalAlignment = 'Left'
             $g.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'Accent')
-            [void]$h.Children.Add($g)
+            [void]$sp.Children.Add($g)
         }
         $tt = New-Object System.Windows.Controls.TextBlock
-        $tt.Text = $(if ($ar -and $p.ar) { [string]$p.ar } else { [string]$p.en }); $tt.FontWeight = 'SemiBold'; $tt.FontSize = 14
-        [void]$h.Children.Add($tt)
-        [void]$sp.Children.Add($h)
-        $dsc = $(if ($ar -and $p.descAr) { [string]$p.descAr } else { [string]$p.desc })
-        if ($dsc) {
-            $d = New-Object System.Windows.Controls.TextBlock
-            $d.Text = $dsc; $d.TextWrapping = 'Wrap'; $d.FontSize = 12; $d.Margin = New-Object System.Windows.Thickness(0, 3, 0, 0)
-            $d.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted')
-            [void]$sp.Children.Add($d)
+        $tt.Text = $name; $tt.FontWeight = 'SemiBold'; $tt.FontSize = 13.5; $tt.TextWrapping = 'Wrap'   # long names wrap; the grid keeps every tile the same height
+        [void]$sp.Children.Add($tt)
+        $n = @($p.apps | Where-Object { $_ }).Count
+        if ($n -gt 0) {
+            $c = New-Object System.Windows.Controls.TextBlock
+            $c.Text = (Format-Apps $n); $c.FontSize = 11.5; $c.Margin = New-Object System.Windows.Thickness(0, 2, 0, 0)
+            $c.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted')
+            [void]$sp.Children.Add($c)
         }
         $b.Content = $sp
+        $script:ProfDescs[[string]$p.id] = $(if ($ar -and $p.descAr) { [string]$p.descAr } else { [string]$p.desc })
+        $b.Add_MouseEnter({ param($s, $e) $script:profDesc.Text = [string]$script:ProfDescs[[string]$s.Uid] })
+        $b.Add_GotKeyboardFocus({ param($s, $e) $script:profDesc.Text = [string]$script:ProfDescs[[string]$s.Uid] })
+        $b.Add_MouseLeave({ param($s, $e) if (-not $s.IsKeyboardFocused) { Reset-ProfileDesc } })
         $b.Add_Click({ param($s, $e) $script:popProfiles.IsOpen = $false; Invoke-Profile ([string]$s.Uid) })
         [void]$script:profList.Children.Add($b)
     }
@@ -15171,7 +15187,7 @@ $window.Add_Activated({
 $btnProfiles.Add_Click({
         $script:menuLayer.Visibility = 'Collapsed'
         $script:popProfiles.FlowDirection = $window.FlowDirection
-        if (-not $script:popProfiles.IsOpen) { try { Update-ProfileMarks } catch { } }
+        if (-not $script:popProfiles.IsOpen) { try { Update-ProfileMarks; Reset-ProfileDesc } catch { } }
         $script:popProfiles.IsOpen = (-not $script:popProfiles.IsOpen)
     })
 
