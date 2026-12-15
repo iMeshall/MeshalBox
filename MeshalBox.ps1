@@ -13865,8 +13865,9 @@ function Update-ThemePreview([string]$key) {
         $c.Child.Children[0].Background = $icon; $c.Child.Children[1].Background = $txt
         $k++
     }
-    # name: the current language first, the other one under it
-    if ($script:Lang -eq 'ar') { $script:thName.Text = $p.Ar; $script:thSub.Text = $p.En } else { $script:thName.Text = $p.En; $script:thSub.Text = $p.Ar }
+    # name: only in the app's language
+    if ($script:Lang -eq 'ar') { $script:thName.Text = $p.Ar } else { $script:thName.Text = $p.En }
+    $script:thSub.Text = ''; $script:thSub.Visibility = 'Collapsed'
     if ($key -eq $script:Palette) { $script:thPillTxt.Text = $script:T.themeActive } else { $script:thPillTxt.Text = $script:T.themePreview }
     $script:thPill.Background = New-PalBrush $ac '24'
     $script:thPillTxt.Foreground = New-PalBrush $ac
