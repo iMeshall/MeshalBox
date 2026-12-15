@@ -112,6 +112,11 @@ function Get-WarmRunspace {
     return $rs
 }
 
+# .NET normally stops the whole app now and then for a full memory clean-up (GC). With MeshalBox's large catalog that
+# pause can last ~0.7 s - landing on the window's first frame (white) or on an animation. SustainedLowLatency keeps those
+# clean-ups in the background except when memory is really short; it costs a little more memory, nothing else.
+try { [System.Runtime.GCSettings]::LatencyMode = [System.Runtime.GCLatencyMode]::SustainedLowLatency } catch { }
+
 # start-up step for the launcher's loading bar (types -> catalog -> window -> ready)
 function Set-LaunchStep([string]$Step) { if ($StatusFile) { try { [System.IO.File]::WriteAllText($StatusFile, $Step) } catch { } } }
 Set-LaunchStep 'start'
@@ -15819,6 +15824,7 @@ try {
                 $script:GwS = [System.Windows.Threading.DispatcherHookEventHandler]{
                     param($s, $e)
                     $script:GwStart[$e.Operation.GetHashCode()] = $script:FirstFrameSw.Elapsed.TotalMilliseconds
+                    $script:GwGc2 = [GC]::CollectionCount(2)
                 }
                 $script:GwC = [System.Windows.Threading.DispatcherHookEventHandler]{
                     param($s, $e)
@@ -15828,7 +15834,8 @@ try {
                         $d = $now - $script:GwStart[$k]; $script:GwStart.Remove($k)
                         if (($d -gt 60) -and ($script:GwN -lt 12)) {
                             $script:GwN++
-                            Write-DebugLog ('Startup busy: {0:N0} ms from +{1:N0} ms, priority {2}, last timer: {3}' -f $d, ($now - $d), $e.Operation.Priority, [string]$script:LastTickName)
+                            $gcNote = $(if ([GC]::CollectionCount(2) -ne $script:GwGc2) { 'YES' } else { 'no' })
+                            Write-DebugLog ('Startup busy: {0:N0} ms from +{1:N0} ms, priority {2}, last timer: {3}, full GC inside: {4}, memory {5:N0} MB, GC mode {6}' -f $d, ($now - $d), $e.Operation.Priority, [string]$script:LastTickName, $gcNote, ([GC]::GetTotalMemory($false) / 1MB), [System.Runtime.GCSettings]::LatencyMode)
                         }
                     }
                     if ($now -gt 3000) {
