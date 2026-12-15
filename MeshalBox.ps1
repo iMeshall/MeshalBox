@@ -2950,9 +2950,12 @@ Add-BootMark 'settings + paths'
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Grid>
-              <Border x:Name="b" CornerRadius="10" Background="{DynamicResource BadgeBg}" BorderThickness="1" BorderBrush="{DynamicResource Edge}"/>
-              <Border x:Name="tint" CornerRadius="10" Background="{DynamicResource Accent}" Opacity="0"/>
-              <Border x:Name="bar" Width="3.5" CornerRadius="2" Margin="3,12" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Opacity="0"/>
+              <!-- glass, like the app cards: card colour, a soft sheen over it and a shiny top edge -->
+              <Border x:Name="b" CornerRadius="12" Background="{DynamicResource CardBg}" BorderThickness="1" BorderBrush="{DynamicResource Edge}"/>
+              <Border x:Name="glass" Margin="1" CornerRadius="11" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border x:Name="shine" Margin="1" CornerRadius="11" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <!-- hover: the cards' brighter glass and edge (neutral, not the theme colour) -->
+              <Border x:Name="tint" CornerRadius="12" Background="{DynamicResource CardGlassHover}" BorderThickness="1" BorderBrush="{DynamicResource HoverBorder}" Opacity="0" IsHitTestVisible="False"/>
               <Grid Margin="13,11,10,11">
                 <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Top" RecognizesAccessKey="False"/>
                 <Border x:Name="chk" Width="20" Height="20" CornerRadius="10" HorizontalAlignment="Right" VerticalAlignment="Top"
@@ -2963,28 +2966,28 @@ Add-BootMark 'settings + paths'
               </Grid>
             </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="Tag" Value="on">
-                <Setter TargetName="chk" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="tint" Property="Opacity" Value="0.10"/>
-                <Setter TargetName="bar" Property="Opacity" Value="1"/>
-              </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                  <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" To="0.16" Duration="0:0:0.12"/>
-                  <DoubleAnimation Storyboard.TargetName="bar" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                  <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                  <DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
                 </Storyboard></BeginStoryboard></Trigger.EnterActions>
                 <Trigger.ExitActions><BeginStoryboard><Storyboard>
                   <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
-                  <DoubleAnimation Storyboard.TargetName="bar" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
                 </Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="tint" Property="Opacity" Value="0.16"/>
-                <Setter TargetName="bar" Property="Opacity" Value="1"/>
-                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="tint" Property="Opacity" Value="1"/>
+                <Setter TargetName="tint" Property="BorderBrush" Value="{DynamicResource TextMuted}"/>
               </Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="tint" Property="Opacity" Value="0.26"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CardChecked}"/></Trigger>
+              <!-- the profile whose selection is still in place: accent frame and tick (wins over hover) -->
+              <Trigger Property="Tag" Value="on">
+                <Setter TargetName="chk" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource CardChecked}"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="tint" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+              </Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -15000,7 +15003,31 @@ function Build-ProfileMenu {
         $name = $(if ($ar -and $p.ar) { [string]$p.ar } else { [string]$p.en })
         [System.Windows.Automation.AutomationProperties]::SetName($b, $name)
         $sp = New-Object System.Windows.Controls.StackPanel
-        if ($p.glyph) {
+        # icon: the same engraved tile and line drawing as the side list ("icon" = a side-list key or a 24x24 path);
+        # older profiles files without "icon" keep the Segoe glyph
+        $geo = $null
+        $ik = [string]$p.icon
+        if ($ik) {
+            $pd = $(if ($CategoryIconPath.ContainsKey($ik)) { [string]$CategoryIconPath[$ik] } else { $ik })
+            try { $geo = [System.Windows.Media.Geometry]::Parse($pd); $geo.Freeze() } catch { $geo = $null }
+        }
+        if ($geo) {
+            $tg = New-Object System.Windows.Controls.Grid
+            $tg.Width = 30; $tg.Height = 30; $tg.HorizontalAlignment = 'Left'; $tg.Margin = New-Object System.Windows.Thickness(0, 0, 0, 8)
+            $t1 = New-Object System.Windows.Controls.Border; $t1.CornerRadius = New-Object System.Windows.CornerRadius(8)
+            $t1.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'CatEngrave')
+            $t2 = New-Object System.Windows.Controls.Border; $t2.CornerRadius = New-Object System.Windows.CornerRadius(8); $t2.BorderThickness = New-Object System.Windows.Thickness(1.2)
+            $t2.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'CatEngraveEdge')
+            $vb = New-Object System.Windows.Controls.Viewbox; $vb.Width = 17; $vb.Height = 17
+            $cv = New-Object System.Windows.Controls.Canvas; $cv.Width = 24; $cv.Height = 24
+            $pa = New-Object System.Windows.Shapes.Path
+            $pa.Data = $geo; $pa.StrokeThickness = 2; $pa.StrokeStartLineCap = 'Round'; $pa.StrokeEndLineCap = 'Round'; $pa.StrokeLineJoin = 'Round'
+            $pa.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'CatIcon')
+            [void]$cv.Children.Add($pa); $vb.Child = $cv
+            [void]$tg.Children.Add($t1); [void]$tg.Children.Add($t2); [void]$tg.Children.Add($vb)
+            [void]$sp.Children.Add($tg)
+        }
+        elseif ($p.glyph) {
             $g = New-Object System.Windows.Controls.TextBlock
             $g.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe Fluent Icons, Segoe MDL2 Assets')
             try { $g.Text = [string][char]([Convert]::ToInt32([string]$p.glyph, 16)) } catch { }
