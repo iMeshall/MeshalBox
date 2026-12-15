@@ -112,11 +112,6 @@ function Get-WarmRunspace {
     return $rs
 }
 
-# .NET normally stops the whole app now and then for a full memory clean-up (GC). With MeshalBox's large catalog that
-# pause can last ~0.7 s - landing on the window's first frame (white) or on an animation. SustainedLowLatency keeps those
-# clean-ups in the background except when memory is really short; it costs a little more memory, nothing else.
-try { [System.Runtime.GCSettings]::LatencyMode = [System.Runtime.GCLatencyMode]::SustainedLowLatency } catch { }
-
 # start-up step for the launcher's loading bar (types -> catalog -> window -> ready)
 function Set-LaunchStep([string]$Step) { if ($StatusFile) { try { [System.IO.File]::WriteAllText($StatusFile, $Step) } catch { } } }
 Set-LaunchStep 'start'
@@ -15797,6 +15792,10 @@ try {
             $script:GateOpenedAt = [DateTime]::UtcNow
             Add-BootMark 'waiting for the first screen of cards'
             try { $script:GateTimer.Stop() } catch { }
+            # Windows PowerShell runs .NET's memory clean-up in its blocking mode ("Batch"): a full clean-up stops the whole
+            # app ~0.7 s, and one was due right around now (seen in the log: "full GC inside: YES" in the white first frame).
+            # It is done here on purpose, while the window is still hidden, so it cannot land on the first frame.
+            try { $gcSw = [System.Diagnostics.Stopwatch]::StartNew(); [GC]::Collect(); Write-DebugLog ('Startup: memory clean-up before showing the window {0:N0} ms' -f $gcSw.Elapsed.TotalMilliseconds) } catch { }
             try {
                 $wa = [System.Windows.SystemParameters]::WorkArea
                 $w = [Math]::Min($window.ActualWidth, $wa.Width); $h = [Math]::Min($window.ActualHeight, $wa.Height)
