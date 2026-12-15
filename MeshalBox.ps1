@@ -12740,11 +12740,752 @@ function Step-DeviceScan {
     }
 }
 
+# ----------------------------------------------------------------------------------------------------------------
+# Device information report (collection only - phase 1). Separate from the detection engine above: it does not read or
+# change any detection result. After a device scan has finished it runs ONCE in its own background runspace and writes
+# %APPDATA%\MeshalBox\devices-detail.txt. It reads what Windows already knows (SetupAPI properties, HID capabilities, the
+# USB descriptors kept by the hub) and sends no commands, output reports or feature reports to any device. Nothing is
+# sent to the internet. Every value is read on its own, so one failed value never stops the others.
+# ----------------------------------------------------------------------------------------------------------------
+$script:DevProbeSrc = @'
+// MeshalBox - device information collector (collection only).
+// Reads what Windows already knows about every connected USB / Bluetooth device and writes it as a report.
+// It never sends vendor commands, output reports or feature reports to a device. The only requests that reach a device
+// are the standard USB GET_DESCRIPTOR reads (configuration and string descriptors) that Windows itself and USBView use.
+// Every value is read on its own: a value that cannot be read is listed as "not available" with the reason, the rest goes on.
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
+
+public static class MeshalDevProbe
+{
+    // ------------------------------------------------------------------ native
+    [StructLayout(LayoutKind.Sequential)]
+    struct SP_DEVINFO_DATA { public uint cbSize; public Guid ClassGuid; public uint DevInst; public IntPtr Reserved; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct SP_DEVICE_INTERFACE_DATA { public uint cbSize; public Guid InterfaceClassGuid; public uint Flags; public IntPtr Reserved; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct DEVPROPKEY { public Guid fmtid; public uint pid; public DEVPROPKEY(string g, uint p) { fmtid = new Guid(g); pid = p; } }
+    [StructLayout(LayoutKind.Sequential)]
+    struct HIDD_ATTRIBUTES { public int Size; public ushort VendorID; public ushort ProductID; public ushort VersionNumber; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct HIDP_CAPS
+    {
+        public ushort Usage, UsagePage, InputReportByteLength, OutputReportByteLength, FeatureReportByteLength;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 17)] public ushort[] Reserved;
+        public ushort NumberLinkCollectionNodes, NumberInputButtonCaps, NumberInputValueCaps, NumberInputDataIndices;
+        public ushort NumberOutputButtonCaps, NumberOutputValueCaps, NumberOutputDataIndices;
+        public ushort NumberFeatureButtonCaps, NumberFeatureValueCaps, NumberFeatureDataIndices;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct HIDP_LINK_COLLECTION_NODE
+    {
+        public ushort LinkUsage, LinkUsagePage, Parent, NumberOfChildren, NextSibling, FirstChild;
+        public uint Bits; public IntPtr UserContext;
+    }
+
+    const uint DIGCF_PRESENT = 0x2, DIGCF_ALLCLASSES = 0x4, DIGCF_DEVICEINTERFACE = 0x10;
+    const int HIDP_STATUS_SUCCESS = 0x00110000;
+    const uint IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX = 0x220448;
+    const uint IOCTL_USB_GET_DESCRIPTOR_FROM_NODE_CONNECTION = 0x220410;
+    static readonly IntPtr INVALID = new IntPtr(-1);
+
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern IntPtr SetupDiGetClassDevsW(IntPtr classGuid, string enumerator, IntPtr hwnd, uint flags);
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern IntPtr SetupDiGetClassDevsW(ref Guid classGuid, string enumerator, IntPtr hwnd, uint flags);
+    [DllImport("setupapi.dll", SetLastError = true)]
+    static extern bool SetupDiEnumDeviceInfo(IntPtr set, uint index, ref SP_DEVINFO_DATA data);
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool SetupDiGetDeviceInstanceIdW(IntPtr set, ref SP_DEVINFO_DATA data, StringBuilder id, int size, out int required);
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool SetupDiGetDevicePropertyW(IntPtr set, ref SP_DEVINFO_DATA data, ref DEVPROPKEY key, out uint type, byte[] buf, int size, out int required, uint flags);
+    [DllImport("setupapi.dll", SetLastError = true)]
+    static extern bool SetupDiEnumDeviceInterfaces(IntPtr set, IntPtr devInfo, ref Guid guid, uint index, ref SP_DEVICE_INTERFACE_DATA data);
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool SetupDiGetDeviceInterfaceDetailW(IntPtr set, ref SP_DEVICE_INTERFACE_DATA data, IntPtr detail, int size, out int required, ref SP_DEVINFO_DATA devInfo);
+    [DllImport("setupapi.dll", SetLastError = true)]
+    static extern bool SetupDiDestroyDeviceInfoList(IntPtr set);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr sec, uint creation, uint flags, IntPtr template);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool DeviceIoControl(SafeFileHandle h, uint code, byte[] inBuf, int inLen, byte[] outBuf, int outLen, out int returned, IntPtr overlapped);
+
+    [DllImport("hid.dll")] static extern void HidD_GetHidGuid(out Guid g);
+    [DllImport("hid.dll", SetLastError = true)] static extern bool HidD_GetAttributes(SafeFileHandle h, ref HIDD_ATTRIBUTES a);
+    [DllImport("hid.dll", SetLastError = true)] static extern bool HidD_GetManufacturerString(SafeFileHandle h, byte[] b, int len);
+    [DllImport("hid.dll", SetLastError = true)] static extern bool HidD_GetProductString(SafeFileHandle h, byte[] b, int len);
+    [DllImport("hid.dll", SetLastError = true)] static extern bool HidD_GetSerialNumberString(SafeFileHandle h, byte[] b, int len);
+    [DllImport("hid.dll", SetLastError = true)] static extern bool HidD_GetPreparsedData(SafeFileHandle h, out IntPtr p);
+    [DllImport("hid.dll")] static extern bool HidD_FreePreparsedData(IntPtr p);
+    [DllImport("hid.dll")] static extern int HidP_GetCaps(IntPtr p, out HIDP_CAPS caps);
+    [DllImport("hid.dll")] static extern int HidP_GetLinkCollectionNodes([Out] HIDP_LINK_COLLECTION_NODE[] nodes, ref uint len, IntPtr p);
+    [DllImport("hid.dll")] static extern int HidP_GetButtonCaps(int reportType, byte[] caps, ref ushort len, IntPtr p);
+    [DllImport("hid.dll")] static extern int HidP_GetValueCaps(int reportType, byte[] caps, ref ushort len, IntPtr p);
+
+    // property keys (devpkey.h)
+    static readonly DEVPROPKEY PK_DeviceDesc   = new DEVPROPKEY("a45c254e-df1c-4efd-8020-67d146a850e0", 2);
+    static readonly DEVPROPKEY PK_HardwareIds  = new DEVPROPKEY("a45c254e-df1c-4efd-8020-67d146a850e0", 3);
+    static readonly DEVPROPKEY PK_CompatIds    = new DEVPROPKEY("a45c254e-df1c-4efd-8020-67d146a850e0", 4);
+    static readonly DEVPROPKEY PK_Service      = new DEVPROPKEY("a45c254e-df1c-4efd-8020-67d146a850e0", 6);
+    static readonly DEVPROPKEY PK_Class        = new DEVPROPKEY("a45c254e-df1c-4efd-8020-67d146a850e0", 9);
+    static readonly DEVPROPKEY PK_Manufacturer = new DEVPROPKEY("a45c254e-df1c-4efd-8020-67d146a850e0", 13);
+    static readonly DEVPROPKEY PK_FriendlyName = new DEVPROPKEY("a45c254e-df1c-4efd-8020-67d146a850e0", 14);
+    static readonly DEVPROPKEY PK_LocationInfo = new DEVPROPKEY("a45c254e-df1c-4efd-8020-67d146a850e0", 15);
+    static readonly DEVPROPKEY PK_Address      = new DEVPROPKEY("a45c254e-df1c-4efd-8020-67d146a850e0", 30);
+    static readonly DEVPROPKEY PK_LocationPaths= new DEVPROPKEY("a45c254e-df1c-4efd-8020-67d146a850e0", 37);
+    static readonly DEVPROPKEY PK_BusDesc      = new DEVPROPKEY("540b947e-8b40-45bc-a8a2-6a0b894cbda2", 4);
+    static readonly DEVPROPKEY PK_Container    = new DEVPROPKEY("8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c", 2);
+    static readonly DEVPROPKEY PK_Parent       = new DEVPROPKEY("4340a6c5-93fa-4706-972c-7b648008a5a7", 8);
+    static readonly DEVPROPKEY PK_DrvDate      = new DEVPROPKEY("a8b865dd-2e3d-4094-ad97-e593a70c75d6", 2);
+    static readonly DEVPROPKEY PK_DrvVersion   = new DEVPROPKEY("a8b865dd-2e3d-4094-ad97-e593a70c75d6", 3);
+    static readonly DEVPROPKEY PK_DrvDesc      = new DEVPROPKEY("a8b865dd-2e3d-4094-ad97-e593a70c75d6", 4);
+    static readonly DEVPROPKEY PK_DrvInf       = new DEVPROPKEY("a8b865dd-2e3d-4094-ad97-e593a70c75d6", 5);
+    static readonly DEVPROPKEY PK_DrvProvider  = new DEVPROPKEY("a8b865dd-2e3d-4094-ad97-e593a70c75d6", 9);
+
+    // ------------------------------------------------------------------ data
+    class Node
+    {
+        public string Id = "";
+        public Dictionary<string, string> P = new Dictionary<string, string>();      // value as text
+        public Dictionary<string, string> Miss = new Dictionary<string, string>();   // property -> why it is not available
+        public string Parent = "", Container = "";
+        public List<string> Hw = new List<string>(), Compat = new List<string>();
+        public HidInfo Hid;
+    }
+    class HidInfo
+    {
+        public Dictionary<string, string> P = new Dictionary<string, string>();
+        public Dictionary<string, string> Miss = new Dictionary<string, string>();
+        public List<string> Lines = new List<string>();
+        public string Fp = "";
+    }
+
+    static string Hex4(int v) { return v.ToString("X4"); }
+    static string Hex2(int v) { return v.ToString("X2"); }
+
+    // ------------------------------------------------------------------ SetupAPI properties
+    static object ReadProp(IntPtr set, ref SP_DEVINFO_DATA d, DEVPROPKEY key, out string err)
+    {
+        err = null;
+        uint type; int req;
+        byte[] buf = new byte[2048];
+        DEVPROPKEY k = key;
+        if (!SetupDiGetDevicePropertyW(set, ref d, ref k, out type, buf, buf.Length, out req, 0))
+        {
+            int e = Marshal.GetLastWin32Error();
+            if (e == 122 && req > 0 && req < 1048576)        // buffer too small: once more with the size Windows asked for
+            {
+                buf = new byte[req];
+                if (!SetupDiGetDevicePropertyW(set, ref d, ref k, out type, buf, buf.Length, out req, 0)) { err = "read failed (" + Marshal.GetLastWin32Error() + ")"; return null; }
+            }
+            else { err = (e == 1168) ? "not set by Windows for this device" : "read failed (" + e + ")"; return null; }
+        }
+        switch (type)
+        {
+            case 0x12: return Encoding.Unicode.GetString(buf, 0, Math.Max(0, req - 2)).TrimEnd('\0');
+            case 0x2012:
+                {
+                    string all = Encoding.Unicode.GetString(buf, 0, req);
+                    List<string> l = new List<string>();
+                    foreach (string s in all.Split('\0')) if (s.Length > 0) l.Add(s);
+                    return l;
+                }
+            case 0x7: return BitConverter.ToUInt32(buf, 0);
+            case 0xD: { byte[] g = new byte[16]; Array.Copy(buf, g, 16); return new Guid(g); }
+            case 0x10: return DateTime.FromFileTimeUtc(BitConverter.ToInt64(buf, 0)).ToString("yyyy-MM-dd");
+            case 0x11: return buf[0] != 0;
+            default: err = "unsupported value type 0x" + type.ToString("X"); return null;
+        }
+    }
+
+    static void Put(Node n, string name, IntPtr set, ref SP_DEVINFO_DATA d, DEVPROPKEY key)
+    {
+        try
+        {
+            string err;
+            object v = ReadProp(set, ref d, key, out err);
+            if (v == null) { n.Miss[name] = err ?? "empty"; return; }
+            List<string> l = v as List<string>;
+            string s = (l != null) ? string.Join(" ; ", l.ToArray()) : v.ToString();
+            if (s.Length == 0) { n.Miss[name] = "empty"; return; }
+            n.P[name] = s;
+            if (name == "Hardware IDs" && l != null) n.Hw = l;
+            if (name == "Compatible IDs" && l != null) n.Compat = l;
+            if (name == "Parent") n.Parent = s;
+            if (name == "Container ID") n.Container = s;
+        }
+        catch (Exception ex) { n.Miss[name] = "error: " + ex.Message; }
+    }
+
+    static bool Wanted(string id)
+    {
+        string u = id.ToUpperInvariant();
+        return u.StartsWith("USB\\") || u.StartsWith("HID\\") || u.StartsWith("BTHENUM\\") || u.StartsWith("BTHLE\\") || u.StartsWith("BTHLEDEVICE\\") || u.StartsWith("BTHHFENUM\\");
+    }
+
+    static Dictionary<string, Node> ReadNodes(List<string> problems)
+    {
+        Dictionary<string, Node> all = new Dictionary<string, Node>(StringComparer.OrdinalIgnoreCase);
+        IntPtr set = SetupDiGetClassDevsW(IntPtr.Zero, null, IntPtr.Zero, DIGCF_ALLCLASSES | DIGCF_PRESENT);
+        if (set == INVALID) { problems.Add("Device list: SetupDiGetClassDevs failed (" + Marshal.GetLastWin32Error() + ")"); return all; }
+        try
+        {
+            for (uint i = 0; i < 4096; i++)
+            {
+                SP_DEVINFO_DATA d = new SP_DEVINFO_DATA(); d.cbSize = (uint)Marshal.SizeOf(typeof(SP_DEVINFO_DATA));
+                if (!SetupDiEnumDeviceInfo(set, i, ref d)) break;
+                try
+                {
+                    StringBuilder sb = new StringBuilder(512); int req;
+                    if (!SetupDiGetDeviceInstanceIdW(set, ref d, sb, sb.Capacity, out req)) continue;
+                    string id = sb.ToString();
+                    if (!Wanted(id)) continue;
+                    Node n = new Node(); n.Id = id;
+                    Put(n, "Hardware IDs", set, ref d, PK_HardwareIds);
+                    Put(n, "Compatible IDs", set, ref d, PK_CompatIds);
+                    Put(n, "Bus-reported name", set, ref d, PK_BusDesc);
+                    Put(n, "Friendly name", set, ref d, PK_FriendlyName);
+                    Put(n, "Device description", set, ref d, PK_DeviceDesc);
+                    Put(n, "Manufacturer (driver)", set, ref d, PK_Manufacturer);
+                    Put(n, "Class", set, ref d, PK_Class);
+                    Put(n, "Service", set, ref d, PK_Service);
+                    Put(n, "Driver provider", set, ref d, PK_DrvProvider);
+                    Put(n, "Driver version", set, ref d, PK_DrvVersion);
+                    Put(n, "Driver date", set, ref d, PK_DrvDate);
+                    Put(n, "Driver description", set, ref d, PK_DrvDesc);
+                    Put(n, "Driver INF", set, ref d, PK_DrvInf);
+                    Put(n, "Container ID", set, ref d, PK_Container);
+                    Put(n, "Parent", set, ref d, PK_Parent);
+                    Put(n, "Location", set, ref d, PK_LocationInfo);
+                    Put(n, "Location paths", set, ref d, PK_LocationPaths);
+                    Put(n, "Address", set, ref d, PK_Address);
+                    all[id] = n;
+                }
+                catch (Exception ex) { problems.Add("Device #" + i + ": " + ex.Message); }
+            }
+        }
+        finally { SetupDiDestroyDeviceInfoList(set); }
+        return all;
+    }
+
+    // device interface paths (HID collections, USB hubs) mapped to their device instance id
+    static Dictionary<string, string> InterfacePaths(Guid g, List<string> problems, string what)
+    {
+        Dictionary<string, string> map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        IntPtr set = SetupDiGetClassDevsW(ref g, null, IntPtr.Zero, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
+        if (set == INVALID) { problems.Add(what + " list: failed (" + Marshal.GetLastWin32Error() + ")"); return map; }
+        try
+        {
+            for (uint i = 0; i < 2048; i++)
+            {
+                SP_DEVICE_INTERFACE_DATA ifd = new SP_DEVICE_INTERFACE_DATA(); ifd.cbSize = (uint)Marshal.SizeOf(typeof(SP_DEVICE_INTERFACE_DATA));
+                if (!SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref g, i, ref ifd)) break;
+                SP_DEVINFO_DATA d = new SP_DEVINFO_DATA(); d.cbSize = (uint)Marshal.SizeOf(typeof(SP_DEVINFO_DATA));
+                int req;
+                SetupDiGetDeviceInterfaceDetailW(set, ref ifd, IntPtr.Zero, 0, out req, ref d);
+                if (req <= 0 || req > 65536) continue;
+                IntPtr mem = Marshal.AllocHGlobal(req);
+                try
+                {
+                    Marshal.WriteInt32(mem, IntPtr.Size == 8 ? 8 : 6);
+                    if (!SetupDiGetDeviceInterfaceDetailW(set, ref ifd, mem, req, out req, ref d)) continue;
+                    string path = Marshal.PtrToStringUni(new IntPtr(mem.ToInt64() + 4));
+                    StringBuilder sb = new StringBuilder(512); int r2;
+                    if (SetupDiGetDeviceInstanceIdW(set, ref d, sb, sb.Capacity, out r2)) map[sb.ToString()] = path;
+                }
+                finally { Marshal.FreeHGlobal(mem); }
+            }
+        }
+        catch (Exception ex) { problems.Add(what + " list: " + ex.Message); }
+        finally { SetupDiDestroyDeviceInfoList(set); }
+        return map;
+    }
+
+    // ------------------------------------------------------------------ HID (read from Windows: no reports are sent)
+    static string UsageName(int page, int usage)
+    {
+        if (page == 0x01)
+        {
+            switch (usage) { case 1: return "Pointer"; case 2: return "Mouse"; case 4: return "Joystick"; case 5: return "Game Pad"; case 6: return "Keyboard"; case 7: return "Keypad"; case 0x80: return "System Control"; }
+            return "Generic Desktop";
+        }
+        if (page == 0x0C) return "Consumer Control";
+        if (page == 0x07) return "Keyboard keys";
+        if (page == 0x08) return "LEDs";
+        if (page == 0x09) return "Buttons";
+        if (page == 0x0D) return "Digitizer";
+        if (page == 0x0B) return "Telephony";
+        if (page == 0x59) return "Lighting";
+        if (page >= 0xFF00) return "Vendor-defined";
+        return "";
+    }
+
+    static string HidString(SafeFileHandle h, int which)
+    {
+        byte[] b = new byte[512];
+        bool ok = which == 0 ? HidD_GetManufacturerString(h, b, b.Length) : which == 1 ? HidD_GetProductString(h, b, b.Length) : HidD_GetSerialNumberString(h, b, b.Length);
+        if (!ok) return null;
+        string s = Encoding.Unicode.GetString(b).TrimEnd('\0');
+        int z = s.IndexOf('\0'); if (z >= 0) s = s.Substring(0, z);
+        return s;
+    }
+
+    static List<string> CapsList(IntPtr pp, int reportType, int nButtons, int nValues)
+    {
+        // report ids and usages per report type, from the parsed report descriptor Windows already has
+        SortedDictionary<string, bool> set = new SortedDictionary<string, bool>();
+        if (nButtons > 0)
+        {
+            ushort n = (ushort)nButtons; byte[] b = new byte[72 * n];
+            if (HidP_GetButtonCaps(reportType, b, ref n, pp) == HIDP_STATUS_SUCCESS)
+                for (int i = 0; i < n; i++)
+                {
+                    int o = i * 72; int page = BitConverter.ToUInt16(b, o); int rid = b[o + 2]; bool range = b[o + 12] != 0;
+                    int u1 = BitConverter.ToUInt16(b, o + 56); int u2 = range ? BitConverter.ToUInt16(b, o + 58) : u1;
+                    set["id " + Hex2(rid) + " page " + Hex4(page) + " buttons " + Hex4(u1) + (u2 != u1 ? "-" + Hex4(u2) : "")] = true;
+                }
+        }
+        if (nValues > 0)
+        {
+            ushort n = (ushort)nValues; byte[] b = new byte[72 * n];
+            if (HidP_GetValueCaps(reportType, b, ref n, pp) == HIDP_STATUS_SUCCESS)
+                for (int i = 0; i < n; i++)
+                {
+                    int o = i * 72; int page = BitConverter.ToUInt16(b, o); int rid = b[o + 2]; bool range = b[o + 12] != 0;
+                    int bits = BitConverter.ToUInt16(b, o + 18); int count = BitConverter.ToUInt16(b, o + 20);
+                    int u1 = BitConverter.ToUInt16(b, o + 56); int u2 = range ? BitConverter.ToUInt16(b, o + 58) : u1;
+                    set["id " + Hex2(rid) + " page " + Hex4(page) + " value " + Hex4(u1) + (u2 != u1 ? "-" + Hex4(u2) : "") + " " + bits + "bit x" + count] = true;
+                }
+        }
+        return new List<string>(set.Keys);
+    }
+
+    static HidInfo ReadHid(string path)
+    {
+        HidInfo hi = new HidInfo();
+        SafeFileHandle h = null;
+        try
+        {
+            // access 0 = query only: allowed even for keyboards and mice, nothing can be read from or written to the device
+            h = CreateFileW(path, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            if (h.IsInvalid) { hi.Miss["HID"] = "could not open (" + Marshal.GetLastWin32Error() + ")"; return hi; }
+            try
+            {
+                HIDD_ATTRIBUTES a = new HIDD_ATTRIBUTES(); a.Size = Marshal.SizeOf(typeof(HIDD_ATTRIBUTES));
+                if (HidD_GetAttributes(h, ref a)) hi.P["HID version (bcdDevice)"] = Hex4(a.VersionNumber);
+                else hi.Miss["HID version (bcdDevice)"] = "read failed";
+            }
+            catch (Exception ex) { hi.Miss["HID version (bcdDevice)"] = ex.Message; }
+            string[] sn = { "Manufacturer string", "Product string", "Serial number string" };
+            for (int k = 0; k < 3; k++)
+            {
+                try { string s = HidString(h, k); if (!string.IsNullOrEmpty(s)) hi.P[sn[k]] = "\"" + s + "\""; else hi.Miss[sn[k]] = "the device has none"; }
+                catch (Exception ex) { hi.Miss[sn[k]] = ex.Message; }
+            }
+            IntPtr pp = IntPtr.Zero;
+            try
+            {
+                if (!HidD_GetPreparsedData(h, out pp)) { hi.Miss["HID capabilities"] = "read failed (" + Marshal.GetLastWin32Error() + ")"; return hi; }
+                HIDP_CAPS c;
+                if (HidP_GetCaps(pp, out c) != HIDP_STATUS_SUCCESS) { hi.Miss["HID capabilities"] = "read failed"; return hi; }
+                string un = UsageName(c.UsagePage, c.Usage);
+                hi.P["Top-level usage"] = "page " + Hex4(c.UsagePage) + " usage " + Hex4(c.Usage) + (un.Length > 0 ? " (" + un + ")" : "");
+                hi.P["Report lengths"] = "input " + c.InputReportByteLength + " / output " + c.OutputReportByteLength + " / feature " + c.FeatureReportByteLength + " bytes";
+                hi.P["Capability counts"] = string.Format("collections {0}; input buttons {1} values {2}; output buttons {3} values {4}; feature buttons {5} values {6}",
+                    c.NumberLinkCollectionNodes, c.NumberInputButtonCaps, c.NumberInputValueCaps, c.NumberOutputButtonCaps, c.NumberOutputValueCaps, c.NumberFeatureButtonCaps, c.NumberFeatureValueCaps);
+                try
+                {
+                    uint ln = c.NumberLinkCollectionNodes;
+                    if (ln > 0 && ln < 512)
+                    {
+                        HIDP_LINK_COLLECTION_NODE[] nodes = new HIDP_LINK_COLLECTION_NODE[ln];
+                        if (HidP_GetLinkCollectionNodes(nodes, ref ln, pp) == HIDP_STATUS_SUCCESS)
+                        {
+                            List<string> cl = new List<string>();
+                            for (int i = 0; i < ln; i++) cl.Add("page " + Hex4(nodes[i].LinkUsagePage) + " usage " + Hex4(nodes[i].LinkUsage) + " type " + (nodes[i].Bits & 0xFF));
+                            hi.P["Link collections"] = string.Join(" | ", cl.ToArray());
+                        }
+                    }
+                }
+                catch (Exception ex) { hi.Miss["Link collections"] = ex.Message; }
+                string[] rt = { "Input reports", "Output reports", "Feature reports" };
+                int[] nb = { c.NumberInputButtonCaps, c.NumberOutputButtonCaps, c.NumberFeatureButtonCaps };
+                int[] nv = { c.NumberInputValueCaps, c.NumberOutputValueCaps, c.NumberFeatureValueCaps };
+                List<string> ids = new List<string>();
+                for (int t = 0; t < 3; t++)
+                {
+                    try
+                    {
+                        List<string> l = CapsList(pp, t, nb[t], nv[t]);
+                        if (l.Count > 0) { hi.P[rt[t]] = string.Join(" | ", l.ToArray()); }
+                        foreach (string x in l) { string rid = x.Substring(3, 2); if (!ids.Contains(t + rid)) ids.Add(t + rid); }
+                    }
+                    catch (Exception ex) { hi.Miss[rt[t]] = ex.Message; }
+                }
+                ids.Sort();
+                hi.Fp = Hex4(c.UsagePage) + "/" + Hex4(c.Usage) + ":" + c.InputReportByteLength + "/" + c.OutputReportByteLength + "/" + c.FeatureReportByteLength + ":" + c.NumberLinkCollectionNodes + ":" + string.Join(",", ids.ToArray());
+            }
+            finally { if (pp != IntPtr.Zero) HidD_FreePreparsedData(pp); }
+        }
+        catch (Exception ex) { hi.Miss["HID"] = ex.Message; }
+        finally { if (h != null) h.Dispose(); }
+        return hi;
+    }
+
+    // ------------------------------------------------------------------ USB descriptors through the parent hub
+    static byte[] HubDescriptor(SafeFileHandle hub, int port, int type, int index, int lang, int len)
+    {
+        byte[] buf = new byte[12 + len];
+        BitConverter.GetBytes(port).CopyTo(buf, 0);
+        buf[4] = 0x80; buf[5] = 6;                                       // standard GET_DESCRIPTOR (device to host)
+        BitConverter.GetBytes((ushort)((type << 8) | index)).CopyTo(buf, 6);
+        BitConverter.GetBytes((ushort)lang).CopyTo(buf, 8);
+        BitConverter.GetBytes((ushort)len).CopyTo(buf, 10);
+        int ret;
+        if (!DeviceIoControl(hub, IOCTL_USB_GET_DESCRIPTOR_FROM_NODE_CONNECTION, buf, buf.Length, buf, buf.Length, out ret, IntPtr.Zero)) return null;
+        if (ret <= 12) return null;
+        byte[] data = new byte[ret - 12]; Array.Copy(buf, 12, data, 0, data.Length);
+        return data;
+    }
+    static string HubString(SafeFileHandle hub, int port, int index, int lang)
+    {
+        if (index == 0) return null;
+        byte[] d = HubDescriptor(hub, port, 3, index, lang, 255);
+        if (d == null || d.Length < 2) return null;
+        int n = Math.Min(d[0], d.Length);
+        if (n <= 2) return "";
+        return Encoding.Unicode.GetString(d, 2, n - 2);
+    }
+    static string ClassName(int c)
+    {
+        switch (c) { case 0: return "per interface"; case 1: return "Audio"; case 2: return "Communications"; case 3: return "HID"; case 5: return "Physical"; case 6: return "Image"; case 7: return "Printer"; case 8: return "Mass storage"; case 9: return "Hub"; case 0x0A: return "CDC data"; case 0x0E: return "Video"; case 0xE0: return "Wireless"; case 0xEF: return "Miscellaneous"; case 0xFE: return "Application specific"; case 0xFF: return "Vendor specific"; }
+        return "";
+    }
+
+    static void ReadUsb(Node root, Dictionary<string, string> hubs, StringBuilder o, List<string> miss, List<string> fp)
+    {
+        string hubPath; uint port;
+        string addr; root.P.TryGetValue("Address", out addr);
+        if (string.IsNullOrEmpty(root.Parent) || !hubs.TryGetValue(root.Parent, out hubPath)) { miss.Add("USB descriptors: the parent hub could not be found"); return; }
+        if (string.IsNullOrEmpty(addr) || !uint.TryParse(addr, out port) || port == 0) { miss.Add("USB descriptors: the hub port is not known"); return; }
+        SafeFileHandle hub = null;
+        try
+        {
+            hub = CreateFileW(hubPath, 0x40000000, 2, IntPtr.Zero, 3, 0, IntPtr.Zero);   // GENERIC_WRITE, as USBView does
+            if (hub.IsInvalid) { miss.Add("USB descriptors: the hub could not be opened (" + Marshal.GetLastWin32Error() + ")"); return; }
+            byte[] ci = new byte[512]; BitConverter.GetBytes((int)port).CopyTo(ci, 0); int ret;
+            if (!DeviceIoControl(hub, IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX, ci, ci.Length, ci, ci.Length, out ret, IntPtr.Zero) || ret < 35)
+            { miss.Add("USB device descriptor: read failed (" + Marshal.GetLastWin32Error() + ")"); return; }
+            int dd = 4;
+            int bcdUsb = BitConverter.ToUInt16(ci, dd + 2), cls = ci[dd + 4], sub = ci[dd + 5], pro = ci[dd + 6], mps = ci[dd + 7];
+            int vid = BitConverter.ToUInt16(ci, dd + 8), pid = BitConverter.ToUInt16(ci, dd + 10), bcdDev = BitConverter.ToUInt16(ci, dd + 12);
+            int iMan = ci[dd + 14], iProd = ci[dd + 15], iSer = ci[dd + 16], nCfg = ci[dd + 17];
+            int speed = ci[23];
+            string[] sp = { "low (1.5 Mb/s)", "full (12 Mb/s)", "high (480 Mb/s)", "super (5 Gb/s+)" };
+            o.AppendLine("  [USB device descriptor] (kept by Windows since the device was connected)");
+            o.AppendLine("    USB version (bcdUSB): " + (bcdUsb >> 8) + "." + Hex2(bcdUsb & 0xFF));
+            o.AppendLine("    Device class: " + Hex2(cls) + "/" + Hex2(sub) + "/" + Hex2(pro) + " " + ClassName(cls));
+            o.AppendLine("    Max packet size (EP0): " + mps);
+            o.AppendLine("    idVendor / idProduct: " + Hex4(vid) + " / " + Hex4(pid));
+            o.AppendLine("    Device revision (bcdDevice): " + Hex4(bcdDev));
+            o.AppendLine("    Speed: " + (speed < sp.Length ? sp[speed] : speed.ToString()));
+            o.AppendLine("    Configurations: " + nCfg);
+            fp.Add("rev=" + Hex4(bcdDev)); fp.Add("usb=" + Hex4(bcdUsb)); fp.Add("ep0=" + mps);
+            // string descriptors: language list, then the three strings the device descriptor points to
+            int lang = 0x0409;
+            try
+            {
+                byte[] l0 = HubDescriptor(hub, (int)port, 3, 0, 0, 255);
+                if (l0 != null && l0.Length >= 4)
+                {
+                    List<string> ls = new List<string>();
+                    for (int i = 2; i + 1 < Math.Min(l0[0], l0.Length); i += 2) ls.Add(Hex4(BitConverter.ToUInt16(l0, i)));
+                    o.AppendLine("    String languages: " + string.Join(", ", ls.ToArray()));
+                    if (ls.Count > 0) lang = BitConverter.ToUInt16(l0, 2);
+                }
+                else miss.Add("USB string languages: the device has none or did not answer");
+            }
+            catch (Exception ex) { miss.Add("USB string languages: " + ex.Message); }
+            int[] idx = { iMan, iProd, iSer }; string[] nm = { "iManufacturer", "iProduct", "iSerialNumber" };
+            for (int k = 0; k < 3; k++)
+            {
+                try
+                {
+                    if (idx[k] == 0) { o.AppendLine("    " + nm[k] + ": none (index 0)"); continue; }
+                    string s = HubString(hub, (int)port, idx[k], lang);
+                    if (s == null) miss.Add(nm[k] + " (index " + idx[k] + "): the device did not answer");
+                    else { o.AppendLine("    " + nm[k] + " (index " + idx[k] + "): \"" + s + "\""); if (k < 2) fp.Add(nm[k].Substring(1, 4).ToLowerInvariant() + "=" + s); }
+                }
+                catch (Exception ex) { miss.Add(nm[k] + ": " + ex.Message); }
+            }
+            // configuration descriptor: interfaces and endpoints
+            try
+            {
+                byte[] head = HubDescriptor(hub, (int)port, 2, 0, 0, 9);
+                if (head == null || head.Length < 9) { miss.Add("USB configuration descriptor: read failed"); return; }
+                int total = BitConverter.ToUInt16(head, 2);
+                byte[] cfg = HubDescriptor(hub, (int)port, 2, 0, 0, Math.Min(total, 4096));
+                if (cfg == null) { miss.Add("USB configuration descriptor: read failed"); return; }
+                o.AppendLine("  [USB configuration descriptor]");
+                o.AppendLine(string.Format("    Interfaces: {0}; attributes {1}; max power {2} mA; total length {3}", cfg[4], Hex2(cfg[7]), cfg[8] * 2, total));
+                List<string> ifs = new List<string>();
+                int p = 0;
+                while (p + 2 <= cfg.Length && cfg[p] >= 2)
+                {
+                    int len = cfg[p], typ = cfg[p + 1];
+                    if (typ == 4 && len >= 9 && p + 9 <= cfg.Length)
+                    {
+                        int ic = cfg[p + 5], isub = cfg[p + 6], ipro = cfg[p + 7], iif = cfg[p + 8];
+                        string line = string.Format("    Interface {0} alt {1}: class {2}/{3}/{4} {5}, endpoints {6}", cfg[p + 2], cfg[p + 3], Hex2(ic), Hex2(isub), Hex2(ipro), ClassName(ic), cfg[p + 4]);
+                        if (iif != 0) { try { string s = HubString(hub, (int)port, iif, lang); if (s != null) line += ", name \"" + s + "\""; } catch { } }
+                        o.AppendLine(line);
+                        ifs.Add(Hex2(ic) + Hex2(isub) + Hex2(ipro));
+                    }
+                    else if (typ == 5 && len >= 7 && p + 7 <= cfg.Length)
+                    {
+                        int ea = cfg[p + 2], at = cfg[p + 3] & 3, mp = BitConverter.ToUInt16(cfg, p + 4), iv = cfg[p + 6];
+                        string[] tn = { "control", "isochronous", "bulk", "interrupt" };
+                        o.AppendLine(string.Format("      Endpoint {0} {1} {2}, {3} bytes, interval {4}", Hex2(ea), (ea & 0x80) != 0 ? "IN" : "OUT", tn[at], mp, iv));
+                        ifs.Add("e" + Hex2(ea) + ":" + mp);
+                    }
+                    else if (typ == 0x21 && len >= 9 && p + 9 <= cfg.Length)
+                    {
+                        int rl = BitConverter.ToUInt16(cfg, p + 7);
+                        o.AppendLine(string.Format("      HID descriptor: HID {0}.{1}, country {2}, report descriptor {3} bytes", cfg[p + 3], Hex2(cfg[p + 2]), cfg[p + 4], rl));
+                        ifs.Add("r" + rl);
+                    }
+                    p += len;
+                }
+                fp.Add("cfg=" + string.Join(",", ifs.ToArray()));
+            }
+            catch (Exception ex) { miss.Add("USB configuration descriptor: " + ex.Message); }
+        }
+        catch (Exception ex) { miss.Add("USB descriptors: " + ex.Message); }
+        finally { if (hub != null) hub.Dispose(); }
+    }
+
+    // ------------------------------------------------------------------ report
+    static readonly string[] Order = { "Bus-reported name", "Friendly name", "Device description", "Manufacturer (driver)", "Class", "Service",
+        "Driver provider", "Driver version", "Driver date", "Driver description", "Driver INF", "Container ID", "Location", "Location paths", "Address" };
+
+    static string Vp(string id, string what)
+    {
+        int i = id.ToUpperInvariant().IndexOf(what + "_");
+        if (i < 0) return "";
+        string s = id.Substring(i + 4);
+        if (s.Length >= 4) return s.Substring(0, 4).ToUpperInvariant();
+        return "";
+    }
+
+    static void WriteNode(StringBuilder o, Node n, string indent, List<string> miss)
+    {
+        o.AppendLine(indent + "Instance ID: " + n.Id);
+        if (n.Hw.Count > 0) o.AppendLine(indent + "Hardware IDs: " + string.Join(" ; ", n.Hw.ToArray()));
+        if (n.Compat.Count > 0) o.AppendLine(indent + "Compatible IDs: " + string.Join(" ; ", n.Compat.ToArray()));
+        foreach (string k in Order) { string v; if (n.P.TryGetValue(k, out v)) o.AppendLine(indent + k + ": " + v); }
+        foreach (KeyValuePair<string, string> m in n.Miss)
+            if (m.Key != "Parent") miss.Add(Short(n.Id) + " - " + m.Key + ": " + m.Value);
+    }
+    static string Short(string id) { int i = id.LastIndexOf('\\'); return i > 0 ? id.Substring(0, i) : id; }
+
+    public static string BuildReport(string[] scanLines, string appVersion)
+    {
+        System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+        StringBuilder o = new StringBuilder();
+        List<string> problems = new List<string>();
+        o.AppendLine("MeshalBox device information report (collection only) - MeshalBox " + appVersion);
+        o.AppendLine("Created: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " - Windows " + Environment.OSVersion.Version);
+        o.AppendLine("Read from Windows only. No commands, output reports or feature reports were sent to any device; the USB");
+        o.AppendLine("configuration and string descriptors are standard GET_DESCRIPTOR reads (the same ones Windows and USBView use).");
+        o.AppendLine("Nothing was sent to the internet. Lines under \"Not available\" say what could not be read and why.");
+        o.AppendLine();
+
+        Dictionary<string, Node> nodes = ReadNodes(problems);
+        Guid hidGuid; HidD_GetHidGuid(out hidGuid);
+        Dictionary<string, string> hidPaths = InterfacePaths(hidGuid, problems, "HID");
+        Dictionary<string, string> hubPaths = InterfacePaths(new Guid("f18a0e88-c30c-11d0-8815-00a0c906bed8"), problems, "USB hub");
+        foreach (KeyValuePair<string, string> kv in hidPaths)
+        {
+            Node n; if (!nodes.TryGetValue(kv.Key, out n)) continue;
+            try { n.Hid = ReadHid(kv.Value); } catch (Exception ex) { n.Miss["HID"] = ex.Message; }
+        }
+
+        // children of every node (from the Parent property)
+        Dictionary<string, List<Node>> kids = new Dictionary<string, List<Node>>(StringComparer.OrdinalIgnoreCase);
+        foreach (Node n in nodes.Values) { if (n.Parent.Length == 0) continue; List<Node> l; if (!kids.TryGetValue(n.Parent, out l)) { l = new List<Node>(); kids[n.Parent] = l; } l.Add(n); }
+
+        // physical USB devices: USB\VID_xxxx&PID_xxxx without &MI_, not hubs
+        List<Node> roots = new List<Node>();
+        foreach (Node n in nodes.Values)
+        {
+            string u = n.Id.ToUpperInvariant();
+            if (!u.StartsWith("USB\\VID_") || u.Contains("&MI_")) continue;
+            string svc; n.P.TryGetValue("Service", out svc);
+            if (svc != null && svc.ToLowerInvariant().Contains("usbhub")) continue;
+            roots.Add(n);
+        }
+        roots.Sort(delegate (Node a, Node b) { return string.Compare(a.Id, b.Id, StringComparison.OrdinalIgnoreCase); });
+        HashSet<string> used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int num = 0;
+        foreach (Node r in roots)
+        {
+            num++;
+            string vid = Vp(r.Id, "VID"), pid = Vp(r.Id, "PID");
+            List<string> miss = new List<string>();
+            List<string> fp = new List<string>();
+            o.AppendLine("==================================================================================================");
+            o.AppendLine(string.Format("Device {0}: VID_{1} PID_{2} (USB)", num, vid, pid));
+            string scan = null;
+            if (scanLines != null) foreach (string l in scanLines) if (l.StartsWith("VID_" + vid + " PID_" + pid, StringComparison.OrdinalIgnoreCase)) { scan = l; break; }
+            o.AppendLine("  Current detection (unchanged): " + (scan ?? "this device was not in the last scan list"));
+            o.AppendLine("  [Windows - USB device]");
+            WriteNode(o, r, "    ", miss);
+            used.Add(r.Id);
+            try { ReadUsb(r, hubPaths, o, miss, fp); } catch (Exception ex) { miss.Add("USB descriptors: " + ex.Message); }
+
+            // interfaces and their HID collections (all descendants)
+            List<Node> stack = new List<Node>(); List<Node> desc = new List<Node>();
+            List<Node> k0; if (kids.TryGetValue(r.Id, out k0)) stack.AddRange(k0);
+            while (stack.Count > 0) { Node x = stack[0]; stack.RemoveAt(0); if (used.Contains(x.Id)) continue; used.Add(x.Id); desc.Add(x); List<Node> kk; if (kids.TryGetValue(x.Id, out kk)) stack.AddRange(kk); }
+            desc.Sort(delegate (Node a, Node b) { return string.Compare(a.Id, b.Id, StringComparison.OrdinalIgnoreCase); });
+            List<string> hidFp = new List<string>();
+            foreach (Node x in desc)
+            {
+                bool isHid = x.Id.ToUpperInvariant().StartsWith("HID\\");
+                o.AppendLine(isHid ? "  [HID collection]" : "  [Windows - interface / child device]");
+                WriteNode(o, x, "    ", miss);
+                if (x.Hid != null)
+                {
+                    foreach (KeyValuePair<string, string> kv in x.Hid.P) o.AppendLine("    " + kv.Key + ": " + kv.Value);
+                    foreach (KeyValuePair<string, string> kv in x.Hid.Miss) miss.Add(Short(x.Id) + " - " + kv.Key + ": " + kv.Value);
+                    if (x.Hid.Fp.Length > 0)
+                    {
+                        string col = ""; string u = x.Id.ToUpperInvariant();
+                        int mi = u.IndexOf("&MI_"); if (mi >= 0 && mi + 6 <= u.Length) col += "mi" + u.Substring(mi + 4, 2);
+                        int cc = u.IndexOf("&COL"); if (cc >= 0 && cc + 6 <= u.Length) col += "c" + u.Substring(cc + 4, 2);
+                        hidFp.Add(col + "=" + x.Hid.Fp);
+                    }
+                }
+                else if (isHid) miss.Add(Short(x.Id) + " - HID capabilities: no HID interface path for this collection");
+            }
+            // other devices in the same physical container (e.g. the same device over Bluetooth)
+            if (r.Container.Length > 0 && r.Container != "{00000000-0000-0000-ffff-ffffffffffff}")
+                foreach (Node x in nodes.Values)
+                    if (!used.Contains(x.Id) && x.Container == r.Container && !x.Id.ToUpperInvariant().StartsWith("USB\\"))
+                    { used.Add(x.Id); o.AppendLine("  [Same physical device - other connection]"); WriteNode(o, x, "    ", miss); }
+            hidFp.Sort();
+            o.AppendLine("  [Bluetooth] " + "not connected over Bluetooth now (USB)");
+            o.AppendLine("  [Fingerprint] " + vid + ":" + pid + "|" + string.Join("|", fp.ToArray()) + (hidFp.Count > 0 ? "|hid=" + string.Join(";", hidFp.ToArray()) : ""));
+            if (miss.Count > 0) { o.AppendLine("  [Not available]"); foreach (string m in miss) o.AppendLine("    - " + m); }
+            o.AppendLine();
+        }
+
+        // Bluetooth devices (not part of a USB device above)
+        List<Node> bt = new List<Node>();
+        foreach (Node n in nodes.Values)
+        {
+            if (used.Contains(n.Id)) continue;
+            string u = n.Id.ToUpperInvariant();
+            if (u.StartsWith("BTHENUM\\") || u.StartsWith("BTHLE\\") || u.StartsWith("BTHLEDEVICE\\") || u.StartsWith("BTHHFENUM\\") || (u.StartsWith("HID\\{") && (u.Contains("00001124") || u.Contains("00001812")))) bt.Add(n);
+        }
+        if (bt.Count > 0)
+        {
+            Dictionary<string, List<Node>> byC = new Dictionary<string, List<Node>>(StringComparer.OrdinalIgnoreCase);
+            foreach (Node n in bt) { string c = n.Container.Length > 0 ? n.Container : n.Id; List<Node> l; if (!byC.TryGetValue(c, out l)) { l = new List<Node>(); byC[c] = l; } l.Add(n); }
+            foreach (KeyValuePair<string, List<Node>> g in byC)
+            {
+                num++;
+                string name = "";
+                foreach (Node n in g.Value) { string f; if (n.P.TryGetValue("Friendly name", out f) && f.Length > 0 && !f.StartsWith("Bluetooth") && !f.StartsWith("HID") && !f.StartsWith("Generic")) { name = f; break; } }
+                List<string> miss = new List<string>(); List<string> hidFp = new List<string>();
+                o.AppendLine("==================================================================================================");
+                o.AppendLine(string.Format("Device {0}: Bluetooth{1}", num, name.Length > 0 ? " - \"" + name + "\"" : ""));
+                g.Value.Sort(delegate (Node a, Node b) { return string.Compare(a.Id, b.Id, StringComparison.OrdinalIgnoreCase); });
+                foreach (Node n in g.Value)
+                {
+                    used.Add(n.Id);
+                    o.AppendLine(n.Id.ToUpperInvariant().StartsWith("HID\\") ? "  [HID collection]" : "  [Bluetooth]");
+                    WriteNode(o, n, "    ", miss);
+                    if (n.Hid != null)
+                    {
+                        foreach (KeyValuePair<string, string> kv in n.Hid.P) o.AppendLine("    " + kv.Key + ": " + kv.Value);
+                        foreach (KeyValuePair<string, string> kv in n.Hid.Miss) miss.Add(Short(n.Id) + " - " + kv.Key + ": " + kv.Value);
+                        if (n.Hid.Fp.Length > 0) hidFp.Add(n.Hid.Fp);
+                    }
+                }
+                if (hidFp.Count > 0) o.AppendLine("  [Fingerprint] bt|hid=" + string.Join(";", hidFp.ToArray()));
+                if (miss.Count > 0) { o.AppendLine("  [Not available]"); foreach (string m in miss) o.AppendLine("    - " + m); }
+                o.AppendLine();
+            }
+        }
+        else o.AppendLine("Bluetooth: no Bluetooth input device is connected now.");
+
+        if (problems.Count > 0) { o.AppendLine(); o.AppendLine("Collector problems (the rest of the report is still valid):"); foreach (string p in problems) o.AppendLine("  - " + p); }
+        o.AppendLine();
+        o.AppendLine(string.Format("Collected {0} devices in {1} ms.", num, sw.ElapsedMilliseconds));
+        return o.ToString();
+    }
+}
+
+'@
+$script:DevInfoWorker = {
+    param($src, $lines, $outFile, $tcDir, $ver)
+    $txt = ''
+    try {
+        if (-not ('MeshalDevProbe' -as [type])) {
+            # compiled once and kept next to the other C# helpers (file name = hash of the code), so later scans load it at once
+            $sha = [System.Security.Cryptography.SHA256]::Create()
+            $key = $src + '|' + $PSVersionTable.PSVersion.ToString() + '|' + [Environment]::Version.ToString() + '|' + [IntPtr]::Size
+            $hash = ([BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($key))) -replace '-', '').Substring(0, 20)
+            $sha.Dispose()
+            $dll = Join-Path $tcDir ('MeshalDevProbe_' + $hash + '.dll')
+            $ok = $false
+            try {
+                if (-not (Test-Path -LiteralPath $dll)) {
+                    if (-not (Test-Path -LiteralPath $tcDir)) { [void](New-Item -ItemType Directory -Path $tcDir -Force) }
+                    Get-ChildItem -LiteralPath $tcDir -Filter 'MeshalDevProbe_*.dll' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+                    Add-Type -Language CSharp -TypeDefinition $src -OutputAssembly $dll -OutputType Library -ErrorAction Stop
+                }
+                if (-not ('MeshalDevProbe' -as [type])) { Add-Type -Path $dll -ErrorAction Stop }
+                $ok = [bool]('MeshalDevProbe' -as [type])
+            } catch { try { Remove-Item -LiteralPath $dll -Force -ErrorAction SilentlyContinue } catch { } }
+            if (-not $ok) { Add-Type -Language CSharp -TypeDefinition $src -ErrorAction Stop }
+        }
+        $txt = [MeshalDevProbe]::BuildReport([string[]]$lines, [string]$ver)
+    }
+    catch { $txt = 'MeshalBox device information report: the collector could not run: ' + $_.Exception.Message }
+    try { [System.IO.File]::WriteAllText($outFile, $txt, (New-Object System.Text.UTF8Encoding($true))) } catch { }
+}
+$script:DevInfoJob = $null
+function Start-DeviceInfoReport {
+    try {
+        if ($script:DevInfoJob -and (-not $script:DevInfoJob.Handle.IsCompleted)) { return }       # the previous one is still writing
+        if ($script:DevInfoJob) { try { $script:DevInfoJob.Ps.Dispose(); $script:DevInfoJob.Rs.Dispose() } catch { } }
+        $script:DevInfoJob = $null
+        $lines = @(); if ($script:DevLines) { $lines = @($script:DevLines.ToArray()) }
+        $out = Join-Path $script:SettingsDir 'devices-detail.txt'
+        $tc = Join-Path $env:LOCALAPPDATA 'MeshalBox\typecache'
+        $rs = [runspacefactory]::CreateRunspace()
+        $rs.Open()
+        $ps = [powershell]::Create()
+        $ps.Runspace = $rs
+        [void]$ps.AddScript($script:DevInfoWorker).AddArgument($script:DevProbeSrc).AddArgument([string[]]$lines).AddArgument($out).AddArgument($tc).AddArgument([string]$script:AppVersion)
+        $script:DevInfoJob = @{ Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke() }
+    }
+    catch { Write-DebugLog ('Device information report: ' + $_.Exception.Message) }
+}
+
 function Finish-DeviceScan {
     $script:DevTimer.Stop()
     Update-Selection
     # everything Windows reported is saved next to the settings, so an unrecognised device can be added to the catalog later
     try { Set-Content -Path (Join-Path $script:SettingsDir 'devices.txt') -Value @($script:DevLines | Sort-Object) -Encoding UTF8 } catch { }
+    # the detailed device information report (separate, in the background - see Start-DeviceInfoReport): never changes the results above
+    try { Start-DeviceInfoReport } catch { }
     Update-DetectedCount
     Write-Log ($script:T.devScanDone -f $script:DetectedIds.Count)
     try { $script:DevPs.EndInvoke($script:DevHandle) } catch { }
