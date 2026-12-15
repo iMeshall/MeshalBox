@@ -12701,6 +12701,7 @@ function Start-ScanRadar {
     $rot.Duration = New-Object System.Windows.Duration $T
     $rot.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
     $script:scanSweepRot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $rot)
+    try { Start-RadarMon } catch { }
     $i = 0
     foreach ($pair in @(@($script:scanRing1, $script:scanRing1S), @($script:scanRing2, $script:scanRing2S))) {
         $sc = New-Object System.Windows.Media.Animation.DoubleAnimation
@@ -12727,7 +12728,31 @@ function Start-ScanRadar {
     $script:scanBlipC.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-ScanKeyAnim @(@(0,0), @(1.6,0), @(1.7,1), @(2.4,0)) 2.4))
 }
 
+# While the radar turns, a light timer notes the longest pause of the window's thread and what was running then; it is
+# written to the debug log when the radar stops, so a stutter can be traced to its cause.
+$script:DevPhase = ''
+$script:RadarMon = New-Object System.Windows.Threading.DispatcherTimer
+$script:RadarMon.Interval = [TimeSpan]::FromMilliseconds(16)
+$script:RadarMon.Add_Tick({ Step-RadarMon })
+function Step-RadarMon {
+    $ms = $script:RadarMonSw.Elapsed.TotalMilliseconds
+    $script:RadarMonSw.Restart()
+    if ($ms -gt 50) { $script:RadarMonLong++ }
+    if ($ms -gt $script:RadarMonWorst) { $script:RadarMonWorst = $ms; $script:RadarMonWhat = $script:DevPhase }
+}
+function Start-RadarMon {
+    $script:RadarMonSw = [System.Diagnostics.Stopwatch]::StartNew()
+    $script:RadarMonWorst = 0.0; $script:RadarMonWhat = ''; $script:RadarMonLong = 0
+    $script:RadarMon.Start()
+}
+function Stop-RadarMon {
+    if (-not $script:RadarMon.IsEnabled) { return }
+    Step-RadarMon
+    $script:RadarMon.Stop()
+    Write-DebugLog ('Radar: longest pause {0:N0} ms ({1}); {2} pause(s) over 50 ms' -f $script:RadarMonWorst, $script:RadarMonWhat, $script:RadarMonLong)
+}
 function Stop-ScanRadar {
+    try { $script:DevPhase = 'finish'; Stop-RadarMon } catch { }
     $script:scanSweepRot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $null)
     foreach ($tr in @($script:scanRing1S, $script:scanRing2S)) {
         $tr.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $null)
@@ -12834,11 +12859,15 @@ function Step-DeviceScan {
         $r = $script:DevResult
         $n = $r.Items.Count
         $fresh = $false
+        $budget = [System.Diagnostics.Stopwatch]::StartNew()
         while ($script:DevIdx -lt $n) {
+            $script:DevPhase = 'matching ' + ([string]$r.Items[$script:DevIdx].Text).Split("`n")[0]
             Add-DeviceResult $r.Items[$script:DevIdx]
             $script:DevIdx++
             $fresh = $true
+            if ($budget.ElapsedMilliseconds -ge 12) { break }      # the rest next tick: the radar keeps moving meanwhile
         }
+        $script:DevPhase = "waiting for Windows' device list"
         if ($fresh) {
             Update-DetectedCount
             # results appear as soon as they are found - unless the scanning panel is covering the list (it is hidden behind
@@ -13633,6 +13662,15 @@ $script:DevInfoWorker = {
     try { [System.IO.File]::WriteAllText($outFile, $txt, (New-Object System.Text.UTF8Encoding($true))) } catch { }
 }
 $script:DevInfoJob = $null
+$script:OldRs = New-Object System.Collections.ArrayList
+$script:DevInfoTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:DevInfoTimer.Interval = [TimeSpan]::FromMilliseconds(1500)
+$script:DevInfoTimer.Add_Tick({
+        $script:DevInfoTimer.Stop()
+        foreach ($o in @($script:OldRs)) { if ([string]$o.RunspaceStateInfo.State -ne 'Closing') { try { $o.Dispose() } catch { }; $script:OldRs.Remove($o) } }
+        if ($script:DevBusy) { return }          # a new scan started meanwhile: its own end starts the report
+        try { Start-DeviceInfoReport } catch { }
+    })
 function Start-DeviceInfoReport {
     try {
         if ($script:DevInfoJob -and (-not $script:DevInfoJob.Handle.IsCompleted)) { return }       # the previous one is still writing
@@ -13641,8 +13679,7 @@ function Start-DeviceInfoReport {
         $lines = @(); if ($script:DevLines) { $lines = @($script:DevLines.ToArray()) }
         $out = Join-Path $script:SettingsDir 'devices-detail.txt'
         $tc = Join-Path $env:LOCALAPPDATA 'MeshalBox\typecache'
-        $rs = [runspacefactory]::CreateRunspace()
-        $rs.Open()
+        $rs = Get-WarmRunspace          # opened ahead of time on another thread (opening one here froze the window for a moment)
         $ps = [powershell]::Create()
         $ps.Runspace = $rs
         [void]$ps.AddScript($script:DevInfoWorker).AddArgument($script:DevProbeSrc).AddArgument([string[]]$lines).AddArgument($out).AddArgument($tc).AddArgument([string]$script:AppVersion)
@@ -13657,11 +13694,14 @@ function Finish-DeviceScan {
     # everything Windows reported is saved next to the settings, so an unrecognised device can be added to the catalog later
     try { Set-Content -Path (Join-Path $script:SettingsDir 'devices.txt') -Value @($script:DevLines | Sort-Object) -Encoding UTF8 } catch { }
     # the detailed device information report (separate, in the background - see Start-DeviceInfoReport): never changes the results above
-    try { Start-DeviceInfoReport } catch { }
+    # ...started 1.5 s later, once the radar has gone, so nothing it does can make the animation stutter
+    try { $script:DevInfoTimer.Stop(); $script:DevInfoTimer.Start() } catch { }
     Update-DetectedCount
     Write-Log ($script:T.devScanDone -f $script:DetectedIds.Count)
     try { $script:DevPs.EndInvoke($script:DevHandle) } catch { }
-    try { $script:DevPs.Dispose(); $script:DevRs.Dispose() } catch { }
+    # closing a runspace waits for it on this thread: it is closed on its own thread and disposed later instead
+    try { $script:DevPs.Dispose() } catch { }
+    try { $script:DevRs.CloseAsync(); [void]$script:OldRs.Add($script:DevRs) } catch { try { $script:DevRs.Dispose() } catch { } }
     $script:DevBusy = $false
     $script:DevScanned = $true
     Update-DetectedCount
@@ -14597,7 +14637,7 @@ $script:ScanTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:ScanTimer.Interval = [TimeSpan]::FromMilliseconds(500)
 $script:ScanTimer.Add_Tick({ if ($script:ScanResult.Done) { Finish-InstalledScan } })
 $script:DevTimer = New-Object System.Windows.Threading.DispatcherTimer
-$script:DevTimer.Interval = [TimeSpan]::FromMilliseconds(200)
+$script:DevTimer.Interval = [TimeSpan]::FromMilliseconds(80)
 $script:DevTimer.Add_Tick({ Step-DeviceScan })
 
 # Grid state: cards are added in small batches; search waits 180 ms after the last key press.
