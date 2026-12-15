@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     MeshalBox - a bilingual (English / العربية) bulk software installer built on winget.
 
@@ -15776,7 +15776,8 @@ try {
         $script:GateSw = [System.Diagnostics.Stopwatch]::StartNew()
         $window.WindowStartupLocation = 'Manual'
         $window.Left = -20000; $window.Top = -20000
-        $window.ShowInTaskbar = $false
+        # (the taskbar button is NOT switched off here any more: switching it back on when the window appears makes WPF hide
+        # and re-show the window, which throws its finished picture away - suspected cause of the white frame, ~0.7 s)
         $window.ShowActivated = $false
         function Open-Gate([string]$Why) {
             if ($script:GateOpen) { return }
@@ -15789,9 +15790,17 @@ try {
                 if ($w -le 0) { $w = $window.Width }; if ($h -le 0) { $h = $window.Height }
                 $window.Left = $wa.Left + [Math]::Max(0, ($wa.Width - $w) / 2)
                 $window.Top = $wa.Top + [Math]::Max(0, ($wa.Height - $h) / 2)
-                $window.ShowInTaskbar = $true
                 $window.Topmost = $true; [void]$window.Activate(); $window.Topmost = $false
             } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) }
+            # measurement only: how long until the first frame is drawn after the window appears (the white frame lasts that long)
+            try {
+                $script:FirstFrameSw = [System.Diagnostics.Stopwatch]::StartNew()
+                $script:FirstFrameH = [EventHandler]{
+                    [System.Windows.Media.CompositionTarget]::remove_Rendering($script:FirstFrameH)
+                    Write-DebugLog ('Startup: first frame on screen {0:N0} ms after the window was shown' -f $script:FirstFrameSw.Elapsed.TotalMilliseconds)
+                }
+                [System.Windows.Media.CompositionTarget]::add_Rendering($script:FirstFrameH)
+            } catch { }
             Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds)
             Set-StartupStatus 'ready'
             Set-LaunchStep 'ready'
