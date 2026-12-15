@@ -1193,6 +1193,15 @@ public static class MeshalDwm
 
     // DWMWA_CLOAK (13): the window exists, is laid out and drawn, but Windows does not show it on screen. MeshalBox opens
     // cloaked and uncloaks once its first screen is drawn, so the white empty frame of a new window is never seen.
+    [DllImport("user32.dll")]
+    static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
+    // asks the window to draw itself again, now (no erase: erasing paints the white class background first).
+    // A window that was drawn while hidden or off-screen can come up white until it draws again: this makes it draw at once.
+    public static void Repaint(IntPtr hwnd)
+    {
+        try { RedrawWindow(hwnd, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0080 | 0x0100 | 0x0400); } catch { }
+    }
+
     public static bool Cloak(IntPtr hwnd, bool on)
     {
         try { int v = on ? 1 : 0; return DwmSetWindowAttribute(hwnd, 13, ref v, 4) == 0; }
@@ -4480,6 +4489,7 @@ $script:WarmTimer.Interval = [TimeSpan]::FromMilliseconds(90)
 $script:WarmTimer.Add_Tick({
         try {
             if (Test-UserActive) { return }       # the user is clicking: rehearse a moment later
+            if ($script:DevBusy -or ($script:scanPanel -and $script:scanPanel.Visibility -eq 'Visible')) { return }   # each step holds the window ~0.5 s: never while the radar turns
             if ($script:WarmStep -eq 0) {
                 $script:WarmStep = 1
                 $bx = New-Object System.Windows.Controls.Border
@@ -15854,6 +15864,17 @@ try {
                 $window.ShowInTaskbar = $true
                 $window.Topmost = $true; [void]$window.Activate(); $window.Topmost = $false
             } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) } }
+            # the picture drawn while it was hidden is not always kept by Windows (that was the white frame): draw it again now,
+            # and note in the log how long the first frame on screen took
+            try { $window.InvalidateVisual(); [MeshalDwm]::Repaint($script:Hwnd) } catch { }
+            try {
+                $script:FirstFrameSw = [System.Diagnostics.Stopwatch]::StartNew()
+                $script:FirstFrameH = [EventHandler]{
+                    [System.Windows.Media.CompositionTarget]::remove_Rendering($script:FirstFrameH)
+                    Write-DebugLog ('Startup: first frame on screen {0:N0} ms after the window was shown (cloaked: {1})' -f $script:FirstFrameSw.Elapsed.TotalMilliseconds, $script:GateCloaked)
+                }
+                [System.Windows.Media.CompositionTarget]::add_Rendering($script:FirstFrameH)
+            } catch { }
             Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds)
             Set-StartupStatus 'ready'
             Set-LaunchStep 'ready'
