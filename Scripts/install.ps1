@@ -4,11 +4,35 @@
 #
 #   irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps1 | iex
 #
-# What it does: there is no loading window. The launcher asks GitHub on every start which commit is the newest (one tiny
-# request; the repository ZIP is downloaded only when it changed) into %LOCALAPPDATA%\MeshalBox\app, then starts MeshalBox.ps1
+# What it does: there is no loading window. The launcher reads on every start which build is the newest (one tiny file,
+# version.txt, from the "app" release that GitHub builds on every change; GitHub's API if that release cannot be reached).
+# Only when it changed, the ready-made MeshalBox.zip from that release (or the repository ZIP as a fallback) is downloaded
+# into %LOCALAPPDATA%\MeshalBox\app, then MeshalBox.ps1 is started
 # with Administrator rights and does not wait for it: the MeshalBox window opens by itself as soon as it is ready, and
 # its logos and the installed-apps scan finish in the background. Nothing else is installed.
 # To download the whole repository again even when nothing changed, set $env:MESHALBOX_FORCE_UPDATE = '1' before running this script.
+
+function Get-MeshalReleaseSha {
+    param([string]$repo, [string]$knownSha)   # a param block (not inline) so the function can be copied into the background runspace
+    # The commit id of the ready-made download (the "app" release that GitHub builds on every change, see
+    # .github/workflows/release.yml): a tiny file on GitHub's fast download network. Returns @{ Sha; Status } like below.
+    $res = @{ Sha = $null; Status = 'failed' }
+    $resp = $null
+    try {
+        $req = [Net.HttpWebRequest]::Create("https://github.com/$repo/releases/download/app/version.txt")
+        $req.UserAgent = 'MeshalBox-launcher'
+        $req.Timeout = 8000; $req.ReadWriteTimeout = 8000
+        $resp = $req.GetResponse()
+        $sr = New-Object IO.StreamReader($resp.GetResponseStream())
+        try { $c = $sr.ReadToEnd().Trim() } finally { $sr.Close() }
+        if ($c -match '^[0-9a-f]{40}$') {
+            $res.Sha = $c
+            if ($c -eq $knownSha) { $res.Status = 'same' } else { $res.Status = 'changed' }
+        }
+    } catch { }
+    finally { if ($resp) { try { $resp.Close() } catch { } } }
+    return $res
+}
 
 function Get-MeshalLatestSha {
     param([string]$repo, [string]$branch, [string]$etagFile, [string]$knownSha)   # a param block (not inline) so the function can be copied into the background runspace
@@ -186,14 +210,27 @@ function Show-MbFrame {
 # Runs slow work (a network request, the download, the unzip, the Administrator prompt) in a background runspace while this
 # console keeps redrawing the frame, so the spinner turns and the bar creeps forward instead of freezing until the work ends.
 # Errors thrown by the work are thrown again here, so the callers' try / catch work exactly as before.
-function Invoke-MbBusy([string]$code, [object[]]$argList = @(), [double]$toPct = -1) {
+function Invoke-MbBusy([string]$code, [object[]]$argList = @(), [double]$toPct = -1, $progress = $null) {
     $ps = [PowerShell]::Create()
     try {
         [void]$ps.AddScript($code)
         foreach ($a in $argList) { [void]$ps.AddArgument($a) }
         $h = $ps.BeginInvoke()
+        $from = $script:MbPct; $t0 = [Diagnostics.Stopwatch]::StartNew()
         while (-not $h.IsCompleted) {
-            if ($toPct -gt $script:MbPct) { Set-MbPct ($script:MbPct + [Math]::Max(0.05, ($toPct - $script:MbPct) * 0.03)) }
+            if ($progress -and ($progress.Done -gt 0)) {
+                # a download: the note shows what really arrived and how fast, and the bar follows the bytes
+                $done = [double]$progress.Done; $total = [double]$progress.Total
+                $kbs = [int]($done / 1024 / [Math]::Max(0.5, $t0.Elapsed.TotalSeconds))
+                if ($kbs -ge 1024) { $spd = ('{0:N1} MB/s' -f ($kbs / 1024.0)) } else { $spd = ([string]$kbs + ' KB/s') }
+                if ($total -gt 0) {
+                    $note = ('{0:N1} / {1:N1} MB  {2}' -f ($done / 1MB), ($total / 1MB), $spd)
+                    if ($toPct -gt $from) { Set-MbPct ($from + ($toPct - $from) * [Math]::Min(1.0, $done / $total)) }
+                } else { $note = ('{0:N1} MB  {1}' -f ($done / 1MB), $spd) }
+                if (($t0.Elapsed.TotalSeconds -gt 15) -and ($kbs -lt 100)) { $note = $note + '  slow' }
+                Set-MbStep 'download' 'run' $note
+            }
+            elseif ($toPct -gt $script:MbPct) { Set-MbPct ($script:MbPct + [Math]::Max(0.05, ($toPct - $script:MbPct) * 0.03)) }
             try { Show-MbFrame } catch { }
             Start-Sleep -Milliseconds 90
         }
@@ -276,9 +313,16 @@ function Invoke-MeshalBoxLauncher {
     } catch { $knownSha = '' }
 
     Set-MbStep 'check' 'run'; Set-MbPct 2; Show-MbFrame
-    $chkCode = "function Get-MeshalLatestSha {`n" + ${function:Get-MeshalLatestSha}.ToString() + "`n}`nGet-MeshalLatestSha @args"
+    # the ready-made download first (fast, no request limit); GitHub's API only if that release cannot be reached
+    $fromRelease = $false
     $chk = $null
-    try { $chk = Invoke-MbBusy $chkCode @($repo, $branch, $etagFile, $knownSha) 9 | Select-Object -First 1 } catch { }
+    $relCode = "function Get-MeshalReleaseSha {`n" + ${function:Get-MeshalReleaseSha}.ToString() + "`n}`nGet-MeshalReleaseSha @args"
+    try { $chk = Invoke-MbBusy $relCode @($repo, $knownSha) 9 | Select-Object -First 1 } catch { }
+    if (($chk -is [hashtable]) -and ($chk.Status -ne 'failed')) { $fromRelease = $true }
+    else {
+        $chkCode = "function Get-MeshalLatestSha {`n" + ${function:Get-MeshalLatestSha}.ToString() + "`n}`nGet-MeshalLatestSha @args"
+        try { $chk = Invoke-MbBusy $chkCode @($repo, $branch, $etagFile, $knownSha) 9 | Select-Object -First 1 } catch { }
+    }
     if (-not ($chk -is [hashtable])) { $chk = @{ Sha = $null; Status = 'failed' } }
     $sha = $chk.Sha
     $upToDate = $false
@@ -302,7 +346,36 @@ function Invoke-MeshalBoxLauncher {
         $zip = Join-Path $work 'src.zip'
         # the archive of the EXACT commit GitHub just reported (a branch archive can be served from a cache a little behind)
         if ($sha) { $zipUrl = "https://github.com/$repo/archive/$sha.zip" } else { $zipUrl = "https://github.com/$repo/archive/refs/heads/$branch.zip" }
-        $null = Invoke-MbBusy 'param($u, $z) $ErrorActionPreference = ''Stop''; $ProgressPreference = ''SilentlyContinue''; try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }; Invoke-WebRequest -UseBasicParsing -Uri $u -OutFile $z' @($zipUrl, $zip) 32
+        # read in pieces, so the frame can show the megabytes that arrived and the speed
+        $dlCode = @'
+param($u, $z, $p)
+$ErrorActionPreference = 'Stop'
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+$req = [Net.HttpWebRequest]::Create($u)
+$req.UserAgent = 'MeshalBox-launcher'
+$req.Timeout = 30000; $req.ReadWriteTimeout = 60000
+$resp = $req.GetResponse()
+try {
+    $p.Total = [long]$resp.ContentLength
+    $in = $resp.GetResponseStream()
+    $out = [IO.File]::Create($z)
+    try {
+        $buf = New-Object byte[] 65536
+        while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) { $out.Write($buf, 0, $n); $p.Done = [long]$p.Done + $n }
+    } finally { $out.Close(); $in.Close() }
+} finally { $resp.Close() }
+'@
+        $got = $false
+        if ($fromRelease) {
+            # the ready-made ZIP from GitHub's fast download network (built by .github/workflows/release.yml)
+            $prog = [hashtable]::Synchronized(@{ Done = [long]0; Total = [long]-1 })
+            try { $null = Invoke-MbBusy $dlCode @("https://github.com/$repo/releases/download/app/MeshalBox.zip", $zip, $prog) 32 $prog; $got = $true }
+            catch { try { if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force } } catch { } }
+        }
+        if (-not $got) {
+            $prog = [hashtable]::Synchronized(@{ Done = [long]0; Total = [long]-1 })
+            $null = Invoke-MbBusy $dlCode @($zipUrl, $zip, $prog) 32 $prog
+        }
         $null = Invoke-MbBusy 'param($z, $w) $ErrorActionPreference = ''Stop''; $ProgressPreference = ''SilentlyContinue''; Expand-Archive -LiteralPath $z -DestinationPath $w -Force' @($zip, $work) 37
 
         # the app files may sit in the repository root or in a sub-folder: the folder that holds MeshalBox.ps1 is the source
@@ -310,6 +383,10 @@ function Invoke-MeshalBoxLauncher {
         if (-not $found) { throw 'The download is missing MeshalBox.ps1 or applications.json.' }
         $src = $found.Directory
         $srcScript = $found.FullName
+        try {
+            $vIn = Join-Path $src.FullName 'version.txt'
+            if (Test-Path -LiteralPath $vIn) { $vt = ([IO.File]::ReadAllText($vIn)).Trim(); if ($vt -match '^[0-9a-f]{40}$') { $sha = $vt; $shortSha = $sha.Substring(0, 7) } }
+        } catch { }
         # applications.json / vendors.json may sit next to the script or inside a Data\ sub-folder: search the whole download
         $catFile = Get-ChildItem -LiteralPath $work -Recurse -File -Filter 'applications.json' | Select-Object -First 1
         if (-not $catFile) { throw 'The download is missing applications.json.' }
