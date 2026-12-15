@@ -1191,13 +1191,6 @@ public static class MeshalDwm
     [DllImport("uxtheme.dll")]
     private static extern int SetWindowThemeAttribute(IntPtr hwnd, int attr, ref WTA_OPTIONS opt, uint size);
 
-    // DWMWA_CLOAK (13): the window is in its real place, laid out and drawn, but Windows does not show it yet
-    public static bool Cloak(IntPtr hwnd, bool on)
-    {
-        try { int v = on ? 1 : 0; return DwmSetWindowAttribute(hwnd, 13, ref v, 4) == 0; }
-        catch { return false; }
-    }
-
     // the title bar shows only the name: the small icon is not drawn there (the taskbar and Alt+Tab keep the icon)
     public static void HideCaptionIcon(IntPtr hwnd)
     {
@@ -3846,6 +3839,19 @@ try {
     $script:Hwnd = $helper.EnsureHandle()    # the title bar colours are applied by Set-Theme
 }
 catch { }
+# The WHITE frame: until WPF has drawn the window's first real picture, Windows fills it with the window's own background
+# colour, which WPF leaves at white. Making that colour the app's dark background means any moment before the first
+# picture (however long it takes) is dark like the app, not white. Set-WindowBackdrop keeps it equal to the theme.
+function Set-WindowBackdrop {
+    try {
+        $c = [System.Windows.Media.Color]::FromRgb(11, 11, 15)
+        $bg = $window.Background
+        if ($bg -is [System.Windows.Media.SolidColorBrush]) { $c = [System.Windows.Media.Color]::FromRgb($bg.Color.R, $bg.Color.G, $bg.Color.B) }
+        $src = [System.Windows.Interop.HwndSource]::FromHwnd($script:Hwnd)
+        if ($src -and $src.CompositionTarget) { $src.CompositionTarget.BackgroundColor = $c }
+    } catch { }
+}
+Set-WindowBackdrop
 
 Step-Detail 'app icon'
 $script:SelItems = New-Object 'System.Collections.ObjectModel.ObservableCollection[MeshalApp]'
@@ -15788,15 +15794,8 @@ try {
         $script:GateOpen = $false
         $script:GateProcSw = [System.Diagnostics.Stopwatch]::StartNew()
         $script:GateSw = [System.Diagnostics.Stopwatch]::StartNew()
-        # Hidden in its REAL place (cloaked) instead of off-screen: a window moved in from off-screen had to be drawn again
-        # for the screen it lands on (~0.7 s of work in its first frame on screen = the white frame, seen in the log).
-        # Off-screen stays only as the fallback when Windows refuses to cloak.
-        $script:GateCloaked = $false
-        try { if ($script:Hwnd -and [MeshalDwm]::Cloak($script:Hwnd, $true)) { $script:GateCloaked = $true } } catch { }
-        if (-not $script:GateCloaked) {
-            $window.WindowStartupLocation = 'Manual'
-            $window.Left = -20000; $window.Top = -20000
-        }
+        $window.WindowStartupLocation = 'Manual'
+        $window.Left = -20000; $window.Top = -20000
         # (the taskbar button is NOT switched off here any more: switching it back on when the window appears makes WPF hide
         # and re-show the window, which throws its finished picture away - suspected cause of the white frame, ~0.7 s)
         $window.ShowActivated = $false
@@ -15806,20 +15805,15 @@ try {
             $script:GateOpenedAt = [DateTime]::UtcNow
             Add-BootMark 'waiting for the first screen of cards'
             try { $script:GateTimer.Stop() } catch { }
-            if ($script:GateCloaked) {
-                try {
-                    [void][MeshalDwm]::Cloak($script:Hwnd, $false)
-                    $window.Topmost = $true; [void]$window.Activate(); $window.Topmost = $false
-                } catch { Write-DebugLog ('Open-Gate (uncloak): ' + $_.Exception.Message); try { [void][MeshalDwm]::Cloak($script:Hwnd, $false) } catch { } }
-            }
-            else { try {
+            Set-WindowBackdrop        # the theme's background colour as it is now
+            try {
                 $wa = [System.Windows.SystemParameters]::WorkArea
                 $w = [Math]::Min($window.ActualWidth, $wa.Width); $h = [Math]::Min($window.ActualHeight, $wa.Height)
                 if ($w -le 0) { $w = $window.Width }; if ($h -le 0) { $h = $window.Height }
                 $window.Left = $wa.Left + [Math]::Max(0, ($wa.Width - $w) / 2)
                 $window.Top = $wa.Top + [Math]::Max(0, ($wa.Height - $h) / 2)
                 $window.Topmost = $true; [void]$window.Activate(); $window.Topmost = $false
-            } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) } }
+            } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) }
             # measurement only (debug log): when the first two frames start after the window appears - the gap between them is
             # the first frame's own layout + drawing - and every piece of work over 60 ms in the next 3 s, with its priority
             try {
@@ -15829,7 +15823,7 @@ try {
                     [void]$script:FrameMarks.Add($script:FirstFrameSw.Elapsed.TotalMilliseconds)
                     if ($script:FrameMarks.Count -ge 2) {
                         [System.Windows.Media.CompositionTarget]::remove_Rendering($script:FirstFrameH)
-                        Write-DebugLog ('Startup: frames start {0:N0} ms and {1:N0} ms after the window was shown (first frame took {2:N0} ms; hidden by cloak: {3})' -f $script:FrameMarks[0], $script:FrameMarks[1], ($script:FrameMarks[1] - $script:FrameMarks[0]), $script:GateCloaked)
+                        Write-DebugLog ('Startup: frames start {0:N0} ms and {1:N0} ms after the window was shown (first frame took {2:N0} ms)' -f $script:FrameMarks[0], $script:FrameMarks[1], ($script:FrameMarks[1] - $script:FrameMarks[0]))
                     }
                 }
                 [System.Windows.Media.CompositionTarget]::add_Rendering($script:FirstFrameH)
