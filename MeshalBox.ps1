@@ -15950,8 +15950,13 @@ try {
                     # the installed-apps scan IS waited for (at most 12 s): the window opens with every card already showing
                     # "Installed" or not, so nothing changes under the person's mouse. Logos still fill in afterwards.
                     $scanOk = $scan -or ($t -ge 12)
-                    if (((($grid -and ($logos1 -or ($t -ge 0.8))) -or ($t -ge 1.5)) -and $scanOk) -or ($t -ge 12)) {
-                        $why = 'first screen ready; first logos ' + $(if ($logos1) { 'shown' } else { 'still loading' }) + ', scan ' + $(if ($scan) { 'done' } else { 'running' })
+                    # the cards are also waited for: when the scan ends it marks the installed apps and the cards are added
+                    # again in batches (~85 ms each, seen in the log right after the window appeared - the fade stuttered).
+                    # Waited for at most 2 s after the scan.
+                    if ($scan -and ($null -eq $script:GateScanAt)) { $script:GateScanAt = $t }
+                    $gridOk = $grid -or (($null -ne $script:GateScanAt) -and (($t - $script:GateScanAt) -ge 2))
+                    if (($gridOk -and ($logos1 -or ($t -ge 0.8)) -and $scanOk) -or ($t -ge 12)) {
+                        $why = 'first screen ready; first logos ' + $(if ($logos1) { 'shown' } else { 'still loading' }) + ', scan ' + $(if ($scan) { 'done' } else { 'running' }) + ', cards ' + $(if ($grid) { 'all added' } else { 'still adding' })
                         Open-Gate $why
                     }
                 } catch { Open-Gate ('error: ' + $_.Exception.Message) }
