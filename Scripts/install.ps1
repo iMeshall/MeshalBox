@@ -110,6 +110,7 @@ $script:MbSteps = @(
     @{ Key = 'download'; Text = 'Downloading the latest version';      State = 'wait'; Note = '' },
     @{ Key = 'admin';    Text = 'Waiting for administrator permission'; State = 'wait'; Note = '' },
     @{ Key = 'apps';     Text = 'Loading the apps';                    State = 'wait'; Note = '' },
+    @{ Key = 'scan';     Text = 'Checking installed apps';             State = 'wait'; Note = '' },
     @{ Key = 'window';   Text = 'Opening the window';                  State = 'wait'; Note = '' })
 $script:MbPct = 0.0; $script:MbTop = -1; $script:MbSpin = 0
 $script:MbSw = [Diagnostics.Stopwatch]::StartNew()
@@ -248,9 +249,9 @@ function Write-MbLine([string]$text, $rgb, [string]$fallback) {
 
 function Show-MeshalLoadingBar($proc, [string]$statusFile) {
     # Steps 4 and 5 of the frame, until the MeshalBox window is on the screen. MeshalBox writes its start-up step to
-    # $statusFile (start -> types -> catalog -> window -> ready); inside a step the bar keeps creeping forward slowly,
+    # $statusFile (start -> types -> catalog -> window -> scan -> ready); inside a step the bar keeps creeping forward slowly,
     # so it never looks frozen, but it only reaches the next step's mark when MeshalBox really gets there.
-    $marks = @{ '' = @(50, 56); 'start' = @(56, 62); 'types' = @(62, 74); 'catalog' = @(74, 86); 'window' = @(86, 99); 'ready' = @(100, 100) }
+    $marks = @{ '' = @(50, 56); 'start' = @(56, 62); 'types' = @(62, 74); 'catalog' = @(74, 84); 'window' = @(84, 88); 'scan' = @(88, 99); 'ready' = @(100, 100) }
     $sw = [Diagnostics.Stopwatch]::StartNew()
     Set-MbStep 'apps' 'run'
     while ($true) {
@@ -260,15 +261,15 @@ function Show-MeshalLoadingBar($proc, [string]$statusFile) {
         $lo = [double]$marks[$step][0]; $hi = [double]$marks[$step][1]
         if ($script:MbPct -lt $lo) { $script:MbPct = $lo }
         elseif ($script:MbPct -lt ($hi - 1)) { $script:MbPct += [Math]::Max(0.15, ($hi - 1 - $script:MbPct) * 0.06) }   # slow down near the step's end
-        if (@('window', 'ready') -contains $step) { Set-MbStep 'apps' 'ok'; Set-MbStep 'window' 'run' }
+        if (@('window', 'scan', 'ready') -contains $step) { Set-MbStep 'apps' 'ok'; Set-MbStep 'scan' 'run' }
         $done = ($step -eq 'ready')
-        if ($done) { $script:MbPct = 100; Set-MbStep 'window' 'ok' }
+        if ($done) { $script:MbPct = 100; Set-MbStep 'scan' 'ok'; Set-MbStep 'window' 'ok' }
         Show-MbFrame
         if ($done) { break }
         $exited = $false
         try { if ($proc -and $proc.HasExited) { $exited = $true } } catch { }
-        if ($exited) { Set-MbStep 'apps' 'fail'; Show-MbFrame; Write-Host ''; Write-MbLine 'MeshalBox stopped while starting.' @(251, 191, 36) 'Yellow'; return }
-        if ($sw.Elapsed.TotalSeconds -gt 90) { Set-MbStep 'apps' 'ok'; Set-MbStep 'window' 'ok'; Show-MbFrame; break }   # never keep the console busy forever
+        if ($exited) { if ($step -eq 'scan') { Set-MbStep 'scan' 'fail' } else { Set-MbStep 'apps' 'fail' }; Show-MbFrame; Write-Host ''; Write-MbLine 'MeshalBox stopped while starting.' @(251, 191, 36) 'Yellow'; return }
+        if ($sw.Elapsed.TotalSeconds -gt 90) { Set-MbStep 'apps' 'ok'; Set-MbStep 'scan' 'ok'; Set-MbStep 'window' 'ok'; Show-MbFrame; break }   # never keep the console busy forever
         Start-Sleep -Milliseconds 90
     }
     try { Remove-Item -LiteralPath $statusFile -Force -ErrorAction SilentlyContinue } catch { }
