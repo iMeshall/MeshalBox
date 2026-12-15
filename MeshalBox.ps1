@@ -12622,9 +12622,17 @@ function Save-MakerPickChoice {
 # One device at a time: find the programs that support it.
 # Programs of the same family (e.g. Logitech G HUB / Options+) compete for the device: a program that lists the device's model
 # beats one that only matches the maker; among maker-only matches the highest priority wins. Programs without a family are independent.
+# measurement (debug log): time spent in each part of Add-DeviceResult, summed over the devices of one scan
+$script:DevProf = [ordered]@{}
+function Add-DevProf([string]$Name, $Sw) {
+    $script:DevProf[$Name] = [double]$script:DevProf[$Name] + $Sw.Elapsed.TotalMilliseconds
+    $Sw.Restart()
+}
 function Add-DeviceResult {
     param($d)
+    $pf = [System.Diagnostics.Stopwatch]::StartNew()      # measurement only: where the matching time goes
     Ensure-DeferredData
+    Add-DevProf 'data' $pf
     $text = [string]$d.Text
     $cands = New-Object System.Collections.Generic.List[object]
     foreach ($a in $script:Apps) {
@@ -12647,6 +12655,7 @@ function Add-DeviceResult {
         }
         $cands.Add([pscustomobject]@{ App = $a; Spec = $isSpec })
     }
+    Add-DevProf 'catalog apps' $pf
     $keep = New-Object System.Collections.Generic.List[object]
     foreach ($c in $cands) { if (-not $c.App.DetectGroup) { $keep.Add($c) } }
     $families = @($cands | Where-Object { $_.App.DetectGroup } | ForEach-Object { [string]$_.App.DetectGroup } | Select-Object -Unique)
@@ -12660,6 +12669,7 @@ function Add-DeviceResult {
         }
     }
     # a model listed in vendors.json beats the maker's general web page: the person gets that model's driver download itself
+    Add-DevProf 'families' $pf
     $vm = $null
     try { $vm = Get-DeviceVendorModel $d $keep } catch { Write-DebugLog ('Get-DeviceVendorModel: ' + $_.Exception.Message) }
     if (-not $vm) {
@@ -12669,6 +12679,7 @@ function Add-DeviceResult {
             foreach ($cm in $vmAll) { try { $cc = Get-VendorCard $cm; $keep.Add([pscustomobject]@{ App = $cc; Spec = $true }) } catch { } }
         }
     }
+    Add-DevProf 'vendor model (download)' $pf
     if ($vm) {
         $rest = New-Object System.Collections.Generic.List[object]
         foreach ($c in $keep) { if (-not (($c.App.Source -eq 'web') -and ($c.App.Category -eq 'Peripherals') -and (-not $c.App.IsVendor))) { $rest.Add($c) } }
@@ -12677,6 +12688,7 @@ function Add-DeviceResult {
     }
     # the maker's web configurator for this model (if any): its own card, next to the download
     # (one model name can belong to several editions with different web tools: one card per web tool, the person picks theirs)
+    Add-DevProf 'vendor card' $pf
     $vw = $null; $webUrls = @{}
     try { $vw = Get-DeviceVendorModel $d $keep $true $true } catch { Write-DebugLog ('Get-DeviceVendorModel web: ' + $_.Exception.Message) }
     foreach ($wm in $vw) {                                         # $vw is the list itself (wrapping it in @() made ONE card of all models)
@@ -12684,6 +12696,7 @@ function Add-DeviceResult {
         $webUrls[[string]$wm.Web] = $true
         try { $wc = Get-VendorCard $wm; $keep.Add([pscustomobject]@{ App = $wc; Spec = $true }) } catch { Write-DebugLog ('Get-VendorCard web: ' + $_.Exception.Message) }
     }
+    Add-DevProf 'vendor model (web tool)' $pf
     $label = [string]$d.Name
     if (-not $label) { $label = 'VID_' + $d.Vid }
     $matched = ($keep.Count -gt 0)
@@ -12702,6 +12715,7 @@ function Add-DeviceResult {
             try { if (Test-VendorModelInstalled $vm $true) { $script:InstalledIds[$sid] = $true; Set-Status $script:ById[$sid] 'st_installed'; Update-InstalledCount } } catch { Write-DebugLog ('suite check: ' + $_.Exception.Message) }
         }
     }
+    Add-DevProf 'tips + installed check' $pf
     $mpCard = $null
     if ((-not $matched) -and ($d.Vid -ne '045E')) {
         # the device names its maker (a maker in vendors.json) but no model: one "choose your model" card instead of a search
@@ -12726,6 +12740,7 @@ function Add-DeviceResult {
             } catch { Write-DebugLog ('New-DeviceCard: ' + $_.Exception.Message) }
         }
     }
+    Add-DevProf 'maker / device cards' $pf
     if ($matched) { $mk = 'matched' } elseif ($mpCard) { $mk = 'maker only (choose-your-model card)' } else { $mk = 'no match' }
     if ($vm) { $mk += (' (vendor model: ' + $vm.Maker + ' ' + $vm.Name + ')') } elseif ($script:VendorModels.Count -eq 0) { $mk += ' (vendors.json not loaded)' }
     $script:DevLines.Add(('VID_{0} PID_{1} | {2} | {3} | product: {4} | {5}' -f $d.Vid, $d.ProdId, $mk, $d.Text, $d.Product, $d.Classes))
@@ -12913,11 +12928,15 @@ function Start-DeviceScan {
 function Complete-DeviceMatching {
     try {
         $r = $script:DevResult
+        $script:DevProf = [ordered]@{}
         $sw = [System.Diagnostics.Stopwatch]::StartNew()
         while ($script:DevIdx -lt $r.Items.Count) { Add-DeviceResult $r.Items[$script:DevIdx]; $script:DevIdx++ }
         Write-DebugLog ('Device matching after the radar: {0} device(s) in {1:N0} ms' -f $r.Items.Count, $sw.Elapsed.TotalMilliseconds)
+        Write-DebugLog ('Device matching parts: ' + ((@($script:DevProf.Keys) | ForEach-Object { '{0} {1:N0}' -f $_, $script:DevProf[$_] }) -join ' | ') + ' (ms)')
     } catch { Write-DebugLog ('Complete-DeviceMatching: ' + $_.Exception.Message); $script:DevIdx = $script:DevResult.Items.Count }
+    $fsw = [System.Diagnostics.Stopwatch]::StartNew()
     Finish-DeviceScan
+    Write-DebugLog ('Device scan finish (list rebuilt, report started): {0:N0} ms' -f $fsw.Elapsed.TotalMilliseconds)
 }
 function Step-DeviceScan {
     try {
