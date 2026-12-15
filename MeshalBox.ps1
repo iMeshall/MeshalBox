@@ -15848,7 +15848,10 @@ try {
         }
         # (the taskbar button is NOT switched off here any more: switching it back on when the window appears makes WPF hide
         # and re-show the window, which throws its finished picture away - suspected cause of the white frame, ~0.7 s)
-        $window.ShowActivated = $false
+        # Invisible while loading: it is also made the active window right away (not only when it appears). Becoming the
+        # active window is suspected to set off the ~0.7 s of drawing seen in the log right after every reveal (it made the
+        # fade-in stutter); done now, it happens while nobody can see it. Off-screen fallback: not activated, as before.
+        $window.ShowActivated = [bool]$script:GateClear
         function Open-Gate([string]$Why) {
             if ($script:GateOpen) { return }
             $script:GateOpen = $true
