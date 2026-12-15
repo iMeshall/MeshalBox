@@ -1196,11 +1196,42 @@ public static class MeshalDwm
     [DllImport("user32.dll", SetLastError = true)] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
     [DllImport("user32.dll")] static extern int GetClassLong(IntPtr h, int i);
     public static string LastAlphaError = "";
+    // WPF removes WS_EX_LAYERED from its windows whenever the style changes (seen in the log: 0x40100 -> 0x40120, the
+    // layered bit dropped, error 87). A small subclass puts it back while MeshalBox needs it (only while it opens).
+    public delegate IntPtr SubclassProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, IntPtr id, IntPtr data);
+    [DllImport("comctl32.dll", SetLastError = true)] static extern bool SetWindowSubclass(IntPtr h, SubclassProc p, IntPtr id, IntPtr data);
+    [DllImport("comctl32.dll")] static extern IntPtr DefSubclassProc(IntPtr h, uint msg, IntPtr w, IntPtr l);
+    static SubclassProc keepProc;
+    public static bool KeepLayered;
+    static bool keepClickThrough;
+    static IntPtr KeepProc(IntPtr h, uint msg, IntPtr w, IntPtr l, IntPtr id, IntPtr data)
+    {
+        IntPtr r = DefSubclassProc(h, msg, w, l);
+        if (msg == 0x007C && KeepLayered && unchecked((int)w.ToInt64()) == -20)       // WM_STYLECHANGING, GWL_EXSTYLE
+        {
+            int ns = Marshal.ReadInt32(l, 4) | 0x80000;
+            if (keepClickThrough) ns |= 0x20; else ns &= ~0x20;
+            Marshal.WriteInt32(l, 4, ns);
+        }
+        return r;
+    }
+    public static bool StartKeepLayered(IntPtr h)
+    {
+        try
+        {
+            if (keepProc == null) { keepProc = new SubclassProc(KeepProc); if (!SetWindowSubclass(h, keepProc, new IntPtr(7319), IntPtr.Zero)) { LastAlphaError = "subclass error " + Marshal.GetLastWin32Error(); return false; } }
+            KeepLayered = true;
+            return true;
+        }
+        catch (Exception e) { LastAlphaError = e.Message; return false; }
+    }
+
     // Makes the whole window see-through (0 = invisible, 255 = normal). While it is invisible, clicks go through it.
     public static bool SetAlpha(IntPtr h, byte a, bool clickThrough)
     {
         try
         {
+            keepClickThrough = clickThrough;
             int before = GetWindowLong(h, -20);
             int ex = before | 0x80000;                             // WS_EX_LAYERED
             if (clickThrough) ex |= 0x20; else ex &= ~0x20;        // WS_EX_TRANSPARENT
@@ -15808,7 +15839,8 @@ try {
         # when ready. Hidden any other way (off-screen, cloaked), WPF only drew it for real once it was visible - that
         # first real drawing took ~0.7 s and Windows showed the empty window, white, meanwhile. Off-screen = fallback.
         $script:GateClear = $false
-        try { if ($script:Hwnd -and [MeshalDwm]::SetAlpha($script:Hwnd, 0, $true)) { $script:GateClear = $true } } catch { $script:GateClearErr = $_.Exception.Message }
+        try { if ($script:Hwnd -and [MeshalDwm]::StartKeepLayered($script:Hwnd) -and [MeshalDwm]::SetAlpha($script:Hwnd, 0, $true)) { $script:GateClear = $true } } catch { $script:GateClearErr = $_.Exception.Message }
+        if (-not $script:GateClear) { try { [MeshalDwm]::KeepLayered = $false } catch { } }
         try { Write-DebugLog ('Startup: see-through while loading: {0} ({1}{2})' -f $script:GateClear, [MeshalDwm]::LastAlphaError, [string]$script:GateClearErr) } catch { Write-DebugLog ('Startup: see-through check failed: ' + $_.Exception.Message) }
         if (-not $script:GateClear) {
             $window.WindowStartupLocation = 'Manual'
@@ -15834,10 +15866,10 @@ try {
                     $script:FadeTimer.Add_Tick({
                             $script:FadeA = [Math]::Min(255, $script:FadeA + 36)
                             [void][MeshalDwm]::SetAlpha($script:Hwnd, [byte]$script:FadeA, $false)
-                            if ($script:FadeA -ge 255) { $script:FadeTimer.Stop() }
+                            if ($script:FadeA -ge 255) { $script:FadeTimer.Stop(); [MeshalDwm]::KeepLayered = $false }    # opened: WPF may drop the layer again, harmless now
                         })
                     $script:FadeTimer.Start()
-                } catch { Write-DebugLog ('Open-Gate (fade): ' + $_.Exception.Message); try { [void][MeshalDwm]::SetAlpha($script:Hwnd, 255, $false) } catch { } }
+                } catch { Write-DebugLog ('Open-Gate (fade): ' + $_.Exception.Message); try { [void][MeshalDwm]::SetAlpha($script:Hwnd, 255, $false); [MeshalDwm]::KeepLayered = $false } catch { } }
             }
             else { try {
                 $wa = [System.Windows.SystemParameters]::WorkArea
