@@ -4489,7 +4489,11 @@ $script:WarmTimer.Interval = [TimeSpan]::FromMilliseconds(90)
 $script:WarmTimer.Add_Tick({
         try {
             if (Test-UserActive) { return }       # the user is clicking: rehearse a moment later
-            if ($script:DevBusy -or ($script:scanPanel -and $script:scanPanel.Visibility -eq 'Visible')) { return }   # each step holds the window ~0.5 s: never while the radar turns
+            if ($script:DevBusy -or ($script:scanPanel -and $script:scanPanel.Visibility -eq 'Visible')) { return }
+            if ($script:UseGate) {
+                if ((-not $script:GateOpen) -and (-not $script:ScanBusy)) { return }                                  # about to appear
+                if ($script:GateOpen -and ((([DateTime]::UtcNow) - $script:GateOpenedAt).TotalMilliseconds -lt 2500)) { return }   # just appeared
+            }   # each step holds the window ~0.5 s: never while the radar turns
             if ($script:WarmStep -eq 0) {
                 $script:WarmStep = 1
                 $bx = New-Object System.Windows.Controls.Border
@@ -12747,12 +12751,19 @@ $script:RadarMon.Add_Tick({ Step-RadarMon })
 function Step-RadarMon {
     $ms = $script:RadarMonSw.Elapsed.TotalMilliseconds
     $script:RadarMonSw.Restart()
-    if ($ms -gt 50) { $script:RadarMonLong++ }
-    if ($ms -gt $script:RadarMonWorst) { $script:RadarMonWorst = $ms; $script:RadarMonWhat = $script:DevPhase }
+    $gc = [GC]::CollectionCount(2); $gcHit = ($gc -ne $script:RadarMonGc); $script:RadarMonGc = $gc
+    if ($ms -gt 50) {
+        $script:RadarMonLong++
+        $what = $script:DevPhase + ' | last timer: ' + [string]$script:LastTickName + $(if ($gcHit) { ' | full GC' } else { '' })
+        if ($script:RadarMonList.Count -lt 8) { [void]$script:RadarMonList.Add(('{0:N0} ms ({1})' -f $ms, $what)) }
+        if ($ms -gt $script:RadarMonWorst) { $script:RadarMonWorst = $ms; $script:RadarMonWhat = $what }
+    }
+    $script:LastTickName = ''
 }
 function Start-RadarMon {
     $script:RadarMonSw = [System.Diagnostics.Stopwatch]::StartNew()
     $script:RadarMonWorst = 0.0; $script:RadarMonWhat = ''; $script:RadarMonLong = 0
+    $script:RadarMonGc = [GC]::CollectionCount(2); $script:RadarMonList = New-Object System.Collections.ArrayList; $script:LastTickName = ''
     $script:RadarMon.Start()
 }
 function Stop-RadarMon {
@@ -12760,6 +12771,7 @@ function Stop-RadarMon {
     Step-RadarMon
     $script:RadarMon.Stop()
     Write-DebugLog ('Radar: longest pause {0:N0} ms ({1}); {2} pause(s) over 50 ms' -f $script:RadarMonWorst, $script:RadarMonWhat, $script:RadarMonLong)
+    foreach ($x in @($script:RadarMonList)) { Write-DebugLog ('Radar pause: ' + $x) }
 }
 function Stop-ScanRadar {
     try { $script:DevPhase = 'finish'; Stop-RadarMon } catch { }
@@ -15846,6 +15858,7 @@ try {
         function Open-Gate([string]$Why) {
             if ($script:GateOpen) { return }
             $script:GateOpen = $true
+            $script:GateOpenedAt = [DateTime]::UtcNow
             Add-BootMark 'waiting for the first screen of cards'
             try { $script:GateTimer.Stop() } catch { }
             if ($script:GateCloaked) {
@@ -15885,6 +15898,11 @@ try {
         $script:GateTimer.Interval = [TimeSpan]::FromMilliseconds(50)       # checked often: the window appears the moment it is ready
         $script:GateTimer.Add_Tick({
                 try {
+                    if ($script:GatePending) {
+                        # waiting for an idle moment: if the window's thread never gets one, it is shown after 0.6 s anyway
+                        if ($script:GatePendSw.ElapsedMilliseconds -ge 600) { Open-Gate ($script:GateWhy + '; no idle moment') }
+                        return
+                    }
                     if (-not $script:Started) {
                         if ($script:GateProcSw.Elapsed.TotalSeconds -ge 15) { Open-Gate 'safety: window never rendered' }
                         return
@@ -15904,13 +15922,26 @@ try {
                     $scanOk = $scan -or ($t -ge 12)
                     if (((($grid -and ($logos1 -or ($t -ge 0.8))) -or ($t -ge 1.5)) -and $scanOk) -or ($t -ge 12)) {
                         $why = 'first screen ready; first logos ' + $(if ($logos1) { 'shown' } else { 'still loading' }) + ', scan ' + $(if ($scan) { 'done' } else { 'running' })
-                        Open-Gate $why
+                        # shown only when the window's thread is idle: the cards changed by the scan are laid out and drawn
+                        # first (while still hidden). Shown in the middle of that work, it stayed white until the work ended.
+                        if (-not $script:GatePending) {
+                            $script:GatePending = $true; $script:GateWhy = $why; $script:GatePendSw = [System.Diagnostics.Stopwatch]::StartNew()
+                            [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::ContextIdle, [Action]{ Open-Gate $script:GateWhy })
+                        }
                     }
                 } catch { Open-Gate ('error: ' + $_.Exception.Message) }
             })
         $script:GateTimer.Start()
     }
 
+    # every window timer notes its name when it has run (read by the radar pause log above)
+    try {
+        foreach ($tv in @(Get-Variable -Scope Script | Where-Object { $_.Value -is [System.Windows.Threading.DispatcherTimer] })) {
+            if ($tv.Name -eq 'RadarMon') { continue }
+            $tv.Value.Tag = [string]$tv.Name
+            $tv.Value.Add_Tick({ param($s, $e) $script:LastTickName = [string]$s.Tag })
+        }
+    } catch { }
     [void]$window.ShowDialog()
 }
 catch {
