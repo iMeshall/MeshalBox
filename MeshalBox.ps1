@@ -1191,6 +1191,22 @@ public static class MeshalDwm
     [DllImport("uxtheme.dll")]
     private static extern int SetWindowThemeAttribute(IntPtr hwnd, int attr, ref WTA_OPTIONS opt, uint size);
 
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
+    [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+    // Makes the whole window see-through (0 = invisible, 255 = normal). While it is invisible, clicks go through it.
+    public static bool SetAlpha(IntPtr h, byte a, bool clickThrough)
+    {
+        try
+        {
+            int ex = GetWindowLong(h, -20) | 0x80000;              // WS_EX_LAYERED
+            if (clickThrough) ex |= 0x20; else ex &= ~0x20;        // WS_EX_TRANSPARENT
+            SetWindowLong(h, -20, ex);
+            return SetLayeredWindowAttributes(h, 0, a, 2);         // LWA_ALPHA
+        }
+        catch { return false; }
+    }
+
     // the title bar shows only the name: the small icon is not drawn there (the taskbar and Alt+Tab keep the icon)
     public static void HideCaptionIcon(IntPtr hwnd)
     {
@@ -3839,19 +3855,6 @@ try {
     $script:Hwnd = $helper.EnsureHandle()    # the title bar colours are applied by Set-Theme
 }
 catch { }
-# The WHITE frame: until WPF has drawn the window's first real picture, Windows fills it with the window's own background
-# colour, which WPF leaves at white. Making that colour the app's dark background means any moment before the first
-# picture (however long it takes) is dark like the app, not white. Set-WindowBackdrop keeps it equal to the theme.
-function Set-WindowBackdrop {
-    try {
-        $c = [System.Windows.Media.Color]::FromRgb(11, 11, 15)
-        $bg = $window.Background
-        if ($bg -is [System.Windows.Media.SolidColorBrush]) { $c = [System.Windows.Media.Color]::FromRgb($bg.Color.R, $bg.Color.G, $bg.Color.B) }
-        $src = [System.Windows.Interop.HwndSource]::FromHwnd($script:Hwnd)
-        if ($src -and $src.CompositionTarget) { $src.CompositionTarget.BackgroundColor = $c }
-    } catch { }
-}
-Set-WindowBackdrop
 
 Step-Detail 'app icon'
 $script:SelItems = New-Object 'System.Collections.ObjectModel.ObservableCollection[MeshalApp]'
@@ -15794,8 +15797,15 @@ try {
         $script:GateOpen = $false
         $script:GateProcSw = [System.Diagnostics.Stopwatch]::StartNew()
         $script:GateSw = [System.Diagnostics.Stopwatch]::StartNew()
-        $window.WindowStartupLocation = 'Manual'
-        $window.Left = -20000; $window.Top = -20000
+        # The window is shown in its real place but fully see-through (and click-through) while it loads, and made visible
+        # when ready. Hidden any other way (off-screen, cloaked), WPF only drew it for real once it was visible - that
+        # first real drawing took ~0.7 s and Windows showed the empty window, white, meanwhile. Off-screen = fallback.
+        $script:GateClear = $false
+        try { if ($script:Hwnd -and [MeshalDwm]::SetAlpha($script:Hwnd, 0, $true)) { $script:GateClear = $true } } catch { }
+        if (-not $script:GateClear) {
+            $window.WindowStartupLocation = 'Manual'
+            $window.Left = -20000; $window.Top = -20000
+        }
         # (the taskbar button is NOT switched off here any more: switching it back on when the window appears makes WPF hide
         # and re-show the window, which throws its finished picture away - suspected cause of the white frame, ~0.7 s)
         $window.ShowActivated = $false
@@ -15805,15 +15815,30 @@ try {
             $script:GateOpenedAt = [DateTime]::UtcNow
             Add-BootMark 'waiting for the first screen of cards'
             try { $script:GateTimer.Stop() } catch { }
-            Set-WindowBackdrop        # the theme's background colour as it is now
-            try {
+            if ($script:GateClear) {
+                # fades in over ~0.15 s (each step is one tiny call; the picture is already drawn)
+                try {
+                    [void][MeshalDwm]::SetAlpha($script:Hwnd, 40, $false)
+                    $window.Topmost = $true; [void]$window.Activate(); $window.Topmost = $false
+                    $script:FadeA = 40
+                    $script:FadeTimer = New-Object System.Windows.Threading.DispatcherTimer([System.Windows.Threading.DispatcherPriority]::Render)
+                    $script:FadeTimer.Interval = [TimeSpan]::FromMilliseconds(15)
+                    $script:FadeTimer.Add_Tick({
+                            $script:FadeA = [Math]::Min(255, $script:FadeA + 36)
+                            [void][MeshalDwm]::SetAlpha($script:Hwnd, [byte]$script:FadeA, $false)
+                            if ($script:FadeA -ge 255) { $script:FadeTimer.Stop() }
+                        })
+                    $script:FadeTimer.Start()
+                } catch { Write-DebugLog ('Open-Gate (fade): ' + $_.Exception.Message); try { [void][MeshalDwm]::SetAlpha($script:Hwnd, 255, $false) } catch { } }
+            }
+            else { try {
                 $wa = [System.Windows.SystemParameters]::WorkArea
                 $w = [Math]::Min($window.ActualWidth, $wa.Width); $h = [Math]::Min($window.ActualHeight, $wa.Height)
                 if ($w -le 0) { $w = $window.Width }; if ($h -le 0) { $h = $window.Height }
                 $window.Left = $wa.Left + [Math]::Max(0, ($wa.Width - $w) / 2)
                 $window.Top = $wa.Top + [Math]::Max(0, ($wa.Height - $h) / 2)
                 $window.Topmost = $true; [void]$window.Activate(); $window.Topmost = $false
-            } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) }
+            } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) } }
             # measurement only (debug log): when the first two frames start after the window appears - the gap between them is
             # the first frame's own layout + drawing - and every piece of work over 60 ms in the next 3 s, with its priority
             try {
@@ -15823,7 +15848,7 @@ try {
                     [void]$script:FrameMarks.Add($script:FirstFrameSw.Elapsed.TotalMilliseconds)
                     if ($script:FrameMarks.Count -ge 2) {
                         [System.Windows.Media.CompositionTarget]::remove_Rendering($script:FirstFrameH)
-                        Write-DebugLog ('Startup: frames start {0:N0} ms and {1:N0} ms after the window was shown (first frame took {2:N0} ms)' -f $script:FrameMarks[0], $script:FrameMarks[1], ($script:FrameMarks[1] - $script:FrameMarks[0]))
+                        Write-DebugLog ('Startup: frames start {0:N0} ms and {1:N0} ms after the window was shown (first frame took {2:N0} ms; loaded see-through: {3})' -f $script:FrameMarks[0], $script:FrameMarks[1], ($script:FrameMarks[1] - $script:FrameMarks[0]), $script:GateClear)
                     }
                 }
                 [System.Windows.Media.CompositionTarget]::add_Rendering($script:FirstFrameH)
