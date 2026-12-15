@@ -13419,7 +13419,8 @@ public static class MeshalDevProbe
                     {
                         string col = "";
                         int mi = ux.IndexOf("&MI_"); if (mi >= 0 && mi + 6 <= ux.Length) col += "mi" + ux.Substring(mi + 4, 2);
-                        int cc = ux.IndexOf("&COL"); if (cc >= 0 && cc + 6 <= ux.Length) col += "c" + ux.Substring(cc + 4, 2);
+                        int cc = ux.IndexOf("&COL");
+                        while (cc >= 0 && cc + 6 <= ux.Length) { col += "c" + ux.Substring(cc + 4, 2); cc = ux.IndexOf("&COL", cc + 4); }   // nested collections: every level
                         int ig = ux.IndexOf("&IG_"); if (ig >= 0 && ig + 6 <= ux.Length) col += "ig" + ux.Substring(ig + 4, 2);
                         if (i >= nDesc && !col.StartsWith("ig")) col = "x" + col;
                         hidFp.Add(col + "=" + x.Hid.Fp);
