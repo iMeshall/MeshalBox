@@ -3,7 +3,8 @@
     "MeshalBox profiles: one click selects the programs a kind of user needs (nothing installs until Install is pressed).",
     "apps: catalog ids from applications.json. gpu: program per graphics-card maker (nvidia / amd / intel), chosen from the card(s) in the PC.",
     "devices: true = also select the software of the user's own peripherals found by Device Detection (only devices with exactly one program).",
-    "glyph: Segoe Fluent icon code (hex). en/ar: name. desc/descAr: one line under the name."
+    "glyph: Segoe Fluent icon code (hex). en/ar: name. desc/descAr: one line under the name.",
+    "icon: the drawing on the tile - a side-list category key (Gaming, Development, Design...) or a 24x24 line path (Tabler Icons, MIT)."
   ],
   "profiles": [
     {
@@ -11,6 +12,7 @@
       "en": "Gamer",
       "ar": "قيمر",
       "glyph": "E7FC",
+      "icon": "Gaming",
       "desc": "Brave, WinRAR, Steam, Discord, your graphics card's app, the runtimes games need, and the software for your own mouse, keyboard and headset.",
       "descAr": "بريف ووينرار وستيم وديسكورد وبرنامج كرت الشاشة والـ Runtimes التي تحتاجها الألعاب، وبرامج ماوسك وكيبوردك وسماعتك.",
       "apps": [
@@ -46,6 +48,7 @@
       "en": "Streamer & Creator",
       "ar": "ستريمر وصانع محتوى",
       "glyph": "E714",
+      "icon": "M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4 M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8",
       "desc": "Stream, record and edit: OBS, audio mixer, Twitch chat, screenshots and video editing.",
       "descAr": "للبث والتسجيل والمونتاج: OBS ومكسر الصوت وشات تويتش والتصوير وتعديل الفيديو.",
       "apps": [
@@ -63,6 +66,7 @@
       "en": "Developer",
       "ar": "مبرمج",
       "glyph": "E943",
+      "icon": "Development",
       "desc": "VS Code, Git, GitHub Desktop, Node.js, Python, Windows Terminal, PowerShell 7 and Postman.",
       "descAr": "VS Code وGit وGitHub Desktop وNode.js وPython وWindows Terminal وPowerShell 7 وPostman.",
       "apps": [
@@ -82,6 +86,7 @@
       "en": "New PC essentials",
       "ar": "أساسيات الجهاز الجديد",
       "glyph": "E80F",
+      "icon": "M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10 M7 20h10 M9 16v4 M15 16v4",
       "desc": "What every new PC needs: 7-Zip, VLC, Everything search, PowerToys and the common runtimes.",
       "descAr": "ما يحتاجه كل جهاز جديد: 7-Zip وVLC والبحث السريع Everything وPowerToys والـ Runtimes الأساسية.",
       "apps": [
@@ -101,6 +106,7 @@
       "en": "PC health check",
       "ar": "فحص صحة الجهاز",
       "glyph": "E9D9",
+      "icon": "M3 12h4l3 8l4 -16l3 8h4",
       "desc": "For a new or used PC: hardware info, temperatures, disk health and speed, stress test and internet speed.",
       "descAr": "لجهاز جديد أو مستعمل: معلومات القطع والحرارة وصحة وسرعة الهارد واختبار الثبات وسرعة الإنترنت.",
       "apps": [
@@ -116,27 +122,11 @@
       ]
     },
     {
-      "id": "office",
-      "en": "Student & Office",
-      "ar": "طالب ومكتب",
-      "glyph": "E8A5",
-      "desc": "Documents, PDFs, notes, online classes and meetings, cloud storage and translation.",
-      "descAr": "المستندات وملفات PDF والملاحظات والمحاضرات والاجتماعات والتخزين السحابي والترجمة.",
-      "apps": [
-        "TheDocumentFoundation.LibreOffice",
-        "SumatraPDF.SumatraPDF",
-        "Obsidian.Obsidian",
-        "Zoom.Zoom",
-        "Microsoft.Teams",
-        "Google.GoogleDrive",
-        "DeepL.DeepL"
-      ]
-    },
-    {
       "id": "designer",
       "en": "Designer",
       "ar": "مصمم",
       "glyph": "E790",
+      "icon": "Design",
       "desc": "Photo editing, drawing, vector design, 3D and video editing.",
       "descAr": "تعديل الصور والرسم والتصميم المتجهي والـ 3D ومونتاج الفيديو.",
       "apps": [
