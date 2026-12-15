@@ -3069,6 +3069,10 @@
       "ar": "ميدل",
       "category": "Gaming",
       "domain": "medal.tv",
+      "source": "direct",
+      "url": "https://install.medal.tv/",
+      "file": "MedalSetup.exe",
+      "dir": "MedalSetup",
       "desc": "Record and share your best gaming clips with one hotkey.",
       "descAr": "سجّل أفضل لقطات ألعابك وشاركها بزر واحد."
     },
