@@ -2620,6 +2620,7 @@ $Strings = @{
         ck_space      = 'Free space'
         ck_reboot     = 'Pending restart'
         ck_sig        = 'File signature'
+        ck_crash      = 'Crashes recorded by Windows'
         p_missing_t   = 'The file does not exist'
         p_missing_d   = 'It points to a file that was deleted or moved: {0}. Install the program again.'
         p_badfile_t   = 'The file is damaged'
@@ -2653,6 +2654,40 @@ $Strings = @{
         ok_sig        = 'Signed by {0}'
         ok_nosig      = 'Not signed (normal for some programs)'
         ok_motwdl     = 'Marked as downloaded (normal for setup files)'
+        ck_deps       = 'Libraries it needs'
+        ck_netrt      = '.NET it needs'
+        ok_deps       = 'All present'
+        ok_netrt      = 'Installed'
+        ok_netrt_no   = 'Not needed'
+        p_vcpp_t      = 'Microsoft Visual C++ is missing'
+        p_vcpp_d      = 'Files this program needs to run are not on this PC.'
+        p_dx_t        = 'DirectX is missing'
+        p_dx_d        = 'Older DirectX parts this program needs are not installed.'
+        p_dotnet_t    = '{0} is missing'
+        p_dotnet_d    = 'This program is built on it and cannot run without it.'
+        p_shader_t    = 'The graphics cache may be damaged'
+        p_shader_d    = 'It crashed recently inside the graphics driver.'
+        p_ac_t        = 'The anti-cheat service is turned off'
+        p_ac_d        = 'The game cannot run without it.'
+        p_steamv_t    = 'Game files may be missing or damaged'
+        p_steamv_d    = 'Steam can check them and download only what is broken.'
+        p_install_f   = 'Install'
+        p_shader_f    = 'Clear the cache'
+        p_ac_f        = 'Turn it on'
+        p_steamv_f    = 'Verify with Steam'
+        fx_vcpp       = 'Install Microsoft Visual C++ Redistributable ({0}) with WinGet.'
+        fx_dx         = 'Install the DirectX End-User Runtime with WinGet.'
+        fx_dotnet     = 'Install {0} with WinGet.'
+        fx_shader     = 'Delete the graphics shader cache (DirectX, NVIDIA, AMD, Intel). Windows and the driver build it again.'
+        fx_ac         = 'Set {0} to start when needed and start it.'
+        fx_steamv     = 'Ask Steam to verify the game files (Steam shows the progress).'
+        rpInstalling  = 'Installing...'
+        rpSentSteam   = 'Sent to Steam'
+        rpWaitInstall = 'Wait for the current installation to finish first.'
+        rpReanalyse   = '{0} closed right after it started. MeshalBox checked it again with what just happened.'
+        rpSelfLnk     = 'This is the MeshalBox shortcut itself: it runs the MeshalBox launcher, there is no program in it to check.'
+        rpHostLnk     = 'This shortcut does not open a program: it runs a command through {0}, so there is no program to check.'
+        rpAliasFile   = 'This is a Windows app alias (a link to an app from the Microsoft Store), not the program itself.'
         fx_motw       = 'Remove the "downloaded from the internet" mark from {0} file(s).'
         fx_acl        = 'Remove only the DENY entries (Everyone, Users, Administrators, your account) from: {0}. No new rights are given.'
         fx_proc       = 'Close {0} (the copy without a window).'
@@ -3057,6 +3092,7 @@ $Strings = @{
         ck_space      = 'المساحة الفارغة'
         ck_reboot     = 'إعادة تشغيل معلّقة'
         ck_sig        = 'توقيع الملف'
+        ck_crash      = 'الانهيارات المسجلة في ويندوز'
         p_missing_t   = 'الملف غير موجود'
         p_missing_d   = 'يشير إلى ملف محذوف أو منقول: {0}. أعد تثبيت البرنامج.'
         p_badfile_t   = 'الملف تالف'
@@ -3090,6 +3126,40 @@ $Strings = @{
         ok_sig        = 'موقّع من {0}'
         ok_nosig      = 'غير موقّع (طبيعي لبعض البرامج)'
         ok_motwdl     = 'عليه علامة التنزيل (طبيعي لملفات التثبيت)'
+        ck_deps       = 'المكتبات التي يحتاجها'
+        ck_netrt      = '.NET الذي يحتاجه'
+        ok_deps       = 'كلها موجودة'
+        ok_netrt      = 'مثبت'
+        ok_netrt_no   = 'لا يحتاجه'
+        p_vcpp_t      = 'ينقصه Microsoft Visual C++'
+        p_vcpp_d      = 'ملفات يحتاجها البرنامج ليعمل غير موجودة على جهازك.'
+        p_dx_t        = 'ينقصه DirectX'
+        p_dx_d        = 'أجزاء قديمة من DirectX يحتاجها البرنامج غير مثبتة.'
+        p_dotnet_t    = 'ينقصه {0}'
+        p_dotnet_d    = 'البرنامج مبني عليه ولا يعمل بدونه.'
+        p_shader_t    = 'ذاكرة الرسوميات المؤقتة قد تكون تالفة'
+        p_shader_d    = 'انهار مؤخراً داخل تعريف كرت الشاشة.'
+        p_ac_t        = 'خدمة مكافح الغش معطّلة'
+        p_ac_d        = 'اللعبة لا تعمل بدونها.'
+        p_steamv_t    = 'ملفات اللعبة قد تكون ناقصة أو تالفة'
+        p_steamv_d    = 'يفحصها Steam ويحمّل التالف منها فقط.'
+        p_install_f   = 'تثبيت'
+        p_shader_f    = 'مسح الذاكرة المؤقتة'
+        p_ac_f        = 'تفعيل الخدمة'
+        p_steamv_f    = 'تحقق عبر Steam'
+        fx_vcpp       = 'تثبيت Microsoft Visual C++ Redistributable ({0}) عبر WinGet.'
+        fx_dx         = 'تثبيت DirectX End-User Runtime عبر WinGet.'
+        fx_dotnet     = 'تثبيت {0} عبر WinGet.'
+        fx_shader     = 'حذف ذاكرة الرسوميات المؤقتة (DirectX وNVIDIA وAMD وIntel). يعيد ويندوز والتعريف بناءها تلقائياً.'
+        fx_ac         = 'ضبط {0} ليعمل عند الحاجة وتشغيله.'
+        fx_steamv     = 'طلب التحقق من ملفات اللعبة من Steam (يظهر التقدم في Steam).'
+        rpInstalling  = 'جارٍ التثبيت...'
+        rpSentSteam   = 'أُرسل إلى Steam'
+        rpWaitInstall = 'انتظر حتى ينتهي التثبيت الحالي أولاً.'
+        rpReanalyse   = '{0} أُغلق مباشرة بعد تشغيله. أعاد MeshalBox فحصه بناءً على ما حدث.'
+        rpSelfLnk     = 'هذا اختصار MeshalBox نفسه: يشغّل مشغّل MeshalBox، ولا يوجد فيه برنامج لفحصه.'
+        rpHostLnk     = 'هذا الاختصار لا يفتح برنامجاً، بل يشغّل أمراً عبر {0}، فلا يوجد برنامج لفحصه.'
+        rpAliasFile   = 'هذا اسم مستعار من ويندوز (رابط لتطبيق من متجر مايكروسوفت)، وليس البرنامج نفسه.'
         fx_motw       = 'إزالة علامة "نُزّل من الإنترنت" من {0} ملف.'
         fx_acl        = 'إزالة إدخالات المنع (DENY) فقط (Everyone وUsers وAdministrators وحسابك) من: {0}. لا تُعطى أي صلاحيات جديدة.'
         fx_proc       = 'إغلاق {0} (النسخة التي بدون نافذة).'
@@ -4475,6 +4545,9 @@ Add-BootMark 'settings + paths'
                     BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="16,14,14,12">
               <Grid>
               <!-- glass: a soft light-to-clear sheen over the card, a shiny top edge, and a glow in the logo's colour in the corner -->
+              <Border Margin="-16,-14,-14,-12" CornerRadius="13" Background="{DynamicResource FindGlow}" IsHitTestVisible="False" Visibility="Collapsed">
+                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Border.Style>
+              </Border>
               <Border x:Name="glow" Margin="-16,-14,-14,-12" CornerRadius="13" Opacity="0.13" IsHitTestVisible="False">
                 <Border.Background>
                   <RadialGradientBrush Center="0,0" GradientOrigin="0,0" RadiusX="1.2" RadiusY="0.75">
@@ -4501,6 +4574,7 @@ Add-BootMark 'settings + paths'
                         <Style TargetType="Border">
                           <Style.Triggers>
                             <DataTrigger Binding="{Binding HasIcon}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            <DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                           </Style.Triggers>
                         </Style>
                       </Border.Style>
@@ -4519,9 +4593,16 @@ Add-BootMark 'settings + paths'
                              HorizontalAlignment="Center" VerticalAlignment="Center"
                              RenderOptions.BitmapScalingMode="HighQuality"/>
                     </Border>
+                    <!-- "Device not listed?": a glass tile in the theme colour with a search icon -->
+                    <Border CornerRadius="12" Background="{DynamicResource FindTileBg}" BorderBrush="{DynamicResource FindTileEdge}" BorderThickness="1" Visibility="Collapsed">
+                      <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                      <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
                   </Grid>
                   <Border x:Name="tick" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                           BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <!-- the search cards are not picked for install: no tick circle -->
+                    <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
                     <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
                   </Border>
                 </Grid>
@@ -4574,10 +4655,11 @@ Add-BootMark 'settings + paths'
                   <TextBlock Grid.Column="0" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5"
                              VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   <StackPanel Grid.Column="2">
-                    <Border CornerRadius="9" Padding="0,2" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" MaxWidth="110">
+                    <Border CornerRadius="9" Padding="0,2" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Border.Style>
                       <Style TargetType="Border">
                         <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="MaxWidth" Value="110"/>
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_queued"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_installing"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard Name="pulseCI"><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.55" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="pulseCI"/></DataTrigger.ExitActions></DataTrigger>
@@ -4590,11 +4672,17 @@ Add-BootMark 'settings + paths'
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_cancelled"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
                           <!-- "Choose your model" / "Find your device": a small button in the theme colour, in place of the status -->
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_pickmodel"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Padding" Value="11,4"/></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_findany"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Padding" Value="11,4"/></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_pickmodel"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Padding" Value="12,5"/><Setter Property="MaxWidth" Value="180"/><Setter Property="Cursor" Value="Hand"/></DataTrigger>
+                          <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding StatusKey}" Value="st_pickmodel"/><Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Background" Value="{DynamicResource FindPillHover}"/></MultiDataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_findany"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Padding" Value="12,5"/><Setter Property="MaxWidth" Value="180"/><Setter Property="Cursor" Value="Hand"/></DataTrigger>
+                          <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding StatusKey}" Value="st_findany"/><Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Background" Value="{DynamicResource FindPillHover}"/></MultiDataTrigger>
                         </Style.Triggers>
                       </Style>
                     </Border.Style>
+                    <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource OnAccent}" Visibility="Collapsed">
+                      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding StatusKey}" Value="st_findany"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding StatusKey}" Value="st_pickmodel"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
                     <TextBlock Text="{Binding Status}" FontSize="12.5" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis">
                       <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -4615,6 +4703,7 @@ Add-BootMark 'settings + paths'
                         </Style>
                       </TextBlock.Style>
                     </TextBlock>
+                    </StackPanel>
                   </Border>
                   </StackPanel>
                 </Grid>
@@ -4940,6 +5029,7 @@ Add-BootMark 'settings + paths'
                 <TextBlock Grid.Column="3" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center"/>
                 <Border x:Name="tick" Grid.Column="4" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                         BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" VerticalAlignment="Center">
+                  <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
                   <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
                 </Border>
               </Grid>
@@ -6259,6 +6349,19 @@ function Set-Theme {
             $window.Resources[$gp[0]] = $glb
         }
         Set-ThemeColor 'CardShine' $sh $anim
+        # "Device not listed?" card: tile, corner glow and button hover in the theme colour
+        $fa = ([string]$pal.Accent).TrimStart('#'); if ($fa.Length -eq 8) { $fa = $fa.Substring(2) }
+        if ($Name -eq 'dark') { $tA = '1F'; $eA2 = '55'; $gA2 = '40' } else { $tA = '1A'; $eA2 = '59'; $gA2 = '33' }
+        $window.Resources['FindTileBg'] = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj ('#' + $tA + $fa)))
+        $window.Resources['FindTileEdge'] = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj ('#' + $eA2 + $fa)))
+        $lum = 0.299 * [Convert]::ToInt32($fa.Substring(0, 2), 16) + 0.587 * [Convert]::ToInt32($fa.Substring(2, 2), 16) + 0.114 * [Convert]::ToInt32($fa.Substring(4, 2), 16)
+        if ($lum -gt 190) { $fh = Get-Mix ('#' + $fa) '#000000' 0.14 } else { $fh = Get-Mix ('#' + $fa) '#FFFFFF' 0.2 }   # a very light theme colour gets a little darker instead
+        $window.Resources['FindPillHover'] = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj $fh))
+        $rg = New-Object System.Windows.Media.RadialGradientBrush
+        $rg.Center = New-Object System.Windows.Point(1, 0); $rg.GradientOrigin = $rg.Center; $rg.RadiusX = 1.2; $rg.RadiusY = 0.75
+        $rg.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#' + $gA2 + $fa)), 0)))
+        $rg.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $fa)), 1)))
+        $rg.Freeze(); $window.Resources['FindGlow'] = $rg
     } catch { Write-DebugLog ('Card glass colours: ' + $_.Exception.Message) }
     # side list: icons in the theme colour, set in engraved tiles
     try {
@@ -8600,6 +8703,7 @@ function Apply-Language {
 
     Update-Selection
     Step-Detail 'selection'
+    Update-RepairLanguage   # App Repair: its texts and any shown results follow the new language
     Save-Settings
     Step-Detail 'save settings'
     End-Detail 'language'
@@ -15251,11 +15355,77 @@ function Save-MakerPickChoice {
 # a pending restart, the file's signature.
 # ==================================================================================================================
 $script:RepairWorker = {
-    param($sync, $path, $kind, $userSid)
+    param($sync, $path, $kind, $userSid, $appId)
     $ErrorActionPreference = 'Stop'
-    $add = { param($id, $ok, $data) [void]$sync.Items.Add([pscustomobject]@{ Id = $id; Ok = [bool]$ok; Data = $data }) }
+    $add = { param($id, $ok, $data, $hidden) [void]$sync.Items.Add([pscustomobject]@{ Id = $id; Ok = [bool]$ok; Data = $data; Hidden = [bool]$hidden }) }
+    # ---- phase 2 helpers (from MeshalFix's Game Doctor): the libraries a program imports, read from its own file
+    function RvaToOff($secs, [uint32]$rva) {
+        foreach ($s in $secs) { if (($rva -ge $s.VA) -and ($rva -lt ($s.VA + $s.VS))) { return [int64]([int64]$rva - [int64]$s.VA + [int64]$s.Raw) } }
+        return [int64]-1
+    }
+    function Get-PEImports([string]$File) {
+        $res = @{ Machine = 0; Imports = @(); Error = '' }
+        $fs = $null
+        try {
+            $fs = [IO.File]::Open($File, 'Open', 'Read', 'ReadWrite')
+            $br = New-Object IO.BinaryReader($fs)
+            if ($fs.Length -lt 512) { $res.Error = 'file too small'; return $res }
+            if ($br.ReadUInt16() -ne 0x5A4D) { $res.Error = 'not a PE file'; return $res }
+            [void]$fs.Seek(0x3C, 'Begin'); $pe = $br.ReadInt32(); [void]$fs.Seek($pe, 'Begin')
+            if ($br.ReadUInt32() -ne 0x4550) { $res.Error = 'bad PE signature'; return $res }
+            $machine = $br.ReadUInt16(); $nsec = $br.ReadUInt16()
+            [void]$fs.Seek(12, 'Current'); $optSize = $br.ReadUInt16(); [void]$fs.Seek(2, 'Current')
+            $optStart = $fs.Position; $magic = $br.ReadUInt16()
+            $ddOff = 96; if ($magic -eq 0x20B) { $ddOff = 112 }
+            [void]$fs.Seek($optStart + $ddOff + 8, 'Begin'); $impRva = $br.ReadUInt32()
+            $res.Machine = $machine
+            if ($impRva -eq 0) { return $res }
+            [void]$fs.Seek($optStart + $optSize, 'Begin')
+            $secs = @()
+            for ($i = 0; $i -lt $nsec; $i++) {
+                [void]$br.ReadBytes(8)
+                $vsize = $br.ReadUInt32(); $va = $br.ReadUInt32(); $rawsz = $br.ReadUInt32(); $rawptr = $br.ReadUInt32()
+                [void]$br.ReadBytes(16)
+                $secs += [pscustomobject]@{ VA = [int64]$va; VS = [int64]([math]::Max([int64]$vsize, [int64]$rawsz)); Raw = [int64]$rawptr }
+            }
+            $off = RvaToOff $secs $impRva
+            if ($off -lt 0) { $res.Error = 'import table not mapped'; return $res }
+            $names = @()
+            for ($k = 0; $k -lt 512; $k++) {
+                [void]$fs.Seek($off + 20 * $k, 'Begin'); $d = $br.ReadBytes(20)
+                if ($d.Length -lt 20) { break }
+                $nameRva = [BitConverter]::ToUInt32($d, 12); if ($nameRva -eq 0) { break }
+                $no = RvaToOff $secs $nameRva; if ($no -lt 0) { continue }
+                [void]$fs.Seek($no, 'Begin')
+                $sb = New-Object Text.StringBuilder
+                for ($c = 0; $c -lt 256; $c++) { $ch = $fs.ReadByte(); if ($ch -le 0) { break }; [void]$sb.Append([char]$ch) }
+                $names += $sb.ToString()
+            }
+            $res.Imports = $names
+        } catch { $res.Error = $_.Exception.Message }
+        finally { if ($fs) { $fs.Dispose() } }
+        return $res
+    }
+    function Get-DllClass([string]$n) {
+        $l = $n.ToLower()
+        if ($l -match '^(d3dx9_\d+|d3dx10(_\d+)?|d3dx11_\d+|d3dcompiler_(3\d|4[0-3])|xinput1_[12]|xaudio2_[0-7]|x3daudio1_[0-7]|xactengine\d+_\d+|xapofx1_\d+)\.dll$') { return 'DirectX' }
+        if ($l -match '^(vcruntime\d+(_\d+)?|msvcp\d+(_\d+)?|msvcr1[0-2]\d|vcomp\d+|concrt\d+)\.dll$') { return 'VC++' }
+        return 'Other'
+    }
+    # the fixes found from the evidence (shown to the person); the evidence itself is kept only for the report
+    $fix = [ordered]@{}
+    $arch = 'x64'
+    if (-not $appId) {
+        # a Steam game started by its own file or a .lnk: its App ID from the library it sits in
+        if ($path -match '(?i)^(.*)\\steamapps\\common\\([^\\]+)\\') {
+            $libR = $Matches[1]; $gdir = $Matches[2]
+            foreach ($acf in @(Get-ChildItem -LiteralPath (Join-Path $libR 'steamapps') -Filter 'appmanifest_*.acf' -File -ErrorAction SilentlyContinue)) {
+                try { $tx = [IO.File]::ReadAllText($acf.FullName); $mi = [regex]::Match($tx, '"installdir"\s+"([^"]+)"'); if ($mi.Success -and ($mi.Groups[1].Value -eq $gdir)) { $ma = [regex]::Match($tx, '"appid"\s+"(\d+)"'); if ($ma.Success) { $appId = $ma.Groups[1].Value; break } } } catch { }
+            }
+        }
+    }
     $ids = @('file', 'motw', 'acl')
-    if ($kind -eq 'program') { $ids += 'proc' } else { $ids += 'msi' }
+    if ($kind -eq 'program') { $ids += @('proc', 'deps', 'netrt', 'crash') } else { $ids += 'msi' }
     $ids += 'space'
     if ($kind -eq 'setup') { $ids += 'reboot' }
     $ids += 'sig'
@@ -15325,6 +15495,84 @@ $script:RepairWorker = {
                 $svc = Get-Service -Name msiserver
                 & $add 'msi' ([string]$svc.StartType -ne 'Disabled') @{ StartType = [string]$svc.StartType }
             }
+            elseif ($id -eq 'deps') {
+                # libraries the program imports that exist nowhere Windows would look: VC++ / DirectX -> install them;
+                # anything else in a Steam game -> Steam's own file check; otherwise only in the report
+                $pe = Get-PEImports $path
+                if ($pe.Machine -eq 0x14C) { $arch = 'x86' } elseif ($pe.Machine -eq 0xAA64) { $arch = 'arm64' }
+                if ($pe.Error -or ($pe.Imports.Count -eq 0)) { & $add 'deps' $true @{ Err = $(if ($pe.Error) { $pe.Error } else { 'no import table' }) } }
+                else {
+                    $sys = Join-Path $env:SystemRoot 'System32'
+                    if ([Environment]::Is64BitOperatingSystem -and ($pe.Machine -eq 0x14C)) { $sys = Join-Path $env:SystemRoot 'SysWOW64' }
+                    $dirs = @((Split-Path $path -Parent), $sys, $env:SystemRoot) + @(([string]$env:PATH).Split(';') | Where-Object { $_ })
+                    $skip = '(?i)^(api-ms-.*|ext-ms-.*|gdiplus\.dll|(msvc[pr]|mfc|atl|vcomp)(80|90)u?\.dll)$'
+                    $missing = @()
+                    foreach ($n in @($pe.Imports | Select-Object -Unique)) {
+                        if ($n -match $skip) { continue }
+                        $found = $false
+                        foreach ($d in $dirs) { try { if (Test-Path -LiteralPath (Join-Path $d $n)) { $found = $true; break } } catch { } }
+                        if (-not $found) { $missing += $n }
+                    }
+                    foreach ($m in $missing) {
+                        $cl = Get-DllClass $m
+                        if ($cl -eq 'VC++') { if (-not $fix.Contains('vcpp')) { $fix['vcpp'] = @{ Archs = @(); Dlls = @() } }; if ($fix['vcpp'].Archs -notcontains $arch) { $fix['vcpp'].Archs += $arch }; $fix['vcpp'].Dlls += $m }
+                        elseif ($cl -eq 'DirectX') { if (-not $fix.Contains('dx')) { $fix['dx'] = @{ Dlls = @() } }; $fix['dx'].Dlls += $m }
+                        elseif ($appId -and (-not $fix.Contains('steamv'))) { $fix['steamv'] = @{ AppId = $appId; Why = ('missing ' + $m) } }
+                    }
+                    if ($missing.Count -eq 0) { & $add 'deps' $true @{ Count = $pe.Imports.Count } } else { & $add 'deps' $true @{ Missing = $missing } $true }
+                }
+            }
+            elseif ($id -eq 'netrt') {
+                # a .NET (Core / 5+) program says in <name>.runtimeconfig.json which runtime it needs
+                $rc = [IO.Path]::Combine((Split-Path $path -Parent), ([IO.Path]::GetFileNameWithoutExtension($path) + '.runtimeconfig.json'))
+                if (-not (Test-Path -LiteralPath $rc)) { & $add 'netrt' $true @{ NotNeeded = $true } }
+                else {
+                    $j = Get-Content -LiteralPath $rc -Raw | ConvertFrom-Json
+                    $fws = @(); if ($j.runtimeOptions.framework) { $fws += $j.runtimeOptions.framework }; if ($j.runtimeOptions.frameworks) { $fws += @($j.runtimeOptions.frameworks) }
+                    $pf = $env:ProgramFiles; if ($arch -eq 'x86') { $pf = ${env:ProgramFiles(x86)} }
+                    $okAll = $true
+                    foreach ($fw in $fws) {
+                        $nm = [string]$fw.name; $mj = ([string]$fw.version -split '\.')[0]
+                        if ((-not $nm) -or (-not $mj)) { continue }
+                        $have = @(Get-ChildItem -LiteralPath (Join-Path $pf ('dotnet\shared\' + $nm)) -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like ($mj + '.*') }).Count -gt 0
+                        if (-not $have) {
+                            $okAll = $false
+                            $wg = $(if ($nm -eq 'Microsoft.WindowsDesktop.App') { 'Microsoft.DotNet.DesktopRuntime.' + $mj } elseif ($nm -eq 'Microsoft.AspNetCore.App') { 'Microsoft.DotNet.AspNetCore.' + $mj } else { 'Microsoft.DotNet.Runtime.' + $mj })
+                            $label = $(if ($nm -eq 'Microsoft.WindowsDesktop.App') { '.NET Desktop Runtime ' + $mj } elseif ($nm -eq 'Microsoft.AspNetCore.App') { 'ASP.NET Core Runtime ' + $mj } else { '.NET Runtime ' + $mj })
+                            if (-not $fix.Contains('dotnet')) { $fix['dotnet'] = @{ Items = @() } }
+                            $fix['dotnet'].Items += @{ Wg = $wg; Label = $label; Arch = $arch }
+                        }
+                    }
+                    if ($okAll) { & $add 'netrt' $true @{ Have = $true } } else { & $add 'netrt' $true @{ Missing = $true } $true }
+                }
+            }
+            elseif ($id -eq 'crash') {
+                # the program's crashes recorded by Windows (last 14 days) point to the fix; they are not shown themselves
+                $exeName = [IO.Path]::GetFileName($path).ToLower()
+                $ev = @()
+                try { $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000; StartTime = (Get-Date).AddDays(-14) } -MaxEvents 400 -ErrorAction Stop) } catch { $ev = @() }
+                $mine = @()
+                foreach ($e in $ev) {
+                    $pp = $e.Properties; if ($pp.Count -lt 7) { continue }
+                    $app = ([string]$pp[0].Value).ToLower(); $ep = ''; if ($pp.Count -gt 10) { $ep = [string]$pp[10].Value }
+                    if (($app -eq $exeName) -or ($ep -and ($ep -ieq $path))) { $mine += [pscustomobject]@{ Time = $e.TimeCreated; Module = ([string]$pp[3].Value).ToLower(); Code = ([string]$pp[6].Value).ToLower().Replace('0x', '') } }
+                }
+                $net = $false
+                try { $nev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime'; Id = 1026; StartTime = (Get-Date).AddDays(-14) } -MaxEvents 100 -ErrorAction Stop); foreach ($x in $nev) { if (([string]$x.Message) -match [regex]::Escape($exeName)) { $net = $true; break } } } catch { }
+                $acSvc = @()
+                foreach ($c in $mine) {
+                    $md = $c.Module; $cd = $c.Code.PadLeft(8, '0')
+                    if (($cd -eq 'c0000135') -or ($cd -eq 'c000007b') -or ($md -match '^(vcruntime|msvcp|msvcr1)\d')) { if (-not $fix.Contains('vcpp')) { $fix['vcpp'] = @{ Archs = @(); Dlls = @() } }; if ($fix['vcpp'].Archs -notcontains $arch) { $fix['vcpp'].Archs += $arch } }
+                    if (($md -match '^(nvwgf2um|nvoglv|nvd3dum|nvlddmkm|atidxx|atiumd|amdxx|amdvlk|atio6axx|aticfx|igd|ig9|igxel|igc|d3d1[12]|dxgi|d3dcompiler)') -or ($cd -match '^887a000[567]$')) { $fix['shader'] = @{ } }
+                    if ($md -match '(easyanticheat|^eac|beclient|battleye|^vgk|equ8)') {
+                        foreach ($sn in @('EasyAntiCheat', 'EasyAntiCheat_EOS', 'BEService', 'vgc')) { try { $sv = Get-Service -Name $sn -ErrorAction Stop; if (([string]$sv.StartType -eq 'Disabled') -and ($acSvc -notcontains $sn)) { $acSvc += $sn } } catch { } }
+                    }
+                }
+                if ($acSvc.Count -gt 0) { $fix['ac'] = @{ Services = $acSvc } }
+                if ($appId -and ($mine.Count -gt 0) -and (-not $fix.Contains('steamv'))) { $fix['steamv'] = @{ AppId = $appId; Why = 'recent crashes' } }
+                $lines = @($mine | Select-Object -First 8 | ForEach-Object { $_.Time.ToString('yyyy-MM-dd HH:mm') + ' ' + $_.Module + ' 0x' + $_.Code })
+                & $add 'crash' $true @{ Crashes = $mine.Count; Recent = $lines; DotNet = $net; SteamAppId = [string]$appId } $true
+            }
             elseif ($id -eq 'space') {
                 $min = [long]::MaxValue; $minDrv = ''
                 foreach ($dl in @(([System.IO.Path]::GetPathRoot($path)), ($env:SystemDrive + '\')) | Select-Object -Unique) {
@@ -15345,6 +15593,7 @@ $script:RepairWorker = {
         if ($stop) { break }
         Start-Sleep -Milliseconds 110            # a short pause per step, so the person can follow what is being checked
     }
+    foreach ($k in @($fix.Keys)) { & $add $k $false $fix[$k] }
     $sync.Step = $sync.Total
     $sync.Done = $true
 }
@@ -15394,6 +15643,24 @@ function Set-RepairTexts {
         $window.FindName('rpBack').Content = [string]$t.rpBack
         if (-not $script:Rp) { Set-RepairStep 1 }
     } catch { }
+}
+# language changed: refresh the App Repair texts, and redraw shown results in the new language (fixed cards stay fixed)
+function Update-RepairLanguage {
+    try {
+        Set-RepairTexts
+        $rp = $script:Rp; if (-not $rp) { return }
+        $t = $script:T
+        if ($rp.Job) { $window.FindName('rpNow').Text = [string]$t.rpAnalyzing; return }   # the next poll writes the step text again
+        if (-not $rp.Items) { return }
+        $nP = @($rp.Items | Where-Object { (-not $_.Ok) -and (-not $_.Hidden) }).Count
+        if ($nP -gt 0) { $window.FindName('rpNow').Text = ($t.rpFound -f $nP) } else { $window.FindName('rpNow').Text = ($t.rpNone -f $rp.Name) }
+        $anim = $script:AnimOn; $script:AnimOn = $false   # no entrance motion for a redraw
+        try {
+            Show-RepairResults
+            foreach ($k in @($rp.Fixed.Keys)) { Set-RepairCardState ([string]$k) 'done' }
+            foreach ($k in @($rp.Busy.Keys)) { if (-not $rp.Fixed.ContainsKey($k)) { Set-RepairCardState ([string]$k) 'busy' } }
+        } finally { $script:AnimOn = $anim }
+    } catch { Write-DebugLog ('Update-RepairLanguage: ' + $_.Exception.Message) }
 }
 # the three steps beside the drop zone: done ones turn green, the current one takes the theme colour
 function Set-RepairStep([int]$N) {
@@ -15493,9 +15760,9 @@ function Resolve-RepairGameUrl([string]$File) {
             $mm = [regex]::Match([System.IO.File]::ReadAllText($acf), '"installdir"\s+"([^"]+)"')
             if (-not $mm.Success) { continue }
             $dir = Join-Path $lib ('steamapps\common\' + $mm.Groups[1].Value)
-            if (($ico -match '(?i)\.exe$') -and (Test-Path -LiteralPath $ico) -and $ico.StartsWith($dir, [StringComparison]::OrdinalIgnoreCase)) { return @{ Exe = $ico; Store = 'Steam' } }
+            if (($ico -match '(?i)\.exe$') -and (Test-Path -LiteralPath $ico) -and $ico.StartsWith($dir, [StringComparison]::OrdinalIgnoreCase)) { return @{ Exe = $ico; Store = 'Steam'; AppId = $id } }
             $exe = Find-RepairMainExe $dir
-            if ($exe) { return @{ Exe = $exe; Store = 'Steam' } }
+            if ($exe) { return @{ Exe = $exe; Store = 'Steam'; AppId = $id } }
         }
         return $null
     }
@@ -15534,12 +15801,19 @@ function Start-RepairAnalysis([string]$File) {
     $t = $script:T
     if ($script:Rp -and $script:Rp.Job -and (-not $script:Rp.Job.Sync.Done)) { Show-Notice -Kind info -Text $t.rpBusy; return }
     $ext = [System.IO.Path]::GetExtension($File).ToLowerInvariant()
-    $target = $File; $launch = $File; $kind = 'program'; $typeText = [string]$t.rpTypeProgram
+    $target = $File; $launch = $File; $kind = 'program'; $typeText = [string]$t.rpTypeProgram; $appId0 = ''
     if ($ext -eq '.lnk') {
         # a shortcut: the program it opens is analysed (Store apps and web links have no program file to look at)
-        $tp = ''
-        try { $sh = New-Object -ComObject WScript.Shell; $lk = $sh.CreateShortcut($File); $tp = [string]$lk.TargetPath } catch { }
+        $tp = ''; $targs = ''
+        try { $sh = New-Object -ComObject WScript.Shell; $lk = $sh.CreateShortcut($File); $tp = [string]$lk.TargetPath; $targs = [string]$lk.Arguments } catch { }
         if ((-not $tp) -or ($tp -notmatch '(?i)\.(exe|msi)$')) { Show-Notice -Kind warn -Text $t.rpStoreLnk; return }
+        $hostM = [regex]::Match($tp, '(?i)[\\/](wt|powershell|pwsh|cmd|wscript|cscript|mshta|rundll32|explorer|conhost)\.exe$')
+        if ($hostM.Success) {
+            if ($targs -match '(?i)MeshalBox') { Show-Notice -Kind info -Text $t.rpSelfLnk }
+            else { Show-Notice -Kind info -Text ($t.rpHostLnk -f ($hostM.Groups[1].Value + '.exe')) }
+            Write-Log ('App Repair: ' + $File + ' runs a command through ' + $tp + ' - nothing to check')
+            return
+        }
         $target = $tp; $typeText = [string]$t.rpTypeLnk
         if ($tp -match '(?i)\.msi$') { $kind = 'setup' }
     }
@@ -15547,7 +15821,7 @@ function Start-RepairAnalysis([string]$File) {
         # an internet shortcut: Steam / Epic games (and launchers whose icon is the game itself) are traced to the game's program
         $g = $null; try { $g = Resolve-RepairGameUrl $File } catch { Write-DebugLog ('App Repair .url: ' + $_.Exception.Message) }
         if (-not $g) { Show-Notice -Kind warn -Text $t.rpStoreLnk; return }
-        $target = [string]$g.Exe; $typeText = ($t.rpTypeGame -f [string]$g.Store)
+        $target = [string]$g.Exe; $typeText = ($t.rpTypeGame -f [string]$g.Store); $appId0 = [string]$g.AppId
     }
     elseif ($ext -eq '.msi') { $kind = 'setup'; $typeText = [string]$t.rpTypeSetup }
     elseif ($ext -eq '.exe') {
@@ -15556,6 +15830,10 @@ function Start-RepairAnalysis([string]$File) {
     }
     else { Show-Notice -Kind warn -Text $t.rpBadType; return }
 
+    try {
+        $tfi = Get-Item -LiteralPath $target -Force -ErrorAction Stop
+        if ((($tfi.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) -and ($target -match '(?i)\\Microsoft\\WindowsApps\\')) { Show-Notice -Kind info -Text $t.rpAliasFile; Write-Log ('App Repair: ' + $target + ' is an app alias - nothing to check'); return }
+    } catch { }
     $window.FindName('rpDrop').Tag = 'busy'
     $window.FindName('rpBusy').Visibility = 'Visible'; $window.FindName('rpDoneBtns').Visibility = 'Collapsed'
     $window.FindName('rpResults').Children.Clear(); $window.FindName('rpResults').Visibility = 'Collapsed'
@@ -15572,8 +15850,8 @@ function Start-RepairAnalysis([string]$File) {
     $sid = ''; try { $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value } catch { }
     $sync = [hashtable]::Synchronized(@{ Done = $false; Step = 0; Total = 1; Ids = @(); Items = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) })
     $rs = Get-WarmRunspace; $ps = [powershell]::Create(); $ps.Runspace = $rs
-    [void]$ps.AddScript($script:RepairWorker).AddArgument($sync).AddArgument($target).AddArgument($kind).AddArgument($sid)
-    $script:Rp = @{ File = $File; Target = $target; Launch = $File; Kind = $kind; Name = $nm; Job = @{ Sync = $sync; Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke() }; Fixed = @{} }
+    [void]$ps.AddScript($script:RepairWorker).AddArgument($sync).AddArgument($target).AddArgument($kind).AddArgument($sid).AddArgument([string]$appId0)
+    $script:Rp = @{ File = $File; Target = $target; Launch = $File; Kind = $kind; Name = $nm; Job = @{ Sync = $sync; Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke() }; Fixed = @{}; Busy = @{} }
     Write-Log ('App Repair: analysing ' + $File + $(if ($target -ne $File) { ' -> ' + $target } else { '' }) + ' (' + $kind + ')')
     if (-not $script:RpTimer) {
         $script:RpTimer = New-Object System.Windows.Threading.DispatcherTimer; $script:RpTimer.Interval = [TimeSpan]::FromMilliseconds(100)
@@ -15598,7 +15876,7 @@ function Step-RepairAnalysis {
             try { $j.Ps.Dispose(); $j.Rs.Dispose() } catch { }
             $rp.Items = @($sy.Items.ToArray()); $rp.Job = $null
             $script:RpBarTo = 100.0; Set-RpBar 100.0
-            $nP = @($rp.Items | Where-Object { -not $_.Ok }).Count
+            $nP = @($rp.Items | Where-Object { (-not $_.Ok) -and (-not $_.Hidden) }).Count
             if ($nP -gt 0) { $window.FindName('rpNow').Text = ($t.rpFound -f $nP) } else { $window.FindName('rpNow').Text = ($t.rpNone -f $rp.Name) }
             $window.FindName('rpDoneBtns').Visibility = 'Visible'
             Start-RpEnter ($window.FindName('rpDoneBtns')) 80 8
@@ -15645,6 +15923,14 @@ function Get-RepairText($it) {
             if ($it.Ok) { return @([string]$t.ck_reboot, [string]$t.ok_reboot, '', '') }
             return @([string]$t.p_reboot_t, [string]$t.p_reboot_d, '', [string][char]0xE777)
         }
+        'deps' { return @([string]$t.ck_deps, [string]$t.ok_deps, '', '') }
+        'netrt' { if ($d.NotNeeded) { return @([string]$t.ck_netrt, [string]$t.ok_netrt_no, '', '') }; return @([string]$t.ck_netrt, [string]$t.ok_netrt, '', '') }
+        'vcpp' { return @([string]$t.p_vcpp_t, [string]$t.p_vcpp_d, [string]$t.p_install_f, [string][char]0xE7B8) }
+        'dx' { return @([string]$t.p_dx_t, [string]$t.p_dx_d, [string]$t.p_install_f, [string][char]0xE7B8) }
+        'dotnet' { return @(($t.p_dotnet_t -f ((@($d.Items) | ForEach-Object { [string]$_.Label }) -join ' + ')), [string]$t.p_dotnet_d, [string]$t.p_install_f, [string][char]0xE7B8) }
+        'shader' { return @([string]$t.p_shader_t, [string]$t.p_shader_d, [string]$t.p_shader_f, [string][char]0xE7F8) }
+        'ac' { return @([string]$t.p_ac_t, [string]$t.p_ac_d, [string]$t.p_ac_f, [string][char]0xEA18) }
+        'steamv' { return @([string]$t.p_steamv_t, [string]$t.p_steamv_d, [string]$t.p_steamv_f, [string][char]0xE895) }
         'sig' {
             if ($it.Ok) { if ([string]$d.Status -eq 'Valid' -and $d.Signer) { return @([string]$t.ck_sig, ($t.ok_sig -f [string]$d.Signer), '', '') }; return @([string]$t.ck_sig, [string]$t.ok_nosig, '', '') }
             return @([string]$t.p_sig_t, ($t.p_sig_d -f [string]$d.Status), '', [string][char]0xEA18)
@@ -15666,7 +15952,7 @@ function Show-RepairResults {
     $rp = $script:Rp; if (-not $rp) { return }
     $t = $script:T
     $host0 = $window.FindName('rpResults'); $host0.Children.Clear()
-    $probs = @($rp.Items | Where-Object { -not $_.Ok }); $oks = @($rp.Items | Where-Object { $_.Ok })
+    $probs = @($rp.Items | Where-Object { (-not $_.Ok) -and (-not $_.Hidden) }); $oks = @($rp.Items | Where-Object { $_.Ok -and (-not $_.Hidden) })
     $rp.Cards = @{}
     $mkText = { param([string]$txt, [double]$size, [string]$res, [bool]$bold) $x = New-Object System.Windows.Controls.TextBlock; $x.Text = $txt; $x.FontSize = $size; $x.TextWrapping = 'Wrap'; $x.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $res); if ($bold) { $x.FontWeight = 'SemiBold' }; return $x }
     if ($probs.Count -eq 0) {
@@ -15753,8 +16039,24 @@ function Get-RepairFixText([string]$Id) {
         'acl' { return ($t.fx_acl -f (@($d.Paths) -join '  ·  ')) }
         'proc' { return ($t.fx_proc -f [string]$d.Name) }
         'msi' { return [string]$t.fx_msi }
+        'vcpp' { return ($t.fx_vcpp -f (@($d.Archs) -join ' + ')) }
+        'dx' { return [string]$t.fx_dx }
+        'dotnet' { return ($t.fx_dotnet -f ((@($d.Items) | ForEach-Object { [string]$_.Label }) -join ' + ')) }
+        'shader' { return [string]$t.fx_shader }
+        'ac' { return ($t.fx_ac -f (@($d.Services) -join ', ')) }
+        'steamv' { return [string]$t.fx_steamv }
     }
     return ''
+}
+# the WinGet packages a fix installs (installed in the background, one after another)
+function Get-RepairWingetPkgs([string]$Id) {
+    $it = @($script:Rp.Items | Where-Object { $_.Id -eq $Id })[0]; $d = $it.Data
+    switch ($Id) {
+        'vcpp' { return @(@($d.Archs) | ForEach-Object { $a = $(if ($_ -eq 'x86') { 'x86' } elseif ($_ -eq 'arm64') { 'arm64' } else { 'x64' }); @{ Id = ('Microsoft.VCRedist.2015+.' + $a); Arch = '' } }) }
+        'dx' { return @(@{ Id = 'Microsoft.DirectX'; Arch = '' }) }
+        'dotnet' { return @(@($d.Items) | ForEach-Object { @{ Id = [string]$_.Wg; Arch = $(if ([string]$_.Arch -eq 'x86') { 'x86' } else { '' }) } }) }
+    }
+    return @()
 }
 function Invoke-RepairFixOne([string]$Id) {
     $it = @($script:Rp.Items | Where-Object { $_.Id -eq $Id })[0]; $d = $it.Data
@@ -15779,15 +16081,56 @@ function Invoke-RepairFixOne([string]$Id) {
             return $true
         }
         'space' { Start-Process 'ms-settings:storagesense'; return $false }
+        'shader' {
+            # only cache files: every folder is emptied, files in use are skipped
+            $dirs = @((Join-Path $env:LOCALAPPDATA 'D3DSCache'), (Join-Path $env:LOCALAPPDATA 'NVIDIA\DXCache'), (Join-Path $env:LOCALAPPDATA 'NVIDIA\GLCache'),
+                (Join-Path $env:LOCALAPPDATA 'AMD\DxCache'), (Join-Path $env:LOCALAPPDATA 'AMD\DxcCache'), (Join-Path $env:LOCALAPPDATA 'AMD\VkCache'), (Join-Path $env:LOCALAPPDATA 'Intel\ShaderCache'))
+            foreach ($dd in $dirs) { if (Test-Path -LiteralPath $dd) { Get-ChildItem -LiteralPath $dd -Force -ErrorAction SilentlyContinue | ForEach-Object { try { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction Stop } catch { } } } }
+            return $true
+        }
+        'ac' { foreach ($sn in @($d.Services)) { Set-Service -Name $sn -StartupType Manual -ErrorAction Stop; try { Start-Service -Name $sn -ErrorAction Stop } catch { } }; return $true }
+        'steamv' { Start-Process -FilePath ('steam://validate/' + [string]$d.AppId); return $true }
     }
     return $false
+}
+# the card of a problem: "Fixed" (or another word, e.g. "Sent to Steam"), a busy text while it installs, or back to its button
+function Set-RepairCardState([string]$Id, [string]$State, [string]$Text = '') {
+    $rp = $script:Rp; if (-not $rp) { return }
+    $c = $rp.Cards[$Id]; if (-not $c) { return }
+    $t = $script:T
+    foreach ($ch in @($c.Row.Children)) {
+        if ([System.Windows.Controls.Grid]::GetColumn($ch) -eq 2) {
+            if ($State -eq 'restore') { $ch.Visibility = 'Visible'; if ($ch -is [System.Windows.Controls.Button]) { continue } else { $c.Row.Children.Remove($ch) } }
+            elseif ($ch -is [System.Windows.Controls.Button]) { $ch.Visibility = 'Collapsed' }
+            else { $c.Row.Children.Remove($ch) }
+        }
+    }
+    if ($State -eq 'restore') { return }
+    $tb = New-Object System.Windows.Controls.TextBlock; $tb.FontSize = 12.5; $tb.VerticalAlignment = 'Center'; $tb.Margin = New-Object System.Windows.Thickness(12, 0, 0, 0)
+    [System.Windows.Controls.Grid]::SetColumn($tb, 2)
+    if ($State -eq 'busy') {
+        $tb.Text = [string]$t.rpInstalling; $tb.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2')
+    } else {
+        $tb.Text = ([string][char]0x2713 + ' ' + $(if ($Text) { $Text } else { [string]$t.rpFixed })); $tb.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'StOkFg')
+        $c.Bg.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'StOkBg')
+        $c.Icon.Text = [string][char]0xE930; $c.Icon.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'StOkFg')
+        Start-RpPop $c.Icon
+    }
+    [void]$c.Row.Children.Add($tb); Start-RpPop $tb
+}
+function Update-RepairDoneStep {
+    $rp = $script:Rp; if (-not $rp) { return }
+    $left = @($rp.Items | Where-Object { (-not $_.Ok) -and (-not $_.Hidden) -and (Get-RepairText $_)[2] -and (-not $rp.Fixed.ContainsKey([string]$_.Id)) -and ([string]$_.Id -ne 'space') })
+    if ($left.Count -eq 0) { Set-RepairStep 4 }
 }
 function Invoke-RepairFix([string[]]$Ids) {
     $rp = $script:Rp; if (-not $rp) { return }
     $t = $script:T
-    $todo = @($Ids | Where-Object { -not $rp.Fixed.ContainsKey($_) })
+    $todo = @($Ids | Where-Object { (-not $rp.Fixed.ContainsKey($_)) -and (-not $rp.Busy.ContainsKey($_)) })
     if ($todo.Count -eq 0) { return }
     if (($todo.Count -eq 1) -and ($todo[0] -eq 'space')) { [void](Invoke-RepairFixOne 'space'); return }   # only opens Windows' storage settings
+    $wgIds = @($todo | Where-Object { @('vcpp', 'dx', 'dotnet') -contains $_ })
+    if (($wgIds.Count -gt 0) -and ($script:Busy -or $script:RpWg)) { Show-Notice -Kind warn -Text $t.rpWaitInstall; return }
     $lines = @($todo | Where-Object { $_ -ne 'space' } | ForEach-Object { [string][char]0x2022 + ' ' + (Get-RepairFixText $_) })
     $title = $(if ($todo.Count -eq 1) { ($t.rpConfirmTitle -f (Get-RepairText (@($rp.Items | Where-Object { $_.Id -eq $todo[0] })[0]))[0]) } else { [string]$t.rpFixAll })
     $r = Show-Dialog -Title $title -Message ([string]$t.rpConfirmBody + "`n`n" + ($lines -join "`n")) -Buttons @(
@@ -15796,32 +16139,76 @@ function Invoke-RepairFix([string[]]$Ids) {
     if ($r -ne 'go') { return }
     $window.Cursor = [System.Windows.Input.Cursors]::Wait
     try {
-        foreach ($id in $todo) {
+        foreach ($id in @($todo | Where-Object { $wgIds -notcontains $_ })) {
             $ok = $false; $err = ''
             try { $ok = Invoke-RepairFixOne $id } catch { $err = $_.Exception.Message }
             if ($ok) {
                 $rp.Fixed[$id] = $true
                 Write-Log ('App Repair: fixed ' + $id)
-                $c = $rp.Cards[$id]
-                if ($c) {
-                    $c.Bg.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'StOkBg')
-                    $c.Icon.Text = [string][char]0xE930; $c.Icon.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'StOkFg')
-                    foreach ($ch in @($c.Row.Children)) {
-                        if ($ch -is [System.Windows.Controls.Button]) {
-                            $done = New-Object System.Windows.Controls.TextBlock; $done.Text = ([string][char]0x2713 + ' ' + [string]$t.rpFixed); $done.FontSize = 12.5; $done.VerticalAlignment = 'Center'; $done.Margin = New-Object System.Windows.Thickness(12, 0, 0, 0)
-                            $done.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'StOkFg')
-                            [System.Windows.Controls.Grid]::SetColumn($done, 2)
-                            $c.Row.Children.Remove($ch); [void]$c.Row.Children.Add($done); Start-RpPop $done; Start-RpPop $c.Icon; break
-                        }
-                    }
-                }
+                Set-RepairCardState $id 'done' $(if ($id -eq 'steamv') { [string]$t.rpSentSteam } else { '' })
             }
             elseif ($err) { Write-Log ('App Repair: ' + $id + ' - ' + $err); Show-Notice -Kind err -Text ($t.rpFixFail -f $err) }
         }
-        # every problem that has a fix is fixed: the last step turns green too
-        $left = @($rp.Items | Where-Object { (-not $_.Ok) -and (Get-RepairText $_)[2] -and (-not $rp.Fixed.ContainsKey([string]$_.Id)) -and ([string]$_.Id -ne 'space') })
-        if ($left.Count -eq 0) { Set-RepairStep 4 }
     } finally { $window.Cursor = $null }
+    if ($wgIds.Count -gt 0) { Start-RepairWingetFix $wgIds }
+    Update-RepairDoneStep
+}
+
+# VC++ / DirectX / .NET: installed with WinGet in the background, one package after another; each card shows "Installing..."
+# and then "Fixed" (or goes back to its button with the reason in a notice)
+$script:RepairWgWorker = {
+    param($sync, $wingetPath, $jobs)
+    foreach ($j in $jobs) {
+        $code = 0; $out = ''
+        foreach ($pk in @($j.Pkgs)) {
+            $a = @('install', '--id', [string]$pk.Id, '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity', '--source', 'winget')
+            if ($pk.Arch) { $a += @('--architecture', [string]$pk.Arch) }
+            try { $o = & $wingetPath @a 2>&1 | Out-String; $c = $LASTEXITCODE } catch { $o = $_.Exception.Message; $c = -1 }
+            # 0 = installed; already installed / nothing newer = fine as well
+            if (@(0, -1978335189, -1978335135, -1978335212) -notcontains [int]$c) { $code = [int]$c; $out = $o }
+        }
+        $sync.Results[[string]$j.Id] = @{ Code = $code; Out = $out }
+    }
+    $sync.Done = $true
+}
+function Start-RepairWingetFix([string[]]$Ids) {
+    $rp = $script:Rp; if (-not $rp) { return }
+    $wg = Get-WingetPath
+    if (-not $wg) { Show-WingetMissing; return }
+    $jobs = @()
+    foreach ($id in $Ids) { $jobs += @{ Id = $id; Pkgs = @(Get-RepairWingetPkgs $id) }; $rp.Busy[$id] = $true; Set-RepairCardState $id 'busy'; Write-Log ('App Repair: installing for ' + $id + ': ' + ((@(Get-RepairWingetPkgs $id) | ForEach-Object { $_.Id }) -join ', ')) }
+    $sync = [hashtable]::Synchronized(@{ Done = $false; Results = [hashtable]::Synchronized(@{}) })
+    $rs = Get-WarmRunspace; $ps = [powershell]::Create(); $ps.Runspace = $rs
+    [void]$ps.AddScript($script:RepairWgWorker).AddArgument($sync).AddArgument([string]$wg).AddArgument($jobs)
+    $script:RpWg = @{ Sync = $sync; Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke(); Rp = $rp; Seen = @{} }
+    if (-not $script:RpWgTimer) {
+        $script:RpWgTimer = New-Object System.Windows.Threading.DispatcherTimer; $script:RpWgTimer.Interval = [TimeSpan]::FromMilliseconds(400)
+        $script:RpWgTimer.Add_Tick({ Step-RepairWingetFix })
+    }
+    $script:RpWgTimer.Start()
+}
+function Step-RepairWingetFix {
+    $j = $script:RpWg; if (-not $j) { $script:RpWgTimer.Stop(); return }
+    $sy = $j.Sync; $t = $script:T
+    foreach ($k in @($sy.Results.Keys)) {
+        if ($j.Seen.ContainsKey($k)) { continue }
+        $j.Seen[$k] = $true
+        $res = $sy.Results[$k]; $j.Rp.Busy.Remove($k)
+        if ($script:Rp -ne $j.Rp) { continue }                       # the person moved on to another file meanwhile
+        if ([int]$res.Code -eq 0) { $j.Rp.Fixed[$k] = $true; Write-Log ('App Repair: fixed ' + $k); Set-RepairCardState $k 'done' }
+        else {
+            Write-Log ('App Repair: ' + $k + ' - winget exit ' + $res.Code + ' ' + (([string]$res.Out) -replace '\s+', ' ').Trim())
+            Set-RepairCardState $k 'restore'
+            Show-Notice -Kind err -Text ($t.rpFixFail -f ('WinGet ' + $res.Code))
+        }
+    }
+    if ($sy.Done) {
+        $script:RpWgTimer.Stop()
+        try { $j.Ps.EndInvoke($j.Handle) } catch { }
+        try { $j.Ps.Dispose(); $j.Rs.Dispose() } catch { }
+        $script:RpWg = $null
+        Update-RepairDoneStep
+    }
 }
 
 # "Try to open it": a program starts as the normal user (through Explorer, not as administrator) and is watched for a few
@@ -15831,7 +16218,7 @@ function Start-RepairTryOpen {
     try {
         if ($rp.Kind -eq 'setup') { Start-Process -FilePath $rp.Target; return }
         Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $rp.Launch + '"')
-        $script:RpOpen = @{ Seen = $false; Ticks = 0; Target = [string]$rp.Target; Name = [string]$rp.Name }
+        $script:RpOpen = @{ Seen = $false; Ticks = 0; Target = [string]$rp.Target; Name = [string]$rp.Name; File = [string]$rp.File }
         if (-not $script:RpOpenTimer) {
             $script:RpOpenTimer = New-Object System.Windows.Threading.DispatcherTimer; $script:RpOpenTimer.Interval = [TimeSpan]::FromMilliseconds(500)
             $script:RpOpenTimer.Add_Tick({
@@ -15841,8 +16228,21 @@ function Start-RepairTryOpen {
                     if ($alive) { $o.Seen = $true }
                     if (($o.Seen -and (-not $alive)) -or ($o.Ticks -ge 16)) {
                         $script:RpOpenTimer.Stop(); $script:RpOpen = $null
-                        if ($alive) { Show-Notice -Kind ok -Text ($script:T.rpOpenOk -f $o.Name) } else { Show-Notice -Kind warn -Text ($script:T.rpOpenClosed -f $o.Name) }
                         Write-Log ('App Repair: try to open ' + $o.Target + ' -> ' + $(if ($alive) { 'running' } else { 'not running' }))
+                        if ($alive) { Show-Notice -Kind ok -Text ($script:T.rpOpenOk -f $o.Name) }
+                        else {
+                            # it closed: Windows has just written why (crash log), so the same program is checked again
+                            # a moment later and any fix that this new evidence points to appears in the list
+                            $script:RpReFile = $o.File; $script:RpReName = $o.Name
+                            if (-not $script:RpReTimer) {
+                                $script:RpReTimer = New-Object System.Windows.Threading.DispatcherTimer; $script:RpReTimer.Interval = [TimeSpan]::FromMilliseconds(1800)
+                                $script:RpReTimer.Add_Tick({
+                                        $script:RpReTimer.Stop()
+                                        try { if ($script:Rp -and ([string]$script:Rp.File -eq [string]$script:RpReFile) -and (-not $script:Rp.Job)) { Start-RepairAnalysis $script:RpReFile; Show-Notice -Kind info -Text ($script:T.rpReanalyse -f $script:RpReName) } } catch { }
+                                    })
+                            }
+                            $script:RpReTimer.Start()
+                        }
                     }
                 })
         }
