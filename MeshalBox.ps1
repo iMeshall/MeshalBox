@@ -3606,7 +3606,7 @@ Add-BootMark 'settings + paths'
           </Grid>
           <TextBlock x:Name="scanTitle" Margin="0,22,0,0" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
           <TextBlock x:Name="scanSub" Margin="0,4,0,0" FontSize="12.5" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center"/>
-          <Border Margin="0,16,0,0" Width="220" Height="4" CornerRadius="2" Background="{DynamicResource BadgeBg2}" ClipToBounds="True" HorizontalAlignment="Center">
+          <Border x:Name="scanTrack" Margin="0,16,0,0" Width="220" Height="4" CornerRadius="2" Background="{DynamicResource BadgeBg2}" ClipToBounds="True" HorizontalAlignment="Center">
             <Border x:Name="scanBar" Width="80" Height="4" CornerRadius="2" Background="{DynamicResource Accent}" HorizontalAlignment="Left"/>
           </Border>
           <TextBlock x:Name="scanStatus" Margin="0,10,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
@@ -3814,7 +3814,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'palGrid', 'thPrev', 'thPrevGlow', 'thPrevSide', 'thPrevSel', 'thPrevL1', 'thPrevL2', 'thPrevL3', 'thPrevL4', 'thPrevCards', 'thName', 'thSub', 'thPill', 'thPillTxt', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
-foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'icWg', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'icWg', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -12927,11 +12927,9 @@ $script:ScanHideTimer.Add_Tick({
 function Reset-ScanPanel {
     $script:scanPanel.Visibility = 'Collapsed'
     $script:scanPanel.Opacity = 1.0
-    try {
-        foreach ($el in @($script:scanPanel.Children[0], $script:scanBar.Parent)) {
-            $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null); $el.Opacity = 1.0
-        }
-    } catch { }
+    foreach ($el in @($script:scanPanel.Children[0], $script:scanTrack, $script:scanBar)) {
+        try { $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null); $el.Opacity = 1.0 } catch { }
+    }
 }
 
 function Start-DeviceScan {
@@ -12981,12 +12979,13 @@ $script:OutroTimer.Add_Tick({ $script:OutroTimer.Stop(); Start-OutroMatching })
 function Start-RadarOutro {
     try { $script:scanStatus.Text = [string]$script:T.scanMatching } catch { }
     if (-not $script:AnimOn) { Start-OutroMatching; return }
-    try {
-        foreach ($el in @($script:scanPanel.Children[0], $script:scanBar.Parent)) {
+    # the radar and the bar fade out together (each by name: one failing must not leave the other behind)
+    foreach ($el in @($script:scanPanel.Children[0], $script:scanTrack, $script:scanBar)) {
+        try {
             $el.Opacity = 0.0
             $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 1.0 0.0 180))
-        }
-    } catch { }
+        } catch { Write-DebugLog ('Radar fade-out: ' + $_.Exception.Message) }
+    }
     $script:OutroTimer.Start()
 }
 function Start-OutroMatching {
