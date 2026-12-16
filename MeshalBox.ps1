@@ -9030,6 +9030,24 @@ $worker = {
                 return $null
             }
 
+            # a file that is still gzip-compressed (the server compressed it on the way and it was not unpacked: Overwolf)
+            # is unpacked here first, so what is checked below is the real installer
+            try {
+                $gzHead = New-Object byte[] 2
+                $fsG = [System.IO.File]::OpenRead($part)
+                try { [void]$fsG.Read($gzHead, 0, 2) } finally { $fsG.Close() }
+                if (($gzHead[0] -eq 0x1F) -and ($gzHead[1] -eq 0x8B)) {
+                    $gzOut = $part + '.unz'
+                    $inG = [System.IO.File]::OpenRead($part)
+                    try {
+                        $gz = New-Object System.IO.Compression.GZipStream($inG, [System.IO.Compression.CompressionMode]::Decompress)
+                        $outG = [System.IO.File]::Create($gzOut)
+                        try { $gz.CopyTo($outG) } finally { $outG.Close(); $gz.Close() }
+                    } finally { $inG.Close() }
+                    Move-Item -LiteralPath $gzOut -Destination $part -Force
+                    $q.Enqueue("log|$id|The download came gzip-compressed - unpacked it ($((Get-Item -LiteralPath $part).Length) bytes).")
+                }
+            } catch { $q.Enqueue("log|$id|Could not unpack the compressed download: $($_.Exception.Message)") }
             # must really be a Windows program (MZ header) and not an error page
             $valid = $false
             try {
@@ -9053,7 +9071,8 @@ $worker = {
                     $head = ''
                     $fsH = [System.IO.File]::OpenRead($part)
                     try { $nb = [int][Math]::Min(160, $fsH.Length); $bh = New-Object byte[] $nb; [void]$fsH.Read($bh, 0, $nb); $head = ([System.Text.Encoding]::UTF8.GetString($bh) -replace '[^\x20-\x7E]', ' ' -replace '\s+', ' ').Trim() } finally { $fsH.Close() }
-                    $dlInfo = " ($len bytes, type '$dlType', from $dlFrom, starts with: $head)"
+                    $hex = (@($bh | Select-Object -First 4 | ForEach-Object { $_.ToString('X2') }) -join ' ')
+                    $dlInfo = " ($len bytes, type '$dlType', from $dlFrom, first bytes $hex, starts with: $head)"
                 } catch { }
                 Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
                 $q.Enqueue("log|$id|The downloaded file is not a valid installer$dlInfo.")
