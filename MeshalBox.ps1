@@ -2494,6 +2494,26 @@ $Strings = @{
         mpName        = '{0} {1} - choose your model'
         mpDesc        = 'Windows reports only the maker of this device ({0}), not its model. Click to list the {0} models and pick yours: MeshalBox remembers your choice for this device.'
         mpNotice      = 'Pick your {0} model in the list and install it. MeshalBox will remember it for this device next time.'
+        st_pickmodel  = 'Choose your model'
+        pkUnkName     = 'Unknown {0}'
+        pkUnkDesc     = 'MeshalBox could not recognise this {0} by itself. Click to choose your model: MeshalBox remembers it for this device.'
+        pkUnkDescSug  = 'MeshalBox could not recognise this {0} by itself. It may be {1}. Click to choose your model.'
+        pkAnyName     = 'Device not listed?'
+        pkAnyDesc     = 'Search for the model of your mouse, keyboard or headset.'
+        st_findany    = 'Find your device'
+        pkTitleDev    = 'What is your device model?'
+        pkSubDev      = '{0} - type it as written on the label or the box.'
+        pkTitleAny    = 'Find your device'
+        pkSubAny      = 'Type the brand or the model.'
+        pkSug         = 'Suggestions'
+        pkPh          = 'Type your device model... e.g. K617'
+        pkNone        = 'No model with this name.'
+        pkMore        = 'Type at least 2 letters.'
+        pkCancel      = 'Cancel'
+        pkAdded       = '{0} was added. Select it and press Install.'
+        pkKindKbd     = 'keyboard'
+        pkKindMouse   = 'mouse'
+        pkKindAudio   = 'headset'
         mpLearned     = 'Remembered: this device is your {0}.'
         refreshTip    = 'Rescan this PC'
         preview       = 'Preview'
@@ -2800,6 +2820,26 @@ $Strings = @{
         mpName        = '{1} {0} - اختر موديلك'
         mpDesc        = 'ويندوز يذكر شركة هذا الجهاز فقط ({0}) بدون الموديل. اضغط لعرض موديلات {0} واختر موديلك: MeshalBox يتذكر اختيارك لهذا الجهاز.'
         mpNotice      = 'اختر موديل {0} من القائمة وثبّته. MeshalBox سيتذكره لهذا الجهاز في المرة القادمة.'
+        st_pickmodel  = 'حدّد موديلك'
+        pkUnkName     = '{0} غير معروف'
+        pkUnkDesc     = 'لم يتعرّف MeshalBox على هذا ال{0} تلقائياً. اضغط لتحديد موديلك: MeshalBox يتذكره لهذا الجهاز.'
+        pkUnkDescSug  = 'لم يتعرّف MeshalBox على هذا ال{0} تلقائياً. قد يكون {1}. اضغط لتحديد موديلك.'
+        pkAnyName     = 'جهازك غير موجود؟'
+        pkAnyDesc     = 'ابحث عن موديل الماوس أو الكيبورد أو السماعة.'
+        st_findany    = 'ابحث عن جهازك'
+        pkTitleDev    = 'ما موديل جهازك؟'
+        pkSubDev      = '{0} - اكتبه كما هو على الملصق أو العلبة.'
+        pkTitleAny    = 'ابحث عن جهازك'
+        pkSubAny      = 'اكتب اسم الشركة أو الموديل.'
+        pkSug         = 'اقتراحات'
+        pkPh          = 'اكتب موديل جهازك... مثال: K617'
+        pkNone        = 'لا يوجد موديل بهذا الاسم.'
+        pkMore        = 'اكتب حرفين على الأقل.'
+        pkCancel      = 'إلغاء'
+        pkAdded       = 'أُضيف {0}. حدّده ثم اضغط تثبيت.'
+        pkKindKbd     = 'كيبورد'
+        pkKindMouse   = 'ماوس'
+        pkKindAudio   = 'سماعة'
         mpLearned     = 'تم الحفظ: هذا الجهاز هو {0}.'
         refreshTip    = 'إعادة فحص الجهاز'
         preview       = 'معاينة'
@@ -4238,6 +4278,9 @@ Add-BootMark 'settings + paths'
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_cancelled"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
+                          <!-- "Choose your model" / "Find your device": a small button in the theme colour, in place of the status -->
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_pickmodel"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Padding" Value="11,4"/></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_findany"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Padding" Value="11,4"/></DataTrigger>
                         </Style.Triggers>
                       </Style>
                     </Border.Style>
@@ -4255,6 +4298,8 @@ Add-BootMark 'settings + paths'
                             <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
                             <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Foreground" Value="{DynamicResource StErrFg}"/></DataTrigger>
                             <DataTrigger Binding="{Binding StatusKey}" Value="st_cancelled"><Setter Property="Foreground" Value="{DynamicResource StWarnFg}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding StatusKey}" Value="st_pickmodel"><Setter Property="Foreground" Value="{DynamicResource OnAccent}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding StatusKey}" Value="st_findany"><Setter Property="Foreground" Value="{DynamicResource OnAccent}"/></DataTrigger>
                           </Style.Triggers>
                         </Style>
                       </TextBlock.Style>
@@ -7155,7 +7200,7 @@ function Set-WgCardText {
 }
 
 function Update-WgCardTexts {
-    foreach ($a in $script:Apps) { if ($a.IsWinget) { Set-WgCardText $a } elseif ($a.IsVendor) { Set-VendorCardText $a } elseif ($a.IsDiscovered -or $a.IsDiscovery) { Set-DiscCardText $a } elseif ($a.Source -eq 'makerpick') { Set-MakerPickText $a } }
+    foreach ($a in $script:Apps) { if ($a.IsWinget) { Set-WgCardText $a } elseif ($a.IsVendor) { Set-VendorCardText $a } elseif ($a.IsDiscovered -or $a.IsDiscovery) { Set-DiscCardText $a } elseif ($a.Source -eq 'makerpick') { Set-MakerPickText $a } elseif (($a.Source -eq 'identify') -or ($a.Source -eq 'findany')) { Set-PickCardText $a } }
     if ($script:Lang -eq 'ar') {
         $vis = @($script:CurrentList | Where-Object { $_.IsWinget })
         if ($vis.Count -gt 0) { Request-WgTranslate $vis }
@@ -7617,6 +7662,8 @@ function Refresh-Grid {
         $list.Add($a)
     }
     if ($hasQ) { foreach ($bk in $srBuckets) { $list.AddRange($bk) } }    # best matches first, catalog order inside each
+    # "Device not listed?" is always the last card of Device Detection
+    if ($cat -eq 'MyPeripherals') { for ($fi = $list.Count - 1; $fi -ge 0; $fi--) { if ($list[$fi].Source -eq 'findany') { $fa0 = $list[$fi]; $list.RemoveAt($fi); $list.Add($fa0); break } } }
     # Universal search: whatever WinGet knows is listed after the catalog results, in every normal category
     # The catalog comes first: when it already has the app, WinGet results wait behind the "More from WinGet" button;
     # when the catalog has nothing for this text, WinGet results are shown at once.
@@ -7653,7 +7700,7 @@ function Refresh-Grid {
         elseif ($script:Lang -eq 'ar') { Set-CatCount ('{0} من {1}' -f $shownN, $catTotal) }
         else { Set-CatCount ('{0} of {1} apps' -f $shownN, $catTotal) }
     }
-    elseif ($cat -eq 'MyPeripherals') { Set-CatCount ($script:T.devSummary -f $script:DevFound, $list.Count) }
+    elseif ($cat -eq 'MyPeripherals') { $nPk = 0; foreach ($x0 in $list) { if ($x0.Source -ne 'findany') { $nPk++ } }; Set-CatCount ($script:T.devSummary -f $script:DevFound, $nPk) }
     else { Set-CatCount (Format-Apps $list.Count) }
     Update-SearchCount ([bool]$hasQ) ([int]$shownN)
     Update-CatCountBadge
@@ -14340,7 +14387,7 @@ function Update-DetectedCount {
         # 0 until the person has opened Device Detection and its scan has finished; the real number appears only then
         if ($script:DevFirstOpen -or $script:DevBusy) { $script:CatMap['MyPeripherals'].Count = 0 }
         else {
-            $nd = 0; foreach ($a0 in $script:Apps) { if ($a0.IsDevice) { $nd++ } }
+            $nd = 0; foreach ($a0 in $script:Apps) { if ($a0.IsDevice -and ($a0.Source -ne 'findany')) { $nd++ } }
             $script:CatMap['MyPeripherals'].Count = $script:DetectedIds.Count + $nd
         }
     }
@@ -14692,6 +14739,301 @@ function Save-MakerPickChoice {
     Write-DebugLog ('learned device {0} = {1}' -f $mp.Usb, ($names -join ', '))
 }
 
+# ---- "Choose your model" for a device that MeshalBox could not recognise at all, and the "Device not listed?" card -------------
+# A keyboard / mouse / headset with no program (not even after the discovery search) keeps a card: clicking it opens a glass
+# window where the person types the model; the picked model's software card is added. A vendors.json model is remembered for
+# this exact USB id (learned-devices.json) like the maker card; a catalog program is remembered as "app|<id>".
+# The "Device not listed?" card is always the last card of Device Detection: the same window, nothing is remembered.
+function Get-PickKindWord([string]$k) {
+    $t = $script:T
+    switch ($k) { 'kbd' { return [string]$t.pkKindKbd } 'mouse' { return [string]$t.pkKindMouse } 'audio' { return [string]$t.pkKindAudio } }
+    return [string]$t.pkKindKbd
+}
+function Set-PickCardText {
+    param($a)
+    $t = $script:T; $a.CategoryName = [string]$script:T['cat_MyPeripherals']
+    if ($a.Source -eq 'findany') {
+        $a.DisplayName = [string]$t.pkAnyName; $a.Tip = [string]$t.pkAnyDesc; $a.DescEn = $a.Tip; $a.DescAr = $a.Tip
+        Set-Status $a 'st_findany'; return
+    }
+    $p = $a.VendorRef
+    $kw = Get-PickKindWord ([string]$p.Kind)
+    if ([string]$p.Label) { $a.DisplayName = [string]$p.Label } else { $a.DisplayName = ($t.pkUnkName -f $kw) }
+    $sug = @($p.Sug)
+    if ($sug.Count -gt 0) { $a.Tip = ($t.pkUnkDescSug -f $kw, [string]$sug[0].Name) } else { $a.Tip = ($t.pkUnkDesc -f $kw) }
+    $a.DescEn = $a.Tip; $a.DescAr = $a.Tip
+    Set-Status $a 'st_pickmodel'
+}
+function New-FindAnyCard {
+    $id = 'findany:device'
+    if ($script:ById.ContainsKey($id)) { return $script:ById[$id] }
+    $a = New-Object MeshalApp
+    $a.Id = $id; $a.NameEn = 'Device not listed?'; $a.NameAr = 'جهازك غير موجود؟'
+    $a.Category = 'MyPeripherals'; $a.Source = 'findany'; $a.IsDevice = $true
+    $a.Initial = '+'; $a.Color = '#475569'
+    Set-PickCardText $a
+    $script:Apps.Add($a); $script:ById[$id] = $a
+    return $a
+}
+
+# a vendors.json model or a catalog program, as one row of the search window
+function New-PickRow {
+    param($Ref, [string]$Type)
+    if ($Type -eq 'vm') {
+        $nm = [string]$Ref.Name; $sub = [string]$Ref.Maker; $mk = [string]$Ref.Maker
+        if ($Ref.Web) { $sub = $sub + '  ·  Web' }
+    } else { $nm = [string]$Ref.DisplayName; if (-not $nm) { $nm = [string]$Ref.NameEn }; $sub = 'MeshalBox'; $mk = $nm }
+    $ch = $mk.Trim(); if ($ch.Length -gt 0) { $ch = $ch.Substring(0, 1).ToUpper() } else { $ch = '?' }
+    if ($ch -notmatch '[A-Z0-9]') { $ch = '?' }
+    $sum = 0; foreach ($c in $mk.ToCharArray()) { $sum += [int]$c }
+    return [pscustomobject]@{ Name = $nm; Sub = $sub; Initial = $ch; Color = $palette[$sum % $palette.Count]; Ref = $Ref; Type = $Type }
+}
+
+# suggestions for an unknown device: models whose ids list it, and the models that fingerprints.json records name for this id
+function Get-PickSuggestions {
+    param($d)
+    $out = New-Object System.Collections.Generic.List[object]
+    if (-not $d) { return ,$out }
+    $usb = ([string]$d.Vid + ':' + [string]$d.ProdId).ToUpperInvariant()
+    $seen = @{}
+    foreach ($m in $script:VendorModels) {
+        if ((@($m.Ids) -contains $usb) -or (@($m.HintIds) -contains $usb)) {
+            $k = ([string]$m.Maker + '|' + [string]$m.Name).ToLowerInvariant()
+            if (-not $seen.ContainsKey($k)) { $seen[$k] = $true; $out.Add((New-PickRow $m 'vm')) }
+        }
+    }
+    try {
+        if ($null -eq $script:FpDbCache) {
+            $script:FpDbCache = $false
+            $dirs = @(); if ($AppsFile) { $dirs += (Split-Path -Parent $AppsFile) }; if ($PSScriptRoot) { $dirs += $PSScriptRoot }
+            foreach ($d0 in $dirs) {
+                foreach ($c in @('fingerprints.json', 'Data\fingerprints.json', '..\Data\fingerprints.json')) {
+                    $f0 = Join-Path $d0 $c
+                    if (($script:FpDbCache -eq $false) -and (Test-Path -LiteralPath $f0)) { $script:FpDbCache = (Get-Content -LiteralPath $f0 -Raw -Encoding UTF8 | ConvertFrom-Json) }
+                }
+            }
+        }
+        if ($script:FpDbCache) {
+            foreach ($r in @($script:FpDbCache.fingerprints)) {
+                if (-not ([string]$r.fingerprint).ToUpperInvariant().StartsWith($usb + '|')) { continue }
+                foreach ($ev in @($r.evidence)) {
+                    $br = Normalize-WgKey ([string]$ev.claims.brand); $mo = Normalize-WgKey ([string]$ev.claims.model)
+                    if ((-not $br) -or (-not $mo)) { continue }
+                    foreach ($m in $script:VendorModels) {
+                        if ((Normalize-WgKey ([string]$m.Maker)) -ne $br) { continue }
+                        $hit = $false; foreach ($k in @($m.Keys)) { if ($k -and (($k -eq $mo) -or $k.EndsWith($mo))) { $hit = $true; break } }
+                        if (-not $hit) { continue }
+                        $k2 = ([string]$m.Maker + '|' + [string]$m.Name).ToLowerInvariant()
+                        if (-not $seen.ContainsKey($k2)) { $seen[$k2] = $true; $out.Add((New-PickRow $m 'vm')) }
+                    }
+                }
+            }
+        }
+    } catch { Write-DebugLog ('Pick suggestions: ' + $_.Exception.Message) }
+    while ($out.Count -gt 4) { $out.RemoveAt($out.Count - 1) }
+    return ,$out
+}
+
+# the typed text: vendors.json models (maker, model and the other names of a model) and the catalog's Peripherals programs
+function Find-PickRows {
+    param([string]$Q)
+    $res = New-Object System.Collections.Generic.List[object]
+    $qn = Normalize-WgKey $Q; $qs = Normalize-SearchKey $Q
+    if (($qn.Length -lt 2) -and ($qs.Length -lt 2)) { return ,$res }
+    $b0 = New-Object System.Collections.Generic.List[object]; $b1 = New-Object System.Collections.Generic.List[object]
+    foreach ($m in $script:VendorModels) {
+        $rk = -1
+        if ($qn.Length -ge 2) {
+            foreach ($k in @($m.Keys)) { if ($k -and $k.StartsWith($qn)) { $rk = 0; break } }
+            if ($rk -lt 0) { foreach ($k in @($m.Keys)) { if ($k -and $k.Contains($qn)) { $rk = 1; break } } }
+            if ($rk -lt 0) { foreach ($vk in @($m.VKeys)) { if ($vk -and ($qn.StartsWith($vk)) -and ($qn.Length -gt $vk.Length)) { $rest = $qn.Substring($vk.Length); foreach ($k in @($m.Keys)) { if ($k -and $k.Contains($rest)) { $rk = 0; break } } }; if ($rk -ge 0) { break } } }
+            if ($rk -lt 0) { foreach ($vk in @($m.VKeys)) { if ($vk -and $vk.StartsWith($qn)) { $rk = 1; break } } }
+        }
+        if (($rk -lt 0) -and ($qs.Length -ge 2)) { foreach ($sk in @($m.SKeys)) { if ($sk -and $sk.StartsWith($qs)) { $rk = 1; break } } }
+        if ($rk -eq 0) { $b0.Add((New-PickRow $m 'vm')) } elseif ($rk -eq 1) { $b1.Add((New-PickRow $m 'vm')) }
+    }
+    foreach ($a in $script:Apps) {
+        if (($a.Category -ne 'Peripherals') -or $a.IsVendor -or $a.IsWinget -or $a.IsDevice -or $a.IsDiscovered) { continue }
+        $an = Normalize-WgKey ([string]$a.NameEn)
+        if ($qn.Length -ge 2 -and $an.Contains($qn)) { if ($an.StartsWith($qn)) { $b0.Add((New-PickRow $a 'app')) } else { $b1.Add((New-PickRow $a 'app')) } }
+    }
+    foreach ($x in $b0) { if ($res.Count -lt 40) { $res.Add($x) } }
+    foreach ($x in $b1) { if ($res.Count -lt 40) { $res.Add($x) } }
+    return ,$res
+}
+
+$script:PickDlgXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False"
+        SizeToContent="Height" Width="520" WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal" FontFamily="Segoe UI Variable Text, Segoe UI">
+  <!-- the same glass window as the other dialogs: far + near shadow, glass layer, light top edge -->
+  <Border x:Name="dRoot" Margin="30,22,30,42" RenderTransformOrigin="0.5,0.5">
+    <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
+    <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.55" BlurRadius="36" ShadowDepth="12" Direction="270"/></Border.Effect>
+   <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="14">
+   <Grid>
+    <Border CornerRadius="13" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+    <Border CornerRadius="13" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+    <StackPanel Margin="24,22,24,18">
+      <TextBlock x:Name="pkTitle" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+      <TextBlock x:Name="pkSub" Margin="0,6,0,0" FontSize="13" Foreground="{DynamicResource TextSec2}" TextWrapping="Wrap"/>
+      <StackPanel x:Name="pkSugBox" Visibility="Collapsed">
+        <TextBlock x:Name="pkSugTitle" Margin="0,14,0,6" FontSize="12" Foreground="{DynamicResource TextMuted}"/>
+        <WrapPanel x:Name="pkSugPanel"/>
+      </StackPanel>
+      <!-- the search box: glass like the cards -->
+      <Grid Margin="0,14,0,0" Height="42">
+        <Border CornerRadius="10" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
+        <Border Margin="1" CornerRadius="9" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+        <Border Margin="1" CornerRadius="9" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+        <Grid Margin="12,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+          <TextBlock x:Name="pkPh" Grid.Column="1" Margin="10,0,0,0" FontSize="13.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBox x:Name="pkQ" Grid.Column="1" Margin="6,0,0,0" FontSize="13.5" Background="Transparent" BorderThickness="0" VerticalContentAlignment="Center"
+                   Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}" FocusVisualStyle="{x:Null}"/>
+        </Grid>
+      </Grid>
+      <TextBlock x:Name="pkEmpty" Margin="4,10,0,0" FontSize="12.5" Foreground="{DynamicResource TextMuted}" Visibility="Collapsed"/>
+      <ScrollViewer x:Name="pkScroll" Margin="0,8,0,0" MaxHeight="280" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+        <ItemsControl x:Name="pkList" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Tag="{Binding}" Cursor="Hand" FocusVisualStyle="{x:Null}" HorizontalContentAlignment="Stretch" Margin="0,1">
+                <Button.Template>
+                  <ControlTemplate TargetType="Button">
+                    <Border x:Name="h" CornerRadius="9" Padding="8,6" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                      <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="h" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
+                      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="h" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Button.Template>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Border Width="30" Height="30" CornerRadius="8" Background="{Binding Color}">
+                    <TextBlock Text="{Binding Initial}" Foreground="White" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="12,0,8,0" VerticalAlignment="Center" FontSize="13.5"
+                             Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="2" Text="{Binding Sub}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextMuted}"/>
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <StackPanel x:Name="pkButtons" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0"/>
+    </StackPanel>
+   </Grid>
+   </Border>
+  </Border>
+</Window>
+'@
+
+function Update-PickList {
+    $st = $script:PickState; if (-not $st) { return }
+    $d = $st.Dlg; $q = [string]$d.FindName('pkQ').Text
+    $d.FindName('pkPh').Visibility = $(if ($q.Length -gt 0) { 'Collapsed' } else { 'Visible' })
+    $emp = $d.FindName('pkEmpty'); $sc = $d.FindName('pkScroll'); $lst = $d.FindName('pkList')
+    if ($q.Trim().Length -lt 2) {
+        $lst.ItemsSource = $null; $sc.Visibility = 'Collapsed'
+        if ($q.Trim().Length -gt 0) { $emp.Text = [string]$script:T.pkMore; $emp.Visibility = 'Visible' } else { $emp.Visibility = 'Collapsed' }
+        return
+    }
+    $rows = Find-PickRows $q
+    if ($rows.Count -eq 0) { $lst.ItemsSource = $null; $sc.Visibility = 'Collapsed'; $emp.Text = [string]$script:T.pkNone; $emp.Visibility = 'Visible'; return }
+    $emp.Visibility = 'Collapsed'; $lst.ItemsSource = @($rows.ToArray()); $sc.Visibility = 'Visible'; $sc.ScrollToTop()
+}
+
+# the search window; returns the picked row (or $null)
+function Show-ModelPickDialog {
+    param($Card)
+    Ensure-DeferredData
+    $t = $script:T
+    $d = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$script:PickDlgXaml)))
+    foreach ($k in @($window.Resources.Keys)) { $d.Resources[$k] = $window.Resources[$k] }
+    $d.Owner = $window; $d.FlowDirection = $window.FlowDirection
+    $script:PickState = @{ Dlg = $d; Chosen = $null }
+    if ($Card.Source -eq 'identify') {
+        $d.Title = [string]$t.pkTitleDev; $d.FindName('pkTitle').Text = [string]$t.pkTitleDev
+        $d.FindName('pkSub').Text = ($t.pkSubDev -f [string]$Card.DisplayName)
+        $sug = @($Card.VendorRef.Sug)
+        if ($sug.Count -gt 0) {
+            $d.FindName('pkSugBox').Visibility = 'Visible'; $d.FindName('pkSugTitle').Text = [string]$t.pkSug
+            $wp = $d.FindName('pkSugPanel')
+            foreach ($r in $sug) {
+                $b = New-Object System.Windows.Controls.Button
+                $b.Style = [System.Windows.Style]$d.Resources['GlassBtn']
+                $bt = [string]$r.Name; if (-not $bt.StartsWith([string]$r.Sub, [StringComparison]::OrdinalIgnoreCase)) { $bt = [string]$r.Sub + ' ' + $bt }
+                $b.Content = $bt; $b.Tag = $r; $b.Margin = (New-Object System.Windows.Thickness(0, 0, 8, 8)); $b.Padding = (New-Object System.Windows.Thickness(12, 7, 12, 7)); $b.FontSize = 12.5
+                $b.Add_Click({ param($s, $e) $script:PickState.Chosen = $s.Tag; [System.Windows.Window]::GetWindow($s).Close() })
+                [void]$wp.Children.Add($b)
+            }
+        }
+    } else {
+        $d.Title = [string]$t.pkTitleAny; $d.FindName('pkTitle').Text = [string]$t.pkTitleAny; $d.FindName('pkSub').Text = [string]$t.pkSubAny
+    }
+    [System.Windows.Automation.AutomationProperties]::SetName($d, $d.Title)
+    $d.FindName('pkPh').Text = [string]$t.pkPh
+    $bc = New-Object System.Windows.Controls.Button
+    $bc.Style = [System.Windows.Style]$d.Resources['GlassBtn']; $bc.Content = [string]$t.pkCancel
+    $bc.Add_Click({ param($s, $e) [System.Windows.Window]::GetWindow($s).Close() })
+    [void]$d.FindName('pkButtons').Children.Add($bc)
+    $q = $d.FindName('pkQ')
+    $q.Add_TextChanged({ Update-PickList })
+    $d.FindName('pkList').AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{
+            param($s, $e)
+            $r = $null; try { $r = $e.OriginalSource.Tag } catch { }
+            if ($r) { $script:PickState.Chosen = $r; [System.Windows.Window]::GetWindow($s).Close() }
+        })
+    $d.Add_PreviewKeyDown({
+            param($s, $e)
+            if ($e.Key -eq 'Escape') { $e.Handled = $true; $s.Close(); return }
+            $lst = $s.FindName('pkList')
+            if (($e.Key -eq 'Return') -and ($e.OriginalSource -is [System.Windows.Controls.TextBox]) -and $lst.ItemsSource) {
+                $first = @($lst.ItemsSource)[0]; if ($first) { $script:PickState.Chosen = $first; $e.Handled = $true; $s.Close() }
+            }
+            elseif (($e.Key -eq 'Down') -and ($e.OriginalSource -is [System.Windows.Controls.TextBox]) -and $lst.ItemsSource) {
+                try { $c0 = $lst.ItemContainerGenerator.ContainerFromIndex(0); if ($c0) { $btn = [System.Windows.Media.VisualTreeHelper]::GetChild($c0, 0); [void]$btn.Focus(); $e.Handled = $true } } catch { }
+            }
+        })
+    $d.Add_Loaded({ param($s, $e) try { Start-PopIn ($s.FindName('dRoot')) } catch { }; [void]$s.FindName('pkQ').Focus() })
+    [void]$d.ShowDialog()
+    $r = $script:PickState.Chosen
+    $script:PickState = $null
+    return $r
+}
+
+# the person picked a row: its software card is added to Device Detection (and selected); an unknown device remembers it
+function Invoke-ModelPick {
+    param($Card)
+    $r = Show-ModelPickDialog $Card
+    if (-not $r) { return }
+    $label = [string]$script:T.pkAnyName
+    if ($Card.Source -eq 'identify') { $label = [string]$Card.DisplayName }
+    $new = $null
+    if ($r.Type -eq 'vm') { $new = Get-VendorCard $r.Ref } else { $new = $r.Ref }
+    if (-not $new) { return }
+    if (-not $script:DetectedIds.ContainsKey($new.Id)) { $script:DetectedIds[$new.Id] = $label }
+    Set-AppTip $new
+    if ($Card.Source -eq 'identify') {
+        $usb = [string]$Card.VendorRef.Usb
+        if ($r.Type -eq 'vm') { $key = ([string]$r.Ref.Maker + '|' + [string]$r.Ref.Name).ToLowerInvariant() } else { $key = ('app|' + [string]$new.Id).ToLowerInvariant() }
+        try { Save-LearnedModel $usb @($key); Write-DebugLog ('learned device {0} = {1} (chosen in the search window)' -f $usb, $key) } catch { Write-DebugLog ('Save-LearnedModel: ' + $_.Exception.Message) }
+        [void]$script:ById.Remove($Card.Id); [void]$script:Apps.Remove($Card)
+    }
+    try { if (-not $script:InstalledIds.ContainsKey($new.Id)) { $new.IsSelected = $true } } catch { }
+    Update-Selection
+    Update-DetectedCount
+    Refresh-Grid
+    Show-Notice -Kind ok -Text ($script:T.pkAdded -f [string]$new.DisplayName)
+}
+
 # One device at a time: find the programs that support it.
 # Programs of the same family (e.g. Logitech G HUB / Options+) compete for the device: a program that lists the device's model
 # beats one that only matches the maker; among maker-only matches the highest priority wins. Programs without a family are independent.
@@ -14757,6 +15099,14 @@ function Add-DeviceResult {
         $webUrls[[string]$wm.Web] = $true
         try { $wc = Get-VendorCard $wm; $keep.Add([pscustomobject]@{ App = $wc; Spec = $true }) } catch { Write-DebugLog ('Get-VendorCard web: ' + $_.Exception.Message) }
     }
+    # a catalog program the person chose for this exact device in the search window ("app|<id>" in learned-devices.json)
+    try {
+        foreach ($lk in @(Get-LearnedModels (([string]$d.Vid + ':' + [string]$d.ProdId).ToUpperInvariant()))) {
+            if (-not ([string]$lk).StartsWith('app|')) { continue }
+            $lid = ([string]$lk).Substring(4)
+            foreach ($la in $script:Apps) { if ((-not $la.IsDevice) -and ($la.Id.ToLowerInvariant() -eq $lid)) { $keep.Add([pscustomobject]@{ App = $la; Spec = $true }); break } }
+        }
+    } catch { Write-DebugLog ('learned app: ' + $_.Exception.Message) }
     $label = [string]$d.Name
     if (-not $label) { $label = 'VID_' + $d.Vid }
     $matched = ($keep.Count -gt 0)
@@ -14978,6 +15328,7 @@ function Start-DeviceScan {
     for ($i = $script:Apps.Count - 1; $i -ge 0; $i--) {
         if ($script:Apps[$i].IsDevice) { [void]$script:ById.Remove($script:Apps[$i].Id); $script:Apps.RemoveAt($i) }
     }
+    try { [void](New-FindAnyCard) } catch { Write-DebugLog ('New-FindAnyCard: ' + $_.Exception.Message) }   # "Device not listed?" - always there
     foreach ($a in $script:Apps) { if (($a.DetectKw) -or ($a.DetectVid) -or ($a.DetectIds)) { Set-AppTip $a } }
     Update-DetectedCount
     Update-Selection
@@ -16726,11 +17077,20 @@ function Complete-DD {
         $card.DiscRef.State = 'notfound'
         if ($r) { $card.DiscRef.Checked = @($r.Checked); $card.DiscRef.Weak = @($r.Weak); $card.DiscRef.WgState = [string]$r.WingetState; if ($r.Device) { $card.DiscRef.Chip = [string]$r.Device.ChipVendor } }
         Set-DiscCardText $card
-        # nothing to install for this device (no program, no web tool): its card is removed - a card with nothing to offer
-        # only gets in the way. The reason stays in the log and in the device list (F5 / devices.txt).
         Write-Log ($label + ': ' + [string]$card.Tip)
-        [void]$script:ById.Remove($card.Id); [void]$script:Apps.Remove($card)
         try { if ($card.IsSelected) { $card.IsSelected = $false; Update-Selection } } catch { }
+        # a keyboard / mouse / headset with nothing found keeps its card: "Choose your model" opens the search window.
+        # Anything else (controller, camera) with nothing to offer is removed as before. The reason stays in the log.
+        $dv = $card.DiscDevice; $cls = @(([string]$dv.Classes) -split ',')
+        $pk = ''
+        if ($cls -contains 'Keyboard') { $pk = 'kbd' } elseif ($cls -contains 'Mouse') { $pk = 'mouse' } elseif ($cls -contains 'MEDIA') { $pk = 'audio' }
+        if ($pk) {
+            $card.IsDiscovery = $false; $card.Source = 'identify'; $card.Url = ''
+            $sug = @(); try { $sug = @(Get-PickSuggestions $dv | ForEach-Object { $_ }) } catch { }
+            $card.VendorRef = [pscustomobject]@{ Usb = ([string]$dv.Vid + ':' + [string]$dv.ProdId).ToUpperInvariant(); Kind = $pk; Label = [string]$dv.Name; Sug = $sug }
+            Set-PickCardText $card
+        }
+        else { [void]$script:ById.Remove($card.Id); [void]$script:Apps.Remove($card) }
     }
     Update-DetectedCount
     if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
@@ -17423,7 +17783,7 @@ function Start-Work {
 
 function Start-Install {
     # only apps that are not installed yet (installed ones are skipped)
-    $sel = @($script:Apps | Where-Object { $_.IsSelected -and ($_.Source -ne 'makerpick') -and (-not $script:InstalledIds.ContainsKey($_.Id)) })
+    $sel = @($script:Apps | Where-Object { $_.IsSelected -and ($_.Source -ne 'makerpick') -and ($_.Source -ne 'identify') -and ($_.Source -ne 'findany') -and (-not $script:InstalledIds.ContainsKey($_.Id)) })
     $t = $script:T
     if ($sel.Count -eq 0) { Show-Notice -Kind warn -Text $t.selectedNone; return }
     if (@($script:Apps | Where-Object { $_.IsSelected -and $script:InstalledIds.ContainsKey($_.Id) }).Count -gt 0) { Show-Notice -Kind warn -Text $t.mixedSel; return }
@@ -17955,6 +18315,12 @@ $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
         # a "choose your model" card is never selected: clicking it lists the maker's models
         $dc = $null; try { $dc = $e.OriginalSource.DataContext } catch { }
         if (($dc -is [MeshalApp]) -and ($dc.Source -eq 'makerpick')) { $dc.IsSelected = $false; Update-Selection; Open-MakerPick $dc; return }
+        # an unknown device / "Device not listed?": the glass search window (the card itself is never selected)
+        if (($dc -is [MeshalApp]) -and (($dc.Source -eq 'identify') -or ($dc.Source -eq 'findany'))) {
+            $dc.IsSelected = $false; Update-Selection
+            try { Invoke-ModelPick $dc } catch { Write-DebugLog ('Model pick: ' + $_.Exception.Message) }
+            return
+        }
         Update-Selection
     })
 $icWg.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{ Update-Selection })
@@ -18243,7 +18609,7 @@ $btnProfiles.Add_Click({
     })
 
 $btnSelectVisible.Add_Click({
-        foreach ($i in $script:CurrentList) { if ($i.Source -ne 'makerpick') { $i.IsSelected = $true } }
+        foreach ($i in $script:CurrentList) { if (($i.Source -ne 'makerpick') -and ($i.Source -ne 'identify') -and ($i.Source -ne 'findany')) { $i.IsSelected = $true } }
         foreach ($i in $script:WgItems) { $i.IsSelected = $true }
         Update-Selection
     })
