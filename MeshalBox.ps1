@@ -6036,6 +6036,24 @@ function Update-InstalledCount {
     if ($script:CatMap.ContainsKey('Installed')) { $script:CatMap['Installed'].Count = $script:InstalledIds.Count }
 }
 
+# WinGet packages (not in the catalog) installed through MeshalBox: their ids, one per line
+$script:WgInstFile = Join-Path $SettingsDir 'winget-installed.txt'
+function Get-WgRemembered {
+    $h = @{}
+    try {
+        if (Test-Path -LiteralPath $script:WgInstFile) {
+            foreach ($l in [System.IO.File]::ReadAllLines($script:WgInstFile)) { $t = $l.Trim(); if ($t) { $h[$t.ToLowerInvariant()] = $true } }
+        }
+    } catch { }
+    return $h
+}
+function Add-WgRemembered([string]$Id) {
+    try {
+        if ((-not $Id) -or $Id -notmatch $script:WgIdRx) { return }
+        if ((Get-WgRemembered).ContainsKey($Id.ToLowerInvariant())) { return }
+        [System.IO.File]::AppendAllText($script:WgInstFile, $Id + "`r`n")
+    } catch { Write-DebugLog ('winget-installed.txt: ' + $_.Exception.Message) }
+}
 function Set-InstalledFlag {
     param([string]$Id, [bool]$Value)
     if ($Value) { $script:InstalledIds[$Id] = $true } else { [void]$script:InstalledIds.Remove($Id) }
@@ -10882,12 +10900,16 @@ function Finish-InstalledScan {
         $script:InstalledSorted = $srt
         foreach ($wc0 in @($script:WgCards.Values)) { if (Test-WgNameInstalled ([string]$wc0.NameEn)) { $set[$wc0.Id] = $true } }
     } catch { }
-    # programs installed through WinGet that the catalog does not list: they get a card too, so they show under "Installed"
+    # programs that the catalog does not list but that were installed THROUGH MeshalBox (from a WinGet search): they get a
+    # card again, so they show under "Installed" after a restart too. Everything else WinGet lists is left out - it also
+    # lists runtimes Windows and games add by themselves (.NET Native, GameInput...) and rows it cut short.
     try {
         $dd = Get-WgDedupe
+        $mine = Get-WgRemembered
         foreach ($x in @($script:ScanResult.WgRows)) {
             if ((-not $x) -or (-not $x.Id)) { continue }
             $wid = [string]$x.Id
+            if (-not $mine.ContainsKey($wid.ToLowerInvariant())) { continue }
             $nm  = ([string]$x.Name).TrimEnd([char]0x2026).Trim()
             if ($script:WgIds) {
                 $ix = [Array]::IndexOf($script:WgIds, $wid)
@@ -12634,17 +12656,9 @@ function Save-MakerPickChoice {
 # One device at a time: find the programs that support it.
 # Programs of the same family (e.g. Logitech G HUB / Options+) compete for the device: a program that lists the device's model
 # beats one that only matches the maker; among maker-only matches the highest priority wins. Programs without a family are independent.
-# measurement (debug log): time spent in each part of Add-DeviceResult, summed over the devices of one scan
-$script:DevProf = [ordered]@{}
-function Add-DevProf([string]$Name, $Sw) {
-    $script:DevProf[$Name] = [double]$script:DevProf[$Name] + $Sw.Elapsed.TotalMilliseconds
-    $Sw.Restart()
-}
 function Add-DeviceResult {
     param($d)
-    $pf = [System.Diagnostics.Stopwatch]::StartNew()      # measurement only: where the matching time goes
     Ensure-DeferredData
-    Add-DevProf 'data' $pf
     $text = [string]$d.Text
     $cands = New-Object System.Collections.Generic.List[object]
     foreach ($a in $script:Apps) {
@@ -12667,7 +12681,6 @@ function Add-DeviceResult {
         }
         $cands.Add([pscustomobject]@{ App = $a; Spec = $isSpec })
     }
-    Add-DevProf 'catalog apps' $pf
     $keep = New-Object System.Collections.Generic.List[object]
     foreach ($c in $cands) { if (-not $c.App.DetectGroup) { $keep.Add($c) } }
     $families = @($cands | Where-Object { $_.App.DetectGroup } | ForEach-Object { [string]$_.App.DetectGroup } | Select-Object -Unique)
@@ -12681,7 +12694,6 @@ function Add-DeviceResult {
         }
     }
     # a model listed in vendors.json beats the maker's general web page: the person gets that model's driver download itself
-    Add-DevProf 'families' $pf
     $vm = $null
     try { $vm = Get-DeviceVendorModel $d $keep } catch { Write-DebugLog ('Get-DeviceVendorModel: ' + $_.Exception.Message) }
     if (-not $vm) {
@@ -12691,7 +12703,6 @@ function Add-DeviceResult {
             foreach ($cm in $vmAll) { try { $cc = Get-VendorCard $cm; $keep.Add([pscustomobject]@{ App = $cc; Spec = $true }) } catch { } }
         }
     }
-    Add-DevProf 'vendor model (download)' $pf
     if ($vm) {
         $rest = New-Object System.Collections.Generic.List[object]
         foreach ($c in $keep) { if (-not (($c.App.Source -eq 'web') -and ($c.App.Category -eq 'Peripherals') -and (-not $c.App.IsVendor))) { $rest.Add($c) } }
@@ -12700,7 +12711,6 @@ function Add-DeviceResult {
     }
     # the maker's web configurator for this model (if any): its own card, next to the download
     # (one model name can belong to several editions with different web tools: one card per web tool, the person picks theirs)
-    Add-DevProf 'vendor card' $pf
     $vw = $null; $webUrls = @{}
     try { $vw = Get-DeviceVendorModel $d $keep $true $true } catch { Write-DebugLog ('Get-DeviceVendorModel web: ' + $_.Exception.Message) }
     foreach ($wm in $vw) {                                         # $vw is the list itself (wrapping it in @() made ONE card of all models)
@@ -12708,7 +12718,6 @@ function Add-DeviceResult {
         $webUrls[[string]$wm.Web] = $true
         try { $wc = Get-VendorCard $wm; $keep.Add([pscustomobject]@{ App = $wc; Spec = $true }) } catch { Write-DebugLog ('Get-VendorCard web: ' + $_.Exception.Message) }
     }
-    Add-DevProf 'vendor model (web tool)' $pf
     $label = [string]$d.Name
     if (-not $label) { $label = 'VID_' + $d.Vid }
     $matched = ($keep.Count -gt 0)
@@ -12727,7 +12736,6 @@ function Add-DeviceResult {
             try { if (Test-VendorModelInstalled $vm $true) { $script:InstalledIds[$sid] = $true; Set-Status $script:ById[$sid] 'st_installed'; Update-InstalledCount } } catch { Write-DebugLog ('suite check: ' + $_.Exception.Message) }
         }
     }
-    Add-DevProf 'tips + installed check' $pf
     $mpCard = $null
     if ((-not $matched) -and ($d.Vid -ne '045E')) {
         # the device names its maker (a maker in vendors.json) but no model: one "choose your model" card instead of a search
@@ -12752,7 +12760,6 @@ function Add-DeviceResult {
             } catch { Write-DebugLog ('New-DeviceCard: ' + $_.Exception.Message) }
         }
     }
-    Add-DevProf 'maker / device cards' $pf
     if ($matched) { $mk = 'matched' } elseif ($mpCard) { $mk = 'maker only (choose-your-model card)' } else { $mk = 'no match' }
     if ($vm) { $mk += (' (vendor model: ' + $vm.Maker + ' ' + $vm.Name + ')') } elseif ($script:VendorModels.Count -eq 0) { $mk += ' (vendors.json not loaded)' }
     $script:DevLines.Add(('VID_{0} PID_{1} | {2} | {3} | product: {4} | {5}' -f $d.Vid, $d.ProdId, $mk, $d.Text, $d.Product, $d.Classes))
@@ -12783,7 +12790,6 @@ function Start-ScanRadar {
     $rot.Duration = New-Object System.Windows.Duration $T
     $rot.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
     $script:scanSweepRot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $rot)
-    try { Start-RadarMon } catch { }
     $i = 0
     foreach ($pair in @(@($script:scanRing1, $script:scanRing1S), @($script:scanRing2, $script:scanRing2S))) {
         $sc = New-Object System.Windows.Media.Animation.DoubleAnimation
@@ -12810,32 +12816,7 @@ function Start-ScanRadar {
     $script:scanBlipC.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-ScanKeyAnim @(@(0,0), @(1.6,0), @(1.7,1), @(2.4,0)) 2.4))
 }
 
-# measurement (debug log): while the radar turns, every pause of the window's thread over 50 ms, with the last timer
-$script:RadarMon = New-Object System.Windows.Threading.DispatcherTimer
-$script:RadarMon.Interval = [TimeSpan]::FromMilliseconds(16)
-$script:RadarMon.Add_Tick({ Step-RadarMon })
-function Step-RadarMon {
-    $ms = $script:RadarMonSw.Elapsed.TotalMilliseconds
-    $script:RadarMonSw.Restart()
-    $gc = [GC]::CollectionCount(2); $gcHit = ($gc -ne $script:RadarMonGc); $script:RadarMonGc = $gc
-    if (($ms -gt 50) -and ($script:RadarMonList.Count -lt 10)) {
-        [void]$script:RadarMonList.Add(('{0:N0} ms (last timer: {1}{2})' -f $ms, [string]$script:LastTickName, $(if ($gcHit) { ', full GC' } else { '' })))
-    }
-}
-function Start-RadarMon {
-    $script:RadarMonSw = [System.Diagnostics.Stopwatch]::StartNew()
-    $script:RadarMonGc = [GC]::CollectionCount(2); $script:RadarMonList = New-Object System.Collections.ArrayList
-    $script:RadarMon.Start()
-}
-function Stop-RadarMon {
-    if (-not $script:RadarMon.IsEnabled) { return }
-    Step-RadarMon
-    $script:RadarMon.Stop()
-    Write-DebugLog ('Radar: {0} pause(s) over 50 ms' -f $script:RadarMonList.Count)
-    foreach ($x in @($script:RadarMonList)) { Write-DebugLog ('Radar pause: ' + $x) }
-}
 function Stop-ScanRadar {
-    try { Stop-RadarMon } catch { }
     $script:scanSweepRot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $null)
     foreach ($tr in @($script:scanRing1S, $script:scanRing2S)) {
         $tr.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $null)
@@ -13005,15 +12986,11 @@ function Start-OutroMatching {
 function Complete-DeviceMatching {
     try {
         $r = $script:DevResult
-        $script:DevProf = [ordered]@{}
         $sw = [System.Diagnostics.Stopwatch]::StartNew()
         while ($script:DevIdx -lt $r.Items.Count) { Add-DeviceResult $r.Items[$script:DevIdx]; $script:DevIdx++ }
         Write-DebugLog ('Device matching after the radar: {0} device(s) in {1:N0} ms' -f $r.Items.Count, $sw.Elapsed.TotalMilliseconds)
-        Write-DebugLog ('Device matching parts: ' + ((@($script:DevProf.Keys) | ForEach-Object { '{0} {1:N0}' -f $_, $script:DevProf[$_] }) -join ' | ') + ' (ms)')
     } catch { Write-DebugLog ('Complete-DeviceMatching: ' + $_.Exception.Message); $script:DevIdx = $script:DevResult.Items.Count }
-    $fsw = [System.Diagnostics.Stopwatch]::StartNew()
     Finish-DeviceScan
-    Write-DebugLog ('Device scan finish (list rebuilt, report started): {0:N0} ms' -f $fsw.Elapsed.TotalMilliseconds)
 }
 function Step-DeviceScan {
     try {
@@ -14638,7 +14615,7 @@ function Read-WorkQueue {
                 $r.done++
                 $script:AppActive = $false; $script:AppFrac = 0.0; Update-Bar
                 # installed / already installed -> remove it from the selected list (failed ones stay so you can retry)
-                if ($item -and ($item.StatusKey -eq 'st_done' -or $item.StatusKey -eq 'st_already')) { Set-InstalledFlag $item.Id $true; [void]$script:DoneItems.Add($item) }   # stays in view with "Installed" until the whole list is done
+                if ($item -and ($item.StatusKey -eq 'st_done' -or $item.StatusKey -eq 'st_already')) { Set-InstalledFlag $item.Id $true; [void]$script:DoneItems.Add($item); if ($item.IsWinget) { Add-WgRemembered $item.Id } }   # stays in view with "Installed" until the whole list is done
                 }
             }
             'finished' { Write-InstTimingSummary; Flush-LogBatch; Finish-Install }      # the log is complete before the summary / dialogs appear
@@ -15981,7 +15958,7 @@ try {
         $script:GateClear = $false
         try { if ($script:Hwnd -and [MeshalDwm]::StartKeepLayered($script:Hwnd) -and [MeshalDwm]::SetAlpha($script:Hwnd, 0, $true)) { $script:GateClear = $true } } catch { $script:GateClearErr = $_.Exception.Message }
         if (-not $script:GateClear) { try { [MeshalDwm]::KeepLayered = $false } catch { } }
-        try { Write-DebugLog ('Startup: see-through while loading: {0} ({1}{2})' -f $script:GateClear, [MeshalDwm]::LastAlphaError, [string]$script:GateClearErr) } catch { Write-DebugLog ('Startup: see-through check failed: ' + $_.Exception.Message) }
+        if (-not $script:GateClear) { try { Write-DebugLog ('Startup: window could not load see-through, shown the old way (' + [MeshalDwm]::LastAlphaError + [string]$script:GateClearErr + ')') } catch { } }
         if (-not $script:GateClear) {
             $window.WindowStartupLocation = 'Manual'
             $window.Left = -20000; $window.Top = -20000
@@ -16022,47 +15999,6 @@ try {
                 $window.Top = $wa.Top + [Math]::Max(0, ($wa.Height - $h) / 2)
                 $window.Topmost = $true; [void]$window.Activate(); $window.Topmost = $false
             } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) } }
-            # measurement only (debug log): when the first two frames start after the window appears - the gap between them is
-            # the first frame's own layout + drawing - and every piece of work over 60 ms in the next 3 s, with its priority
-            try {
-                $script:FirstFrameSw = [System.Diagnostics.Stopwatch]::StartNew()
-                $script:FrameMarks = New-Object System.Collections.ArrayList
-                $script:FirstFrameH = [EventHandler]{
-                    [void]$script:FrameMarks.Add($script:FirstFrameSw.Elapsed.TotalMilliseconds)
-                    if ($script:FrameMarks.Count -ge 2) {
-                        [System.Windows.Media.CompositionTarget]::remove_Rendering($script:FirstFrameH)
-                        Write-DebugLog ('Startup: frames start {0:N0} ms and {1:N0} ms after the window was shown (first frame took {2:N0} ms; loaded see-through: {3})' -f $script:FrameMarks[0], $script:FrameMarks[1], ($script:FrameMarks[1] - $script:FrameMarks[0]), $script:GateClear)
-                    }
-                }
-                [System.Windows.Media.CompositionTarget]::add_Rendering($script:FirstFrameH)
-            } catch { }
-            try {
-                $script:GwStart = @{}; $script:GwN = 0
-                $script:GwS = [System.Windows.Threading.DispatcherHookEventHandler]{
-                    param($s, $e)
-                    $script:GwStart[$e.Operation.GetHashCode()] = $script:FirstFrameSw.Elapsed.TotalMilliseconds
-                    $script:GwGc2 = [GC]::CollectionCount(2)
-                }
-                $script:GwC = [System.Windows.Threading.DispatcherHookEventHandler]{
-                    param($s, $e)
-                    $now = $script:FirstFrameSw.Elapsed.TotalMilliseconds
-                    $k = $e.Operation.GetHashCode()
-                    if ($script:GwStart.ContainsKey($k)) {
-                        $d = $now - $script:GwStart[$k]; $script:GwStart.Remove($k)
-                        if (($d -gt 60) -and ($script:GwN -lt 12)) {
-                            $script:GwN++
-                            $gcNote = $(if ([GC]::CollectionCount(2) -ne $script:GwGc2) { 'YES' } else { 'no' })
-                            Write-DebugLog ('Startup busy: {0:N0} ms from +{1:N0} ms, priority {2}, last timer: {3}, full GC inside: {4}, memory {5:N0} MB, GC mode {6}' -f $d, ($now - $d), $e.Operation.Priority, [string]$script:LastTickName, $gcNote, ([GC]::GetTotalMemory($false) / 1MB), [System.Runtime.GCSettings]::LatencyMode)
-                        }
-                    }
-                    if ($now -gt 3000) {
-                        $window.Dispatcher.Hooks.remove_OperationStarted($script:GwS)
-                        $window.Dispatcher.Hooks.remove_OperationCompleted($script:GwC)
-                    }
-                }
-                $window.Dispatcher.Hooks.add_OperationStarted($script:GwS)
-                $window.Dispatcher.Hooks.add_OperationCompleted($script:GwC)
-            } catch { Write-DebugLog ('startup watch: ' + $_.Exception.Message) }
             Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds)
             Set-StartupStatus 'ready'
             Set-LaunchStep 'ready'
@@ -16104,14 +16040,6 @@ try {
         $script:GateTimer.Start()
     }
 
-    # every window timer notes its name when it has run (read by the "Startup busy" log lines above)
-    try {
-        foreach ($tv in @(Get-Variable -Scope Script | Where-Object { $_.Value -is [System.Windows.Threading.DispatcherTimer] })) {
-            if ($tv.Name -eq 'RadarMon') { continue }
-            $tv.Value.Tag = [string]$tv.Name
-            $tv.Value.Add_Tick({ param($s, $e) $script:LastTickName = [string]$s.Tag })
-        }
-    } catch { }
     [void]$window.ShowDialog()
 }
 catch {
