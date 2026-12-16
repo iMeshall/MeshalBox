@@ -1437,6 +1437,259 @@ public static class MeshalSegDl
         finally { job.Seconds = sw.Elapsed.TotalSeconds; job.Finished = true; }
     }
 }
+// Start-up animation (launcher only): a see-through, click-through window on ITS OWN thread over the (still invisible)
+// MeshalBox window. App tiles fly into the box, the lid drops in and closes it, rises back to its place in the logo, the name
+// appears. When MeshalBox is ready, the app comes out of the box: a circle opens from the box's hole and shows the real
+// window underneath. Own thread = it stays smooth while the main thread is busy loading.
+public static class MeshalSplash
+{
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out SRect r, int s);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out SRect r);
+    [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint f);
+    [StructLayout(LayoutKind.Sequential)] struct SRect { public int L, T, R, B; }
+
+    public const double IntroSec = 2.1, RevealSec = 0.65;
+    public static volatile bool Shown;
+    public static volatile bool Finished;
+    public static string Error = "";
+    static System.Windows.Threading.Dispatcher disp;
+    static System.Windows.Window win;
+    static System.Diagnostics.Stopwatch sw;
+    static double revealAt = -1;
+    static System.Windows.Controls.Border backdrop;
+    static System.Windows.Controls.Canvas scene, box, lid;
+    static System.Windows.Controls.TextBlock mark;
+    static System.Windows.Shapes.Rectangle[] tiles;
+    static System.Windows.Media.EllipseGeometry hole;
+    static double winW, winH, holeMax;
+    static readonly double[,] From = { { -300, -60 }, { 300, -80 }, { -280, 120 }, { 290, 110 }, { -120, -160 }, { 140, -170 } };
+    static readonly string[] TileCol = { "#E5484D", "#3B82F6", "#22C55E", "#F59E0B", "#A855F7", "#06B6D4" };
+    const double BoxY = -40;            // box origin (top corner of its top face) relative to the centre of the window
+    const double HoleY = BoxY + 35;     // centre of the box's hole
+
+    static double Cl(double v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+    static double EOut(double t) { return 1 - Math.Pow(1 - t, 3); }
+    static double EIn(double t) { return t * t * t; }
+    static double Back(double t) { double c = 1.7; return 1 + (c + 1) * Math.Pow(t - 1, 3) + c * Math.Pow(t - 1, 2); }
+    static System.Windows.Media.Color Col(string s, string def)
+    {
+        try { return (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(string.IsNullOrEmpty(s) ? def : s); }
+        catch { return (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(def); }
+    }
+    static System.Windows.Media.SolidColorBrush Br(string s) { var b = new System.Windows.Media.SolidColorBrush(Col(s, "#000000")); b.Freeze(); return b; }
+
+    public static int RemainingMs
+    {
+        get { if (!Shown || sw == null) return 0; double r = (IntroSec - sw.Elapsed.TotalSeconds) * 1000.0; return r > 0 ? (int)r : 0; }
+    }
+
+    public static bool Start(IntPtr owner, string bg, string text, string accent)
+    {
+        try
+        {
+            SRect r;
+            if (DwmGetWindowAttribute(owner, 9, out r, 16) != 0 && !GetWindowRect(owner, out r)) { Error = "no window bounds"; return false; }
+            if (r.R - r.L < 200 || r.B - r.T < 200) { Error = "window too small"; return false; }
+            double dpi = 96;
+            try { uint d = GetDpiForWindow(owner); if (d > 0) dpi = d; } catch { }
+            bool round = Environment.OSVersion.Version.Build >= 22000 && !IsZoomed(owner);
+            var t = new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    Build(r, dpi / 96.0, round, bg, text, accent);
+                    System.Windows.Threading.Dispatcher.Run();
+                }
+                catch (Exception ex) { Error = ex.Message; Shown = false; Finished = true; }
+            });
+            t.SetApartmentState(System.Threading.ApartmentState.STA);
+            t.IsBackground = true;
+            t.Start();
+            return true;
+        }
+        catch (Exception ex) { Error = ex.Message; return false; }
+    }
+
+    static System.Windows.Controls.Canvas Faces(string[] pts, string[] fills)
+    {
+        var c = new System.Windows.Controls.Canvas();
+        for (int i = 0; i < pts.Length; i++)
+        {
+            var p = new System.Windows.Shapes.Polygon();
+            p.Points = System.Windows.Media.PointCollection.Parse(pts[i]);
+            p.Fill = Br(fills[i]); p.Stroke = System.Windows.Media.Brushes.Black; p.StrokeThickness = 3; p.StrokeLineJoin = System.Windows.Media.PenLineJoin.Round;
+            c.Children.Add(p);
+        }
+        return c;
+    }
+
+    static void Build(SRect r, double scale, bool round, string bg, string text, string accent)
+    {
+        disp = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+        winW = (r.R - r.L) / scale; winH = (r.B - r.T) / scale;
+        win = new System.Windows.Window();
+        win.WindowStyle = System.Windows.WindowStyle.None; win.AllowsTransparency = true; win.ResizeMode = System.Windows.ResizeMode.NoResize;
+        win.Background = System.Windows.Media.Brushes.Transparent; win.ShowInTaskbar = false; win.ShowActivated = false; win.Topmost = true;
+        win.Focusable = false; win.IsHitTestVisible = false;
+        win.WindowStartupLocation = System.Windows.WindowStartupLocation.Manual;
+        win.Left = r.L / scale; win.Top = r.T / scale; win.Width = winW; win.Height = winH;
+
+        var root = new System.Windows.Controls.Grid();
+        backdrop = new System.Windows.Controls.Border();
+        backdrop.Background = Br(bg); backdrop.CornerRadius = new System.Windows.CornerRadius(round ? 8 : 0); backdrop.Opacity = 0;
+        root.Children.Add(backdrop);
+
+        scene = new System.Windows.Controls.Canvas();
+        scene.Width = 0; scene.Height = 0;
+        scene.HorizontalAlignment = System.Windows.HorizontalAlignment.Center; scene.VerticalAlignment = System.Windows.VerticalAlignment.Center;
+        scene.Opacity = 0;
+        tiles = new System.Windows.Shapes.Rectangle[6];
+        for (int i = 0; i < 6; i++)
+        {
+            var q = new System.Windows.Shapes.Rectangle();
+            q.Width = 24; q.Height = 24; q.RadiusX = 6; q.RadiusY = 6; q.Fill = Br(TileCol[i]); q.Opacity = 0;
+            q.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
+            tiles[i] = q; scene.Children.Add(q);
+        }
+        box = Faces(new string[] { "-70,35 0,75 0,110 -70,70", "0,75 70,35 70,70 0,110", "0,-5 70,35 0,75 -70,35", "0,13 38,35 0,57 -38,35" },
+                    new string[] { "#2E2E34", "#3B3B43", "#4A4A52", "#0B0B0D" });
+        scene.Children.Add(box);
+        lid = Faces(new string[] { "-38,0 0,22 0,36 -38,14", "0,22 38,0 38,14 0,36", "0,-22 38,0 0,22 -38,0" },
+                    new string[] { "#A9A9B2", "#D0D0D6", "#F4F4F5" });
+        lid.Opacity = 0;
+        scene.Children.Add(lid);
+        mark = new System.Windows.Controls.TextBlock();
+        mark.FontFamily = new System.Windows.Media.FontFamily("Segoe UI"); mark.FontWeight = System.Windows.FontWeights.SemiBold; mark.FontSize = 32;
+        mark.Inlines.Add(new System.Windows.Documents.Run("Meshal") { Foreground = Br(text) });
+        mark.Inlines.Add(new System.Windows.Documents.Run("Box") { Foreground = Br(accent) });
+        mark.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        System.Windows.Controls.Canvas.SetLeft(mark, -mark.DesiredSize.Width / 2);
+        System.Windows.Controls.Canvas.SetTop(mark, 104);
+        mark.Opacity = 0;
+        scene.Children.Add(mark);
+        root.Children.Add(scene);
+        win.Content = root;
+
+        win.SourceInitialized += (s, e) =>
+        {
+            try
+            {
+                IntPtr h = new System.Windows.Interop.WindowInteropHelper(win).Handle;
+                int ex = GetWindowLong(h, -20);
+                SetWindowLong(h, -20, ex | 0x08000000 | 0x20 | 0x80);     // no activate, click-through, not in Alt+Tab
+                SetWindowPos(h, new IntPtr(-1), r.L, r.T, r.R - r.L, r.B - r.T, 0x0010);   // topmost, exact pixels, no activate
+            }
+            catch { }
+        };
+        sw = System.Diagnostics.Stopwatch.StartNew();
+        System.Windows.Media.CompositionTarget.Rendering += Tick;
+        win.Show();
+        Shown = true;
+    }
+
+    // the app is ready: open the box (called from MeshalBox's own thread)
+    public static void Reveal()
+    {
+        var d = disp;
+        if (d == null) return;
+        d.BeginInvoke(new Action(() =>
+        {
+            try
+            {
+                if (revealAt >= 0) return;
+                revealAt = Math.Max(sw.Elapsed.TotalSeconds, IntroSec);
+                double cx = winW / 2, cy = winH / 2 + HoleY;
+                double far = 0;
+                double[] xs = { 0, winW, 0, winW }, ys = { 0, 0, winH, winH };
+                for (int i = 0; i < 4; i++) far = Math.Max(far, Math.Sqrt((xs[i] - cx) * (xs[i] - cx) + (ys[i] - cy) * (ys[i] - cy)));
+                holeMax = far + 4;
+                hole = new System.Windows.Media.EllipseGeometry(new System.Windows.Point(cx, cy), 0, 0);
+                backdrop.Clip = new System.Windows.Media.CombinedGeometry(System.Windows.Media.GeometryCombineMode.Exclude,
+                    new System.Windows.Media.RectangleGeometry(new System.Windows.Rect(0, 0, winW, winH)), hole);
+            }
+            catch { Close(); }
+        }));
+    }
+
+    // something went wrong on MeshalBox's side: just go away
+    public static void Close()
+    {
+        var d = disp;
+        if (d == null) return;
+        d.BeginInvoke(new Action(() =>
+        {
+            try { System.Windows.Media.CompositionTarget.Rendering -= Tick; if (win != null) win.Close(); } catch { }
+            Shown = false; Finished = true;
+            try { System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvokeShutdown(System.Windows.Threading.DispatcherPriority.Background); } catch { }
+        }));
+    }
+
+    static void Place(System.Windows.UIElement el, double x, double y, double sx, double sy)
+    {
+        var g = new System.Windows.Media.TransformGroup();
+        g.Children.Add(new System.Windows.Media.ScaleTransform(sx, sy));
+        g.Children.Add(new System.Windows.Media.TranslateTransform(x, y));
+        el.RenderTransform = g;
+    }
+
+    static void Tick(object s, EventArgs e)
+    {
+        try
+        {
+            double t = sw.Elapsed.TotalSeconds;
+            double a = Cl(t / IntroSec);
+            backdrop.Opacity = EOut(Cl(t / 0.18));
+            scene.Opacity = 1;
+            double bs = 1;
+            box.Opacity = EOut(Cl(a / 0.12));
+            for (int i = 0; i < 6; i++)
+            {
+                double q = Cl((a - (0.08 + i * 0.06)) / 0.2), k = EIn(q);
+                var el = tiles[i];
+                if (q > 0 && q < 1)
+                {
+                    el.Opacity = 1;
+                    double sc = 1 - 0.8 * k;
+                    Place(el, -12 + From[i, 0] * (1 - k), HoleY - 12 + From[i, 1] * (1 - k), sc, sc);
+                }
+                else el.Opacity = 0;
+                if (q >= 0.9 && q < 1) bs = Math.Max(bs, 1.035);
+            }
+            double ly;
+            if (a < 0.56) ly = -190;
+            else if (a < 0.72) ly = -190 + 225 * EIn((a - 0.56) / 0.16);
+            else if (a < 0.8) ly = 35;
+            else ly = 35 - 93 * Back(Cl((a - 0.8) / 0.15));
+            if (t > IntroSec) ly = -58 + 3 * Math.Sin(2 * Math.PI * (t - IntroSec) / 1.6);     // waiting: the lid floats gently
+            double sq = (a >= 0.72 && a < 0.8) ? 1 - 0.14 * Math.Sin(Math.PI * (a - 0.72) / 0.08) : 1;
+            if (a >= 0.72 && a < 0.82) bs = Math.Max(bs, 1 + 0.05 * Math.Sin(Math.PI * (a - 0.72) / 0.1));
+            lid.Opacity = a < 0.56 ? 0 : 1;
+            Place(lid, 0, BoxY + ly, 1, sq);
+            var bg = new System.Windows.Media.TransformGroup();
+            bg.Children.Add(new System.Windows.Media.ScaleTransform(bs, bs, 0, 35));
+            bg.Children.Add(new System.Windows.Media.TranslateTransform(0, BoxY));
+            box.RenderTransform = bg;
+            double w = EOut(Cl((a - 0.84) / 0.16));
+            mark.Opacity = w;
+            mark.RenderTransform = new System.Windows.Media.TranslateTransform(0, 12 * (1 - w));
+
+            if (revealAt >= 0 && t >= revealAt)
+            {
+                double re = EOut(Cl((t - revealAt) / RevealSec));
+                hole.RadiusX = re * holeMax;
+                hole.RadiusY = hole.RadiusX;
+                scene.Opacity = 1 - re;
+                scene.RenderTransform = new System.Windows.Media.ScaleTransform(1 + 0.25 * re, 1 + 0.25 * re, 0, HoleY);
+                if (t - revealAt >= RevealSec) Close();
+            }
+        }
+        catch (Exception ex) { Error = ex.Message; Close(); }
+    }
+}
 public static class MeshalPath
 {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern uint GetLongPathName(string s, System.Text.StringBuilder l, uint n);
@@ -3808,13 +4061,11 @@ Add-BootMark 'settings + paths'
             </Grid>
             <Button x:Name="btnProfiles" Style="{StaticResource GlassBtn}" Margin="0,0,6,0" Visibility="Collapsed"
                     Padding="0" MinWidth="46" Height="{Binding ActualHeight, ElementName=btnSelectVisible}">
-              <!-- saved-setup icon (floppy disk): body in the theme colour, shutter in the colour that contrasts with it, label white (dark on a near-white theme colour); drawn here so it looks the same on every Windows version -->
+              <!-- profiles icon: a person with a star ("pick who you are"), line drawing in the theme colour (Tabler Icons user-star, MIT) -->
               <Viewbox Width="20" Height="20">
                 <Canvas Width="24" Height="24">
-                  <Rectangle Canvas.Left="2.5" Canvas.Top="2.5" Width="19" Height="19" RadiusX="2.5" RadiusY="2.5" Fill="{DynamicResource Accent}"/>
-                  <Rectangle Canvas.Left="7" Canvas.Top="2.5" Width="10" Height="6.5" RadiusX="1" RadiusY="1" Fill="{DynamicResource OnAccent}" Opacity="0.62"/>
-                  <Rectangle Canvas.Left="13.3" Canvas.Top="3.8" Width="1.6" Height="3.4" Fill="{DynamicResource Accent}"/>
-                  <Rectangle Canvas.Left="6.5" Canvas.Top="13" Width="11" Height="8.5" RadiusX="1" RadiusY="1" Fill="{DynamicResource FloppyLabel}" Stroke="#33000000" StrokeThickness="0.6"/>
+                  <Path Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                        Data="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h.5 M17.8 20.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411z"/>
                 </Canvas>
               </Viewbox>
             </Button>
@@ -17254,6 +17505,15 @@ try {
             if ($script:Started) { return }
             $script:Started = $true
             Add-BootMark 'first layout + draw'
+            # launcher: the start-up animation plays over the (still invisible) window while the rest loads (own thread)
+            $script:SplashOn = $false
+            if ($script:UseGate -and $script:GateClear -and ('MeshalSplash' -as [type])) {
+                try {
+                    $resCol = { param($k, $def) try { $b = $window.Resources[$k]; if ($b -is [System.Windows.Media.SolidColorBrush]) { return $b.Color.ToString() } } catch { }; return $def }
+                    $script:SplashOn = [MeshalSplash]::Start($script:Hwnd, (& $resCol 'BgWindow' '#09090B'), (& $resCol 'TextPrimary' '#F4F4F5'), (& $resCol 'Accent' '#F4F4F5'))
+                    if ($script:SplashOn) { Write-DebugLog 'Startup animation: started' } else { Write-DebugLog ('Startup animation: not shown (' + [MeshalSplash]::Error + ')') }
+                } catch { $script:SplashOn = $false; Write-DebugLog ('Startup animation: ' + $_.Exception.Message) }
+            }
             if ($script:UseGate) { Set-LaunchStep 'scan' } else { Set-LaunchStep 'ready' }   # launcher: the window waits off-screen for the installed-apps scan
             if ($script:UseGate) { $script:GateSw.Restart(); Set-StartupStatus 'logos' }
             try { Start-StoreLogos } catch { Write-DebugLog ('Start-StoreLogos: ' + $_.Exception.Message) }
@@ -17308,10 +17568,41 @@ try {
         function Open-Gate([string]$Why) {
             if ($script:GateOpen) { return }
             $script:GateOpen = $true
+            try { $script:GateTimer.Stop() } catch { }
+            # the start-up animation is shown in full: if MeshalBox is ready before it ends (~2 s), the window waits for it
+            $splashUp = $false
+            if ($script:SplashOn) { try { $splashUp = [MeshalSplash]::Shown } catch { $splashUp = $false } }
+            if ($splashUp -and -not $script:SplashWaited) {
+                $rem = 0; try { $rem = [MeshalSplash]::RemainingMs } catch { }
+                if ($rem -gt 30) {
+                    $script:SplashWaited = $true
+                    $script:GateWhy = $Why
+                    Write-DebugLog ("Startup: ready, waiting $rem ms for the start-up animation to finish")
+                    $script:SplashWait = New-Object System.Windows.Threading.DispatcherTimer
+                    $script:SplashWait.Interval = [TimeSpan]::FromMilliseconds($rem)
+                    $script:SplashWait.Add_Tick({ $script:SplashWait.Stop(); $script:GateOpen = $false; Open-Gate $script:GateWhy })
+                    $script:SplashWait.Start()
+                    return
+                }
+            }
             $script:GateOpenedAt = [DateTime]::UtcNow
             Add-BootMark 'waiting for the first screen of cards'
-            try { $script:GateTimer.Stop() } catch { }
-            if ($script:GateClear) {
+            if ($script:GateClear -and $splashUp) {
+                # the app comes out of the box: the window is made fully visible UNDER the animation (which stays on top),
+                # then a circle opens from the box's hole and shows it. No Topmost switch here: it would lift the window
+                # above the animation for a moment.
+                try {
+                    [void][MeshalDwm]::SetAlpha($script:Hwnd, 255, $false); [MeshalDwm]::KeepLayered = $false
+                    [void]$window.Activate()
+                    [MeshalSplash]::Reveal()
+                } catch {
+                    Write-DebugLog ('Open-Gate (animation): ' + $_.Exception.Message)
+                    try { [MeshalSplash]::Close() } catch { }
+                    try { [void][MeshalDwm]::SetAlpha($script:Hwnd, 255, $false); [MeshalDwm]::KeepLayered = $false } catch { }
+                }
+            }
+            elseif ($script:GateClear) {
+                if ($script:SplashOn) { try { [MeshalSplash]::Close() } catch { } }   # it never appeared: make sure it is gone
                 # fades in over ~0.15 s (each step is one tiny call; the picture is already drawn)
                 try {
                     [void][MeshalDwm]::SetAlpha($script:Hwnd, 40, $false)
