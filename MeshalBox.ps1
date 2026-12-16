@@ -4151,12 +4151,26 @@ Add-BootMark 'settings + paths'
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
+          <!-- a small icon before the text, chosen by the button's name (the "More" menu) -->
           <ControlTemplate TargetType="Button">
             <Border x:Name="b" CornerRadius="8" Padding="14,9" Background="Transparent">
-              <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="ico" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource TextSec}" VerticalAlignment="Center" Margin="0,0,11,0" Visibility="Collapsed"/>
+                <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+              </StackPanel>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
+              <Trigger Property="Name" Value="btnExport"><Setter TargetName="ico" Property="Text" Value="&#xEDE1;"/><Setter TargetName="ico" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="Name" Value="btnImport"><Setter TargetName="ico" Property="Text" Value="&#xE8B5;"/><Setter TargetName="ico" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="Name" Value="btnRefresh"><Setter TargetName="ico" Property="Text" Value="&#xE72C;"/><Setter TargetName="ico" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="Name" Value="btnSelfLnk"><Setter TargetName="ico" Property="Text" Value="&#xE71B;"/><Setter TargetName="ico" Property="Visibility" Value="Visible"/></Trigger>
+              <MultiTrigger>
+                <MultiTrigger.Conditions><Condition Property="Name" Value="btnSelfLnk"/><Condition Property="Tag" Value="del"/></MultiTrigger.Conditions>
+                <Setter TargetName="ico" Property="Text" Value="&#xE74D;"/>
+              </MultiTrigger>
+              <Trigger Property="Name" Value="btnShortcuts"><Setter TargetName="ico" Property="Text" Value="&#xE765;"/><Setter TargetName="ico" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="Name" Value="btnAbout"><Setter TargetName="ico" Property="Text" Value="&#xE946;"/><Setter TargetName="ico" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CatHover}"/><Setter TargetName="ico" Property="Foreground" Value="{DynamicResource TextPrimary}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -4877,11 +4891,18 @@ Add-BootMark 'settings + paths'
 
     <!-- "More" menu (overlay: click outside closes it) -->
     <Grid x:Name="menuLayer" Grid.RowSpan="3" Background="#01000000" Visibility="Collapsed">
-      <Border x:Name="menuCard" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24,74,24,0" Width="272" CornerRadius="12" Padding="6"
-              Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" RenderTransformOrigin="1,0">
+      <!-- the app behind dims a little while the menu is open (faded in when it opens) -->
+      <Border x:Name="menuDim" Background="#000000" Opacity="0" IsHitTestVisible="False"/>
+      <!-- two shadows: a soft far one (outer border) and a tight near one (inner), plus a glass layer and a light top edge -->
+      <Border x:Name="menuCard" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24,74,24,0" Width="272" RenderTransformOrigin="1,0">
         <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
-        <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.45" BlurRadius="24" ShadowDepth="6" Direction="270"/></Border.Effect>
-        <StackPanel KeyboardNavigation.TabNavigation="Cycle">
+        <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.55" BlurRadius="48" ShadowDepth="16" Direction="270"/></Border.Effect>
+        <Border CornerRadius="12" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
+         <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.45" BlurRadius="8" ShadowDepth="2" Direction="270"/></Border.Effect>
+         <Grid>
+          <Border CornerRadius="11" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+          <Border CornerRadius="11" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+        <StackPanel Margin="6" KeyboardNavigation.TabNavigation="Cycle">
           <Button x:Name="btnExport" Style="{StaticResource MenuBtn}"/>
           <Button x:Name="btnImport" Style="{StaticResource MenuBtn}"/>
           <Button x:Name="btnRefresh" Style="{StaticResource MenuBtn}"/>
@@ -4889,6 +4910,8 @@ Add-BootMark 'settings + paths'
           <Button x:Name="btnShortcuts" Style="{StaticResource MenuBtn}"/>
           <Button x:Name="btnAbout" Style="{StaticResource MenuBtn}"/>
         </StackPanel>
+         </Grid>
+        </Border>
       </Border>
     </Grid>
     <!-- Theme switch: a picture of the old look sits here; a growing circle cuts a hole in it that shows the new look -->
@@ -17654,11 +17677,20 @@ $btnClear.Add_Click({
 $btnRefresh.Add_Click({ Close-Menu; if ((-not $script:Busy) -and (-not $script:ScanBusy)) { if (-not $script:DevFirstOpen) { $script:DDFreshNext = $true }; Start-InstalledScan } })
 $btnViewGrid.Add_Click({ if ($script:ViewMode -ne 'grid') { Set-ViewMode 'grid' -Animate; Save-Settings } })
 $btnViewList.Add_Click({ if ($script:ViewMode -ne 'list') { Set-ViewMode 'list' -Animate; Save-Settings } })
+# the app behind the "More" menu dims a little (less on the light theme)
+function Show-MenuDim {
+    try {
+        $d = $window.FindName('menuDim'); if (-not $d) { return }
+        $to = 0.28; if ($script:Theme -eq 'light') { $to = 0.14 }
+        $d.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+        if ($script:AnimOn) { $d.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 0.0 $to 160)) } else { $d.Opacity = $to }
+    } catch { }
+}
 function Close-Menu { $script:menuLayer.Visibility = 'Collapsed'; [void]$script:btnMore.Focus() }
 $btnMore.Add_Click({
         $script:themeLayer.Visibility = 'Collapsed'
         try { Update-SelfLnkMenu } catch { }
-        if ($script:menuLayer.Visibility -eq 'Visible') { Close-Menu } else { $script:menuLayer.Visibility = 'Visible'; Start-PopIn ($window.FindName('menuCard')); [void]$script:btnExport.Focus() }
+        if ($script:menuLayer.Visibility -eq 'Visible') { Close-Menu } else { $script:menuLayer.Visibility = 'Visible'; Start-PopIn ($window.FindName('menuCard')); Show-MenuDim; [void]$script:btnExport.Focus() }
     })
 $menuLayer.Add_MouseDown({
         param($s, $e)
