@@ -3390,7 +3390,7 @@ function Write-DebugLog {
 }
 
 function Save-Settings {
-    try { $v = $script:ViewMode; if (-not $v) { $v = $script:SavedView }; @{ lang = $script:Lang; theme = $script:Theme; palette = $script:Palette; view = $v; desktopShortcuts = [bool]$script:DeskShortcuts; selfShortcutAsked = [bool]$script:SelfLnkAsked } | ConvertTo-Json | Set-Content -Path $SettingsFile -Encoding UTF8 } catch { }
+    try { $v = $script:ViewMode; if (-not $v) { $v = $script:SavedView }; @{ lang = $script:Lang; theme = $script:Theme; palette = $script:Palette; view = $v; desktopShortcuts = [bool]$script:DeskShortcuts; selfShortcutAsked = [bool]$script:SelfLnkAsked; sideMini = [bool]$script:SideMini; zoom = [int]$script:ZoomPct } | ConvertTo-Json | Set-Content -Path $SettingsFile -Encoding UTF8 } catch { }
 }
 
 # Saving settings writes a file; for theme clicks it is postponed (and merged) so it never delays the animation.
@@ -3442,6 +3442,11 @@ $script:DeskShortcuts = $true
 $script:SelfLnkAsked = $false
 try { if ($SettingsObj -and ($null -ne $SettingsObj.selfShortcutAsked)) { $script:SelfLnkAsked = [bool]$SettingsObj.selfShortcutAsked } } catch { }
 try { if ($SettingsObj -and ($null -ne $SettingsObj.desktopShortcuts)) { $script:DeskShortcuts = [bool]$SettingsObj.desktopShortcuts } } catch { }
+
+$script:ZoomPct = 100               # interface size in percent (70-150), kept like the theme
+try { if ($SettingsObj -and ($null -ne $SettingsObj.zoom)) { $z = [int]$SettingsObj.zoom; if ($z -ge 70 -and $z -le 150) { $script:ZoomPct = $z } } } catch { }
+$script:SideMini = $false          # compact sidebar (icons only), kept like the theme
+try { if ($SettingsObj -and ($null -ne $SettingsObj.sideMini)) { $script:SideMini = [bool]$SettingsObj.sideMini } } catch { }
 
 $script:SavedView = 'grid'
 try {
@@ -4095,6 +4100,12 @@ Add-BootMark 'settings + paths'
                 <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
                 <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpCats}"/>
               </DataTrigger>
+              <!-- compact mode: only the icon (the name shows as a tooltip), group names hidden (their lines stay) -->
+              <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="mini">
+                <Setter TargetName="bd" Property="Padding" Value="9,5,9,5"/>
+                <Setter TargetName="grpText" Property="Visibility" Value="Collapsed"/>
+                <Setter Property="ToolTip" Value="{Binding Name}"/>
+              </DataTrigger>
               <!-- hover: a soft wash and the row slides forward a little (the icon tilts and glows: see the item template) -->
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatHover}"/>
@@ -4675,7 +4686,13 @@ Add-BootMark 'settings + paths'
             <StackPanel VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal">
                 <Grid VerticalAlignment="Center">
-                  <TextBlock x:Name="txtTitle" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Opacity="0.72" VerticalAlignment="Center"/>
+                  <!-- the name: "Box" in the theme colour, a soft glow in the theme colour (two layers: a close one and a wide one) -->
+                  <Border VerticalAlignment="Center">
+                    <Border.Effect><DropShadowEffect x:Name="titleGlowWide" ShadowDepth="0" BlurRadius="16" Opacity="0.38" Color="#8B5CF6"/></Border.Effect>
+                    <TextBlock x:Name="txtTitle" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Opacity="0.9" VerticalAlignment="Center">
+                      <TextBlock.Effect><DropShadowEffect x:Name="titleGlowNear" ShadowDepth="0" BlurRadius="6" Opacity="0.7" Color="#8B5CF6"/></TextBlock.Effect>
+                    </TextBlock>
+                  </Border>
                   <TextBlock x:Name="txtTitleShine" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" IsHitTestVisible="False">
                     <TextBlock.OpacityMask>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
@@ -4728,6 +4745,35 @@ Add-BootMark 'settings + paths'
           </Grid>
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
             <Button x:Name="btnUpdate" Style="{StaticResource BtnPrimary}" Padding="14,9" FontSize="13" Visibility="Collapsed"/>
+            <!-- interface size: - 100% + (70 to 150 %, Ctrl + / Ctrl - / Ctrl 0), a glass capsule like the other buttons -->
+            <Grid x:Name="zoomBox" Height="42" Margin="4,0" VerticalAlignment="Center" FlowDirection="LeftToRight">
+              <Border CornerRadius="10" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
+              <Border Margin="1" CornerRadius="9" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border Margin="1" CornerRadius="9" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="btnZoomOut" Width="36" Content="&#x2212;" FontSize="17" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRingBtn}">
+                  <Button.Template><ControlTemplate TargetType="Button">
+                    <Border x:Name="h" Background="Transparent" CornerRadius="9,0,0,9"><TextBlock Text="{TemplateBinding Content}" FontSize="{TemplateBinding FontSize}" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/></Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="h" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
+                      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="h" Property="Opacity" Value="0.3"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate></Button.Template>
+                </Button>
+                <Border Width="1" Margin="0,8" Background="{DynamicResource Edge}"/>
+                <TextBlock x:Name="txtZoom" MinWidth="48" Text="100%" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextAlignment="Center" VerticalAlignment="Center"/>
+                <Border Width="1" Margin="0,8" Background="{DynamicResource Edge}"/>
+                <Button x:Name="btnZoomIn" Width="36" Content="+" FontSize="17" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRingBtn}">
+                  <Button.Template><ControlTemplate TargetType="Button">
+                    <Border x:Name="h" Background="Transparent" CornerRadius="0,9,9,0"><TextBlock Text="{TemplateBinding Content}" FontSize="{TemplateBinding FontSize}" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/></Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="h" Property="Background" Value="{DynamicResource CatHover}"/></Trigger>
+                      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="h" Property="Opacity" Value="0.3"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate></Button.Template>
+                </Button>
+              </StackPanel>
+            </Grid>
             <CheckBox x:Name="chkDesk" Style="{StaticResource DeskCheck}" Margin="4,0" VerticalAlignment="Center" IsChecked="True"/>
             <Button x:Name="btnTheme" Style="{StaticResource GlassBtn}" Padding="0" Width="44" Height="42"
                     Foreground="{DynamicResource TextPrimary}">
@@ -4753,15 +4799,38 @@ Add-BootMark 'settings + paths'
     <!-- Body -->
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="248"/>
+        <ColumnDefinition Width="Auto"/>
         <ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
 
-      <Border Grid.Column="0" Background="{DynamicResource BgPanel}" Padding="10,10" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+      <!-- the sidebar: 248 wide, or 76 in compact mode (icons only; Set-SideMini glides between the two) -->
+      <Border x:Name="sideBar" Grid.Column="0" Width="248" Background="{DynamicResource BgPanel}" Padding="10,10" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
         <Grid x:Name="catHost">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <!-- header: "LIBRARY" and the compact-mode switch -->
+        <Grid Grid.Row="0" Height="30" Margin="7,0,0,6">
+          <TextBlock x:Name="txtLib" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+          <Button x:Name="btnSideMini" Width="28" Height="28" HorizontalAlignment="Right" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRingBtn}">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Grid>
+                  <Border x:Name="b" CornerRadius="8" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
+                  <Border Margin="1" CornerRadius="7" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+                  <Border Margin="1" CornerRadius="7" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+                  <TextBlock Text="&#xE89F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                    <TextBlock.RenderTransform><RotateTransform x:Name="miniRot"/></TextBlock.RenderTransform>
+                  </TextBlock>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Button.Template>
+          </Button>
+        </Grid>
         <!-- the selected section's highlight (Move-CatSelector): a light wash of the theme colour that fades out towards the
              far side (no edge). On a new section it fades in there and its bar grows -->
-        <Canvas x:Name="catLayer" IsHitTestVisible="False" ClipToBounds="True">
+        <Canvas x:Name="catLayer" Grid.Row="1" IsHitTestVisible="False" ClipToBounds="True">
           <!-- a glass pill (like the cards) with a faint wash of the theme colour; it SLIDES to the new section -->
           <Grid x:Name="catSel" Visibility="Hidden">
             <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="11"/>
@@ -4775,7 +4844,7 @@ Add-BootMark 'settings + paths'
             <Border CornerRadius="2" Background="{DynamicResource Accent}"/>
           </Grid>
         </Canvas>
-        <ListBox x:Name="lstCats" Background="Transparent" BorderThickness="0" Padding="0,4,0,10"
+        <ListBox x:Name="lstCats" Grid.Row="1" Background="Transparent" BorderThickness="0" Padding="0,4,0,10"
                  ItemContainerStyle="{StaticResource MeshalCat}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <!-- the list fades softly at its top and bottom edges while it scrolls (instead of a hard cut) -->
           <ListBox.OpacityMask>
@@ -4807,7 +4876,7 @@ Add-BootMark 'settings + paths'
                     </Canvas>
                   </Viewbox>
                 </Grid>
-                <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="nm" Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 <!-- the count in a small pill: faint when 0, filled with the theme colour on the selected section; it bumps when it changes -->
                 <Border x:Name="cnt" Grid.Column="2" CornerRadius="9" Padding="7,1" MinWidth="24" Margin="8,0,0,0" VerticalAlignment="Center"
                         Background="{DynamicResource CatCountBg}" BorderBrush="{DynamicResource CatCountEdge}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
@@ -4826,6 +4895,10 @@ Add-BootMark 'settings + paths'
               </Grid>
               <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding CountText}" Value=""><Setter TargetName="cnt" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="mini">
+                  <Setter TargetName="nm" Property="Visibility" Value="Collapsed"/>
+                  <Setter TargetName="cnt" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding CountText}" Value="0"><Setter TargetName="cnt" Property="Opacity" Value="0.35"/></DataTrigger>
                 <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                   <Setter TargetName="tile" Property="Background" Value="{DynamicResource CatEngraveSel}"/>
@@ -5190,6 +5263,11 @@ Add-BootMark 'settings + paths'
       </Border>
     </Grid>
     <!-- Theme switch: a picture of the old look sits here; a growing circle cuts a hole in it that shows the new look -->
+    <!-- the new interface size for a moment ("90%") -->
+    <Border x:Name="zoomToast" Grid.RowSpan="3" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,84,0,0" Padding="16,7" CornerRadius="16"
+            Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Opacity="0" IsHitTestVisible="False" Panel.ZIndex="900">
+      <TextBlock x:Name="txtZoomToast" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" FlowDirection="LeftToRight"/>
+    </Border>
     <Image x:Name="imgThemeFade" Grid.RowSpan="3" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" Panel.ZIndex="999"/>
   </Grid>
 </Window>
@@ -5624,6 +5702,11 @@ function Set-Theme {
     # side list: icons in the theme colour, set in engraved tiles
     try {
         Set-ThemeColor 'CatIcon' ([string]$pal.Accent) $anim
+        # the glow around the name, in the theme colour
+        try {
+            $gc = Get-ThemeColorObj ([string]$pal.Accent)
+            foreach ($gn in 'titleGlowNear', 'titleGlowWide') { $ge = $window.FindName($gn); if ($ge) { $ge.Color = $gc } }
+        } catch { }
         if ($Name -eq 'dark') {
             Set-ThemeColor 'CatEngrave' '#59000000' $anim; Set-ThemeColor 'CatEngraveSel' '#12FFFFFF' $anim
             $eA = '#D9000000'; $eB = '#1AFFFFFF'
@@ -5762,7 +5845,7 @@ function Invoke-ThemeChange {
     $root = $window.Content
     $state = $script:ThemeRevState
     $ok = $false
-    if ($script:ThemeAnimStyle -eq 'reveal' -and $null -ne $fade -and $null -ne $root -and $root.ActualWidth -gt 0 -and $root.ActualHeight -gt 0) {
+    if ($script:ThemeAnimStyle -eq 'reveal' -and $null -ne $fade -and $null -ne $root -and $root.ActualWidth -gt 0 -and $root.ActualHeight -gt 0 -and ([int]$script:ZoomPct -eq 100)) {
         try {
             $w = [double]$root.ActualWidth; $h = [double]$root.ActualHeight
             # centre of the circle = centre of the clicked button (top-right corner if unknown)
@@ -7862,7 +7945,16 @@ function Apply-Language {
     try { [void]$window.Dispatcher.BeginInvoke([Action]{ Move-CatSelector -Instant }, [System.Windows.Threading.DispatcherPriority]::Loaded) } catch { }
     Step-Detail 'direction'
     $window.Title             = $t.title
-    $script:txtTitle.Text     = $t.title
+    try {
+        # "Meshal" + "Box": the word Box takes the theme colour (DynamicResource, so it follows every theme change)
+        $tt = [string]$t.title; $script:txtTitle.Inlines.Clear()
+        if ($tt.EndsWith('Box')) {
+            $script:txtTitle.Inlines.Add((New-Object System.Windows.Documents.Run($tt.Substring(0, $tt.Length - 3))))
+            $rb = New-Object System.Windows.Documents.Run('Box')
+            $rb.SetResourceReference([System.Windows.Documents.TextElement]::ForegroundProperty, 'Accent')
+            $script:txtTitle.Inlines.Add($rb)
+        } else { $script:txtTitle.Text = $tt }
+    } catch { $script:txtTitle.Text = $t.title }
     $script:txtTitleShine.Text = $t.title
     $script:txtSubtitle.Text  = $t.subtitle
     $script:txtPlaceholder.Text = $t.search
@@ -7879,6 +7971,8 @@ function Apply-Language {
     $script:PalBuiltLang = $null
     if ($script:themeLayer -and ($script:themeLayer.Visibility -eq 'Visible')) { $script:PalBuiltLang = $script:Lang; Build-PaletteButtons }
     Step-Detail 'palette buttons'
+    try { $tl = $window.FindName('txtLib'); if ($tl) { if ($script:Lang -eq 'ar') { $tl.Text = 'المكتبة' } else { $tl.Text = 'LIBRARY' } } } catch { }
+    try { $bm = $window.FindName('btnSideMini'); if ($bm) { if ($script:Lang -eq 'ar') { $bm.ToolTip = 'شريط مضغوط' } else { $bm.ToolTip = 'Compact sidebar' } } } catch { }
     $script:btnExport.Content = $t.menuExport
     $script:btnImport.Content = $t.menuImport
     $script:btnRefresh.Content = $t.menuRescan
@@ -17705,6 +17799,66 @@ $lstCats.Add_Loaded({ [void]$script:lstCats.Dispatcher.BeginInvoke([Action]{ Mov
 $lstCats.Add_SizeChanged({ Move-CatSelector -Instant })
 $lstCats.AddHandler([System.Windows.Controls.ScrollViewer]::ScrollChangedEvent, [System.Windows.Controls.ScrollChangedEventHandler]{ Move-CatSelector -Instant })
 $lstCats.Add_SelectionChanged({ Move-CatSelector })
+# Compact sidebar: 248 <-> 76 wide (icons only, names as tooltips), a smooth glide; remembered in the settings
+function Set-SideMini([bool]$On, [switch]$Instant) {
+    try {
+        $sb = $window.FindName('sideBar'); $txt = $window.FindName('txtLib')
+        if (-not $sb) { return }
+        $script:SideMini = $On
+        if ($On) { $script:lstCats.Tag = 'mini'; if ($txt) { $txt.Visibility = 'Collapsed' } } else { $script:lstCats.Tag = $null; if ($txt) { $txt.Visibility = 'Visible' } }
+        $to = 248.0; if ($On) { $to = 76.0 }
+        $wp = [System.Windows.FrameworkElement]::WidthProperty
+        $from = [double]$sb.ActualWidth; if ($from -le 0) { $from = [double]$sb.Width }
+        $sb.BeginAnimation($wp, $null); $sb.Width = $to
+        $bm = $window.FindName('btnSideMini')
+        $rot = $null; try { if ($bm) { [void]$bm.ApplyTemplate(); $rot = $bm.Template.FindName('miniRot', $bm) } } catch { }
+        $ang = 0.0; if ($On) { $ang = 180.0 }
+        if ($Instant -or (-not $script:AnimOn)) { if ($rot) { $rot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $null); $rot.Angle = $ang } }
+        else {
+            # glide from the current width to the new one (the new width is already set underneath, so it stays when the glide ends)
+            $a = New-Object System.Windows.Media.Animation.DoubleAnimation($from, $to, [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(300)))
+            $e = New-Object System.Windows.Media.Animation.CubicEase; $e.EasingMode = 'EaseInOut'; $a.EasingFunction = $e
+            $a.FillBehavior = [System.Windows.Media.Animation.FillBehavior]::Stop
+            $sb.BeginAnimation($wp, $a)
+            if ($rot) { $rot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, (New-Object System.Windows.Media.Animation.DoubleAnimation($ang, [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(300))))) }
+        }
+        if ($bm) { if ($On) { $bm.HorizontalAlignment = 'Center' } else { $bm.HorizontalAlignment = 'Right' } }
+        [void]$window.Dispatcher.BeginInvoke([Action]{ Move-CatSelector -Instant }, [System.Windows.Threading.DispatcherPriority]::Loaded)
+    } catch { }
+}
+$window.FindName('btnSideMini').Add_Click({ Set-SideMini (-not $script:SideMini); try { $script:SaveTimer.Stop(); $script:SaveTimer.Start() } catch { Save-Settings } })
+
+# Interface size: the whole window content is scaled (LayoutTransform: the layout is redone at the new size, so text stays
+# sharp and a smaller size fits more cards per row). 70 to 150 %, in steps of 10.
+function Set-Zoom([int]$Pct, [switch]$Quiet) {
+    try {
+        $Pct = [Math]::Max(70, [Math]::Min(150, $Pct))
+        $script:ZoomPct = $Pct
+        $root = $window.Content
+        if (-not $script:ZoomST) { $script:ZoomST = New-Object System.Windows.Media.ScaleTransform; $root.LayoutTransform = $script:ZoomST }
+        $f = $Pct / 100.0; $script:ZoomST.ScaleX = $f; $script:ZoomST.ScaleY = $f
+        $tz = $window.FindName('txtZoom'); if ($tz) { $tz.Text = ('{0}%' -f $Pct) }
+        $bi = $window.FindName('btnZoomIn'); $bo = $window.FindName('btnZoomOut')
+        if ($bi) { $bi.IsEnabled = ($Pct -lt 150) }; if ($bo) { $bo.IsEnabled = ($Pct -gt 70) }
+        if (-not $Quiet) {
+            $tb = $window.FindName('txtZoomToast'); $toast = $window.FindName('zoomToast')
+            if ($tb -and $toast) {
+                $tb.Text = ('{0}%' -f $Pct)
+                $toast.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+                $k = New-Object System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames
+                [void]$k.KeyFrames.Add((New-Object System.Windows.Media.Animation.LinearDoubleKeyFrame(1.0, [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromMilliseconds(120)))))
+                [void]$k.KeyFrames.Add((New-Object System.Windows.Media.Animation.LinearDoubleKeyFrame(1.0, [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromMilliseconds(900)))))
+                [void]$k.KeyFrames.Add((New-Object System.Windows.Media.Animation.LinearDoubleKeyFrame(0.0, [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromMilliseconds(1150)))))
+                $toast.Opacity = 0; $toast.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $k)
+            }
+            try { $script:SaveTimer.Stop(); $script:SaveTimer.Start() } catch { Save-Settings }
+        }
+    } catch { }
+}
+$window.FindName('btnZoomOut').Add_Click({ Set-Zoom ($script:ZoomPct - 10) })
+$window.FindName('btnZoomIn').Add_Click({ Set-Zoom ($script:ZoomPct + 10) })
+try { $window.FindName('zoomBox').ToolTip = $(if ($script:Lang -eq 'ar') { 'حجم الواجهة  (Ctrl + / Ctrl - / Ctrl 0)' } else { 'Interface size  (Ctrl + / Ctrl - / Ctrl 0)' }) } catch { }
+
 # The sections come in one after another when the window appears (fade + a short slide with a little overshoot)
 function Start-CatEntrance {
     if (-not $script:AnimOn) { return }
@@ -18095,7 +18249,10 @@ function Show-MenuDim {
         $d = $window.FindName('menuDim'); if (-not $d) { return }
         $to = 0.28; if ($script:Theme -eq 'light') { $to = 0.14 }
         $d.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
-        if ($script:AnimOn) { $d.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 0.0 $to 160)) } else { $d.Opacity = $to }
+        # the value is set first: New-MotionAnim stops at its end (FillBehavior Stop), the dim then simply stays (it went back to 0
+        # before = the whole window flashed dark for a moment)
+        $d.Opacity = $to
+        if ($script:AnimOn) { $d.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 0.0 $to 160)) }
     } catch { }
 }
 function Close-Menu { $script:menuLayer.Visibility = 'Collapsed'; [void]$script:btnMore.Focus() }
@@ -18285,6 +18442,9 @@ $window.Add_PreviewKeyDown({
         elseif ($ctrl -and $e.Key -eq 'K') { $script:txtSearch.Focus() | Out-Null; $script:txtSearch.SelectAll(); $e.Handled = $true }
         elseif ($e.Key -eq 'Escape' -and $script:txtSearch.Text.Length -gt 0) { $script:txtSearch.Clear(); $e.Handled = $true }
         elseif ($e.Key -eq 'F5' -and (-not $script:Busy) -and (-not $script:ScanBusy)) { if (-not $script:DevFirstOpen) { $script:DDFreshNext = $true }; Start-InstalledScan; $e.Handled = $true }
+        elseif ($ctrl -and ($e.Key -eq 'OemPlus' -or $e.Key -eq 'Add')) { Set-Zoom ($script:ZoomPct + 10); $e.Handled = $true }
+        elseif ($ctrl -and ($e.Key -eq 'OemMinus' -or $e.Key -eq 'Subtract')) { Set-Zoom ($script:ZoomPct - 10); $e.Handled = $true }
+        elseif ($ctrl -and ($e.Key -eq 'D0' -or $e.Key -eq 'NumPad0')) { Set-Zoom 100; $e.Handled = $true }
         elseif ($ctrl -and $e.Key -eq 'S') { Export-Selection; $e.Handled = $true }
         elseif ($ctrl -and $e.Key -eq 'O') { Import-Selection; $e.Handled = $true }
     })
@@ -18543,6 +18703,8 @@ try {
     Set-ViewMode $script:SavedView; Add-BootMark 'view + first cards'
     Load-FirstScreenLogos; Add-BootMark 'first screen logos (all cores)'
     $lstCats.SelectedIndex = 0
+    if ($script:SideMini) { Set-SideMini $true -Instant }       # compact sidebar, as it was left
+    Set-Zoom $script:ZoomPct -Quiet                             # interface size, as it was left
     $script:IsAdminNow = $isAdmin
 
     $script:ScrollHooked = New-Object 'System.Collections.Generic.HashSet[object]'
