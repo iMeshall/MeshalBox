@@ -411,6 +411,9 @@ try {
         # ready-made profiles (optional file)
         $profFile = Get-ChildItem -LiteralPath $work -Recurse -File -Filter 'profiles.json' | Select-Object -First 1
         if ($profFile) { Copy-Item -LiteralPath $profFile.FullName -Destination (Join-Path $appDir 'profiles.json') -Force }
+        # device fingerprints for the fingerprint engine (optional file)
+        $fpFile = Get-ChildItem -LiteralPath $work -Recurse -File -Filter 'fingerprints.json' | Select-Object -First 1
+        if ($fpFile) { Copy-Item -LiteralPath $fpFile.FullName -Destination (Join-Path $appDir 'fingerprints.json') -Force }
 
         $logosOld = Join-Path $appDir 'logos'
         $logosDir = Get-ChildItem -LiteralPath $work -Recurse -Directory -Filter 'logos' | Select-Object -First 1
