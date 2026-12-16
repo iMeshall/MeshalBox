@@ -1387,6 +1387,33 @@ public static class MeshalWinButtons
         PostMessage(h, 0x0100, (IntPtr)0x20, (IntPtr)0x00390001);                 // WM_KEYDOWN  Space
         PostMessage(h, 0x0101, (IntPtr)0x20, (IntPtr)unchecked((int)0xC0390001)); // WM_KEYUP    Space
     }
+
+    [DllImport("user32.dll")] private static extern IntPtr GetParent(IntPtr h);
+    [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+    // Unticks every ticked check box of the window that holds this button (Windows' driver prompt: "Always trust software
+    // from ..."), so pressing its button changes nothing else on the PC. Returns how many were unticked.
+    public static int ClearChecks(long buttonHwnd)
+    {
+        IntPtr win = GetParent(new IntPtr(buttonHwnd));
+        if (win == IntPtr.Zero) return 0;
+        int n = 0;
+        EnumProc child = delegate (IntPtr c, IntPtr l)
+        {
+            try
+            {
+                if (!string.Equals(Cls(c), "Button", StringComparison.OrdinalIgnoreCase)) return true;
+                int type = GetWindowLong(c, -16) & 0x0F;
+                if (type != 2 && type != 3) return true;                                       // check boxes only
+                if (SendMessage(c, 0x00F0, IntPtr.Zero, IntPtr.Zero).ToInt64() == 1)           // BM_GETCHECK: ticked
+                { SendMessage(c, 0x00F1, IntPtr.Zero, IntPtr.Zero); n++; }                     // BM_SETCHECK: unticked
+            }
+            catch { }
+            return true;
+        };
+        EnumChildWindows(win, child, IntPtr.Zero);
+        GC.KeepAlive(child);
+        return n;
+    }
 }
 // App icon (Assets\MeshalBox.ico): the light pixels are the app block on top of the box; they are recoloured with the
 // palette colour (top lighter, left side = the colour, right side darker), the graphite box and its outline stay as they are.
@@ -7741,6 +7768,7 @@ $worker = {
         # Windows' "Internet Explorer 11 is no longer supported - search the Store?" box (shown when no browser is
         # left to open that page) is answered "No". Browsers that were already running are never touched.
         $postUnWatch = New-Object System.Collections.ArrayList
+        $drvPressed = @{}
         function Add-PostUninstallWatch($app, $pidsBefore) {
             if (-not $pidsBefore) { return }
             [void]$postUnWatch.Add(@{ Id = [string]$app.Id; Name = [string]$app.Name; Before = $pidsBefore; Until = (Get-Date).AddSeconds(12); Logged = $false })
@@ -8040,6 +8068,37 @@ $worker = {
             }
             return $false
         }
+        # Windows' own prompt "Would you like to install this device software?" (Windows Security), shown when a program's
+        # installer adds a device driver (FIFINE, headsets, controllers...). Silent installers cannot hide it. While an install
+        # runs, a prompt from a process that started after the install began is answered "Install" for the person: the
+        # driver of the program they chose. "Always trust software from ..." is unticked first, so nothing is trusted for later.
+        function Invoke-DriverPrompt($before) {
+            try {
+                $byWin = @{}
+                foreach ($ln in @([MeshalWinButtons]::ListButtons())) {
+                    $f = $ln -split "`t"; if ($f.Count -lt 6) { continue }
+                    $bpid = [int]$f[1]
+                    if (($bpid -eq $PID) -or ($before -and $before.Contains($bpid))) { continue }
+                    if (([string]$f[3]) -notmatch '(?i)^(Windows Security|أمان Windows)$') { continue }
+                    $k = [string]$f[1] + '|' + [string]$f[3]
+                    if (-not $byWin.ContainsKey($k)) { $sayD = ''; if ($f.Count -ge 7) { $sayD = [string]$f[6] }; $byWin[$k] = @{ Pid = $bpid; Say = $sayD; Install = $null; DontInstall = $false } }
+                    $bt = (([string]$f[4]).Replace('&', '') -replace '[\u200E\u200F\u202A-\u202E\u2066-\u2069]', '').Trim()
+                    if ($bt -match "(?i)^(don'?t install|عدم التثبيت|لا تثبت)$") { $byWin[$k].DontInstall = $true }
+                    elseif ($bt -match '(?i)^(install|تثبيت)$') { $byWin[$k].Install = [long]$f[0] }
+                }
+                foreach ($dw in $byWin.Values) {
+                    if ((-not $dw.Install) -or (-not $dw.DontInstall)) { continue }              # only the Install / Don't Install prompt
+                    $last = $drvPressed[[string]$dw.Install]
+                    if ($last -and (((Get-Date) - $last).TotalSeconds -lt 3)) { continue }
+                    $un = 0; try { $un = [MeshalWinButtons]::ClearChecks($dw.Install) } catch { }
+                    [MeshalWinButtons]::Press($dw.Install)
+                    $drvPressed[[string]$dw.Install] = Get-Date
+                    $pnD = ''; try { $pnD = (Get-Process -Id $dw.Pid -ErrorAction Stop).ProcessName + '.exe' } catch { }
+                    $what = ([string]$dw.Say -replace '\s+', ' ').Trim(); if ($what.Length -gt 160) { $what = $what.Substring(0, 160) + '...' }
+                    $sync.Queue.Enqueue("log||Windows asked to install a device driver for the program being installed - answered Install for you ($what) [$pnD]$(if ($un -gt 0) { ' - Always trust was left off' } else { '' }).")
+                }
+            } catch { }
+        }
         function Add-LaunchWatch($app, $pidsBefore, $exclude = @()) {
             if ((-not $pidsBefore) -or ($app.Cli) -or ([string]$app.Id -like 'CitizenFX.*')) { return }   # FiveM / RedM: their launcher IS the setup
             $keys = @()
@@ -8071,6 +8130,7 @@ $worker = {
             do {
                 $now = Get-Date
                 $ppMap = $null
+                if ($launchWatch.Count -gt 0) { try { Invoke-DriverPrompt $launchWatch[$launchWatch.Count - 1].Before } catch { } }
                 foreach ($w in @($launchWatch)) {
                     if ($now -gt $w.Until) { $launchWatch.Remove($w); continue }
                     $hit = @(); $webHit = @()
@@ -8949,6 +9009,7 @@ $worker = {
             try {
                 $req = [Net.HttpWebRequest]::Create($app.Url); $req.UserAgent = $ua; $req.Timeout = 30000; $req.ReadWriteTimeout = 30000
                 $resp = $req.GetResponse(); $total = $resp.ContentLength
+                $dlType = ''; $dlFrom = ''; try { $dlType = [string]$resp.ContentType; $dlFrom = [string]$resp.ResponseUri } catch { }
                 $inS = $resp.GetResponseStream(); $outS = [System.IO.File]::Create($part)
                 try {
                     $buf = New-Object byte[] 81920; $got = 0; $last = 0.0
@@ -8985,8 +9046,17 @@ $worker = {
                 }
             } catch { }
             if (-not $valid) {
+                # what arrived instead (helps to fix the link): size, type, final address and the start of a text answer
+                $dlInfo = ''
+                try {
+                    $len = (Get-Item -LiteralPath $part).Length
+                    $head = ''
+                    $fsH = [System.IO.File]::OpenRead($part)
+                    try { $nb = [int][Math]::Min(160, $fsH.Length); $bh = New-Object byte[] $nb; [void]$fsH.Read($bh, 0, $nb); $head = ([System.Text.Encoding]::UTF8.GetString($bh) -replace '[^\x20-\x7E]', ' ' -replace '\s+', ' ').Trim() } finally { $fsH.Close() }
+                    $dlInfo = " ($len bytes, type '$dlType', from $dlFrom, starts with: $head)"
+                } catch { }
                 Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
-                $q.Enqueue("log|$id|The downloaded file is not a valid installer.")
+                $q.Enqueue("log|$id|The downloaded file is not a valid installer$dlInfo.")
                 return $null
             }
             if ($zipLate) {
