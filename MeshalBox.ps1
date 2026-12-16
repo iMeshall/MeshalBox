@@ -12860,6 +12860,8 @@ function Update-DevScanUiCore {
             $script:scanST = New-Object System.Windows.Media.ScaleTransform
             $script:scanIcon.RenderTransform = $script:scanST
         }
+        $script:ScanHideGen++
+        try { Reset-ScanPanel } catch { }
         $script:scanPanel.Visibility = 'Visible'
         $script:DevShownAt = [DateTime]::UtcNow
         $fade = New-Object System.Windows.Media.Animation.DoubleAnimation
@@ -12893,11 +12895,43 @@ function Update-DevScanUiCore {
             $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $null)
         }
         Stop-ScanRadar
-        $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
-        $script:scanPanel.Visibility = 'Collapsed'
-        $script:svApps.Opacity = 1.0
-        $script:svApps.IsHitTestVisible = $true
+        $script:ScanHideGen++
+        if ($script:AnimOn) {
+            # cross-fade: the scanning text fades out while the found programs fade in (0.2 s), then the panel is removed
+            $script:scanPanel.Opacity = 0.0
+            $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 1.0 0.0 180))
+            $script:svApps.Opacity = 1.0
+            $script:svApps.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 0.0 1.0 240))
+            $script:svApps.IsHitTestVisible = $true
+            $script:ScanHideAt = $script:ScanHideGen
+            $script:ScanHideTimer.Stop(); $script:ScanHideTimer.Start()
+        }
+        else {
+            $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+            Reset-ScanPanel
+            $script:svApps.Opacity = 1.0
+            $script:svApps.IsHitTestVisible = $true
+        }
     }
+}
+# the panel after it has faded out: removed, and its parts made fully visible again for the next scan
+$script:ScanHideGen = 0
+$script:ScanHideTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:ScanHideTimer.Interval = [TimeSpan]::FromMilliseconds(200)
+$script:ScanHideTimer.Add_Tick({
+        $script:ScanHideTimer.Stop()
+        if ($script:ScanHideAt -ne $script:ScanHideGen) { return }      # shown again meanwhile
+        $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+        Reset-ScanPanel
+    })
+function Reset-ScanPanel {
+    $script:scanPanel.Visibility = 'Collapsed'
+    $script:scanPanel.Opacity = 1.0
+    try {
+        foreach ($el in @($script:scanPanel.Children[0], $script:scanBar.Parent)) {
+            $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null); $el.Opacity = 1.0
+        }
+    } catch { }
 }
 
 function Start-DeviceScan {
@@ -12937,6 +12971,36 @@ function Start-DeviceScan {
     if ($script:Cat -eq 'MyPeripherals') { Refresh-Grid }
 }
 
+# The end of the radar, in three smooth steps (the matching itself holds the window ~0.3 s, so nothing may move then):
+# 1) the radar and its bar fade out while still turning (0.18 s, nothing else running) and the text says "Matching...",
+# 2) the matching runs while only that still text is on screen - a pause there looks like nothing at all,
+# 3) Update-DevScanUiCore cross-fades the text out and the found programs in.
+$script:OutroTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:OutroTimer.Interval = [TimeSpan]::FromMilliseconds(200)
+$script:OutroTimer.Add_Tick({ $script:OutroTimer.Stop(); Start-OutroMatching })
+function Start-RadarOutro {
+    try { $script:scanStatus.Text = [string]$script:T.scanMatching } catch { }
+    if (-not $script:AnimOn) { Start-OutroMatching; return }
+    try {
+        foreach ($el in @($script:scanPanel.Children[0], $script:scanBar.Parent)) {
+            $el.Opacity = 0.0
+            $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 1.0 0.0 180))
+        }
+    } catch { }
+    $script:OutroTimer.Start()
+}
+function Start-OutroMatching {
+    try {
+        if ($script:scanTT) {
+            $script:scanTT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $null)
+            $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $null)
+            $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $null)
+        }
+        Stop-ScanRadar
+    } catch { }
+    # Background priority: the faded-out frame is drawn first, then the matching runs
+    [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Background, [Action]{ Complete-DeviceMatching })
+}
 function Complete-DeviceMatching {
     try {
         $r = $script:DevResult
@@ -12978,16 +13042,7 @@ function Step-DeviceScan {
             # Windows has listed every device: the radar stops (nothing moves while the matching runs, so nothing can
             # stutter) and says what is happening; the matching starts right after that text is on screen
             $script:DevTimer.Stop()
-            try {
-                if ($script:scanTT) {
-                    $script:scanTT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $null)
-                    $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $null)
-                    $script:scanST.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $null)
-                }
-                Stop-ScanRadar
-                $script:scanStatus.Text = [string]$script:T.scanMatching
-            } catch { }
-            [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Background, [Action]{ Complete-DeviceMatching })
+            Start-RadarOutro
         }
         elseif ($r.Done -and ($script:DevIdx -ge $r.Items.Count) -and (-not $radarOn)) { Finish-DeviceScan }
     }
