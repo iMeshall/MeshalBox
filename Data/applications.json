@@ -5776,6 +5776,7 @@
       "source": "direct",
       "url": "https://cdn1.key123.vip/Custom/AJAZZ/global/Stream-Dock-AJAZZ-Installer_Windows_global.exe",
       "file": "AJAZZ_StreamDock_Setup.exe",
+      "resolve": {"pages": ["https://ajazz.key123.vip/win"], "pick": "Stream-Dock-AJAZZ-Installer_Windows_global\\.exe$"},
       "dir": "AJAZZStreamDock",
       "desc": "Software for AJAZZ Stream Dock controllers (AKP153, AKP815, AKP01, AKP03, AKP05, N1).",
       "descAr": "برنامج وحدات التحكم AJAZZ Stream Dock (AKP153 وAKP815 وAKP01 وAKP03 وAKP05 وN1)."
