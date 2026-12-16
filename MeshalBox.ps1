@@ -283,6 +283,7 @@ public class MeshalApp : INotifyPropertyChanged
     public string Source { get; set; }
     public string Url { get; set; }          // 'direct' apps: official installer link
     public string FileName { get; set; }     // 'direct' apps: name to save the download as, when the link does not end in .exe/.zip (Overwolf)
+    public string Silent { get; set; }       // 'direct' apps: the installer's own silent switches (applications.json "silent"), when its type does not tell them
     public bool DeviceOnly { get; set; }     // 'webtool' entries: listed only in Device Detection, never in the normal lists or the search
     public string Dir { get; set; }          // 'direct'/'portable' apps: folder under %LocalAppData%
     public string Repo { get; set; }         // 'portable' apps: GitHub owner/name that publishes the release archive
@@ -482,6 +483,7 @@ public static class MeshalCatalog
             }
             if (T(P(e, "url"))) a.Url = S(P(e, "url"));
             if (T(P(e, "file"))) a.FileName = S(P(e, "file"));
+            if (T(P(e, "silent"))) a.Silent = S(P(e, "silent"));
             if (Eq(src, "webtool")) { a.Url = S(P(e, "web")); a.DeviceOnly = true; }
             if (T(P(e, "dir"))) a.Dir = S(P(e, "dir"));
             if (T(P(e, "repo"))) a.Repo = S(P(e, "repo"));
@@ -2323,6 +2325,7 @@ if (-not $catBuilt) { foreach ($e in $catApps) {
     }
     if ($e.url) { $a.Url = [string]$e.url }
     if ($e.file) { $a.FileName = [string]$e.file }
+    if ($e.silent) { $a.Silent = [string]$e.silent }
     if ([string]$e.source -eq 'webtool') { $a.Url = [string]$e.web; $a.DeviceOnly = $true }
     if ($e.dir) { $a.Dir = [string]$e.dir }
     if ($e.repo) { $a.Repo = [string]$e.repo }
@@ -9117,6 +9120,8 @@ $worker = {
             $kindD = ''
             if ($id -notlike 'CitizenFX.*') { try { $kindD = Get-InstallerKind $exe } catch { $kindD = '' } }
             $silentD = Get-SilentArgs $kindD
+            # the catalog can name the installer's own silent switches ("silent": Overwolf's "-silent"): they win over the type
+            if ([string]$app.Silent) { $silentD = [string]$app.Silent; $kindD = 'catalog' }
             $pD = $null; $velTask = $null; $velBat = $null; $velDone = $null
             try {
                 if ($kindD -eq 'msi') {
@@ -9244,7 +9249,7 @@ $worker = {
         }
         # types whose silent switches are newer in MeshalBox: if the quiet run installs nothing, the installer is started
         # the normal way once (as before), so a program is never left uninstalled because of a switch
-        $silentRetryKinds = @('burn', 'advinst', 'installshield')
+        $silentRetryKinds = @('burn', 'advinst', 'installshield', 'catalog')
         function Install-VendorPackage($app, [string]$dir) {
             $q = $sync.Queue; $id = $app.Id
             $files = @(Get-ChildItem -LiteralPath $dir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @('.exe', '.msi') })
@@ -15615,7 +15620,7 @@ function Start-Work {
 
     $list = @()
     $vInst = @{}; try { $vInst = Get-VendorInstalled } catch { }
-    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; FileName = $_.FileName; IconFile = $(if ($_.Source -eq 'webtool') { Save-WebToolIcon $_ } else { '' }); VCheck = $(if ($_.IsVendor -and $vInst.ContainsKey($_.Id)) { [string]$vInst[$_.Id].check } else { '' }); VValues = $(if ($_.IsVendor -and $vInst.ContainsKey($_.Id)) { @($vInst[$_.Id].value) } else { @() }); Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
+    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; FileName = $_.FileName; Silent = [string]$_.Silent; IconFile = $(if ($_.Source -eq 'webtool') { Save-WebToolIcon $_ } else { '' }); VCheck = $(if ($_.IsVendor -and $vInst.ContainsKey($_.Id)) { [string]$vInst[$_.Id].check } else { '' }); VValues = $(if ($_.IsVendor -and $vInst.ContainsKey($_.Id)) { @($vInst[$_.Id].value) } else { @() }); Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
 
     $rs = Get-WarmRunspace
     $ps = [powershell]::Create()
