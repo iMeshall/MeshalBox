@@ -12897,9 +12897,11 @@ function Update-DevScanUiCore {
         Stop-ScanRadar
         $script:ScanHideGen++
         if ($script:AnimOn) {
-            # cross-fade: the scanning text fades out while the found programs fade in (0.2 s), then the panel is removed
+            # cross-fade: whatever is left of the panel fades out while the found programs fade in (0.2 s), then the panel
+            # is removed (after the radar's own fade-out the panel is already invisible: it fades from where it is)
+            $from = [double]$script:scanPanel.Opacity
             $script:scanPanel.Opacity = 0.0
-            $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 1.0 0.0 180))
+            $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim $from 0.0 180))
             $script:svApps.Opacity = 1.0
             $script:svApps.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 0.0 1.0 240))
             $script:svApps.IsHitTestVisible = $true
@@ -12977,15 +12979,13 @@ $script:OutroTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:OutroTimer.Interval = [TimeSpan]::FromMilliseconds(200)
 $script:OutroTimer.Add_Tick({ $script:OutroTimer.Stop(); Start-OutroMatching })
 function Start-RadarOutro {
-    try { $script:scanStatus.Text = [string]$script:T.scanMatching } catch { }
     if (-not $script:AnimOn) { Start-OutroMatching; return }
-    # the radar and the bar fade out together (each by name: one failing must not leave the other behind)
-    foreach ($el in @($script:scanPanel.Children[0], $script:scanTrack, $script:scanBar)) {
-        try {
-            $el.Opacity = 0.0
-            $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 1.0 0.0 180))
-        } catch { Write-DebugLog ('Radar fade-out: ' + $_.Exception.Message) }
-    }
+    # the whole scanning panel (radar, bar and texts) fades out together; the matching then runs on an empty area and
+    # the found programs fade in when it is done
+    try {
+        $script:scanPanel.Opacity = 0.0
+        $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 1.0 0.0 200))
+    } catch { Write-DebugLog ('Radar fade-out: ' + $_.Exception.Message) }
     $script:OutroTimer.Start()
 }
 function Start-OutroMatching {
