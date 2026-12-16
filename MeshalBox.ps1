@@ -12329,33 +12329,6 @@ function Set-AppTip {
 
 # A connected device whose name holds a model from vendors.json ("ATTACK SHARK R85HE"): that model's own driver card.
 # The maker must also be recognised (its name is in the device text, or the catalog already matched the maker), so "X3" alone never matches.
-# For every model name: each beginning of it that is 1 to 6 characters shorter than the whole name, pointing to the
-# models (in vendors.json order, each once). "Which models have a name that starts with this word and is at most 6
-# characters longer?" is then one look-up. Built once, again only if vendors.json was reloaded.
-function Get-VendorPrefixIndex {
-    $stamp = '{0}|{1}' -f $script:VendorModels.Count, $(if ($script:VendorModels.Count) { [System.Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($script:VendorModels[$script:VendorModels.Count - 1]) } else { 0 })
-    if ($script:VendorPrefixIdx -and ($script:VendorPrefixFor -eq $stamp)) { return $script:VendorPrefixIdx }
-    $idx = New-Object 'System.Collections.Generic.Dictionary[string,System.Collections.Generic.List[object]]' ([StringComparer]::Ordinal)
-    foreach ($m in $script:VendorModels) {
-        $tag = $(if ([bool]$m.Web) { 'W|' } else { 'D|' })
-        $seen = @{}
-        foreach ($k in $m.Keys) {
-            if (-not $k) { continue }
-            $from = [Math]::Max(1, $k.Length - 6)
-            for ($L = $from; $L -le ($k.Length - 1); $L++) {
-                $key = $tag + $k.Substring(0, $L)
-                if ($seen.ContainsKey($key)) { continue }
-                $seen[$key] = $true
-                $lst = $null
-                if (-not $idx.TryGetValue($key, [ref]$lst)) { $lst = New-Object System.Collections.Generic.List[object]; $idx[$key] = $lst }
-                $lst.Add($m)
-            }
-        }
-    }
-    $script:VendorPrefixIdx = $idx
-    $script:VendorPrefixFor = $stamp
-    return $idx
-}
 function Get-DeviceVendorModel {
     param($d, $keep, [bool]$Web = $false, [bool]$All = $false)
     Ensure-DeferredData
@@ -12445,17 +12418,17 @@ function Get-DeviceVendorModel {
     # (at most 4), each card named after its model, so the person picks theirs instead of MeshalBox guessing.
     if ($bestAll.Count -eq 0) {
         $pre = New-Object System.Collections.Generic.List[object]; $preMakers = @{}
-        # Speed only: the models whose name starts with a word come from an index built once (Get-VendorPrefixIndex),
-        # instead of going through every name of every model for every word. Same models, same order.
-        $pidx = Get-VendorPrefixIndex
-        $wtag = $(if ($Web) { 'W|' } else { 'D|' })
         foreach ($t in $tok) {
             if (($t.Length -lt 4) -or ($t -notmatch '[a-z]') -or ($t -notmatch '[0-9]')) { continue }
-            $lst = $null
-            if (-not $pidx.TryGetValue($wtag + $t, [ref]$lst)) { continue }
-            foreach ($m in $lst) {
-                if (-not $pre.Contains($m)) { $pre.Add($m) }
-                $preMakers[([string]$m.Maker).ToLowerInvariant()] = $true
+            foreach ($m in $script:VendorModels) {
+                if ([bool]$m.Web -ne $Web) { continue }
+                foreach ($k in $m.Keys) {
+                    if ($k -and ($k.Length -gt $t.Length) -and $k.StartsWith($t) -and ($k.Length -le ($t.Length + 6))) {
+                        if (-not $pre.Contains($m)) { $pre.Add($m) }
+                        $preMakers[([string]$m.Maker).ToLowerInvariant()] = $true
+                        break
+                    }
+                }
             }
         }
         if (($pre.Count -gt 0) -and ($preMakers.Count -eq 1) -and ($Web -or ($pre.Count -le 4))) {
@@ -12930,7 +12903,9 @@ function Update-DevScanUiCore {
             $script:scanPanel.Opacity = 0.0
             $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim $from 0.0 180))
             $script:svApps.Opacity = 1.0
-            $script:svApps.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 0.0 1.0 240))
+            # starts partly visible and short: the programs are there at once after the matching (from 0 the first
+            # ~0.1 s of the fade showed next to nothing - it read as a delay)
+            $script:svApps.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 0.4 1.0 160))
             $script:svApps.IsHitTestVisible = $true
             $script:ScanHideAt = $script:ScanHideGen
             $script:ScanHideTimer.Stop(); $script:ScanHideTimer.Start()
@@ -13003,7 +12978,7 @@ function Start-DeviceScan {
 # 2) the matching runs while only that still text is on screen - a pause there looks like nothing at all,
 # 3) Update-DevScanUiCore cross-fades the text out and the found programs in.
 $script:OutroTimer = New-Object System.Windows.Threading.DispatcherTimer
-$script:OutroTimer.Interval = [TimeSpan]::FromMilliseconds(200)
+$script:OutroTimer.Interval = [TimeSpan]::FromMilliseconds(175)
 $script:OutroTimer.Add_Tick({ $script:OutroTimer.Stop(); Start-OutroMatching })
 function Start-RadarOutro {
     if (-not $script:AnimOn) { Start-OutroMatching; return }
@@ -13011,7 +12986,7 @@ function Start-RadarOutro {
     # the found programs fade in when it is done
     try {
         $script:scanPanel.Opacity = 0.0
-        $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 1.0 0.0 200))
+        $script:scanPanel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-MotionAnim 1.0 0.0 170))
     } catch { Write-DebugLog ('Radar fade-out: ' + $_.Exception.Message) }
     $script:OutroTimer.Start()
 }
