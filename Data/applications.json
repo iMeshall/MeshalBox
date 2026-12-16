@@ -216,6 +216,7 @@
       "source": "direct",
       "url": "https://download.overwolf.com/install/Download",
       "file": "OverwolfInstaller.exe",
+      "silent": "-silent",
       "dir": "OverwolfSetup",
       "desc": "A platform for in-game apps that add overlays, stats, and tools.",
       "descAr": "منصة لتطبيقات وإضافات داخل الألعاب تضيف واجهات وإحصائيات وأدوات للألعاب الشهيرة."
