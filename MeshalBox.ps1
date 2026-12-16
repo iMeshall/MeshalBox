@@ -4514,31 +4514,6 @@ Add-BootMark 'settings + paths'
                              RenderOptions.BitmapScalingMode="HighQuality"/>
                     </Border>
                   </Grid>
-                  <!-- (i): the app's details (version, size, publisher...) in a glass window; fetched only when clicked -->
-                  <Button Tag="mbinfo" Width="24" Height="24" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,32,0" Cursor="Hand"
-                          FocusVisualStyle="{x:Null}" ToolTip="{DynamicResource AiTipText}">
-                    <Button.Style>
-                      <Style TargetType="Button">
-                        <Style.Triggers>
-                          <DataTrigger Binding="{Binding IsDevice}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                        </Style.Triggers>
-                      </Style>
-                    </Button.Style>
-                    <Button.Template>
-                      <ControlTemplate TargetType="Button">
-                        <Border x:Name="ib" CornerRadius="12" Background="#00000000" BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5">
-                          <TextBlock x:Name="it" Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Foreground="{DynamicResource TextMuted}"
-                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                          <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ib" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
-                            <Setter TargetName="it" Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-                          </Trigger>
-                        </ControlTemplate.Triggers>
-                      </ControlTemplate>
-                    </Button.Template>
-                  </Button>
                   <Border x:Name="tick" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                           BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top">
                     <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
@@ -4553,10 +4528,46 @@ Add-BootMark 'settings + paths'
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
+                  <!-- "Details": the app's version, size, publisher... in a glass window. Shown only while the mouse is over the card
+                       (in the empty space of the bottom line), so it never looks like a warning; fetched only when clicked -->
+                  <Button Grid.Column="1" Tag="mbinfo" Margin="8,0,0,0" Cursor="Hand" VerticalAlignment="Center" FocusVisualStyle="{x:Null}">
+                    <Button.Style>
+                      <Style TargetType="Button">
+                        <Setter Property="Opacity" Value="0"/>
+                        <Setter Property="IsHitTestVisible" Value="False"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True">
+                            <Setter Property="IsHitTestVisible" Value="True"/>
+                            <DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+                            <DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding IsDevice}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Button.Style>
+                    <Button.Template>
+                      <ControlTemplate TargetType="Button">
+                        <Border x:Name="db" CornerRadius="8" Padding="8,3,9,3" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource BadgeBg2}">
+                          <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="13" Height="13" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path x:Name="dp" Stroke="{DynamicResource TextSec2}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M13 5h8 M13 9h5 M13 15h8 M13 19h5 M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/></Canvas></Viewbox>
+                            <TextBlock x:Name="dt" Text="{DynamicResource AiTipText}" Margin="5,0,0,0" FontSize="12" Foreground="{DynamicResource TextSec2}" VerticalAlignment="Center"/>
+                          </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="db" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="dt" Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                            <Setter TargetName="dp" Property="Stroke" Value="{DynamicResource TextPrimary}"/>
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Button.Template>
+                  </Button>
                   <TextBlock Grid.Column="0" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5"
                              VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                  <StackPanel Grid.Column="1">
+                  <StackPanel Grid.Column="2">
                     <Border CornerRadius="9" Padding="0,2" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" MaxWidth="110">
                     <Border.Style>
                       <Style TargetType="Border">
