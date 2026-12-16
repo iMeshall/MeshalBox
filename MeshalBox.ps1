@@ -2039,6 +2039,195 @@ public static class MeshalSplash
         catch (Exception ex) { Error = ex.Message; Close(); }
     }
 }
+// Header logo: the app icon (box + floating lid) drawn as a small 3D model, with two lights circling it (one in the theme
+// colour, one white) that pass behind and in front of the box, each with a fading tail. The box sways a little and the
+// hole glows softly. Mouse over it: the lid lifts and a small light beam rises from the hole. The theme colour is the
+// 'LogoAccent' resource (dynamic: it follows every theme change by itself).
+public static class MeshalHeaderLogo
+{
+    const double K = 11.432, BH = 0.612, HS = 0.543, LT = 0.245, OX = 23, OY = 31.996;
+    static System.Windows.Controls.Border host;
+    static System.Diagnostics.Stopwatch sw;
+    static double hov, lastT;
+    static System.Windows.Shapes.Ellipse[] backDots, frontDots;
+    static System.Windows.Shapes.Polygon[] boxSides, lidSides;
+    static System.Windows.Media.SolidColorBrush[] boxSideBr, lidSideBr;
+    static System.Windows.Shapes.Polygon boxTop, holeP, holeGlow, lidTop;
+    static System.Windows.Controls.Canvas boxC, beamC;
+    static System.Windows.Media.ScaleTransform boxS;
+    static System.Windows.Shapes.Polygon[] beamCol;
+    static System.Windows.Shapes.Rectangle[] beamCore;
+    static System.Windows.Shapes.Ellipse[] motes;
+    static readonly double[] Dark = { 46, 46, 52 }, Light = { 59, 59, 67 }, LDark = { 169, 169, 178 }, LLight = { 208, 208, 214 };
+
+    static double Cl(double v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+    static double EOut(double t) { return 1 - Math.Pow(1 - t, 3); }
+    static System.Windows.Point Prj(double x, double y, double z, double th, out double depth)
+    {
+        double c = Math.Cos(th), s = Math.Sin(th), xr = x * c - z * s, zr = x * s + z * c;
+        depth = xr + zr;
+        return new System.Windows.Point(OX + (xr - zr) * 0.8660 * K, OY + (xr + zr) * 0.5 * K - y * K);
+    }
+    static System.Windows.Point Prj(double x, double y, double z, double th) { double d; return Prj(x, y, z, th, out d); }
+    static System.Windows.Shapes.Polygon NewPoly(System.Windows.Controls.Panel p, System.Windows.Media.Brush fill, bool edge)
+    {
+        var g = new System.Windows.Shapes.Polygon();
+        g.Fill = fill;
+        if (edge) { g.Stroke = System.Windows.Media.Brushes.Black; g.StrokeThickness = 0.6; g.StrokeLineJoin = System.Windows.Media.PenLineJoin.Round; }
+        p.Children.Add(g);
+        return g;
+    }
+    static System.Windows.Shapes.Polygon AccentPoly(System.Windows.Controls.Panel p)
+    {
+        var g = new System.Windows.Shapes.Polygon();
+        g.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "LogoAccent");
+        p.Children.Add(g);
+        return g;
+    }
+    static System.Windows.Shapes.Ellipse[] Dots(System.Windows.Controls.Panel p)
+    {
+        var a = new System.Windows.Shapes.Ellipse[18];
+        for (int i = 0; i < 18; i++)
+        {
+            int j = i / 9, q = i % 9;
+            double r = 1.5 - q * 0.13;
+            var e = new System.Windows.Shapes.Ellipse(); e.Width = r * 2; e.Height = r * 2;
+            if (j == 0) e.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "LogoAccent");
+            else e.Fill = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF4, 0xF4, 0xF5));
+            e.Opacity = 0; e.RenderTransform = new System.Windows.Media.TranslateTransform();
+            p.Children.Add(e); a[i] = e;
+        }
+        return a;
+    }
+    static void Mix(System.Windows.Media.SolidColorBrush b, double[] c0, double[] c1, double t)
+    {
+        b.Color = System.Windows.Media.Color.FromRgb((byte)(c0[0] + (c1[0] - c0[0]) * t), (byte)(c0[1] + (c1[1] - c0[1]) * t), (byte)(c0[2] + (c1[2] - c0[2]) * t));
+    }
+    static void SetPts(System.Windows.Shapes.Polygon p, params System.Windows.Point[] pts)
+    {
+        var pc = new System.Windows.Media.PointCollection(pts.Length);
+        foreach (var x in pts) pc.Add(x);
+        p.Points = pc;
+    }
+
+    public static void Attach(System.Windows.Controls.Border border)
+    {
+        host = border;
+        var root = new System.Windows.Controls.Canvas();
+        root.Width = 46; root.Height = 46; root.FlowDirection = System.Windows.FlowDirection.LeftToRight;
+        root.Clip = new System.Windows.Media.RectangleGeometry(new System.Windows.Rect(0, 0, 46, 46), 11, 11);
+        root.IsHitTestVisible = false;
+        backDots = Dots(root);
+        boxC = new System.Windows.Controls.Canvas(); boxS = new System.Windows.Media.ScaleTransform(); boxC.RenderTransform = boxS; root.Children.Add(boxC);
+        boxSides = new System.Windows.Shapes.Polygon[4]; boxSideBr = new System.Windows.Media.SolidColorBrush[4];
+        for (int i = 0; i < 4; i++) { boxSideBr[i] = new System.Windows.Media.SolidColorBrush(); boxSides[i] = NewPoly(boxC, boxSideBr[i], true); }
+        boxTop = NewPoly(boxC, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x4A, 0x4A, 0x52)), true);
+        holeP = NewPoly(boxC, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x0B, 0x0B, 0x0D)), true);
+        holeGlow = AccentPoly(boxC);
+        beamC = new System.Windows.Controls.Canvas(); root.Children.Add(beamC); beamC.Opacity = 0;
+        beamCol = new System.Windows.Shapes.Polygon[10]; beamCore = new System.Windows.Shapes.Rectangle[10];
+        for (int s = 0; s < 10; s++)
+        {
+            beamCol[s] = AccentPoly(beamC); beamCol[s].Opacity = 0.45 * Math.Pow(1 - s / 10.0, 1.5);
+            var r = new System.Windows.Shapes.Rectangle(); r.Width = 1.6; r.Height = 3; r.Fill = System.Windows.Media.Brushes.White; r.Opacity = 0.7 * Math.Pow(1 - s / 10.0, 1.3);
+            r.RenderTransform = new System.Windows.Media.TranslateTransform(); beamC.Children.Add(r); beamCore[s] = r;
+        }
+        motes = new System.Windows.Shapes.Ellipse[4];
+        for (int m = 0; m < 4; m++)
+        {
+            var e = new System.Windows.Shapes.Ellipse(); e.Width = 1.6; e.Height = 1.6; e.Fill = System.Windows.Media.Brushes.White; e.Opacity = 0;
+            e.RenderTransform = new System.Windows.Media.TranslateTransform(); beamC.Children.Add(e); motes[m] = e;
+        }
+        var lidC = new System.Windows.Controls.Canvas(); root.Children.Add(lidC);
+        lidSides = new System.Windows.Shapes.Polygon[4]; lidSideBr = new System.Windows.Media.SolidColorBrush[4];
+        for (int i = 0; i < 4; i++) { lidSideBr[i] = new System.Windows.Media.SolidColorBrush(); lidSides[i] = NewPoly(lidC, lidSideBr[i], true); }
+        lidTop = NewPoly(lidC, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF4, 0xF4, 0xF5)), true);
+        frontDots = Dots(root);
+        border.Child = root;
+        sw = System.Diagnostics.Stopwatch.StartNew();
+        System.Windows.Media.CompositionTarget.Rendering += Tick;
+    }
+
+    static void Prism(System.Windows.Shapes.Polygon[] sides, System.Windows.Media.SolidColorBrush[] br, System.Windows.Shapes.Polygon top,
+                      double half, double y0, double y1, double th, double[] c0, double[] c1)
+    {
+        double[,] C = { { -half, -half }, { half, -half }, { half, half }, { -half, half } };
+        double[,] N = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
+        double c = Math.Cos(th), s = Math.Sin(th);
+        for (int i = 0; i < 4; i++)
+        {
+            double nx = N[i, 0] * c - N[i, 1] * s, nz = N[i, 0] * s + N[i, 1] * c;
+            if (nx + nz <= 0.001) { sides[i].Visibility = System.Windows.Visibility.Collapsed; continue; }
+            sides[i].Visibility = System.Windows.Visibility.Visible;
+            int k = (i + 1) % 4;
+            SetPts(sides[i], Prj(C[i, 0], y0, C[i, 1], th), Prj(C[k, 0], y0, C[k, 1], th), Prj(C[k, 0], y1, C[k, 1], th), Prj(C[i, 0], y1, C[i, 1], th));
+            Mix(br[i], c0, c1, Cl((nx - nz) / 1.4142 * 0.5 + 0.5));
+        }
+        SetPts(top, Prj(C[0, 0], y1, C[0, 1], th), Prj(C[1, 0], y1, C[1, 1], th), Prj(C[2, 0], y1, C[2, 1], th), Prj(C[3, 0], y1, C[3, 1], th));
+    }
+
+    static void Tick(object sender, EventArgs e)
+    {
+        try
+        {
+            if (host == null || !host.IsVisible) return;
+            double t = sw.Elapsed.TotalSeconds, dt = Math.Min(0.1, t - lastT); lastT = t;
+            hov += ((host.IsMouseOver ? 1.0 : 0.0) - hov) * Math.Min(1, dt * 8);
+            double H = EOut(hov);
+            double th = Math.PI / 4 + 0.12 * Math.Sin(t * 0.8);
+            double lift = Math.Max(0.08 * Math.Sin(t * 2.2), 0.75 * H);
+            double glow = 0.25 + 0.2 * Math.Sin(t * 4.8);
+            double beam = H * (0.85 + 0.1 * Math.Sin(t * 9));
+
+            // the two lights and their tails: behind or in front of the box
+            double orb = t * 2.4;
+            for (int i = 0; i < 18; i++)
+            {
+                int j = i / 9, q = i % 9;
+                double a = orb + j * Math.PI - q * 0.12, depth;
+                var p = Prj(Math.Cos(a) * 1.75, 0.9 + 0.35 * Math.Sin(a * 2 + j), Math.Sin(a) * 1.75, 0, out depth);
+                double r = 1.5 - q * 0.13, op = 1 - q / 9.0;
+                var fd = frontDots[i]; var bd = backDots[i];
+                var ft = (System.Windows.Media.TranslateTransform)fd.RenderTransform; var bt = (System.Windows.Media.TranslateTransform)bd.RenderTransform;
+                ft.X = bt.X = p.X - r; ft.Y = bt.Y = p.Y - r;
+                fd.Opacity = depth > 0 ? op : 0; bd.Opacity = depth > 0 ? 0 : op;
+            }
+
+            Prism(boxSides, boxSideBr, boxTop, 1, 0, BH, th, Dark, Light);
+            var ctr = Prj(0, BH / 2, 0, th);
+            boxS.CenterX = ctr.X; boxS.CenterY = ctr.Y;
+            var h0 = Prj(-HS, BH, -HS, th); var h1 = Prj(HS, BH, -HS, th); var h2 = Prj(HS, BH, HS, th); var h3 = Prj(-HS, BH, HS, th);
+            SetPts(holeP, h0, h1, h2, h3); SetPts(holeGlow, h0, h1, h2, h3);
+            holeGlow.Opacity = Math.Min(1, glow * 0.9 + beam * 0.8);
+
+            // mouse over: a small light beam from the hole
+            beamC.Opacity = beam;
+            if (beam > 0.001)
+            {
+                double xmin = Math.Min(Math.Min(h0.X, h1.X), Math.Min(h2.X, h3.X)), xmax = Math.Max(Math.Max(h0.X, h1.X), Math.Max(h2.X, h3.X));
+                double ymin = Math.Min(Math.Min(h0.Y, h1.Y), Math.Min(h2.Y, h3.Y)), ymax = Math.Max(Math.Max(h0.Y, h1.Y), Math.Max(h2.Y, h3.Y));
+                double cx = (xmin + xmax) / 2, hw = (xmax - xmin) / 2, by = ymax - (ymax - ymin) / 2;
+                for (int s = 0; s < 10; s++)
+                {
+                    double y0 = by - s * 3, y1 = by - (s + 1) * 3, w0 = hw * (1 - s * 0.04), w1 = hw * (1 - (s + 1) * 0.04);
+                    SetPts(beamCol[s], new System.Windows.Point(cx - w0, y0), new System.Windows.Point(cx + w0, y0), new System.Windows.Point(cx + w1, y1), new System.Windows.Point(cx - w1, y1));
+                    var tt = (System.Windows.Media.TranslateTransform)beamCore[s].RenderTransform; tt.X = cx - 0.8; tt.Y = y1;
+                }
+                for (int m = 0; m < 4; m++)
+                {
+                    double ph = (t * 1.1 + m * 0.25) % 1;
+                    var tt = (System.Windows.Media.TranslateTransform)motes[m].RenderTransform;
+                    tt.X = cx + (m % 2 == 1 ? 3 : -3) * (1 - ph * 0.5) - 0.8; tt.Y = by - ph * 30 - 0.8;
+                    motes[m].Opacity = 0.9 * Math.Sin(Math.PI * ph);
+                }
+            }
+
+            double ly0 = BH + 1.627 - LT + lift;
+            Prism(lidSides, lidSideBr, lidTop, HS, ly0, ly0 + LT, th, LDark, LLight);
+        }
+        catch { }
+    }
+}
 public static class MeshalPath
 {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern uint GetLongPathName(string s, System.Text.StringBuilder l, uint n);
@@ -4136,80 +4325,8 @@ Add-BootMark 'settings + paths'
                   <TranslateTransform X="0" Y="0"/>
                 </TransformGroup>
               </Border.RenderTransform>
-              <!-- FlowDirection is fixed so the check mark is not mirrored in the Arabic (right-to-left) layout -->
-              <Canvas Width="46" Height="46" ClipToBounds="True" FlowDirection="LeftToRight">
-                <Rectangle x:Name="popA" Canvas.Left="14" Canvas.Top="0" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource LogoAccent}" Opacity="0">
-                  <Rectangle.RenderTransform><TranslateTransform x:Name="popAT" Y="-4"/></Rectangle.RenderTransform>
-                </Rectangle>
-                <Rectangle x:Name="popB" Canvas.Left="21" Canvas.Top="0" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="#F4F4F5" Opacity="0">
-                  <Rectangle.RenderTransform><TranslateTransform x:Name="popBT" Y="-4"/></Rectangle.RenderTransform>
-                </Rectangle>
-                <Rectangle x:Name="popC" Canvas.Left="28" Canvas.Top="0" Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource LogoAccent}" Opacity="0">
-                  <Rectangle.RenderTransform><TranslateTransform x:Name="popCT" Y="-4"/></Rectangle.RenderTransform>
-                </Rectangle>
-                <Canvas>
-                  <Canvas.RenderTransform><TranslateTransform x:Name="boxT" Y="0"/></Canvas.RenderTransform>
-                  <Rectangle Canvas.Left="9" Canvas.Top="27" Width="28" Height="14" RadiusX="3" RadiusY="3" Fill="#F4F4F5"/>
-                  <!-- check mark = two bars that grow (transforms only, so it stays light while the theme changes) -->
-                  <Canvas x:Name="boxTick" Opacity="0">
-                    <Rectangle Canvas.Left="16.1" Canvas.Top="32.6" Width="8.12" Height="2.8" RadiusX="1.4" RadiusY="1.4" Fill="#000000">
-                      <Rectangle.RenderTransform><TransformGroup><ScaleTransform x:Name="tickA" ScaleX="0" CenterX="1.4" CenterY="1.4"/><RotateTransform Angle="41.19" CenterX="1.4" CenterY="1.4"/></TransformGroup></Rectangle.RenderTransform>
-                    </Rectangle>
-                    <Rectangle Canvas.Left="20.1" Canvas.Top="36.1" Width="13.06" Height="2.8" RadiusX="1.4" RadiusY="1.4" Fill="#000000">
-                      <Rectangle.RenderTransform><TransformGroup><ScaleTransform x:Name="tickB" ScaleX="0" CenterX="1.4" CenterY="1.4"/><RotateTransform Angle="-43.03" CenterX="1.4" CenterY="1.4"/></TransformGroup></Rectangle.RenderTransform>
-                    </Rectangle>
-                  </Canvas>
-                  <Rectangle Canvas.Left="9" Canvas.Top="22" Width="14" Height="4" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource LogoAccent}" RenderTransformOrigin="0,1">
-                    <Rectangle.RenderTransform><RotateTransform x:Name="flapLRot" Angle="0"/></Rectangle.RenderTransform>
-                  </Rectangle>
-                  <Rectangle Canvas.Left="23" Canvas.Top="22" Width="14" Height="4" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource LogoAccent}" RenderTransformOrigin="1,1">
-                    <Rectangle.RenderTransform><RotateTransform x:Name="flapRRot" Angle="0"/></Rectangle.RenderTransform>
-                  </Rectangle>
-                </Canvas>
-              </Canvas>
+              <!-- the logo itself (app icon as a small 3D model, two lights circling it) is drawn by MeshalHeaderLogo -->
               <Border.Triggers>
-                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                  <BeginStoryboard x:Name="sbLogoLoop">
-                    <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="60">
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="flapLRot" Storyboard.TargetProperty="Angle">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:0.32" Value="-108" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:1.728" Value="-108" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.112" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.208" Value="-9" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.304" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.42,0 0.58,1"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="flapRRot" Storyboard.TargetProperty="Angle">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:0.32" Value="108" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:1.728" Value="108" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.112" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.208" Value="9" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.304" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.42,0 0.58,1"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popA" Storyboard.TargetProperty="Opacity">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:0.320" Value="0" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:0.512" Value="1" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.280" Value="1" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.312" Value="0" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.45,0 0.9,0.6"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popAT" Storyboard.TargetProperty="Y">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="-4"/><SplineDoubleKeyFrame KeyTime="0:0:0.320" Value="-4" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.280" Value="28" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="28" KeySpline="0.45,0 0.9,0.6"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popB" Storyboard.TargetProperty="Opacity">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:0.600" Value="0" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:0.792" Value="1" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.560" Value="1" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.592" Value="0" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.45,0 0.9,0.6"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popBT" Storyboard.TargetProperty="Y">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="-4"/><SplineDoubleKeyFrame KeyTime="0:0:0.600" Value="-4" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.560" Value="28" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="28" KeySpline="0.45,0 0.9,0.6"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popC" Storyboard.TargetProperty="Opacity">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:0.880" Value="0" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.072" Value="1" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.840" Value="1" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.872" Value="0" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.45,0 0.9,0.6"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="popCT" Storyboard.TargetProperty="Y">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="-4"/><SplineDoubleKeyFrame KeyTime="0:0:0.880" Value="-4" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:1.840" Value="28" KeySpline="0.45,0 0.9,0.6"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="28" KeySpline="0.45,0 0.9,0.6"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="boxT" Storyboard.TargetProperty="Y">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:2.048" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.176" Value="1.6" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.368" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.42,0 0.58,1"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="tickA" Storyboard.TargetProperty="ScaleX">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.176" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.33" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:3.2" Value="1"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="tickB" Storyboard.TargetProperty="ScaleX">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:2.33" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:2.624" Value="1" KeySpline="0,0 0.58,1"/><LinearDoubleKeyFrame KeyTime="0:0:3.2" Value="1"/>
-                      </DoubleAnimationUsingKeyFrames>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="boxTick" Storyboard.TargetProperty="Opacity">
-                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/><SplineDoubleKeyFrame KeyTime="0:0:2.176" Value="0" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:2.24" Value="1" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.008" Value="1" KeySpline="0.42,0 0.58,1"/><SplineDoubleKeyFrame KeyTime="0:0:3.2" Value="0" KeySpline="0.42,0 0.58,1"/>
-                      </DoubleAnimationUsingKeyFrames>
-                    </Storyboard>
-                  </BeginStoryboard>
-                </EventTrigger>
                 <EventTrigger RoutedEvent="UIElement.MouseEnter">
                   <BeginStoryboard>
                     <Storyboard>
@@ -4687,6 +4804,8 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
                 'icSel', 'txtSelMore', 'txtPreview', 'bdKbd', 'btnMore', 'icoSun', 'icoMoon', 'menuLayer', 'themeLayer', 'txtAppearance', 'palGrid', 'thPrev', 'thPrevGlow', 'thPrevSide', 'thPrevSel', 'thPrevL1', 'thPrevL2', 'thPrevL3', 'thPrevL4', 'thPrevCards', 'thName', 'thSub', 'thPill', 'thPillTxt', 'btnExport', 'btnImport', 'btnShortcuts', 'btnAbout', 'btnViewGrid', 'btnViewList') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
+# header logo: the app icon as a small 3D model with two lights circling it (follows the theme colour by itself)
+try { if ($imgLogo -and ('MeshalHeaderLogo' -as [type])) { [MeshalHeaderLogo]::Attach($imgLogo) } } catch { }
 foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'icWg', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
