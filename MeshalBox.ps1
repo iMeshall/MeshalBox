@@ -9028,7 +9028,7 @@ $worker = {
             $kindD = ''
             if ($id -notlike 'CitizenFX.*') { try { $kindD = Get-InstallerKind $exe } catch { $kindD = '' } }
             $silentD = Get-SilentArgs $kindD
-            $pD = $null
+            $pD = $null; $velTask = $null; $velBat = $null; $velDone = $null
             try {
                 if ($kindD -eq 'msi') {
                     $q.Enqueue("log|$id|Installing $file silently (MSI)...")
@@ -9039,8 +9039,30 @@ $worker = {
                     $pD = Start-Process -FilePath $exe -ArgumentList $silentD -WorkingDirectory (Split-Path -Parent $exe) -PassThru
                 }
                 elseif (@('squirrel', 'velopack') -contains $kindD) {
-                    $q.Enqueue("log|$id|Installing $file ($kindD installer: it installs by itself for your user, no questions)...")
-                    Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $exe + '"')
+                    # these install for the user who runs them: started as the normal user (not as administrator), with
+                    # --silent so not even their small "installing" picture shows. A scheduled task with a normal (limited)
+                    # run level does that; if it cannot be made, the installer is started the old way (picture shows).
+                    $q.Enqueue("log|$id|Installing $file silently ($kindD installer, for your user)...")
+                    try {
+                        $exeS = $exe; try { $exeS = [MeshalPath]::Short([string]$exe) } catch { }
+                        $velBat = Join-Path $env:TEMP ('meshalbox_' + [guid]::NewGuid().ToString('N') + '.cmd')
+                        $velDone = $velBat + '.done'
+                        $doneS = $velDone; try { $doneS = Join-Path ([MeshalPath]::Short([string]$env:TEMP)) ([IO.Path]::GetFileName($velDone)) } catch { }
+                        [System.IO.File]::WriteAllText($velBat, ('@echo off' + "`r`n" + 'chcp 65001 >nul' + "`r`n" + '"' + $exeS + '" --silent' + "`r`n" + 'echo %errorlevel% > "' + $doneS + '"' + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+                        $velTask = 'MeshalBox_' + [guid]::NewGuid().ToString('N')
+                        $meV = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+                        $actV = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument ('--headless cmd.exe /d /c "' + $velBat + '"')
+                        $prnV = New-ScheduledTaskPrincipal -UserId $meV -LogonType Interactive -RunLevel Limited
+                        $setV = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+                        [void](Register-ScheduledTask -TaskName $velTask -Action $actV -Principal $prnV -Settings $setV -Force)
+                        Start-ScheduledTask -TaskName $velTask
+                    }
+                    catch {
+                        $q.Enqueue("log|$id|Could not start it quietly ($($_.Exception.Message)) - starting it the normal way.")
+                        try { if ($velTask) { Unregister-ScheduledTask -TaskName $velTask -Confirm:$false -ErrorAction SilentlyContinue } } catch { }
+                        $velTask = $null
+                        Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $exe + '"')
+                    }
                 }
                 else {
                     $q.Enqueue("log|$id|Starting the official installer ($file, type not recognised). It installs for your user - keep its window open until it finishes.")
@@ -9066,10 +9088,29 @@ $worker = {
                 }
                 if ($isDone) { $hits++ } else { $hits = 0 }
                 if ($hits -ge 2) {
+                    if ($velTask) {
+                        # the quiet task is removed once its installer has ended (up to 60 s more), never while it runs
+                        for ($vw = 0; ($vw -lt 60) -and -not (Test-Path -LiteralPath $velDone); $vw++) { if ($sync.Cancel) { break }; Start-Sleep -Milliseconds 1000; try { Invoke-LaunchWatch 0 -Live } catch { } }
+                        try { Unregister-ScheduledTask -TaskName $velTask -Confirm:$false -ErrorAction SilentlyContinue } catch { }
+                        foreach ($vf in @($velBat, $velDone)) { try { Remove-Item -LiteralPath $vf -Force -ErrorAction SilentlyContinue } catch { } }
+                    }
                     if ($work) { try { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
                     return 0
                 }
+                # the quiet task ended without installing it: the installer is started the normal way once
+                if ($velTask -and (-not $isDone) -and (Test-Path -LiteralPath $velDone)) {
+                    $velRc = ''; try { $velRc = ([IO.File]::ReadAllText($velDone)).Trim() } catch { }
+                    try { Unregister-ScheduledTask -TaskName $velTask -Confirm:$false -ErrorAction SilentlyContinue } catch { }
+                    foreach ($vf in @($velBat, $velDone)) { try { Remove-Item -LiteralPath $vf -Force -ErrorAction SilentlyContinue } catch { } }
+                    $velTask = $null
+                    Start-Sleep -Milliseconds 3000
+                    if (-not ((& $testArp) -or (& $testArpNew))) {
+                        $q.Enqueue("log|$id|The silent install ($kindD, exit code $velRc) did not install it - starting the installer normally.")
+                        try { Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $exe + '"') } catch { $q.Enqueue("log|$id|$($_.Exception.Message)"); return $null }
+                    }
+                }
             }
+            if ($velTask) { try { Unregister-ScheduledTask -TaskName $velTask -Confirm:$false -ErrorAction SilentlyContinue } catch { } }
             $q.Enqueue("log|$id|The installer did not finish within 10 minutes.")
             return $null
         }
