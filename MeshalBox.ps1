@@ -3599,10 +3599,11 @@ Add-BootMark 'settings + paths'
         </Setter.Value>
       </Setter>
     </Style>
+    <!-- "More from WinGet": a glass button (like the cards); mouse over: a theme-colour ring, a faint theme tint, a light streak
+         that crosses it once; the arrow bounces and the side lines light up and move in (Set-WgMoreHover) -->
     <Style x:Key="BtnWgMore" TargetType="Button">
-      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-      <Setter Property="Background" Value="{DynamicResource BtnBg}"/>
       <Setter Property="Padding" Value="22,9"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
@@ -3610,15 +3611,48 @@ Add-BootMark 'settings + paths'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}"
-                    BorderBrush="{DynamicResource WgBtnEdge}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
-              <Border.RenderTransform><ScaleTransform x:Name="bS"/></Border.RenderTransform>
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
+            <Grid>
+              <Border x:Name="ring" Margin="-5" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform><ScaleTransform x:Name="rS" ScaleX="0.96" ScaleY="0.96"/></Border.RenderTransform>
+              </Border>
+              <Grid x:Name="root" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform><ScaleTransform x:Name="bS"/></Grid.RenderTransform>
+                <Border CornerRadius="10" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
+                <Border Margin="1" CornerRadius="9" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+                <Border x:Name="tint" Margin="1" CornerRadius="9" Background="{DynamicResource WgBtnHover}" Opacity="0" IsHitTestVisible="False"/>
+                <Border Margin="1" CornerRadius="9" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+                <Border Margin="1" CornerRadius="9" ClipToBounds="True" IsHitTestVisible="False">
+                  <Rectangle x:Name="shine" Width="34" HorizontalAlignment="Left" Opacity="0">
+                    <Rectangle.Fill>
+                      <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#00FFFFFF" Offset="0"/><GradientStop Color="#59FFFFFF" Offset="0.5"/><GradientStop Color="#00FFFFFF" Offset="1"/>
+                      </LinearGradientBrush>
+                    </Rectangle.Fill>
+                    <Rectangle.RenderTransform><TransformGroup><SkewTransform AngleX="-20"/><TranslateTransform x:Name="shineT" X="-60"/></TransformGroup></Rectangle.RenderTransform>
+                  </Rectangle>
+                </Border>
+                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Grid>
+            </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="b" Property="Background" Value="{DynamicResource WgBtnHover}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="ring" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="rS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="rS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+                  <DoubleAnimationUsingKeyFrames Storyboard.TargetName="shine" Storyboard.TargetProperty="Opacity"><LinearDoubleKeyFrame KeyTime="0:0:0" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:0.65" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:0.7" Value="0"/></DoubleAnimationUsingKeyFrames>
+                  <DoubleAnimation Storyboard.TargetName="shineT" Storyboard.TargetProperty="X" From="-60" To="320" Duration="0:0:0.7"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="ring" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="rS" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="rS" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ring" Property="Opacity" Value="0.55"/></Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="b" Property="Opacity" Value="0.75"/>
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
                   <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.07"/>
                   <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.07"/>
@@ -4032,14 +4066,18 @@ Add-BootMark 'settings + paths'
                 <RowDefinition Height="Auto"/>
               </Grid.RowDefinitions>
               <!-- a new group starts here (Devices, Categories): a line with the group's name set into it -->
-              <Grid x:Name="grp" Grid.Row="0" Height="24" Visibility="Collapsed" IsHitTestVisible="False">
-                <Border Height="1" Margin="10,0,4,0" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
-                <Border Background="{DynamicResource BgPanel}" Padding="6,0" Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
-                  <TextBlock x:Name="grpText" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
+              <Grid x:Name="grp" Grid.Row="0" Height="30" Margin="0,6,0,0" Visibility="Collapsed" IsHitTestVisible="False">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <TextBlock x:Name="grpText" Margin="17,0,10,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                <!-- a line that fades out towards the far side -->
+                <Border Grid.Column="1" Height="1" Margin="0,0,6,0" Background="{DynamicResource Line}" VerticalAlignment="Center">
+                  <Border.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#FF000000" Offset="0"/><GradientStop Color="#00000000" Offset="1"/></LinearGradientBrush></Border.OpacityMask>
                 </Border>
               </Grid>
-              <Border x:Name="bd" Grid.Row="1" CornerRadius="9" Padding="11,2,11,2" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
-                <ContentPresenter/>
+              <Border x:Name="bd" Grid.Row="1" CornerRadius="11" Padding="10,5,10,5" Margin="7,0,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                <ContentPresenter RenderTransformOrigin="0,0.5">
+                  <ContentPresenter.RenderTransform><TranslateTransform x:Name="slideT"/></ContentPresenter.RenderTransform>
+                </ContentPresenter>
               </Border>
               <!-- selected marker: a small bar on the edge that grows in -->
               <Border x:Name="ind" Grid.Row="1" Width="3" Height="18" CornerRadius="2" Background="{DynamicResource Accent}"
@@ -4057,10 +4095,15 @@ Add-BootMark 'settings + paths'
                 <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
                 <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpCats}"/>
               </DataTrigger>
-              <!-- hover: a clear wash and a soft edge, so it is plain which section the mouse is on -->
+              <!-- hover: a soft wash and the row slides forward a little (the icon tilts and glows: see the item template) -->
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource CatHover}"/>
-                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource SearchBorder}"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="slideT" Storyboard.TargetProperty="X" To="3" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.8"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="slideT" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.18"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <!-- selected: drawn by the highlight that slides behind the list (catSel), not by the item -->
               <Trigger Property="IsSelected" Value="True">
@@ -4694,15 +4737,28 @@ Add-BootMark 'settings + paths'
         <!-- the selected section's highlight (Move-CatSelector): a light wash of the theme colour that fades out towards the
              far side (no edge). On a new section it fades in there and its bar grows -->
         <Canvas x:Name="catLayer" IsHitTestVisible="False" ClipToBounds="True">
+          <!-- a glass pill (like the cards) with a faint wash of the theme colour; it SLIDES to the new section -->
           <Grid x:Name="catSel" Visibility="Hidden">
-            <Border Background="{DynamicResource CatSelFill}" CornerRadius="9"/>
+            <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="11"/>
+            <Border Margin="1" Background="{DynamicResource CatSelFill}" CornerRadius="10" Opacity="0.6"/>
+            <Border Margin="1" Background="{DynamicResource CardGlass}" CornerRadius="10"/>
+            <Border Margin="1" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" CornerRadius="10"/>
           </Grid>
-          <Border x:Name="catSelBar" Width="3" Height="18" CornerRadius="2" Background="{DynamicResource Accent}" Visibility="Hidden" RenderTransformOrigin="0.5,0.5">
-            <Border.RenderTransform><ScaleTransform x:Name="catSelBarS" ScaleY="1"/></Border.RenderTransform>
-          </Border>
+          <Grid x:Name="catSelBar" Width="3" Height="18" Visibility="Hidden" RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform><ScaleTransform x:Name="catSelBarS" ScaleY="1"/></Grid.RenderTransform>
+            <Border Margin="-3,-2" CornerRadius="4" Background="{DynamicResource Accent}" Opacity="0.7"><Border.Effect><BlurEffect Radius="6"/></Border.Effect></Border>
+            <Border CornerRadius="2" Background="{DynamicResource Accent}"/>
+          </Grid>
         </Canvas>
-        <ListBox x:Name="lstCats" Background="Transparent" BorderThickness="0"
+        <ListBox x:Name="lstCats" Background="Transparent" BorderThickness="0" Padding="0,4,0,10"
                  ItemContainerStyle="{StaticResource MeshalCat}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <!-- the list fades softly at its top and bottom edges while it scrolls (instead of a hard cut) -->
+          <ListBox.OpacityMask>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+              <GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.012"/>
+              <GradientStop Color="#FF000000" Offset="0.975"/><GradientStop Color="#00000000" Offset="1"/>
+            </LinearGradientBrush>
+          </ListBox.OpacityMask>
           <ListBox.ItemTemplate>
             <DataTemplate>
               <Grid>
@@ -4712,7 +4768,12 @@ Add-BootMark 'settings + paths'
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <!-- engraved tile: a recess darker than the panel, its inner edge dark at the top left and lit at the bottom right -->
-                <Grid Grid.Column="0" Width="26" Height="26" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Grid Grid.Column="0" Width="26" Height="26" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                  <Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="tileS"/><RotateTransform x:Name="tileR"/></TransformGroup></Grid.RenderTransform>
+                  <!-- mouse over: a soft halo in the theme colour (the icons are drawn in it too) -->
+                  <Border x:Name="halo" Margin="-6" CornerRadius="13" Background="{DynamicResource Accent}" Opacity="0" Visibility="Hidden" IsHitTestVisible="False">
+                    <Border.Effect><BlurEffect Radius="10"/></Border.Effect>
+                  </Border>
                   <Border x:Name="tile" CornerRadius="8" Background="{DynamicResource CatEngrave}"/>
                   <Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/>
                   <Viewbox Width="15" Height="15">
@@ -4722,15 +4783,47 @@ Add-BootMark 'settings + paths'
                   </Viewbox>
                 </Grid>
                 <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,2,0"/>
+                <!-- the count in a small pill: faint when 0, filled with the theme colour on the selected section; it bumps when it changes -->
+                <Border x:Name="cnt" Grid.Column="2" CornerRadius="9" Padding="7,1" MinWidth="24" Margin="8,0,0,0" VerticalAlignment="Center"
+                        Background="{DynamicResource CatCountBg}" BorderBrush="{DynamicResource CatCountEdge}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                  <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
+                  <Border.Triggers>
+                    <!-- the number changed (TargetUpdated bubbles up from the text): a small bump -->
+                    <EventTrigger RoutedEvent="Binding.TargetUpdated">
+                      <BeginStoryboard><Storyboard>
+                        <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"><LinearDoubleKeyFrame KeyTime="0:0:0" Value="1"/><SplineDoubleKeyFrame KeyTime="0:0:0.14" Value="1.3" KeySpline="0.3,0 0.4,1"/><SplineDoubleKeyFrame KeyTime="0:0:0.36" Value="1" KeySpline="0.3,0 0.4,1"/></DoubleAnimationUsingKeyFrames>
+                        <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"><LinearDoubleKeyFrame KeyTime="0:0:0" Value="1"/><SplineDoubleKeyFrame KeyTime="0:0:0.14" Value="1.3" KeySpline="0.3,0 0.4,1"/><SplineDoubleKeyFrame KeyTime="0:0:0.36" Value="1" KeySpline="0.3,0 0.4,1"/></DoubleAnimationUsingKeyFrames>
+                      </Storyboard></BeginStoryboard>
+                    </EventTrigger>
+                  </Border.Triggers>
+                  <TextBlock x:Name="cntT" Text="{Binding CountText, NotifyOnTargetUpdated=True}" Foreground="{DynamicResource TextMuted}" FontSize="11.5" HorizontalAlignment="Center"/>
+                </Border>
               </Grid>
               <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding CountText}" Value=""><Setter TargetName="cnt" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                <DataTrigger Binding="{Binding CountText}" Value="0"><Setter TargetName="cnt" Property="Opacity" Value="0.35"/></DataTrigger>
                 <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                   <Setter TargetName="tile" Property="Background" Value="{DynamicResource CatEngraveSel}"/>
+                  <Setter TargetName="halo" Property="Visibility" Value="Visible"/>
+                  <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="halo" Storyboard.TargetProperty="Opacity" To="0.28" Duration="0:0:0.2"/>
+                    <DoubleAnimation Storyboard.TargetName="tileR" Storyboard.TargetProperty="Angle" To="-6" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                    <DoubleAnimation Storyboard.TargetName="tileS" Storyboard.TargetProperty="ScaleX" To="1.06" Duration="0:0:0.22"/>
+                    <DoubleAnimation Storyboard.TargetName="tileS" Storyboard.TargetProperty="ScaleY" To="1.06" Duration="0:0:0.22"/>
+                  </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+                  <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="halo" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+                    <DoubleAnimation Storyboard.TargetName="tileR" Storyboard.TargetProperty="Angle" To="0" Duration="0:0:0.2"/>
+                    <DoubleAnimation Storyboard.TargetName="tileS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.2"/>
+                    <DoubleAnimation Storyboard.TargetName="tileS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.2"/>
+                  </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                   <Setter TargetName="tile" Property="Background" Value="{DynamicResource CatEngraveSel}"/>
-                  <Setter TargetName="ico" Property="Stroke" Value="{DynamicResource TextPrimary}"/>
+                  <Setter TargetName="cnt" Property="Background" Value="{DynamicResource Accent}"/>
+                  <Setter TargetName="cnt" Property="BorderBrush" Value="Transparent"/>
+                  <Setter TargetName="cntT" Property="Foreground" Value="{DynamicResource OnAccent}"/>
+                  <Setter TargetName="cnt" Property="Opacity" Value="1"/>
                 </DataTrigger>
               </DataTemplate.Triggers>
             </DataTemplate>
@@ -4888,15 +4981,27 @@ Add-BootMark 'settings + paths'
             <!-- "More from WinGet": a double line on each side that fades out, the button in the middle (colours follow the theme) -->
             <Grid x:Name="moreWgRow" Margin="0,14,0,26" MaxWidth="980" Visibility="Collapsed">
               <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-              <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0" IsHitTestVisible="False">
-                <Border Height="1" Background="{DynamicResource WgLineL1}"/>
-                <Border Height="1" Margin="0,3,0,0" Background="{DynamicResource WgLineL2}"/>
-              </StackPanel>
+              <Grid x:Name="wgLinesL" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0" IsHitTestVisible="False">
+                <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
+                <StackPanel>
+                  <Border Height="1" Background="{DynamicResource WgLineL1}"/>
+                  <Border Height="1" Margin="0,3,0,0" Background="{DynamicResource WgLineL2}"/>
+                </StackPanel>
+                <Border x:Name="wgGlowL" Height="1" VerticalAlignment="Top" Background="{DynamicResource Accent}" Opacity="0">
+                  <Border.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="1"/></LinearGradientBrush></Border.OpacityMask>
+                </Border>
+              </Grid>
               <Button x:Name="btnMoreWg" Grid.Column="1" Style="{StaticResource BtnWgMore}"/>
-              <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False">
-                <Border Height="1" Background="{DynamicResource WgLineR1}"/>
-                <Border Height="1" Margin="0,3,0,0" Background="{DynamicResource WgLineR2}"/>
-              </StackPanel>
+              <Grid x:Name="wgLinesR" Grid.Column="2" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False">
+                <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
+                <StackPanel>
+                  <Border Height="1" Background="{DynamicResource WgLineR1}"/>
+                  <Border Height="1" Margin="0,3,0,0" Background="{DynamicResource WgLineR2}"/>
+                </StackPanel>
+                <Border x:Name="wgGlowR" Height="1" VerticalAlignment="Top" Background="{DynamicResource Accent}" Opacity="0">
+                  <Border.OpacityMask><LinearGradientBrush StartPoint="1,0" EndPoint="0,0"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="1"/></LinearGradientBrush></Border.OpacityMask>
+                </Border>
+              </Grid>
             </Grid>
             <!-- WinGet results opened with the button: listed under it, so the button (now "Hide") stays right above them -->
             <ItemsControl x:Name="icWg" Margin="0,0,0,26" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
@@ -5296,6 +5401,8 @@ function Get-ThemeTable {
     if ($al -gt 0.80) { $t.FloppyLabel = '#2A2A2E' } else { $t.FloppyLabel = '#FFFFFF' }
     # header logo: its box is always black, so a near-black theme colour (Classic Black, light mode) would vanish on it -> drawn white
     if ($al -lt 0.25) { $t.LogoAccent = '#F4F4F5' } else { $t.LogoAccent = $acc }
+    # sidebar count pills
+    if ($Mode -eq 'dark') { $t.CatCountBg = '#0AFFFFFF'; $t.CatCountEdge = '#10FFFFFF' } else { $t.CatCountBg = '#0A000000'; $t.CatCountEdge = '#14000000' }
     # app cards on mouse over: a neutral ring (never the theme colour) and the soft shadow under the lifted card
     if ($Mode -eq 'dark') { $t.HoverRing = '#8CFFFFFF'; $t.CardLiftShadow = '#D9000000' } else { $t.HoverRing = '#8C000000'; $t.CardLiftShadow = '#47000000' }
     # Install button hover veil: dark on a light theme colour, light on a dark one (the button gets stronger, never dimmer)
@@ -7316,10 +7423,37 @@ function Set-WgMoreButton([bool]$Open, [int]$N) {
     $ch.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe Fluent Icons, Segoe MDL2 Assets'); $ch.FontSize = 10
     $ch.VerticalAlignment = 'Center'; $ch.Margin = New-Object System.Windows.Thickness(9, 1, 0, 0)
     if ($Open) { $ch.Text = [string][char]0xE70E } else { $ch.Text = [string][char]0xE70D }
+    $ch.RenderTransform = New-Object System.Windows.Media.TranslateTransform
+    $script:WgChevron = $ch
     [void]$sp.Children.Add($ch)
     $script:btnMoreWg.Content = $sp
     [System.Windows.Automation.AutomationProperties]::SetName($script:btnMoreWg, $tx.Text)
 }
+
+# "More from WinGet" mouse over: the arrow bounces once, the side lines light up in the theme colour and move in a little
+function Set-WgMoreHover([bool]$On) {
+    if (-not $script:AnimOn) { return }
+    try {
+        $d = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(250))
+        $op = [System.Windows.UIElement]::OpacityProperty; $tx = [System.Windows.Media.TranslateTransform]::XProperty
+        foreach ($p in @(@('wgLinesL', 6.0, 'wgGlowL'), @('wgLinesR', -6.0, 'wgGlowR'))) {
+            $g = $window.FindName($p[0]); $gl = $window.FindName($p[2])
+            $to = 0.0; if ($On) { $to = [double]$p[1] }
+            if ($g -and $g.RenderTransform) { $g.RenderTransform.BeginAnimation($tx, (New-Object System.Windows.Media.Animation.DoubleAnimation($to, $d))) }
+            $go = 0.0; if ($On) { $go = 0.75 }
+            if ($gl) { $gl.BeginAnimation($op, (New-Object System.Windows.Media.Animation.DoubleAnimation($go, $d))) }
+        }
+        if ($On -and $script:WgChevron -and $script:WgChevron.RenderTransform) {
+            $k = New-Object System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames
+            foreach ($f in @(@(0, 0.0), @(240, 4.0), @(420, -1.0), @(600, 0.0))) {
+                [void]$k.KeyFrames.Add((New-Object System.Windows.Media.Animation.SplineDoubleKeyFrame([double]$f[1], [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromMilliseconds($f[0])), (New-Object System.Windows.Media.Animation.KeySpline(0.3, 0, 0.4, 1)))))
+            }
+            $script:WgChevron.RenderTransform.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $k)
+        }
+    } catch { }
+}
+$btnMoreWg.Add_MouseEnter({ Set-WgMoreHover $true })
+$btnMoreWg.Add_MouseLeave({ Set-WgMoreHover $false })
 
 function Refresh-Grid {
     $q = $script:txtSearch.Text.Trim()
@@ -17500,14 +17634,34 @@ function Move-CatSelector {
         $bd = $c.Template.FindName('bd', $c)
         if ((-not $bd) -or ($bd.ActualHeight -le 0)) { return }
         $pt = $bd.TranslatePoint((New-Object System.Windows.Point(0, 0)), $layer)
+        $topP = [System.Windows.Controls.Canvas]::TopProperty
+        # where it is now (also in the middle of a slide), so a new slide starts from there
+        $wasVis = ($cs.Visibility -eq 'Visible')
+        $oldTop = [double]$cs.GetValue($topP); $oldBarTop = [double]$bar.GetValue($topP)
+        $cs.BeginAnimation($topP, $null); $bar.BeginAnimation($topP, $null)
         $cs.Width = $bd.ActualWidth; $cs.Height = $bd.ActualHeight
         [System.Windows.Controls.Canvas]::SetLeft($cs, $pt.X)
         [System.Windows.Controls.Canvas]::SetLeft($bar, [Math]::Max(0, $pt.X - 7))
         $barY = $pt.Y + ($bd.ActualHeight - 18) / 2
         [System.Windows.Controls.Canvas]::SetTop($cs, $pt.Y); [System.Windows.Controls.Canvas]::SetTop($bar, $barY)
         $cs.Visibility = 'Visible'; $bar.Visibility = 'Visible'
-        # a new section: the highlight fades in where it is (no movement across the list) and its bar grows
-        if ((-not $Instant) -and $script:AnimOn) {
+        # a new section: the glass pill SLIDES there from the old one (a small overshoot), its bar squeezes and grows back
+        if ((-not $Instant) -and $script:AnimOn -and $wasVis -and (-not [double]::IsNaN($oldTop)) -and ([Math]::Abs($oldTop - $pt.Y) -gt 1)) {
+            $dur = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(380))
+            $ease = New-Object System.Windows.Media.Animation.BackEase; $ease.EasingMode = 'EaseOut'; $ease.Amplitude = 0.35
+            $m1 = New-Object System.Windows.Media.Animation.DoubleAnimation($oldTop, $pt.Y, $dur); $m1.EasingFunction = $ease
+            $m2 = New-Object System.Windows.Media.Animation.DoubleAnimation($oldBarTop, $barY, $dur); $m2.EasingFunction = $ease
+            $cs.BeginAnimation($topP, $m1); $bar.BeginAnimation($topP, $m2)
+            $bs = $window.FindName('catSelBarS')
+            if ($bs) {
+                $sq = New-Object System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames
+                [void]$sq.KeyFrames.Add((New-Object System.Windows.Media.Animation.LinearDoubleKeyFrame(1.0, [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::Zero))))
+                [void]$sq.KeyFrames.Add((New-Object System.Windows.Media.Animation.LinearDoubleKeyFrame(0.55, [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromMilliseconds(120)))))
+                [void]$sq.KeyFrames.Add((New-Object System.Windows.Media.Animation.LinearDoubleKeyFrame(1.0, [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromMilliseconds(380)))))
+                $bs.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $sq)
+            }
+        }
+        elseif ((-not $Instant) -and $script:AnimOn) {
             $op = [System.Windows.UIElement]::OpacityProperty
             $a1 = New-Object System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(220)))
             $a1.EasingFunction = New-Object System.Windows.Media.Animation.QuadraticEase
@@ -17526,6 +17680,31 @@ $lstCats.Add_Loaded({ [void]$script:lstCats.Dispatcher.BeginInvoke([Action]{ Mov
 $lstCats.Add_SizeChanged({ Move-CatSelector -Instant })
 $lstCats.AddHandler([System.Windows.Controls.ScrollViewer]::ScrollChangedEvent, [System.Windows.Controls.ScrollChangedEventHandler]{ Move-CatSelector -Instant })
 $lstCats.Add_SelectionChanged({ Move-CatSelector })
+# The sections come in one after another when the window appears (fade + a short slide with a little overshoot)
+function Start-CatEntrance {
+    if (-not $script:AnimOn) { return }
+    try {
+        $i = 0
+        foreach ($it in @($script:lstCats.Items)) {
+            $c = $script:lstCats.ItemContainerGenerator.ContainerFromItem($it)
+            if (-not $c) { continue }
+            $tt = New-Object System.Windows.Media.TranslateTransform(-10, 0)
+            $c.RenderTransform = $tt
+            $begin = [TimeSpan]::FromMilliseconds(80 + $i * 35)
+            $c.Opacity = 0
+            $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(320))); $fa.BeginTime = $begin
+            $ma = New-Object System.Windows.Media.Animation.DoubleAnimation(-10.0, 0.0, [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(450))); $ma.BeginTime = $begin
+            $be = New-Object System.Windows.Media.Animation.BackEase; $be.EasingMode = 'EaseOut'; $be.Amplitude = 0.5; $ma.EasingFunction = $be
+            $c.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
+            $tt.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $ma)
+            $i++
+        }
+        foreach ($n in 'catSel', 'catSelBar') {
+            $e = $window.FindName($n)
+            if ($e) { $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(320))); $fa.BeginTime = [TimeSpan]::FromMilliseconds(80); $e.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa) }
+        }
+    } catch { }
+}
 $lstCats.Add_SelectionChanged({
         $sel = $script:lstCats.SelectedItem
         if ($sel) {
@@ -18414,7 +18593,7 @@ try {
             if ($script:CatalogSkipped -gt 0) { Write-Log ($script:T.catSkipped -f $script:CatalogSkipped) }
             if (-not $NoUpdateCheck) { try { Start-UpdateCheck } catch { } }
             Add-BootMark 'update check (start)'
-            if (-not $script:UseGate) { Request-BootSummary }   # opened directly: the window is already on screen
+            if (-not $script:UseGate) { Request-BootSummary; Start-CatEntrance }   # opened directly: the window is already on screen
         })
 
     # ------------------------------------------------------------------------------------------
@@ -18519,6 +18698,7 @@ try {
             } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) } }
             $spAt = ''; if ($script:SplashOn) { try { $spAt = (' (animation at {0:N2} s)' -f [double][MeshalSplash]::Elapsed) } catch { } }
             Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started{3}' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds, $spAt)
+            try { [void]$window.Dispatcher.BeginInvoke([Action]{ Start-CatEntrance }, [System.Windows.Threading.DispatcherPriority]::Loaded) } catch { }
             Set-StartupStatus 'ready'
             Set-LaunchStep 'ready'
             if ($SignalFile) { try { [System.IO.File]::WriteAllText($SignalFile, 'ready') } catch { } }
