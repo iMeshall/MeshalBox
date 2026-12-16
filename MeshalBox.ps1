@@ -284,6 +284,11 @@ public class MeshalApp : INotifyPropertyChanged
     public string Url { get; set; }          // 'direct' apps: official installer link
     public string FileName { get; set; }     // 'direct' apps: name to save the download as, when the link does not end in .exe/.zip (Overwolf)
     public string Silent { get; set; }       // 'direct' apps: the installer's own silent switches (applications.json "silent"), when its type does not tell them
+    public string[] ResolvePages { get; set; } // 'direct' apps ("resolve"): official download pages to find the current link on, when the saved link fails
+    public string ResolvePick { get; set; }  // "resolve.pick": pattern the right installer link must match (when the page lists several)
+    public string ResolveRepo { get; set; }  // "resolve.github": owner/repo whose latest release holds the installer
+    public string ResolveAsset { get; set; } // "resolve.asset": pattern of that release file
+    public string[] ResolveHosts { get; set; } // "resolve.hosts": extra official domains a found link may come from
     public bool DeviceOnly { get; set; }     // 'webtool' entries: listed only in Device Detection, never in the normal lists or the search
     public string Dir { get; set; }          // 'direct'/'portable' apps: folder under %LocalAppData%
     public string Repo { get; set; }         // 'portable' apps: GitHub owner/name that publishes the release archive
@@ -484,6 +489,15 @@ public static class MeshalCatalog
             if (T(P(e, "url"))) a.Url = S(P(e, "url"));
             if (T(P(e, "file"))) a.FileName = S(P(e, "file"));
             if (T(P(e, "silent"))) a.Silent = S(P(e, "silent"));
+            object rsv = P(e, "resolve");
+            if (T(rsv))
+            {
+                if (T(P(rsv, "pages"))) a.ResolvePages = L(P(rsv, "pages")).ToArray();
+                if (T(P(rsv, "pick"))) a.ResolvePick = S(P(rsv, "pick"));
+                if (T(P(rsv, "github"))) a.ResolveRepo = S(P(rsv, "github"));
+                if (T(P(rsv, "asset"))) a.ResolveAsset = S(P(rsv, "asset"));
+                if (T(P(rsv, "hosts"))) a.ResolveHosts = L(P(rsv, "hosts")).ToArray();
+            }
             if (Eq(src, "webtool")) { a.Url = S(P(e, "web")); a.DeviceOnly = true; }
             if (T(P(e, "dir"))) a.Dir = S(P(e, "dir"));
             if (T(P(e, "repo"))) a.Repo = S(P(e, "repo"));
@@ -2326,6 +2340,13 @@ if (-not $catBuilt) { foreach ($e in $catApps) {
     if ($e.url) { $a.Url = [string]$e.url }
     if ($e.file) { $a.FileName = [string]$e.file }
     if ($e.silent) { $a.Silent = [string]$e.silent }
+    if ($e.resolve) {
+        if ($e.resolve.pages) { $a.ResolvePages = [string[]]@($e.resolve.pages | ForEach-Object { [string]$_ }) }
+        if ($e.resolve.pick) { $a.ResolvePick = [string]$e.resolve.pick }
+        if ($e.resolve.github) { $a.ResolveRepo = [string]$e.resolve.github }
+        if ($e.resolve.asset) { $a.ResolveAsset = [string]$e.resolve.asset }
+        if ($e.resolve.hosts) { $a.ResolveHosts = [string[]]@($e.resolve.hosts | ForEach-Object { [string]$_ }) }
+    }
     if ([string]$e.source -eq 'webtool') { $a.Url = [string]$e.web; $a.DeviceOnly = $true }
     if ($e.dir) { $a.Dir = [string]$e.dir }
     if ($e.repo) { $a.Repo = [string]$e.repo }
@@ -8950,6 +8971,79 @@ $worker = {
         # ---- 'direct' apps (FiveM, RedM): the official small installer is downloaded and started as the normal (non-admin) user ----
         # The finished install is detected through its Programs-and-Features entry. Returns 0 = installed, -1978335135 = already
         # installed, $null = could not do it automatically (the caller opens the official page instead).
+        # The saved link of a direct app stopped giving the installer (the maker moved it, or it now opens a page): the current
+        # link is looked for where the maker publishes it - the page the old link now shows, the app's official download pages
+        # ("resolve.pages") or its latest GitHub release ("resolve.github"). Only a link on the maker's own domains is taken.
+        function Get-BaseDomain([string]$h) {
+            $parts = @(([string]$h).ToLowerInvariant().Trim('.') -split '\.')
+            if ($parts.Count -le 2) { return ($parts -join '.') }
+            $n = 2
+            if (($parts[-1].Length -eq 2) -and (@('co', 'com', 'net', 'org', 'gov', 'edu', 'ac') -contains $parts[-2])) { $n = 3 }
+            return (($parts | Select-Object -Last $n) -join '.')
+        }
+        function Get-PageText([string]$u, [string]$ua) {
+            $req = [Net.HttpWebRequest]::Create($u); $req.UserAgent = $ua; $req.Timeout = 20000; $req.ReadWriteTimeout = 20000
+            $req.AutomaticDecompression = [Net.DecompressionMethods]::GZip -bor [Net.DecompressionMethods]::Deflate
+            $resp = $req.GetResponse()
+            try {
+                if ($resp.ContentLength -gt 3MB) { return '' }
+                $sr = New-Object System.IO.StreamReader($resp.GetResponseStream())
+                try { return $sr.ReadToEnd() } finally { $sr.Close() }
+            } finally { $resp.Close() }
+        }
+        function Find-InstallerLinks([string]$html, [string]$pageUrl) {
+            $found = New-Object System.Collections.Generic.List[string]
+            $base = $null; try { $base = [uri]$pageUrl } catch { }
+            foreach ($m in [regex]::Matches([string]$html, '(?i)(?:href|src|data-url|data-href)\s*=\s*["'']([^"''<>\s]+)["'']|(https?://[^"''<>\s\\)]+)')) {
+                $raw = $m.Groups[1].Value; if (-not $raw) { $raw = $m.Groups[2].Value }
+                $raw = [System.Net.WebUtility]::HtmlDecode($raw)
+                $abs = $null
+                try { if ($base) { $abs = (New-Object System.Uri($base, $raw)).AbsoluteUri } else { $abs = ([uri]$raw).AbsoluteUri } } catch { continue }
+                if ($abs -notmatch '^https://') { continue }
+                if ($abs -notmatch '(?i)\.(exe|msi|zip)(\?|#|$)') { continue }
+                if (-not $found.Contains($abs)) { $found.Add($abs) }
+            }
+            return $found.ToArray()
+        }
+        function Resolve-DirectUrl($app, [string]$htmlNow, [string]$htmlFrom, [string]$ua) {
+            $q = $sync.Queue; $id = $app.Id
+            # official domains: the saved link's, the pages', the app's own domain and the extra ones in the catalog
+            $okDom = New-Object 'System.Collections.Generic.HashSet[string]'
+            try { [void]$okDom.Add((Get-BaseDomain ([uri][string]$app.Url).Host)) } catch { }
+            foreach ($pg in @($app.ResolvePages)) { if ($pg) { try { [void]$okDom.Add((Get-BaseDomain ([uri][string]$pg).Host)) } catch { } } }
+            if ([string]$app.Domain) { [void]$okDom.Add((Get-BaseDomain ([string]$app.Domain))) }
+            foreach ($hx in @($app.ResolveHosts)) { if ($hx) { [void]$okDom.Add((Get-BaseDomain ([string]$hx))) } }
+            $pick = [string]$app.ResolvePick
+            $tried = @()
+            $pages = New-Object System.Collections.Generic.List[object]
+            if ($htmlNow) { $pages.Add(@($htmlFrom, $htmlNow)) }
+            foreach ($pg in @($app.ResolvePages)) { if ($pg -and ($pg -ne $htmlFrom)) { $pages.Add(@($pg, $null)) } }
+            foreach ($pp in $pages) {
+                $pu = [string]$pp[0]; $txt = $pp[1]
+                if ($null -eq $txt) { try { $txt = Get-PageText $pu $ua } catch { $q.Enqueue("log|$id|Could not read the download page $pu - $($_.Exception.Message)"); continue } }
+                $links = @(Find-InstallerLinks $txt $pu | Where-Object { try { $okDom.Contains((Get-BaseDomain ([uri]$_).Host)) } catch { $false } })
+                if ($pick) { $links = @($links | Where-Object { $_ -match $pick }) }
+                $tried += $pu
+                if ($links.Count -eq 1) { $q.Enqueue("log|$id|Found the current download link on $pu"); return [string]$links[0] }
+                if ($links.Count -gt 1) {
+                    if ($pick) { $q.Enqueue("log|$id|Found the current download link on $pu (first of $($links.Count) matching)"); return [string]$links[0] }
+                    $q.Enqueue("log|$id|The page $pu lists $($links.Count) installers and the catalog does not say which one is this app (resolve.pick) - not guessing.")
+                }
+            }
+            if ([string]$app.ResolveRepo) {
+                try {
+                    $rel = Get-PageText ('https://api.github.com/repos/' + [string]$app.ResolveRepo + '/releases/latest') $ua | ConvertFrom-Json
+                    foreach ($as in @($rel.assets)) {
+                        $bu = [string]$as.browser_download_url
+                        if ($bu -and ((-not [string]$app.ResolveAsset) -or ($bu -match [string]$app.ResolveAsset)) -and ($bu -match '(?i)\.(exe|msi|zip)$')) {
+                            $q.Enqueue("log|$id|Found the latest release on GitHub: $([string]$rel.tag_name)"); return $bu
+                        }
+                    }
+                } catch { $q.Enqueue("log|$id|Could not read the latest GitHub release of $([string]$app.ResolveRepo) - $($_.Exception.Message)") }
+            }
+            $q.Enqueue("log|$id|No current download link was found$(if ($tried.Count) { ' (looked on: ' + ($tried -join ', ') + ')' }). The link in applications.json needs an update.")
+            return $null
+        }
         function Install-DirectApp($app) {
             $q    = $sync.Queue
             $id   = $app.Id
@@ -9030,6 +9124,16 @@ $worker = {
             catch {
                 Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
                 if (-not $sync.Cancel) { $q.Enqueue("log|$id|Download failed: $($_.Exception.Message)") }
+                # the saved link is gone: the current one is looked for once on the maker's pages
+                if ((-not $sync.Cancel) -and (-not $app.UrlResolved) -and ((@($app.ResolvePages | Where-Object { $_ }).Count -gt 0) -or [string]$app.ResolveRepo)) {
+                    $newU = Resolve-DirectUrl $app '' '' $ua
+                    if ($newU -and ($newU -ne [string]$app.Url)) {
+                        $q.Enqueue("log|$id|Using the new link: $newU")
+                        $app | Add-Member -NotePropertyName UrlResolved -NotePropertyValue $true -Force
+                        $app.Url = $newU
+                        return (Install-DirectApp $app)
+                    }
+                }
                 return $null
             }
 
@@ -9077,8 +9181,20 @@ $worker = {
                     $hex = (@($bh | Select-Object -First 4 | ForEach-Object { $_.ToString('X2') }) -join ' ')
                     $dlInfo = " ($len bytes, type '$dlType', from $dlFrom, first bytes $hex, starts with: $head)"
                 } catch { }
+                # the link now gives a web page: that page (it usually lists the new link) and the maker's pages are searched once
+                $pageNow = ''
+                try { if (($dlType -match '(?i)text/html') -and ((Get-Item -LiteralPath $part).Length -lt 3MB)) { $pageNow = [System.IO.File]::ReadAllText($part) } } catch { }
                 Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
                 $q.Enqueue("log|$id|The downloaded file is not a valid installer$dlInfo.")
+                if ((-not $sync.Cancel) -and (-not $app.UrlResolved)) {
+                    $newU = Resolve-DirectUrl $app $pageNow $dlFrom $ua
+                    if ($newU -and ($newU -ne [string]$app.Url)) {
+                        $q.Enqueue("log|$id|Using the new link: $newU")
+                        $app | Add-Member -NotePropertyName UrlResolved -NotePropertyValue $true -Force
+                        $app.Url = $newU
+                        return (Install-DirectApp $app)
+                    }
+                }
                 return $null
             }
             if ($zipLate) {
@@ -15620,7 +15736,7 @@ function Start-Work {
 
     $list = @()
     $vInst = @{}; try { $vInst = Get-VendorInstalled } catch { }
-    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; FileName = $_.FileName; Silent = [string]$_.Silent; IconFile = $(if ($_.Source -eq 'webtool') { Save-WebToolIcon $_ } else { '' }); VCheck = $(if ($_.IsVendor -and $vInst.ContainsKey($_.Id)) { [string]$vInst[$_.Id].check } else { '' }); VValues = $(if ($_.IsVendor -and $vInst.ContainsKey($_.Id)) { @($vInst[$_.Id].value) } else { @() }); Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
+    if ($Mode -ne 'upgradeall') { $list = @($Sel | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Lingers = $_.Lingers; Url = $_.Url; FileName = $_.FileName; Silent = [string]$_.Silent; ResolvePages = @($_.ResolvePages); ResolvePick = [string]$_.ResolvePick; ResolveRepo = [string]$_.ResolveRepo; ResolveAsset = [string]$_.ResolveAsset; ResolveHosts = @($_.ResolveHosts); IconFile = $(if ($_.Source -eq 'webtool') { Save-WebToolIcon $_ } else { '' }); VCheck = $(if ($_.IsVendor -and $vInst.ContainsKey($_.Id)) { [string]$vInst[$_.Id].check } else { '' }); VValues = $(if ($_.IsVendor -and $vInst.ContainsKey($_.Id)) { @($vInst[$_.Id].value) } else { @() }); Dir = $_.Dir; Domain = $_.Domain; Repo = $_.Repo; Asset = $_.Asset; Exe = $_.Exe; Keep = $_.Keep; Extras = $_.Extras; Driver = $_.Driver; Cli = $_.Cli; Disc = $(if ($_.IsDiscovered) { $_.DiscRef } else { $null }) } }) }
 
     $rs = Get-WarmRunspace
     $ps = [powershell]::Create()
