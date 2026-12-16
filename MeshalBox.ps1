@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     MeshalBox - a bilingual (English / العربية) bulk software installer built on winget.
 
@@ -1502,7 +1502,8 @@ public static class MeshalSplash
     static System.Collections.Generic.List<Cell> cells = new System.Collections.Generic.List<Cell>();
     static Dot[] dots, motes;
     static Bit[] dust, parts, tiles;
-    static System.Windows.Shapes.Rectangle lidShine, nameShine;
+    static System.Windows.Shapes.Rectangle lidShine;
+    static System.Windows.Controls.Canvas nameShine;
     static System.Windows.Media.TranslateTransform lidShineT, nameShineT;
     static System.Windows.Controls.TextBlock[] letters;
     static double[] letterX;
@@ -1763,14 +1764,21 @@ public static class MeshalSplash
         nameShineHost = NewCanvas(txt); At(nameShineHost, -wordW / 2, 92);
         try
         {
-            double ppd = System.Windows.Media.VisualTreeHelper.GetDpi(win).PixelsPerDip;
+            double ppd = dpiScale;      // known from the screen (the window has no DPI of its own before it is shown)
             var ft = new System.Windows.Media.FormattedText(Word, System.Globalization.CultureInfo.InvariantCulture, System.Windows.FlowDirection.LeftToRight,
                 new System.Windows.Media.Typeface(face, System.Windows.FontStyles.Normal, System.Windows.FontWeights.SemiBold, System.Windows.FontStretches.Normal), 32, textBr, ppd);
             nameShineHost.Clip = ft.BuildGeometry(new System.Windows.Point(0, 0));
         }
         catch { nameShineHost.Clip = new System.Windows.Media.RectangleGeometry(new System.Windows.Rect(0, 0, 0, 0)); }
-        nameShine = new System.Windows.Shapes.Rectangle(); nameShine.Width = 22; nameShine.Height = 50; nameShine.Fill = Br("#FFFFFF"); nameShine.Opacity = 0;
-        var ng = new System.Windows.Media.TransformGroup(); ng.Children.Add(new System.Windows.Media.SkewTransform(-25, 0)); nameShineT = new System.Windows.Media.TranslateTransform(0, -4); ng.Children.Add(nameShineT);
+        // the streak: a bright core with two soft edges
+        nameShine = new System.Windows.Controls.Canvas(); nameShine.Opacity = 0;
+        double[] sx0 = { -14, 0, 26 }, swd = { 10, 22, 10 }, sop = { 0.35, 0.9, 0.35 };
+        for (int i = 0; i < 3; i++)
+        {
+            var q = new System.Windows.Shapes.Rectangle(); q.Width = swd[i]; q.Height = 62; q.Fill = Br("#FFFFFF"); q.Opacity = sop[i]; At(q, sx0[i], 0);
+            nameShine.Children.Add(q);
+        }
+        var ng = new System.Windows.Media.TransformGroup(); ng.Children.Add(new System.Windows.Media.SkewTransform(-22, 0)); nameShineT = new System.Windows.Media.TranslateTransform(0, -8); ng.Children.Add(nameShineT);
         nameShine.RenderTransform = ng; nameShineHost.Children.Add(nameShine);
 
         tagText = tagline;
@@ -1998,8 +2006,11 @@ public static class MeshalSplash
                 if (a < lk && q > 0) { l.Text = Scr[(int)(t / 0.045 + i * 7) % Scr.Length].ToString(); l.Foreground = scrambleBr; }
                 else if (q > 0) { l.Text = Word[i].ToString(); l.Foreground = i >= 6 ? accentTextBr : textBr; }
             }
-            double ns = Cl((a - 0.92) / 0.07);
-            if (ns > 0 && ns < 1) { nameShine.Opacity = 0.85; nameShineT.X = -40 + (wordW + 120) * EIO(ns); } else nameShine.Opacity = 0;
+            // light streak over the name: once when it has settled (0.6 s), then again every 2.4 s while MeshalBox loads
+            double ns = -1, n0 = IntroSec * 0.92;
+            if (t >= n0 && t < n0 + 0.6) ns = (t - n0) / 0.6;
+            else if (t >= n0 + 0.6 && r == 0) { double ph = ((t - n0 - 0.6) % 2.4) / 0.6; if (ph < 1) ns = ph; }
+            if (ns >= 0) { nameShine.Opacity = 1; nameShineT.X = -60 + (wordW + 120) * EIO(ns); } else nameShine.Opacity = 0;
             double tq = Cl((a - 0.84) / 0.14);
             int nch = (int)Math.Floor(tagText.Length * tq);
             bool caret = (tq > 0 && tq < 1) || (idle && r == 0 && ((int)Math.Floor(ti / 0.45)) % 2 == 0);
