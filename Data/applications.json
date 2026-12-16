@@ -5773,8 +5773,8 @@
       "detect": {"kw": ["Stream Dock", "AKP153", "AKP815", "AKP01", "AKP03", "AKP05"], "ids": ["0300:1010", "0300:1020"]},
       "domain": "a-jazz.com",
       "source": "direct",
-        "url": "https://cdn1.key123.vip/Custom/AJAZZ/global/Stream-Dock-AJAZZ-Installer_Windows_global.exe",
-      ~"file": "AJAZZ_StreamDock_Setup.exe",
+      "url": "https://cdn1.key123.vip/Custom/AJAZZ/global/Stream-Dock-AJAZZ-Installer_Windows_global.exe",
+      "file": "AJAZZ_StreamDock_Setup.exe",
       "dir": "AJAZZStreamDock",
       "desc": "Software for AJAZZ Stream Dock controllers (AKP153, AKP815, AKP01, AKP03, AKP05, N1).",
       "descAr": "برنامج وحدات التحكم AJAZZ Stream Dock (AKP153 وAKP815 وAKP01 وAKP03 وAKP05 وN1)."
