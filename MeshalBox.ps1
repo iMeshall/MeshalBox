@@ -2737,20 +2737,33 @@ Add-BootMark 'settings + paths'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <Border x:Name="b" Width="44" Height="42" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BtnEdge}" Background="Transparent">
+            <Grid Width="44" Height="42">
+              <Border x:Name="b" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource CardBg}"/>
+              <Border x:Name="glass" Margin="1" CornerRadius="9" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border x:Name="shine" Margin="1" CornerRadius="9" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <Border x:Name="tint" CornerRadius="10" Background="{DynamicResource CardGlassHover}" BorderThickness="1" BorderBrush="{DynamicResource HoverBorder}" Opacity="0" IsHitTestVisible="False"/>
               <Grid>
                 <TextBlock x:Name="ico" Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}"/>
                 <Path x:Name="slash" Data="M13,12 L31,30" Stroke="{DynamicResource TextMuted}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False"/>
                 <Ellipse x:Name="dot" Width="7" Height="7" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,8,0" Visibility="Collapsed"/>
               </Grid>
-            </Border>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="ico" Property="Foreground" Value="{DynamicResource TextPrimary}"/>
                 <Setter TargetName="slash" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
               </Trigger>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource BtnEdgeHover}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                  <DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2847,6 +2860,103 @@ Add-BootMark 'settings + paths'
               </Trigger>
               <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.75"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- toolbar button in glass, like the app cards and the profiles: card colour, soft sheen, shiny top edge; hover = brighter glass and a neutral edge -->
+    <Style x:Key="GlassBtn" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="Padding" Value="16,9"/>
+      <Setter Property="Margin" Value="4,0"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid x:Name="root" RenderTransformOrigin="0.5,0.5">
+              <Grid.RenderTransform><ScaleTransform x:Name="bS"/></Grid.RenderTransform>
+              <Border x:Name="b" CornerRadius="10" Background="{DynamicResource CardBg}" BorderThickness="1" BorderBrush="{DynamicResource Edge}"/>
+              <Border x:Name="glass" Margin="1" CornerRadius="9" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border x:Name="shine" Margin="1" CornerRadius="9" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <Border x:Name="tint" CornerRadius="10" Background="{DynamicResource CardGlassHover}" BorderThickness="1" BorderBrush="{DynamicResource HoverBorder}" Opacity="0" IsHitTestVisible="False"/>
+              <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                  <DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource CardChecked}"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.07"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.07"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.14"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.14"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="tint" Property="Opacity" Value="1"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="root" Property="Opacity" Value="0.35"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- toolbar button in glass, like the app cards and the profiles: card colour, soft sheen, shiny top edge; hover = brighter glass and a neutral edge -->
+    <Style x:Key="GlassLangBtn" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="Padding" Value="18,7"/>
+      <Setter Property="Margin" Value="4,0"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid x:Name="root" RenderTransformOrigin="0.5,0.5">
+              <Grid.RenderTransform><ScaleTransform x:Name="bS"/></Grid.RenderTransform>
+              <Border x:Name="b" CornerRadius="19" Background="{DynamicResource CardBg}" BorderThickness="1" BorderBrush="{DynamicResource Edge}"/>
+              <Border x:Name="glass" Margin="1" CornerRadius="18" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border x:Name="shine" Margin="1" CornerRadius="18" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <Border x:Name="tint" CornerRadius="19" Background="{DynamicResource CardGlassHover}" BorderThickness="1" BorderBrush="{DynamicResource HoverBorder}" Opacity="0" IsHitTestVisible="False"/>
+              <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                  <DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource CardChecked}"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.07"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.07"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.14"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.14"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="tint" Property="Opacity" Value="1"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="root" Property="Opacity" Value="0.35"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -3573,7 +3683,7 @@ Add-BootMark 'settings + paths'
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
             <Button x:Name="btnUpdate" Style="{StaticResource BtnPrimary}" Padding="14,9" FontSize="13" Visibility="Collapsed"/>
             <CheckBox x:Name="chkDesk" Style="{StaticResource DeskCheck}" Margin="4,0" VerticalAlignment="Center" IsChecked="True"/>
-            <Button x:Name="btnTheme" Style="{StaticResource Btn}" Background="Transparent" Padding="0" Width="44" Height="42"
+            <Button x:Name="btnTheme" Style="{StaticResource GlassBtn}" Padding="0" Width="44" Height="42"
                     Foreground="{DynamicResource TextPrimary}">
               <Viewbox Width="18" Height="18" Stretch="Uniform">
                 <Canvas Width="24" Height="24">
@@ -3585,8 +3695,8 @@ Add-BootMark 'settings + paths'
                 </Canvas>
               </Viewbox>
             </Button>
-            <Button x:Name="btnLang" Style="{StaticResource LangBtn}"/>
-            <Button x:Name="btnMore" Style="{StaticResource Btn}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+            <Button x:Name="btnLang" Style="{StaticResource GlassLangBtn}"/>
+            <Button x:Name="btnMore" Style="{StaticResource GlassBtn}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
                     Padding="0,9" MinWidth="46" Content="&#xE712;"/>
           </StackPanel>
         </Grid>
@@ -3687,13 +3797,16 @@ Add-BootMark 'settings + paths'
             </Border>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-            <Border CornerRadius="10" BorderBrush="{DynamicResource BtnEdge}" BorderThickness="1" Background="{DynamicResource BtnBg}" Padding="2" Margin="0,0,8,0">
-              <StackPanel Orientation="Horizontal">
+            <Grid Margin="0,0,8,0">
+              <Border CornerRadius="10" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Background="{DynamicResource CardBg}"/>
+              <Border Margin="1" CornerRadius="9" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border Margin="1" CornerRadius="9" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <StackPanel Orientation="Horizontal" Margin="2">
                 <Button x:Name="btnViewGrid" Style="{StaticResource ViewBtn}" Content="&#xE80A;"/>
                 <Button x:Name="btnViewList" Style="{StaticResource ViewBtn}" Content="&#xE8FD;"/>
               </StackPanel>
-            </Border>
-            <Button x:Name="btnProfiles" Style="{StaticResource Btn}" Margin="0,0,6,0" Visibility="Collapsed"
+            </Grid>
+            <Button x:Name="btnProfiles" Style="{StaticResource GlassBtn}" Margin="0,0,6,0" Visibility="Collapsed"
                     Padding="0" MinWidth="46" Height="{Binding ActualHeight, ElementName=btnSelectVisible}">
               <!-- saved-setup icon (floppy disk): body in the theme colour, shutter in the colour that contrasts with it, label white (dark on a near-white theme colour); drawn here so it looks the same on every Windows version -->
               <Viewbox Width="20" Height="20">
@@ -3729,8 +3842,8 @@ Add-BootMark 'settings + paths'
                 </StackPanel>
               </Border>
             </Popup>
-            <Button x:Name="btnSelectVisible" Style="{StaticResource Btn}" Margin="0,0,6,0"/>
-            <Button x:Name="btnClear" Style="{StaticResource Btn}" Margin="0"/>
+            <Button x:Name="btnSelectVisible" Style="{StaticResource GlassBtn}" Margin="0,0,6,0"/>
+            <Button x:Name="btnClear" Style="{StaticResource GlassBtn}" Margin="0"/>
           </StackPanel>
         </Grid>
         <StackPanel x:Name="scanPanel" Grid.Row="2" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Width="360" IsHitTestVisible="False">
@@ -3871,9 +3984,9 @@ Add-BootMark 'settings + paths'
             </StackPanel>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button x:Name="btnLog" Style="{StaticResource Btn}"/>
+            <Button x:Name="btnLog" Style="{StaticResource GlassBtn}"/>
             <Button x:Name="btnCancel" Style="{StaticResource BtnDanger}" Visibility="Collapsed"/>
-            <Button x:Name="btnUpgrade" Style="{StaticResource Btn}"/>
+            <Button x:Name="btnUpgrade" Style="{StaticResource GlassBtn}"/>
             <Border Width="1" Height="24" Margin="10,0,10,0" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
             <Button x:Name="btnUninstall" Style="{StaticResource Btn}" Visibility="Collapsed"/>
             <Button x:Name="btnInstall" Style="{StaticResource BtnPrimary}" FontSize="15"/>
@@ -9383,6 +9496,7 @@ $worker = {
             # the catalog can name the installer's own silent switches ("silent": Overwolf's "-silent"): they win over the type
             if ([string]$app.Silent) { $silentD = [string]$app.Silent; $kindD = 'catalog' }
             $pD = $null; $velTask = $null; $velBat = $null; $velDone = $null
+            $preInst = $null; try { $preInst = Get-PidSet } catch { }
             try {
                 if ($kindD -eq 'msi') {
                     $q.Enqueue("log|$id|Installing $file silently (MSI)...")
@@ -9432,8 +9546,9 @@ $worker = {
                 # a newer silent switch that installed nothing: the installer is started the normal way once
                 if ((-not $isDone) -and $pD -and ($silentRetryKinds -contains $kindD)) {
                     $ended = $false; try { $ended = $pD.HasExited } catch { }
-                    if ($ended) { $exitSeen++ }
-                    if ($exitSeen -ge 4) {
+                    # the installer it started (Windows Installer...) may still be working: wait while anything installs
+                    if ($ended -and -not (Test-InstallBusy $preInst)) { $exitSeen++ } else { $exitSeen = 0 }
+                    if ($exitSeen -ge 10) {
                         $ecD = ''; try { $ecD = [string]$pD.ExitCode } catch { }
                         $q.Enqueue("log|$id|The silent install ($kindD, exit code $ecD) did not install it - starting the installer normally; finish its steps.")
                         $pD = $null
@@ -9497,6 +9612,25 @@ $worker = {
         }
         # Silent switches of each installer type. Squirrel / Velopack install by themselves for the user with no questions
         # (they only show a small "installing" picture) and are started as the normal user, so they get none here.
+        # Bootstrapper installers (Advanced Installer, WiX Burn...) unpack an MSI, start Windows Installer and exit at once
+        # while the real install goes on. "Still busy" = a Windows Installer run (msiexec not started by the service host) or a
+        # setup / install program that started after the install began is still running.
+        function Test-InstallBusy($before) {
+            try {
+                foreach ($cp in @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name -ErrorAction Stop)) {
+                    $cpid = [int]$cp.ProcessId
+                    if ($before -and $before.Contains($cpid)) { continue }
+                    $nm = [string]$cp.Name
+                    if ($nm -match '(?i)^msiexec\.exe$') {
+                        $pn = ''; try { $pn = (Get-Process -Id ([int]$cp.ParentProcessId) -ErrorAction Stop).ProcessName } catch { }
+                        if ($pn -notmatch '(?i)^services$') { return $true }
+                        continue
+                    }
+                    if ($nm -match '(?i)setup|install') { return $true }
+                }
+            } catch { }
+            return $false
+        }
         function Get-SilentArgs([string]$kind) {
             switch ($kind) {
                 'inno'          { return '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' }
@@ -9553,7 +9687,13 @@ $worker = {
                 }
                 # a newer silent switch that installed nothing: the installer is started the normal way once
                 if ($silentArgs -and ($silentRetryKinds -contains $kind) -and $p.HasExited) {
-                    Start-Sleep -Milliseconds 1500
+                    # wait while the installer it handed over to (Windows Installer...) is still working (up to 10 minutes)
+                    $swB = [System.Diagnostics.Stopwatch]::StartNew(); $idle = 0
+                    while (($idle -lt 10) -and ($swB.Elapsed.TotalMinutes -lt 10) -and -not $sync.Cancel) {
+                        Start-Sleep -Milliseconds 1500
+                        try { Invoke-LaunchWatch 0 -Live } catch { }
+                        if (Test-InstallBusy $pidsBeforeV) { $idle = 0 } else { $idle++ }
+                    }
                     $gotV = $false
                     try { foreach ($it in (Get-ArpFast)) { $dn = [string]$it.DisplayName; if ($dn -and (-not $arpBefore.Contains($dn))) { $gotV = $true; break } } } catch { }
                     if (-not $gotV) {
