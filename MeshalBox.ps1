@@ -12376,6 +12376,16 @@ function Get-DeviceVendorModel {
     }
     foreach ($m in $script:VendorModels) {
         if ([bool]$m.Web -ne $Web) { continue }                    # downloads and web tools are matched separately
+        # Speed only: a model none of whose names appears in the device name is skipped before the slower checks below
+        # (they only ever decide about names that DO appear, so the result is the same)
+        $anyHit = $false
+        foreach ($k in $m.Keys) {
+            if (-not $k) { continue }
+            if ($grams.Contains($k)) { $anyHit = $true; break }
+            foreach ($vk in $m.VKeys) { if ($vk -and $tokSet.Contains($vk + $k)) { $anyHit = $true; break } }
+            if ($anyHit) { break }
+        }
+        if (-not $anyHit) { continue }
         $maker = $false
         if (@($m.Vids) -contains ([string]$d.Vid).ToUpperInvariant()) { $maker = $true }   # the maker's own USB vendor id
         if (-not $maker) { foreach ($vk in $m.VKeys) { if ($vk -and $compact.Contains($vk)) { $maker = $true; break } } }
