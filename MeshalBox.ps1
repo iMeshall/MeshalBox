@@ -1438,11 +1438,11 @@ public static class MeshalSegDl
     }
 }
 // Start-up animation V5 (launcher only): a see-through, click-through window on ITS OWN thread over the (still invisible)
-// MeshalBox window. An isometric floor grid appears under the box while the camera slowly pulls back; the box is drawn
-// edge by edge, app tiles circle it and then dive into it one by one (a light beam from the hole pulses with each one),
+// MeshalBox window. An isometric floor grid appears while the camera slowly pulls back; the box drops onto it and settles
+// (the floor lights up under it, a little dust), app tiles circle it and then dive into it one by one (a light beam from the hole pulses with each one),
 // the beam is squeezed to a thread as the lid drops, the lid slams (the floor lights up, dust, a small shake), the name
-// decodes letter by letter with a light streak and the tagline types itself. When MeshalBox is ready: a flash, the floor
-// rushes away, a circle opens from the box's hole on the real window and the logo flies to the app icon in the header.
+// decodes letter by letter with a light streak and the tagline types itself. When MeshalBox is ready: everything fades
+// softly to the real window underneath while the logo flies to the app icon in the header (no flash, no light burst).
 // Own thread = it stays smooth while the main thread is busy loading.
 public static class MeshalSplash
 {
@@ -1455,7 +1455,7 @@ public static class MeshalSplash
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint f);
     [StructLayout(LayoutKind.Sequential)] struct SRect { public int L, T, R, B; }
 
-    public const double IntroSec = 4.2, RevealSec = 1.2;
+    public const double IntroSec = 4.2, RevealSec = 1.1;
     const double NameShineAt = IntroSec * 0.92, NameShineSec = 0.9;   // the light streak over the name: once, after it has settled
     public static volatile bool Shown;
     public static volatile bool Finished;
@@ -1464,7 +1464,7 @@ public static class MeshalSplash
     static System.Windows.Window win;
     static System.Diagnostics.Stopwatch sw;
     static double revealAt = -1;
-    static double winW, winH, holeMax, sceneScale = 1, dpiScale = 1;
+    static double winW, winH, sceneScale = 1, dpiScale = 1;
     static SRect wr;
     static double targetX = double.NaN, targetY = double.NaN, targetS = 0.27;
     static double shadowMax = 0.5;
@@ -1490,16 +1490,14 @@ public static class MeshalSplash
     class Bit { public System.Windows.FrameworkElement El; public Xf X; public double A, B; }
 
     static System.Windows.Controls.Border backdrop;
-    static System.Windows.Shapes.Rectangle flash;
     static System.Windows.Controls.Canvas all, cam, floorC, splC, tback, tfront, logo, box, beam, lid, txt, mark, nameShineHost;
     static Xf allX, camX, floorX, logoX, boxX, beamX, lidX;
     static System.Windows.Shapes.Ellipse shadow;
+    static System.Windows.Media.ScaleTransform shadowS = new System.Windows.Media.ScaleTransform();
     static System.Windows.Shapes.Polygon holeGlow;
     static System.Windows.Shapes.Polygon[] boxFaces;
-    static double[] boxPerim;
     static System.Windows.Media.SolidColorBrush[] boxFill;
-    static System.Windows.Media.SolidColorBrush accentBr, blackBr;
-    static bool boxDone;
+    static System.Windows.Media.SolidColorBrush blackBr;
     static System.Collections.Generic.List<Cell> cells = new System.Collections.Generic.List<Cell>();
     static Dot[] dots, motes;
     static Bit[] dust, parts, tiles;
@@ -1512,7 +1510,6 @@ public static class MeshalSplash
     static System.Windows.Media.SolidColorBrush textBr, accentTextBr, scrambleBr;
     static System.Windows.Controls.TextBlock tag;
     static string tagText = "";
-    static System.Windows.Media.EllipseGeometry hole;
 
     const string Word = "MeshalBox", Scr = "ABCDEFGHKMNPRSTXYZ0123456789#$%&";
     static readonly string[] TileCol = { "#E5484D", "#3B82F6", "#22C55E", "#F59E0B", "#A855F7", "#06B6D4", "#EC4899", "#84CC16" };
@@ -1598,7 +1595,7 @@ public static class MeshalSplash
         bool lightBg = (0.299 * bgc.R + 0.587 * bgc.G + 0.114 * bgc.B) > 140;
         if (lightBg) shadowMax = 0.2;
         var acc = Col(accent, "#F4F4F5");
-        accentBr = Br(acc); blackBr = Br("#000000");
+        blackBr = Br("#000000");
 
         win = new System.Windows.Window();
         win.WindowStyle = System.Windows.WindowStyle.None; win.AllowsTransparency = true; win.ResizeMode = System.Windows.ResizeMode.NoResize;
@@ -1611,9 +1608,6 @@ public static class MeshalSplash
         backdrop = new System.Windows.Controls.Border();
         backdrop.Background = Br(bgc); backdrop.CornerRadius = new System.Windows.CornerRadius(round ? 8 : 0); backdrop.Opacity = 0;
         root.Children.Add(backdrop);
-        flash = new System.Windows.Shapes.Rectangle();
-        flash.Fill = accentBr; flash.Opacity = 0; flash.RadiusX = round ? 8 : 0; flash.RadiusY = flash.RadiusX;
-        root.Children.Add(flash);
 
         all = new System.Windows.Controls.Canvas();
         all.Width = 0; all.Height = 0;
@@ -1675,23 +1669,20 @@ public static class MeshalSplash
         logo = NewCanvas(cam); logoX = new Xf(logo); logoX.T0.Y = -LogoCY; logoX.T.Y = LogoCY;
         shadow = new System.Windows.Shapes.Ellipse();
         shadow.Width = 168; shadow.Height = 26; shadow.Fill = System.Windows.Media.Brushes.Black; shadow.Opacity = 0; At(shadow, -84, BoxY + 118 - 13);
+        shadow.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5); shadow.RenderTransform = shadowS;
         logo.Children.Add(shadow);
         box = NewCanvas(logo); boxX = new Xf(box); boxX.S.CenterY = 110; boxX.T.Y = BoxY;
         string[] bp = { "-70,35 0,75 0,110 -70,70", "0,75 70,35 70,70 0,110", "0,-5 70,35 0,75 -70,35", "0,13 38,35 0,57 -38,35" };
         string[] bc = { "#2E2E34", "#3B3B43", "#4A4A52", "#0B0B0D" };
-        boxFaces = new System.Windows.Shapes.Polygon[4]; boxPerim = new double[4]; boxFill = new System.Windows.Media.SolidColorBrush[4];
+        boxFaces = new System.Windows.Shapes.Polygon[4]; boxFill = new System.Windows.Media.SolidColorBrush[4];
         for (int i = 0; i < 4; i++)
         {
-            boxFill[i] = Br(bc[i]); boxFill[i].Opacity = 0;
+            boxFill[i] = Br(bc[i]);
             var p = Poly(box, bp[i], boxFill[i]);
-            p.Stroke = accentBr; p.StrokeThickness = 2.5; p.StrokeLineJoin = System.Windows.Media.PenLineJoin.Round;
-            double per = 0; var pts = p.Points;
-            for (int k = 0; k < pts.Count; k++) { var a1 = pts[k]; var b1 = pts[(k + 1) % pts.Count]; per += Math.Sqrt((a1.X - b1.X) * (a1.X - b1.X) + (a1.Y - b1.Y) * (a1.Y - b1.Y)); }
-            boxPerim[i] = per / 2.5;
-            p.StrokeDashArray = new System.Windows.Media.DoubleCollection(new double[] { boxPerim[i], boxPerim[i] });
-            p.StrokeDashOffset = boxPerim[i];
+            p.Stroke = blackBr; p.StrokeThickness = 3; p.StrokeLineJoin = System.Windows.Media.PenLineJoin.Round;
             boxFaces[i] = p;
         }
+        box.Opacity = 0;
         holeGlow = Poly(box, "0,13 38,35 0,57 -38,35", Br(acc)); holeGlow.Opacity = 0;
 
         beam = NewCanvas(logo); beamX = new Xf(beam); beamX.S.CenterY = 35; beamX.T.Y = BoxY; beam.Opacity = 0;
@@ -1828,14 +1819,6 @@ public static class MeshalSplash
                     targetY = ((iconY - wr.T) / dpiScale - winH / 2) / sceneScale;
                     targetS = 40.0 / (150.0 * sceneScale);
                 }
-                double cx = winW / 2, cy = winH / 2 + HoleY * sceneScale;
-                double far = 0;
-                double[] xs = { 0, winW, 0, winW }, ys = { 0, 0, winH, winH };
-                for (int i = 0; i < 4; i++) far = Math.Max(far, Math.Sqrt((xs[i] - cx) * (xs[i] - cx) + (ys[i] - cy) * (ys[i] - cy)));
-                holeMax = far + 4;
-                hole = new System.Windows.Media.EllipseGeometry(new System.Windows.Point(cx, cy), 0, 0);
-                backdrop.Clip = new System.Windows.Media.CombinedGeometry(System.Windows.Media.GeometryCombineMode.Exclude,
-                    new System.Windows.Media.RectangleGeometry(new System.Windows.Rect(0, 0, winW, winH)), hole);
             }
             catch { Close(); }
         }));
@@ -1864,45 +1847,33 @@ public static class MeshalSplash
             double r = (revealAt >= 0 && t >= revealAt) ? Cl((t - revealAt) / RevealSec) : 0;
             bool idle = t > IntroSec;
             double ti = t - IntroSec;
-            backdrop.Opacity = EOut(Cl(t / 0.18));
+            if (r <= 0) backdrop.Opacity = EOut(Cl(t / 0.18));
             all.Opacity = 1;
 
             // camera pulls back slowly
             double cz = 1.14 - 0.14 * EOut(a);
             camX.S.ScaleX = cz; camX.S.ScaleY = cz;
 
-            // box drawn edge by edge, then filled
-            double draw = Cl((a - 0.02) / 0.14), fill = Cl((a - 0.12) / 0.08);
-            if (!boxDone)
-            {
-                for (int i = 0; i < 4; i++)
-                {
-                    boxFaces[i].StrokeDashOffset = boxPerim[i] * (1 - EIO(Cl(draw * 1.2 - i * 0.07)));
-                    boxFill[i].Opacity = fill;
-                }
-                if (fill >= 1)
-                {
-                    boxDone = true;
-                    for (int i = 0; i < 4; i++) { boxFaces[i].StrokeDashArray = null; boxFaces[i].Stroke = blackBr; boxFaces[i].StrokeThickness = 3; }
-                }
-            }
+            double sx = 1, sy = 1, shk = 0, bm = 0, bh = 1, bw = 1, pulse = 0;
 
-            // floor
-            double rush = EOut(Cl(r / 0.5));
+            // the box drops onto the floor and settles (a small squash and shake as it lands)
+            const double Land = 0.16;
+            double dropQ = Cl((a - 0.04) / 0.12), boxDy = -260 * (1 - EIn(dropQ));
+            box.Opacity = dropQ > 0 ? 1 : 0;
+            if (a >= Land && a < Land + 0.06) { double k = Math.Sin(Math.PI * (a - Land) / 0.06), dec = 1 - (a - Land) / 0.06; sx = 1 + 0.08 * k; sy = 1 - 0.1 * k; shk = 4 * Math.Sin((a - Land) * 300) * dec; }
+
+            // floor: appears from the centre; lights up under the box where it lands and again when the lid slams
             foreach (var c in cells)
             {
                 double fade = Math.Max(0, 1 - c.D / 5.6);
-                double app = Cl((a - c.D * 0.025) / 0.12);
+                double app = Cl((a - c.D * 0.02) / 0.12);
                 double ta = 0.69 + c.D * 0.02 + c.Rn * 0.012;
-                double lit = Math.Exp(-Math.Pow((a - ta) / 0.025, 2));
-                double fo = 0.5 * lit * fade;
+                double fo = 0.5 * Math.Exp(-Math.Pow((a - ta) / 0.025, 2)) * fade;
+                fo += 0.35 * Math.Exp(-Math.Pow((a - (Land + c.D * 0.015)) / 0.02, 2)) * fade;
                 if (idle && r == 0) fo += 0.12 * fade * Math.Pow(Math.Max(0, Math.Sin(ti / 0.5 + c.Rn * 12)), 8);
-                c.Edge.Opacity = 0.55 * app * fade * (1 - rush);
-                c.Fill.Opacity = fo * (1 - rush);
+                c.Edge.Opacity = 0.55 * app * fade;
+                c.Fill.Opacity = fo;
             }
-            floorX.S.ScaleX = 1 + 0.7 * rush; floorX.S.ScaleY = floorX.S.ScaleX;
-
-            double sx = 1, sy = 1, shk = 0, bm = 0, bh = 1, bw = 1, pulse = 0;
 
             // the vortex of dots (afterwards: a slow orbit while waiting)
             for (int i = 0; i < dots.Length; i++)
@@ -1929,7 +1900,7 @@ public static class MeshalSplash
             for (int i = 0; i < 8; i++)
             {
                 var b = tiles[i];
-                double sp = 0.1 + i * 0.025, dv = 0.3 + i * 0.034, q = Cl((a - sp) / 0.08), dq = Cl((a - dv) / 0.13);
+                double sp = 0.18 + i * 0.02, dv = 0.32 + i * 0.032, q = Cl((a - sp) / 0.08), dq = Cl((a - dv) / 0.13);
                 double th = i * Math.PI / 4 + orb, ox = Math.Cos(th) * 165, oy = Math.Sin(th) * 62 - 18;
                 if (a < sp || dq >= 1) { b.El.Opacity = 0; }
                 else
@@ -1952,7 +1923,7 @@ public static class MeshalSplash
             }
 
             // light beam
-            if (a > 0.14 && a < 0.6) { double g = Cl((a - 0.14) / 0.4); bm = 0.28 + 0.45 * g + 0.06 * Math.Sin(t / 0.07) + 0.35 * pulse; bh = EOut(Cl((a - 0.14) / 0.12)); bw = 1 + 0.14 * pulse; }
+            if (a > 0.22 && a < 0.6) { double g = Cl((a - 0.22) / 0.35); bm = 0.28 + 0.45 * g + 0.06 * Math.Sin(t / 0.07) + 0.35 * pulse; bh = EOut(Cl((a - 0.22) / 0.12)); bw = 1 + 0.14 * pulse; }
 
             // lid: drops, slams, rises back to its place in the logo
             double ly, tilt = 0;
@@ -1964,7 +1935,7 @@ public static class MeshalSplash
             if (a >= 0.68 && a < 0.77) { double k = Math.Sin(Math.PI * (a - 0.68) / 0.09), dec = 1 - (a - 0.68) / 0.09; sx = 1 + 0.07 * k; sy = 1 - 0.09 * k; shk = 5 * Math.Sin((a - 0.68) * 300) * dec; }
             double lsq = (a >= 0.68 && a < 0.74) ? 1 - 0.2 * Math.Sin(Math.PI * (a - 0.68) / 0.06) : 1;
             if (idle) ly = -58 + 3 * Math.Sin(2 * Math.PI * ti / 1.6);
-            if (r > 0) { double k = EOut(Cl(r / 0.18)); bm = Math.Max(bm, k * (1 - Cl((r - 0.18) / 0.22))); bh = Math.Max(bh, k); bw = 1 + 1.4 * EOut(Cl(r / 0.3)); ly = -58; }
+            if (r > 0) ly = -58;
             beam.Opacity = Math.Max(0, Math.Min(1, bm));
             beamX.S.ScaleX = Math.Max(0.01, bw); beamX.S.ScaleY = Math.Max(0.01, bh);
             holeGlow.Opacity = Math.Min(1, 0.85 * beam.Opacity + ((a >= 0.68 && a < 0.72) ? 0.8 * (1 - (a - 0.68) / 0.04) : 0));
@@ -1977,14 +1948,14 @@ public static class MeshalSplash
             lid.Opacity = a < 0.58 ? 0 : 1;
             lidX.S.ScaleY = lsq; lidX.R.Angle = tilt; lidX.T.Y = BoxY + ly;
             allX.T.X = shk * sceneScale; allX.T.Y = shk * 0.4 * sceneScale;
-            double p = EOut(Cl((a - 0.1) / 0.1));
-            boxX.S.ScaleX = sx; boxX.S.ScaleY = sy;
-            shadow.Opacity = shadowMax * p * (1 - Cl(r / 0.3));
+            boxX.S.ScaleX = sx; boxX.S.ScaleY = sy; boxX.T.Y = BoxY + boxDy;
+            shadow.Opacity = shadowMax * dropQ * (1 - Cl(r / 0.3));
+            shadowS.ScaleX = 0.4 + 0.6 * dropQ; shadowS.ScaleY = shadowS.ScaleX;
 
             // impact: dust and a few chips
             for (int i = 0; i < dust.Length; i++)
             {
-                var b = dust[i]; double q = Cl((a - 0.68) / 0.33);
+                var b = dust[i]; double q = a < 0.5 ? Cl((a - Land) / 0.3) : Cl((a - 0.68) / 0.33);
                 if (q > 0 && q < 1) { double k = EOut(q); b.X.T.X = b.A * k * 1.4; b.X.T.Y = BoxY + 97 + b.B * k - 6 * q; b.X.S.ScaleX = 1 + 1.2 * q; b.X.S.ScaleY = b.X.S.ScaleX; b.El.Opacity = 0.32 * (1 - q); }
                 else b.El.Opacity = 0;
             }
@@ -2017,15 +1988,14 @@ public static class MeshalSplash
             string want = tagText.Substring(0, Math.Min(nch, tagText.Length)) + (caret ? "\u258F" : "");
             if (tag.Text != want) tag.Text = want;
 
-            // the app is ready: flash, the floor rushes away, a circle opens on the real window, the logo flies to the app icon
+            // the app is ready: a soft fade to the real window underneath, the floor fades, the logo flies to the app icon
             if (r > 0)
             {
-                double fl = r < 0.2 ? EOut(r / 0.2) * 0.4 : 0.4 * (1 - Cl((r - 0.2) / 0.3));
-                flash.Opacity = fl;
-                double fade = 1 - EOut(Cl((r - 0.05) / 0.3));
+                double fade = 1 - EOut(Cl((r - 0.05) / 0.35));
                 splC.Opacity = fade; txt.Opacity = fade; tback.Opacity = fade; tfront.Opacity = fade;
-                if (hole != null) { hole.RadiusX = holeMax * EIO(Cl((r - 0.12) / 0.5)); hole.RadiusY = hole.RadiusX; }
-                double fq = EIO(Cl((r - 0.22) / 0.55));
+                floorC.Opacity = 1 - EOut(Cl(r / 0.4));
+                backdrop.Opacity = 1 - EIO(Cl((r - 0.15) / 0.6));
+                double fq = EIO(Cl((r - 0.1) / 0.6));
                 if (!double.IsNaN(targetX))
                 {
                     logoX.T.X = targetX * fq; logoX.T.Y = LogoCY + (targetY - LogoCY) * fq;
@@ -3794,9 +3764,16 @@ Add-BootMark 'settings + paths'
          On hover it gets stronger (a veil: light on a dark theme colour, dark on a light one) instead of dimming. -->
     <Style x:Key="BtnInstall" TargetType="Button" BasedOn="{StaticResource BtnPrimary}">
       <Setter Property="Padding" Value="30,12"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
+            <!-- mouse over (or keyboard focus): a theme-colour ring around the button and a slight grow -->
+            <Grid x:Name="outer" RenderTransformOrigin="0.5,0.5">
+              <Grid.RenderTransform><ScaleTransform x:Name="hS"/></Grid.RenderTransform>
+              <Border x:Name="ring" Margin="-5" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform><ScaleTransform x:Name="rS" ScaleX="0.96" ScaleY="0.96"/></Border.RenderTransform>
+              </Border>
             <Grid x:Name="root" RenderTransformOrigin="0.5,0.5">
               <Grid.RenderTransform><ScaleTransform x:Name="bS"/></Grid.RenderTransform>
               <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="10"/>
@@ -3807,10 +3784,28 @@ Add-BootMark 'settings + paths'
                 <ContentPresenter VerticalAlignment="Center"/>
               </StackPanel>
             </Grid>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="veil" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
-                <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="veil" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="veil" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                  <DoubleAnimation Storyboard.TargetName="ring" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="rS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="rS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="hS" Storyboard.TargetProperty="ScaleX" To="1.03" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="hS" Storyboard.TargetProperty="ScaleY" To="1.03" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="veil" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="ring" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="rS" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="rS" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="hS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="hS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="ring" Property="Opacity" Value="0.55"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
@@ -3822,7 +3817,68 @@ Add-BootMark 'settings + paths'
                   <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.14"/>
                 </Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="root" Property="Opacity" Value="0.35"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="root" Property="Opacity" Value="0.35"/><Setter TargetName="ring" Property="Visibility" Value="Collapsed"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- dialogs: the main button, like Install without the icon -->
+    <Style x:Key="BtnPrimaryGlow" TargetType="Button" BasedOn="{StaticResource BtnPrimary}">
+      <Setter Property="Padding" Value="20,9"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <!-- mouse over (or keyboard focus): a theme-colour ring around the button and a slight grow -->
+            <Grid x:Name="outer" RenderTransformOrigin="0.5,0.5">
+              <Grid.RenderTransform><ScaleTransform x:Name="hS"/></Grid.RenderTransform>
+              <Border x:Name="ring" Margin="-5" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform><ScaleTransform x:Name="rS" ScaleX="0.96" ScaleY="0.96"/></Border.RenderTransform>
+              </Border>
+            <Grid x:Name="root" RenderTransformOrigin="0.5,0.5">
+              <Grid.RenderTransform><ScaleTransform x:Name="bS"/></Grid.RenderTransform>
+              <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="10"/>
+              <Border x:Name="veil" Background="{DynamicResource PriOverlay}" CornerRadius="10" Opacity="0" IsHitTestVisible="False"/>
+              <Border CornerRadius="10" BorderBrush="#59FFFFFF" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ContentPresenter VerticalAlignment="Center"/>
+              </StackPanel>
+            </Grid>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="veil" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                  <DoubleAnimation Storyboard.TargetName="ring" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="rS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="rS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="hS" Storyboard.TargetProperty="ScaleX" To="1.03" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="hS" Storyboard.TargetProperty="ScaleY" To="1.03" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="veil" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="ring" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="rS" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="rS" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="hS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="hS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="ring" Property="Opacity" Value="0.55"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.07"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.07"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.14"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.14"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="root" Property="Opacity" Value="0.35"/><Setter TargetName="ring" Property="Visibility" Value="Collapsed"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -3998,6 +4054,15 @@ Add-BootMark 'settings + paths'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
+            <!-- mouse over: the card lifts a little over a soft shadow that stays on the ground, a neutral ring (white on dark,
+                 dark on light: never the theme colour, so it is not confused with a selected card) and a stronger glow in the
+                 logo's colour. The root grid does not move, so the mouse stays "over" while the card lifts (no flicker). -->
+            <Grid Background="Transparent">
+              <Border x:Name="liftShadow" Margin="14,18,14,0" CornerRadius="14" Background="{DynamicResource CardLiftShadow}" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
+                <Border.Effect><BlurEffect Radius="20"/></Border.Effect>
+              </Border>
+              <Grid>
+                <Grid.RenderTransform><TranslateTransform x:Name="liftT"/></Grid.RenderTransform>
             <Border x:Name="card" Background="{DynamicResource CardBg}" Width="{DynamicResource CardW}" MinHeight="170" Margin="6" CornerRadius="14"
                     BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="16,14,14,12">
               <Grid>
@@ -4107,11 +4172,26 @@ Add-BootMark 'settings + paths'
               </Grid>
               </Grid>
             </Border>
+                <Border x:Name="hring" Margin="6" CornerRadius="14" BorderThickness="1.5" BorderBrush="{DynamicResource HoverRing}" Opacity="0" IsHitTestVisible="False"/>
+              </Grid>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
+                <Setter TargetName="liftShadow" Property="Visibility" Value="Visible"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="liftT" Storyboard.TargetProperty="Y" To="-3" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="hring" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="liftShadow" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="liftT" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="hring" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+                  <DoubleAnimation Storyboard.TargetName="liftShadow" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource TickHover}"/>
-                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.22" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.30" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="card" Property="Background" Value="{DynamicResource CardChecked}"/>
@@ -4327,6 +4407,15 @@ Add-BootMark 'settings + paths'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
+            <!-- mouse over: the card lifts a little over a soft shadow that stays on the ground, a neutral ring (white on dark,
+                 dark on light: never the theme colour, so it is not confused with a selected card) and a stronger glow in the
+                 logo's colour. The root grid does not move, so the mouse stays "over" while the card lifts (no flicker). -->
+            <Grid Background="Transparent">
+              <Border x:Name="liftShadow" Margin="12,9,12,0" CornerRadius="12" Background="{DynamicResource CardLiftShadow}" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
+                <Border.Effect><BlurEffect Radius="14"/></Border.Effect>
+              </Border>
+              <Grid>
+                <Grid.RenderTransform><TranslateTransform x:Name="liftT"/></Grid.RenderTransform>
             <Border x:Name="card" Background="{DynamicResource CardBg}" Width="{DynamicResource CardW}" MinHeight="68" Margin="6,3" CornerRadius="12"
                     BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="14,8,16,8">
               <Grid>
@@ -4382,11 +4471,26 @@ Add-BootMark 'settings + paths'
               </Grid>
               </Grid>
             </Border>
+                <Border x:Name="hring" Margin="6,3" CornerRadius="12" BorderThickness="1.5" BorderBrush="{DynamicResource HoverRing}" Opacity="0" IsHitTestVisible="False"/>
+              </Grid>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
+                <Setter TargetName="liftShadow" Property="Visibility" Value="Visible"/>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="liftT" Storyboard.TargetProperty="Y" To="-2" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="hring" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="liftShadow" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="liftT" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="hring" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+                  <DoubleAnimation Storyboard.TargetName="liftShadow" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource TickHover}"/>
-                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.22" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.30" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="card" Property="Background" Value="{DynamicResource CardChecked}"/>
@@ -4658,10 +4762,10 @@ Add-BootMark 'settings + paths'
             </Grid>
             <Button x:Name="btnProfiles" Style="{StaticResource GlassBtn}" Margin="0,0,6,0" Visibility="Collapsed"
                     Padding="0" MinWidth="46" Height="{Binding ActualHeight, ElementName=btnSelectVisible}">
-              <!-- profiles icon: a person with a star ("pick who you are"), line drawing in the theme colour (Tabler Icons user-star, MIT) -->
+              <!-- profiles icon: a person with a star ("pick who you are"), line drawing in the text colour (not the theme colour) (Tabler Icons user-star, MIT) -->
               <Viewbox Width="20" Height="20">
                 <Canvas Width="24" Height="24">
-                  <Path Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                  <Path Stroke="{DynamicResource TextPrimary}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                         Data="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h.5 M17.8 20.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411z"/>
                 </Canvas>
               </Viewbox>
@@ -5151,6 +5255,8 @@ function Get-ThemeTable {
     if ($al -gt 0.80) { $t.FloppyLabel = '#2A2A2E' } else { $t.FloppyLabel = '#FFFFFF' }
     # header logo: its box is always black, so a near-black theme colour (Classic Black, light mode) would vanish on it -> drawn white
     if ($al -lt 0.25) { $t.LogoAccent = '#F4F4F5' } else { $t.LogoAccent = $acc }
+    # app cards on mouse over: a neutral ring (never the theme colour) and the soft shadow under the lifted card
+    if ($Mode -eq 'dark') { $t.HoverRing = '#8CFFFFFF'; $t.CardLiftShadow = '#D9000000' } else { $t.HoverRing = '#8C000000'; $t.CardLiftShadow = '#47000000' }
     # Install button hover veil: dark on a light theme colour, light on a dark one (the button gets stronger, never dimmer)
     if ($al -gt 0.62) { $t.PriOverlay = '#14000000' } else { $t.PriOverlay = '#24FFFFFF' }
     # Uninstall button: rose (a darker rose on the light theme so it stays readable on white)
@@ -5792,12 +5898,18 @@ $script:DlgXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False"
-        SizeToContent="Height" Width="500" WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
+        SizeToContent="Height" Width="520" WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Ideal" FontFamily="Segoe UI Variable Text, Segoe UI">
-  <Border x:Name="dRoot" Margin="20" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="14" Padding="24,22,24,18" RenderTransformOrigin="0.5,0.5">
+  <!-- glass card like the "More" menu: a soft far shadow (outer border) and a tight near one (inner), a glass layer and a light top edge -->
+  <Border x:Name="dRoot" Margin="30,22,30,42" RenderTransformOrigin="0.5,0.5">
     <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
-    <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.45" BlurRadius="24" ShadowDepth="6" Direction="270"/></Border.Effect>
-    <StackPanel>
+    <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.55" BlurRadius="36" ShadowDepth="12" Direction="270"/></Border.Effect>
+   <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="14">
+    <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.45" BlurRadius="8" ShadowDepth="2" Direction="270"/></Border.Effect>
+   <Grid>
+    <Border CornerRadius="13" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+    <Border CornerRadius="13" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+    <StackPanel Margin="24,22,24,18">
       <TextBlock x:Name="dTitle" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
       <TextBlock x:Name="dMsg" Margin="0,8,0,0" FontSize="13.5" LineHeight="20" LineStackingStrategy="BlockLineHeight"
                  Foreground="{DynamicResource TextSec2}" TextWrapping="Wrap" Visibility="Collapsed"/>
@@ -5832,9 +5944,14 @@ $script:DlgXaml = @'
               <DataTemplate>
                 <Grid Margin="0,4">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="k"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                  <Border CornerRadius="6" Background="{DynamicResource BadgeBg}" Padding="8,3" Margin="0,0,16,0" HorizontalAlignment="Left" VerticalAlignment="Center">
+                  <Grid Margin="0,0,16,0" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <Border CornerRadius="7" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
+                    <Border Margin="1" CornerRadius="6" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+                    <Border Margin="1" CornerRadius="6" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+                  <Border Padding="9,3" HorizontalAlignment="Center">
                     <TextBlock Text="{Binding Key}" FontSize="12.5" Foreground="{DynamicResource TextSoft}" FlowDirection="LeftToRight"/>
                   </Border>
+                  </Grid>
                   <TextBlock Grid.Column="1" Text="{Binding Desc}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimary}" FontSize="13.5"/>
                 </Grid>
               </DataTemplate>
@@ -5861,6 +5978,8 @@ $script:DlgXaml = @'
       </ScrollViewer>
       <StackPanel x:Name="dButtons" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,-4,0"/>
     </StackPanel>
+   </Grid>
+   </Border>
   </Border>
 </Window>
 '@
@@ -5897,7 +6016,7 @@ function Show-Dialog {
     $focusBtn = $null
     foreach ($b in @($Buttons)) {
         $btn = New-Object System.Windows.Controls.Button
-        $key = 'Btn'; if ($b.Kind -eq 'primary') { $key = 'BtnPrimary' } elseif ($b.Kind -eq 'danger') { $key = 'BtnDanger' }
+        $key = 'GlassBtn'; if ($b.Kind -eq 'primary') { $key = 'BtnPrimaryGlow' } elseif ($b.Kind -eq 'install') { $key = 'BtnInstall' } elseif ($b.Kind -eq 'danger') { $key = 'BtnDanger' }   # glass buttons, like the rest of the window
         $btn.Style = [System.Windows.Style]$d.Resources[$key]
         $btn.Content = [string]$b.Text
         $btn.Tag = [string]$b.Id
@@ -16933,7 +17052,7 @@ function Start-Install {
     $ddNote = ''; if (@($sel | Where-Object { $_.IsDiscovered }).Count -gt 0) { $ddNote = [string]$t.ddConfirmNote }
     $r = Show-Dialog -Title ($t.dlgInstallTitle -f $n) -Message $t.dlgInstallBody -Items $sel -Notes $ddNote -Buttons @(
         @{ Id = 'cancel'; Text = $t.btnCancel2; Cancel = $true },
-        @{ Id = 'go'; Text = ($t.btnInstallN -f $n); Kind = 'primary'; Focus = $true })
+        @{ Id = 'go'; Text = ($t.btnInstallN -f $n); Kind = 'install'; Focus = $true })
     if ($r -ne 'go') { return }
     Hide-Notice
     try { Save-MakerPickChoice $sel } catch { Write-DebugLog ('Save-MakerPickChoice: ' + $_.Exception.Message) }
@@ -18263,8 +18382,8 @@ try {
             $script:GateOpenedAt = [DateTime]::UtcNow
             Add-BootMark 'waiting for the first screen of cards'
             if ($script:GateClear -and $splashUp) {
-                # the app comes out of the box: the window is made fully visible UNDER the animation (which stays on top),
-                # then a circle opens from the box's hole and shows it. No Topmost switch here: it would lift the window
+                # the window is made fully visible UNDER the animation (which stays on top), then the animation fades away
+                # softly over it while its logo flies to the app icon in the header. No Topmost switch here: it would lift the window
                 # above the animation for a moment.
                 try {
                     [void][MeshalDwm]::SetAlpha($script:Hwnd, 255, $false); [MeshalDwm]::KeepLayered = $false
