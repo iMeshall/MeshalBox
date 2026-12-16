@@ -4690,7 +4690,13 @@ Add-BootMark 'settings + paths'
                   <!-- the name: "Meshal" plain white (no glow); "Box" in the theme colour with a soft glow in the theme colour.
                        Two layers of the same text, so the letters line up exactly: txtTitle draws "Meshal" (Box clear),
                        txtTitleBox draws "Box" (Meshal clear) and only it has the glow (two layers: a close one and a wide one) -->
-                  <TextBlock x:Name="txtTitle" FontSize="19" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                  <!-- "Meshal": a fixed white glow (does not follow the theme) -->
+                  <Border VerticalAlignment="Center">
+                    <Border.Effect><DropShadowEffect ShadowDepth="0" BlurRadius="16" Opacity="0.30" Color="#FFFFFF"/></Border.Effect>
+                    <TextBlock x:Name="txtTitle" FontSize="19" FontWeight="Bold" Foreground="White" VerticalAlignment="Center">
+                      <TextBlock.Effect><DropShadowEffect ShadowDepth="0" BlurRadius="6" Opacity="0.55" Color="#FFFFFF"/></TextBlock.Effect>
+                    </TextBlock>
+                  </Border>
                   <Border VerticalAlignment="Center" IsHitTestVisible="False">
                     <Border.Effect><DropShadowEffect x:Name="titleGlowWide" ShadowDepth="0" BlurRadius="16" Opacity="0.38" Color="#8B5CF6"/></Border.Effect>
                     <TextBlock x:Name="txtTitleBox" FontSize="19" FontWeight="Bold" VerticalAlignment="Center">
@@ -7345,7 +7351,9 @@ function Load-Vendors {
             foreach ($m in @($v.models)) {
                 $url = [string]$m.url; $web = [string]$m.web; $good = $false; $h = ''
                 try {
-                    if ($url -and ($url -match '^https://[A-Za-z0-9.\-]+/[A-Za-z0-9_./%+()&=,~!@\-]+\.(zip|rar|7z|exe)(\?[A-Za-z0-9_=&.%+:,~!@()\-]*)?$')) { $h = ([uri]$url).Host.ToLowerInvariant(); $good = ($hosts -contains $h) }
+                    # a link that ends with the file name, or (Google Drive and the like: ".../download?id=...") one that names
+                    # the file after "#" - the "#name.exe" part is never sent to the server, it only tells MeshalBox the file's name
+                    if ($url -and (($url -match '^https://[A-Za-z0-9.\-]+/[A-Za-z0-9_./%+()&=,~!@\-]+\.(zip|rar|7z|exe)(\?[A-Za-z0-9_=&.%+:,~!@()\-]*)?$') -or ($url -match '^https://[A-Za-z0-9.\-]+/[A-Za-z0-9_./%+()&=,~!@\-]+(\?[A-Za-z0-9_=&.%+:,~!@()\-]*)?#[A-Za-z0-9_.()\-]+\.(zip|rar|7z|exe)$'))) { $h = ([uri]$url).Host.ToLowerInvariant(); $good = ($hosts -contains $h) }
                     # a model whose software is a web configurator ("web"): Device Detection only, installed as a desktop shortcut
                     elseif ($web -and ($web -match '^https?://[A-Za-z0-9.\-]+(/[^\s"&|<>^]*)?$')) { $h = ([uri]$web).Host.ToLowerInvariant(); $good = ($hosts -contains $h) }
                 } catch { $good = $false }
@@ -12290,7 +12298,10 @@ $worker = {
                     if (-not $outName) { $outName = 'Driver' }
                     $outDir = Join-Path $env:LOCALAPPDATA ('MeshalBox\Drivers\' + $outName)
                     if (Test-Path -LiteralPath $outDir) { try { Remove-Item -LiteralPath $outDir -Recurse -Force -ErrorAction Stop } catch { } }
-                    $vfile = ([System.IO.Path]::GetFileName(([uri]$app.Url).AbsolutePath) -replace '[^A-Za-z0-9._ -]', '_')
+                    $vu = [uri]$app.Url
+                    $vfile = [System.IO.Path]::GetFileName($vu.AbsolutePath)
+                    if ($vu.Fragment -match '^#([A-Za-z0-9_.()\-]+\.(zip|rar|7z|exe))$') { $vfile = $Matches[1] }   # the file's name after "#" (Google Drive links)
+                    $vfile = ($vfile -replace '[^A-Za-z0-9._ -]', '_')
                     $vdest = Join-Path $vdir $vfile
                     $vpart = $vdest + '.part'
                     $sync.Queue.Enqueue("log|$($app.Id)|Downloading: $($app.Url)")
