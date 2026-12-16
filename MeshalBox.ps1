@@ -64,7 +64,8 @@ function End-Detail([string]$Step) {
 function Add-BootMark([string]$Name) {
     if ($script:BootDone) { return }
     $now = $script:BootSw.Elapsed.TotalMilliseconds
-    $script:BootMarks.Add([pscustomobject]@{ Name = $Name; Ms = ($now - $script:BootLast) })
+    $sp = -1.0; try { if ($script:SplashOn) { $sp = [double][MeshalSplash]::Elapsed } } catch { }      # the start-up animation's clock (to match its stutters)
+    $script:BootMarks.Add([pscustomobject]@{ Name = $Name; Ms = ($now - $script:BootLast); Sp = $sp })
     $script:BootLast = $now
 }
 
@@ -1460,6 +1461,30 @@ public static class MeshalSplash
     public static volatile bool Shown;
     public static volatile bool Finished;
     public static string Error = "";
+
+    // ---- frame timing (for the log): every frame's gap is measured; gaps over 34 ms (= 2+ missed frames at 60 Hz) are kept
+    static int frames, hitch34, hitch100;
+    static double lastFrame = -1, maxGap, costMax, costSum, firstFrame = -1;
+    static readonly System.Collections.Generic.List<string> hitches = new System.Collections.Generic.List<string>();
+    static readonly System.Diagnostics.Stopwatch cost = new System.Diagnostics.Stopwatch();
+    public static double Elapsed { get { var s = sw; return s == null ? -1 : s.Elapsed.TotalSeconds; } }
+    public static string Report()
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        double dur = (lastFrame > firstFrame && firstFrame >= 0) ? lastFrame - firstFrame : 0;
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine(string.Format(inv, "Startup animation: {0} frames in {1:F2} s = {2:F0} fps on average; longest gap {3:F0} ms; {4} gaps over 34 ms, {5} over 100 ms; drawing a frame took {6:F1} ms on average, {7:F1} ms at most",
+            frames, dur, dur > 0 ? frames / dur : 0, maxGap, hitch34, hitch100, frames > 0 ? costSum / frames : 0, costMax));
+        lock (hitches) { foreach (var h in hitches) sb.AppendLine("Startup animation stutter: " + h); }
+        if (!string.IsNullOrEmpty(Error)) sb.AppendLine("Startup animation error: " + Error);
+        return sb.ToString().TrimEnd();
+    }
+    static string Phase(double a, double r)
+    {
+        if (r > 0) return "fade to the app";
+        if (a < 0.16) return "box drops"; if (a < 0.32) return "tiles appear"; if (a < 0.58) return "tiles dive in";
+        if (a < 0.77) return "lid drops"; if (a < 1) return "name"; return "waiting";
+    }
     static System.Windows.Threading.Dispatcher disp;
     static System.Windows.Window win;
     static System.Diagnostics.Stopwatch sw;
@@ -1840,9 +1865,23 @@ public static class MeshalSplash
 
     static void Tick(object s, EventArgs e)
     {
+        cost.Restart();
         try
         {
             double t = sw.Elapsed.TotalSeconds;
+            if (lastFrame >= 0)
+            {
+                double gap = (t - lastFrame) * 1000.0;
+                if (gap > maxGap) maxGap = gap;
+                if (gap > 34)
+                {
+                    hitch34++; if (gap > 100) hitch100++;
+                    double a0 = Cl(t / IntroSec), r0 = (revealAt >= 0 && t >= revealAt) ? Cl((t - revealAt) / RevealSec) : 0;
+                    lock (hitches) { if (hitches.Count < 40) hitches.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:F0} ms at {1:F2} s ({2})", gap, t, Phase(a0, r0))); }
+                }
+            }
+            else firstFrame = t;
+            lastFrame = t; frames++;
             double a = Cl(t / IntroSec);
             double r = (revealAt >= 0 && t >= revealAt) ? Cl((t - revealAt) / RevealSec) : 0;
             bool idle = t > IntroSec;
@@ -2007,6 +2046,7 @@ public static class MeshalSplash
             }
         }
         catch (Exception ex) { Error = ex.Message; Close(); }
+        double frameCost = cost.Elapsed.TotalMilliseconds; costSum += frameCost; if (frameCost > costMax) costMax = frameCost;
     }
 }
 // Header logo: the app icon (box + floating lid) drawn as a small 3D model, with two lights circling it (one in the theme
@@ -5674,6 +5714,37 @@ function Invoke-ThemeChange {
 
 # ---- Start-up summary (one block in meshalbox.log) ----------------------------------------------------------------------
 # Posted at Input priority: it runs at the first moment the window can really answer a click, which is what "ready" means.
+# While the start-up animation plays: a heartbeat on the window's own thread notes when that thread was busy (stuck for
+# more than 120 ms), at which moment of the animation. When the animation has ended, its frame report and these busy
+# moments are written to the log, so a stutter can be matched with what MeshalBox was doing.
+function Start-SplashWatch {
+    try {
+        $script:SplashBusy = New-Object System.Collections.Generic.List[string]
+        $script:SplashBeatSw = [System.Diagnostics.Stopwatch]::StartNew()
+        $script:SplashBeatLast = 0.0
+        $script:SplashBeat = New-Object System.Windows.Threading.DispatcherTimer([System.Windows.Threading.DispatcherPriority]::Normal)
+        $script:SplashBeat.Interval = [TimeSpan]::FromMilliseconds(50)
+        $script:SplashBeat.Add_Tick({
+                try {
+                    $now = $script:SplashBeatSw.Elapsed.TotalMilliseconds
+                    $gap = $now - $script:SplashBeatLast; $script:SplashBeatLast = $now
+                    if ($gap -gt 120 -and $script:SplashBusy.Count -lt 40) {
+                        $sp = -1.0; try { $sp = [double][MeshalSplash]::Elapsed } catch { }
+                        $script:SplashBusy.Add(('{0:N0} ms, until the animation was at {1:N2} s' -f $gap, $sp))
+                    }
+                    $done = $false; try { $done = [bool][MeshalSplash]::Finished } catch { $done = $true }
+                    if ($done -or $now -gt 60000) {
+                        $script:SplashBeat.Stop()
+                        try { foreach ($l in ([string][MeshalSplash]::Report()) -split "`r?`n") { if ($l) { Write-DebugLog $l } } } catch { }
+                        if ($script:SplashBusy.Count -eq 0) { Write-DebugLog 'Startup animation: the window''s own thread was never busy for more than 120 ms meanwhile' }
+                        foreach ($b in $script:SplashBusy) { Write-DebugLog ('Startup animation: window thread busy ' + $b) }
+                    }
+                } catch { try { $script:SplashBeat.Stop() } catch { } }
+            })
+        $script:SplashBeat.Start()
+    } catch { }
+}
+
 function Request-BootSummary {
     [void]$window.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Input, [Action]{ Write-BootSummary })
 }
@@ -5685,7 +5756,10 @@ function Write-BootSummary {
     try {
         $inApp = $script:BootSw.Elapsed.TotalMilliseconds
         Write-DebugLog ('Startup: ready for input {0:N0} ms after the process started = PowerShell start + reading the script {1:N0} ms + MeshalBox {2:N0} ms' -f ($script:ProcStartMs + $inApp), $script:ProcStartMs, $inApp)
-        foreach ($m in $script:BootMarks) { Write-DebugLog ('Startup step {0,7:N0} ms  {1}' -f $m.Ms, $m.Name) }
+        foreach ($m in $script:BootMarks) {
+            $at = ''; if ($null -ne $m.Sp -and $m.Sp -ge 0) { $at = ('   (animation at {0:N2} s)' -f $m.Sp) }
+            Write-DebugLog ('Startup step {0,7:N0} ms  {1}{2}' -f $m.Ms, $m.Name, $at)
+        }
         $top = @($script:BootMarks | Sort-Object Ms -Descending | Select-Object -First 4 | ForEach-Object { '{0} {1:N0} ms' -f $_.Name, $_.Ms })
         Write-DebugLog ('Startup slowest: ' + ($top -join ' | '))
         foreach ($d in $script:BootDetails) { Write-DebugLog ('Startup detail ' + $d) }
@@ -18305,7 +18379,7 @@ try {
                     $tagLine = 'Install many programs in one go'; $tagRtl = $false
                     if ($script:Lang -eq 'ar') { $tagLine = 'ثبّت برامجك كلها دفعة واحدة'; $tagRtl = $true }
                     $script:SplashOn = [MeshalSplash]::Start($script:Hwnd, (& $resCol 'BgWindow' '#09090B'), (& $resCol 'TextPrimary' '#F4F4F5'), (& $resCol 'TextSec' '#8B8B94'), (& $resCol 'Accent' '#F4F4F5'), $tagLine, $tagRtl)
-                    if ($script:SplashOn) { Write-DebugLog 'Startup animation: started' } else { Write-DebugLog ('Startup animation: not shown (' + [MeshalSplash]::Error + ')') }
+                    if ($script:SplashOn) { Write-DebugLog 'Startup animation: started'; Start-SplashWatch } else { Write-DebugLog ('Startup animation: not shown (' + [MeshalSplash]::Error + ')') }
                 } catch { $script:SplashOn = $false; Write-DebugLog ('Startup animation: ' + $_.Exception.Message) }
             }
             if ($script:UseGate) { Set-LaunchStep 'scan' } else { Set-LaunchStep 'ready' }   # launcher: the window waits off-screen for the installed-apps scan
@@ -18428,7 +18502,8 @@ try {
                 $window.Top = $wa.Top + [Math]::Max(0, ($wa.Height - $h) / 2)
                 $window.Topmost = $true; [void]$window.Activate(); $window.Topmost = $false
             } catch { Write-DebugLog ('Open-Gate: ' + $_.Exception.Message) } }
-            Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds)
+            $spAt = ''; if ($script:SplashOn) { try { $spAt = (' (animation at {0:N2} s)' -f [double][MeshalSplash]::Elapsed) } catch { } }
+            Write-DebugLog ('Startup: window shown ({0}) after {1:N1}s in the app, {2:N1}s since the process started{3}' -f $Why, $script:GateSw.Elapsed.TotalSeconds, $script:GateProcSw.Elapsed.TotalSeconds, $spAt)
             Set-StartupStatus 'ready'
             Set-LaunchStep 'ready'
             if ($SignalFile) { try { [System.IO.File]::WriteAllText($SignalFile, 'ready') } catch { } }
