@@ -1455,7 +1455,8 @@ public static class MeshalSplash
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint f);
     [StructLayout(LayoutKind.Sequential)] struct SRect { public int L, T, R, B; }
 
-    public const double IntroSec = 3.6, RevealSec = 1.2;
+    public const double IntroSec = 4.2, RevealSec = 1.2;
+    const double NameShineAt = IntroSec * 0.92, NameShineSec = 0.9;   // the light streak over the name: once, after it has settled
     public static volatile bool Shown;
     public static volatile bool Finished;
     public static string Error = "";
@@ -1556,7 +1557,7 @@ public static class MeshalSplash
 
     public static int RemainingMs
     {
-        get { if (!Shown || sw == null) return 0; double r = (IntroSec - sw.Elapsed.TotalSeconds) * 1000.0; return r > 0 ? (int)r : 0; }
+        get { if (!Shown || sw == null) return 0; double r = (Math.Max(IntroSec, NameShineAt + NameShineSec) - sw.Elapsed.TotalSeconds) * 1000.0; return r > 0 ? (int)r : 0; }
     }
 
     // bg/text/muted/accent: the theme's colours; tagline: the line typed under the name; rtl: Arabic
@@ -1820,7 +1821,7 @@ public static class MeshalSplash
             try
             {
                 if (revealAt >= 0) return;
-                revealAt = Math.Max(sw.Elapsed.TotalSeconds, IntroSec);
+                revealAt = Math.Max(sw.Elapsed.TotalSeconds, Math.Max(IntroSec, NameShineAt + NameShineSec));
                 if (!double.IsNaN(iconX) && !double.IsNaN(iconY))
                 {
                     targetX = ((iconX - wr.L) / dpiScale - winW / 2) / sceneScale;
@@ -2006,10 +2007,9 @@ public static class MeshalSplash
                 if (a < lk && q > 0) { l.Text = Scr[(int)(t / 0.045 + i * 7) % Scr.Length].ToString(); l.Foreground = scrambleBr; }
                 else if (q > 0) { l.Text = Word[i].ToString(); l.Foreground = i >= 6 ? accentTextBr : textBr; }
             }
-            // light streak over the name: once when it has settled (0.6 s), then again every 2.4 s while MeshalBox loads
-            double ns = -1, n0 = IntroSec * 0.92;
-            if (t >= n0 && t < n0 + 0.6) ns = (t - n0) / 0.6;
-            else if (t >= n0 + 0.6 && r == 0) { double ph = ((t - n0 - 0.6) % 2.4) / 0.6; if (ph < 1) ns = ph; }
+            // light streak over the name: once, when it has settled
+            double ns = -1;
+            if (t >= NameShineAt && t < NameShineAt + NameShineSec) ns = (t - NameShineAt) / NameShineSec;
             if (ns >= 0) { nameShine.Opacity = 1; nameShineT.X = -60 + (wordW + 120) * EIO(ns); } else nameShine.Opacity = 0;
             double tq = Cl((a - 0.84) / 0.14);
             int nch = (int)Math.Floor(tagText.Length * tq);
@@ -17923,7 +17923,7 @@ try {
             # the start-up animation is shown in full: if MeshalBox is ready before it ends (~2 s), the window waits for it
             $splashUp = $false
             if ($script:SplashOn) { try { $splashUp = [MeshalSplash]::Shown } catch { $splashUp = $false } }
-            if ($splashUp -and -not $script:SplashWaited) {   # (V5 intro: ~3.6 s)
+            if ($splashUp -and -not $script:SplashWaited) {   # (V5 intro: ~4.2 s + the name's light streak)
                 $rem = 0; try { $rem = [MeshalSplash]::RemainingMs } catch { }
                 if ($rem -gt 30) {
                     $script:SplashWaited = $true
