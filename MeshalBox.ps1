@@ -2384,6 +2384,58 @@ public static class MeshalIconTint
         }
     }
 }
+// App Repair: files dropped on the window from Explorer. MeshalBox runs as administrator, and Windows blocks normal (OLE)
+// drag and drop from the non-elevated Explorer into an elevated window. The older WM_DROPFILES way is let through with a
+// message filter, and the dropped paths are handed to PowerShell (OnDrop). Nothing else is read from the drop.
+public static class MeshalDrop
+{
+    [System.Runtime.InteropServices.DllImport("shell32.dll")]
+    private static extern void DragAcceptFiles(System.IntPtr hwnd, bool accept);
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern uint DragQueryFile(System.IntPtr hDrop, uint iFile, System.Text.StringBuilder lpszFile, uint cch);
+    [System.Runtime.InteropServices.DllImport("shell32.dll")]
+    private static extern void DragFinish(System.IntPtr hDrop);
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern bool ChangeWindowMessageFilterEx(System.IntPtr hwnd, uint msg, uint action, System.IntPtr pChangeFilterStruct);
+    public static System.Action<string[]> OnDrop;
+    public static void Attach(System.IntPtr hwnd)
+    {
+        try
+        {
+            ChangeWindowMessageFilterEx(hwnd, 0x0233, 1, System.IntPtr.Zero);   // WM_DROPFILES
+            ChangeWindowMessageFilterEx(hwnd, 0x004A, 1, System.IntPtr.Zero);   // WM_COPYDATA
+            ChangeWindowMessageFilterEx(hwnd, 0x0049, 1, System.IntPtr.Zero);   // WM_COPYGLOBALDATA
+        }
+        catch { }
+        DragAcceptFiles(hwnd, true);
+        var src = System.Windows.Interop.HwndSource.FromHwnd(hwnd);
+        if (src != null) src.AddHook(Hook);
+    }
+    private static System.IntPtr Hook(System.IntPtr hwnd, int msg, System.IntPtr wParam, System.IntPtr lParam, ref bool handled)
+    {
+        if (msg == 0x0233)
+        {
+            handled = true;
+            var list = new System.Collections.Generic.List<string>();
+            try
+            {
+                uint n = DragQueryFile(wParam, 0xFFFFFFFF, null, 0);
+                for (uint i = 0; i < n && i < 16; i++)
+                {
+                    uint len = DragQueryFile(wParam, i, null, 0);
+                    var sb = new System.Text.StringBuilder((int)len + 1);
+                    DragQueryFile(wParam, i, sb, (uint)sb.Capacity);
+                    list.Add(sb.ToString());
+                }
+            }
+            catch { }
+            finally { DragFinish(wParam); }
+            var cb = OnDrop;
+            if (cb != null && list.Count > 0) { try { cb(list.ToArray()); } catch { } }
+        }
+        return System.IntPtr.Zero;
+    }
+}
 // Theme switch: picture of the window for the circular reveal. RenderTargetBitmap draws in software and would also draw every
 // card of the (non-virtualized) list that is scrolled out of view; those cards are made invisible (opacity 0, no layout change)
 // for the moment of the picture, so only what is on screen is drawn.
@@ -2495,6 +2547,102 @@ $Strings = @{
         mpDesc        = 'Windows reports only the maker of this device ({0}), not its model. Click to list the {0} models and pick yours: MeshalBox remembers your choice for this device.'
         mpNotice      = 'Pick your {0} model in the list and install it. MeshalBox will remember it for this device next time.'
         st_pickmodel  = 'Choose your model'
+        aiTip         = 'Details'
+        aiVersion     = 'Version'
+        aiSize        = 'Download size'
+        aiPublisher   = 'Publisher'
+        aiSource      = 'Source'
+        aiDate        = 'Release date'
+        aiLicense     = 'License'
+        aiLoading     = 'Loading...'
+        aiUnknown     = 'Not known'
+        aiClose       = 'Close'
+        aiSrcWinget   = 'WinGet ({0})'
+        aiSrcStore    = 'Microsoft Store'
+        aiSrcSite     = 'Official site ({0})'
+        aiSrcWeb      = 'Web tool ({0}) - nothing is downloaded'
+        aiLatest      = '{0} (latest)'
+        rpIntro       = 'A program that does not work as it should? Add it here: MeshalBox analyses it and tells you the cause and the fix.'
+        rpDrop        = 'Drop the program here'
+        rpDropSub     = 'Its desktop shortcut, the program file, or the setup file'
+        rpKindLnk     = 'Shortcut .lnk'
+        rpKindExe     = 'Program .exe'
+        rpKindSetup   = 'Setup .msi / .exe'
+        rpPick        = 'Choose a file'
+        rpOther       = 'Another file'
+        rpTypeLnk     = 'Shortcut - installed program'
+        rpTypeProgram = 'Program'
+        rpTypeSetup   = 'Setup file'
+        rpAnalyzing   = 'Analysing...'
+        rpStep        = '{0} / {1}  -  {2}'
+        rpTitleScan   = 'Checking every known cause, without changing anything'
+        rpFound       = 'Found {0} problem(s)'
+        rpNone        = 'No problem found in {0}'
+        rpNoneSub     = 'All {0} checks are fine. If the problem goes on, create a report and send it.'
+        rpOkList      = '{0} checks are fine'
+        rpFixAll      = 'Fix all'
+        rpTryOpen     = 'Try to open it'
+        rpRunSetup    = 'Run the setup'
+        rpReport      = 'Create a diagnostic report'
+        rpReportSaved = 'Report saved: {0}'
+        rpOpenFolder  = 'Open folder'
+        rpFixed       = 'Fixed'
+        rpFixFail     = 'Could not fix it: {0}'
+        rpConfirmTitle = 'Fix: {0}'
+        rpConfirmBody = 'MeshalBox will do this:'
+        rpConfirmGo   = 'Fix'
+        rpCancel      = 'Cancel'
+        rpOpenOk      = '{0} is running now.'
+        rpOpenClosed  = '{0} closed right after it started. Create a report and send it.'
+        rpBadType     = 'This kind of file is not supported. Add a shortcut, an .exe or an .msi file.'
+        rpStoreLnk    = 'This is a shortcut to a Microsoft Store app or a web page; it cannot be analysed yet.'
+        rpAnalyseAct  = 'Analyse the problem'
+        rpBusy        = 'An analysis is already running.'
+        ck_file       = 'The file exists and is valid'
+        ck_motw       = 'Windows blocking the file'
+        ck_acl        = 'Folder permissions'
+        ck_proc       = 'A copy stuck in the background'
+        ck_msi        = 'Windows Installer service'
+        ck_space      = 'Free space'
+        ck_reboot     = 'Pending restart'
+        ck_sig        = 'File signature'
+        p_missing_t   = 'The file does not exist'
+        p_missing_d   = 'It points to a file that was deleted or moved: {0}. Install the program again.'
+        p_badfile_t   = 'The file is damaged'
+        p_badfile_d   = 'The file is empty or not a valid program. Download it again.'
+        p_motw_t      = 'Windows is stopping this program'
+        p_motw_d      = '{0} file(s) are marked "downloaded from the internet", so Windows can stop it silently, without a message.'
+        p_motw_f      = 'Unblock'
+        p_acl_t       = 'The program cannot write to a folder it needs'
+        p_acl_d       = 'Writing is denied (DENY) on: {0}'
+        p_acl_f       = 'Remove the block'
+        p_proc_t      = 'A copy is running in the background without a window'
+        p_proc_d      = 'If it does not appear when you open it, close this copy and open it again.'
+        p_proc_f      = 'Close the copy'
+        p_msi_t       = 'The Windows Installer service is turned off'
+        p_msi_d       = 'Setup files cannot work without it.'
+        p_msi_f       = 'Turn it on'
+        p_space_t     = 'Low free space'
+        p_space_d     = 'Left on {0}: {1}. Setup may fail or the program may stop.'
+        p_space_f     = 'Storage settings'
+        p_reboot_t    = 'Windows is waiting for a restart'
+        p_reboot_d    = 'An earlier update or setup is not finished. Restart the PC, then try again.'
+        p_sig_t       = 'The file signature is broken'
+        p_sig_d       = 'The file changed after it was signed ({0}). Download it again from the official source.'
+        ok_file       = 'Valid'
+        ok_motw       = 'Not blocked'
+        ok_acl        = 'No write block'
+        ok_proc       = 'No stuck copy'
+        ok_msi        = 'Running normally'
+        ok_space      = '{0} free'
+        ok_reboot     = 'None'
+        ok_sig        = 'Signed by {0}'
+        ok_nosig      = 'Not signed (normal for some programs)'
+        ok_motwdl     = 'Marked as downloaded (normal for setup files)'
+        fx_motw       = 'Remove the "downloaded from the internet" mark from {0} file(s).'
+        fx_acl        = 'Remove only the DENY entries (Everyone, Users, Administrators, your account) from: {0}. No new rights are given.'
+        fx_proc       = 'Close {0} (the copy without a window).'
+        fx_msi        = 'Set the Windows Installer service to start when needed, start it, and register it again.'
         pkUnkName     = 'Unknown {0}'
         pkUnkDesc     = 'MeshalBox could not recognise this {0} by itself. Click to choose your model: MeshalBox remembers it for this device.'
         pkUnkDescSug  = 'MeshalBox could not recognise this {0} by itself. It may be {1}. Click to choose your model.'
@@ -2583,7 +2731,7 @@ $Strings = @{
         ready         = 'Ready'
         noResults     = 'No matching apps.'
         appsCount     = '{0} apps'
-        grp_Devices = 'Devices'; grp_Cats = 'Categories'
+        grp_Devices = 'Devices'; grp_Cats = 'Categories'; grp_Tools = 'Tools'
         cat_All = 'All apps'; cat_Selected = 'Selected'; cat_Browsers = 'Browsers'; cat_Gaming = 'Gaming'
         cat_Communication = 'Communication'; cat_Media = 'Media'; cat_Development = 'Development'
         cat_Utilities = 'Utilities'; cat_Security = 'Security'; cat_Productivity = 'Productivity'
@@ -2591,6 +2739,7 @@ $Strings = @{
         cat_Benchmark = 'Benchmark'; cat_Microsoft = 'Microsoft'; cat_Selfhosted = 'Self-hosted'; cat_Store = 'Store Apps'
         cat_Peripherals = 'Peripherals'; cat_Installed = 'Installed'; cat_Emulators = 'Emulators'
         cat_MyPeripherals = 'Device Detection'
+        cat_AppRepair = 'App Repair'
         emptyDev      = 'No supported devices detected'
         emptyDevHint  = 'Connect a mouse, keyboard, headset or controller from a supported brand, then rescan.'
         emptyDevScan  = 'Checking connected devices...'
@@ -2821,6 +2970,102 @@ $Strings = @{
         mpDesc        = 'ويندوز يذكر شركة هذا الجهاز فقط ({0}) بدون الموديل. اضغط لعرض موديلات {0} واختر موديلك: MeshalBox يتذكر اختيارك لهذا الجهاز.'
         mpNotice      = 'اختر موديل {0} من القائمة وثبّته. MeshalBox سيتذكره لهذا الجهاز في المرة القادمة.'
         st_pickmodel  = 'حدّد موديلك'
+        aiTip         = 'التفاصيل'
+        aiVersion     = 'الإصدار'
+        aiSize        = 'حجم التحميل'
+        aiPublisher   = 'الناشر'
+        aiSource      = 'المصدر'
+        aiDate        = 'تاريخ الإصدار'
+        aiLicense     = 'الترخيص'
+        aiLoading     = 'جارٍ التحميل...'
+        aiUnknown     = 'غير معروف'
+        aiClose       = 'إغلاق'
+        aiSrcWinget   = 'WinGet ({0})'
+        aiSrcStore    = 'متجر مايكروسوفت'
+        aiSrcSite     = 'الموقع الرسمي ({0})'
+        aiSrcWeb      = 'أداة ويب ({0}) - لا يُحمَّل شيء'
+        aiLatest      = '{0} (الأحدث)'
+        rpIntro       = 'برنامج لا يعمل كما يجب؟ أرفقه هنا، ويحلّله MeshalBox ويخبرك بالسبب وطريقة إصلاحه.'
+        rpDrop        = 'اسحب البرنامج هنا'
+        rpDropSub     = 'اختصار البرنامج من سطح المكتب، أو ملف البرنامج، أو ملف التثبيت'
+        rpKindLnk     = 'اختصار .lnk'
+        rpKindExe     = 'برنامج .exe'
+        rpKindSetup   = 'ملف تثبيت .msi / .exe'
+        rpPick        = 'اختر ملف'
+        rpOther       = 'ملف آخر'
+        rpTypeLnk     = 'اختصار - برنامج مثبت'
+        rpTypeProgram = 'برنامج'
+        rpTypeSetup   = 'ملف تثبيت'
+        rpAnalyzing   = 'جارٍ التحليل...'
+        rpStep        = '{0} / {1}  -  {2}'
+        rpTitleScan   = 'نفحص كل الأسباب المعروفة بدون تغيير أي شيء'
+        rpFound       = 'وجدنا {0} مشكلة'
+        rpNone        = 'لم نجد مشكلة في {0}'
+        rpNoneSub     = 'كل الفحوصات ({0}) سليمة. إن استمرت المشكلة، أنشئ تقريراً وأرسله.'
+        rpOkList      = '{0} فحوصات سليمة'
+        rpFixAll      = 'إصلاح الكل'
+        rpTryOpen     = 'جرّب فتحه'
+        rpRunSetup    = 'شغّل التثبيت'
+        rpReport      = 'إنشاء تقرير تشخيص'
+        rpReportSaved = 'حُفظ التقرير: {0}'
+        rpOpenFolder  = 'فتح المجلد'
+        rpFixed       = 'أُصلح'
+        rpFixFail     = 'تعذّر الإصلاح: {0}'
+        rpConfirmTitle = 'إصلاح: {0}'
+        rpConfirmBody = 'سيقوم MeshalBox بما يلي:'
+        rpConfirmGo   = 'إصلاح'
+        rpCancel      = 'إلغاء'
+        rpOpenOk      = '{0} يعمل الآن.'
+        rpOpenClosed  = '{0} أُغلق مباشرة بعد تشغيله. أنشئ تقريراً وأرسله.'
+        rpBadType     = 'هذا النوع من الملفات غير مدعوم. أرفق اختصاراً أو ملف .exe أو .msi.'
+        rpStoreLnk    = 'هذا اختصار لتطبيق من المتجر أو لصفحة ويب، ولا يمكن تحليله بعد.'
+        rpAnalyseAct  = 'حلّل المشكلة'
+        rpBusy        = 'يوجد تحليل يعمل الآن.'
+        ck_file       = 'الملف موجود وسليم'
+        ck_motw       = 'حظر ويندوز للملف'
+        ck_acl        = 'صلاحيات المجلدات'
+        ck_proc       = 'نسخة عالقة في الخلفية'
+        ck_msi        = 'خدمة Windows Installer'
+        ck_space      = 'المساحة الفارغة'
+        ck_reboot     = 'إعادة تشغيل معلّقة'
+        ck_sig        = 'توقيع الملف'
+        p_missing_t   = 'الملف غير موجود'
+        p_missing_d   = 'يشير إلى ملف محذوف أو منقول: {0}. أعد تثبيت البرنامج.'
+        p_badfile_t   = 'الملف تالف'
+        p_badfile_d   = 'الملف فارغ أو ليس برنامجاً صالحاً. نزّله من جديد.'
+        p_motw_t      = 'ويندوز يمنع هذا البرنامج من العمل'
+        p_motw_d      = '{0} ملف عليه علامة "نُزّل من الإنترنت"، فقد يوقفه ويندوز بصمت بدون رسالة.'
+        p_motw_f      = 'إلغاء الحظر'
+        p_acl_t       = 'البرنامج لا يستطيع الكتابة في مجلد يحتاجه'
+        p_acl_d       = 'يوجد منع كتابة (DENY) على: {0}'
+        p_acl_f       = 'إزالة المنع'
+        p_proc_t      = 'نسخة منه تعمل في الخلفية بدون نافذة'
+        p_proc_d      = 'إن لم يظهر عند فتحه، أغلق هذه النسخة وافتحه من جديد.'
+        p_proc_f      = 'إغلاق النسخة'
+        p_msi_t       = 'خدمة Windows Installer معطّلة'
+        p_msi_d       = 'ملفات التثبيت لا تعمل بدونها.'
+        p_msi_f       = 'تفعيل الخدمة'
+        p_space_t     = 'المساحة الفارغة قليلة'
+        p_space_d     = 'المتبقي على {0}: {1}. قد يفشل التثبيت أو يتوقف البرنامج.'
+        p_space_f     = 'إعدادات التخزين'
+        p_reboot_t    = 'ويندوز ينتظر إعادة تشغيل'
+        p_reboot_d    = 'تحديث أو تثبيت سابق لم يكتمل. أعد تشغيل الجهاز ثم جرّب مرة أخرى.'
+        p_sig_t       = 'توقيع الملف غير سليم'
+        p_sig_d       = 'الملف تغيّر بعد توقيعه ({0}). نزّله من المصدر الرسمي من جديد.'
+        ok_file       = 'سليم'
+        ok_motw       = 'لا يوجد حظر'
+        ok_acl        = 'لا يوجد منع كتابة'
+        ok_proc       = 'لا توجد نسخة عالقة'
+        ok_msi        = 'تعمل بشكل طبيعي'
+        ok_space      = '{0} متاحة'
+        ok_reboot     = 'لا يوجد'
+        ok_sig        = 'موقّع من {0}'
+        ok_nosig      = 'غير موقّع (طبيعي لبعض البرامج)'
+        ok_motwdl     = 'عليه علامة التنزيل (طبيعي لملفات التثبيت)'
+        fx_motw       = 'إزالة علامة "نُزّل من الإنترنت" من {0} ملف.'
+        fx_acl        = 'إزالة إدخالات المنع (DENY) فقط (Everyone وUsers وAdministrators وحسابك) من: {0}. لا تُعطى أي صلاحيات جديدة.'
+        fx_proc       = 'إغلاق {0} (النسخة التي بدون نافذة).'
+        fx_msi        = 'ضبط خدمة Windows Installer لتعمل عند الحاجة، وتشغيلها، وإعادة تسجيلها.'
         pkUnkName     = '{0} غير معروف'
         pkUnkDesc     = 'لم يتعرّف MeshalBox على هذا ال{0} تلقائياً. اضغط لتحديد موديلك: MeshalBox يتذكره لهذا الجهاز.'
         pkUnkDescSug  = 'لم يتعرّف MeshalBox على هذا ال{0} تلقائياً. قد يكون {1}. اضغط لتحديد موديلك.'
@@ -2909,7 +3154,7 @@ $Strings = @{
         ready         = 'جاهز'
         noResults     = 'لا توجد برامج مطابقة.'
         appsCount     = '{0} برنامج'
-        grp_Devices = 'الأجهزة'; grp_Cats = 'التصنيفات'
+        grp_Devices = 'الأجهزة'; grp_Cats = 'التصنيفات'; grp_Tools = 'أدوات'
         cat_All = 'كل البرامج'; cat_Selected = 'المحدد'; cat_Browsers = 'المتصفحات'; cat_Gaming = 'الألعاب'
         cat_Communication = 'التواصل'; cat_Media = 'الوسائط'; cat_Development = 'البرمجة'
         cat_Utilities = 'الأدوات'; cat_Security = 'الأمان'; cat_Productivity = 'الإنتاجية'
@@ -2917,6 +3162,7 @@ $Strings = @{
         cat_Benchmark = 'فحص الأداء'; cat_Microsoft = 'مايكروسوفت'; cat_Selfhosted = 'استضافة ذاتية'; cat_Store = 'تطبيقات المتجر'
         cat_Peripherals = 'الملحقات'; cat_Installed = 'المثبّتة'; cat_Emulators = 'المحاكيات'
         cat_MyPeripherals = 'كشف الأجهزة'
+        cat_AppRepair = 'إصلاح التطبيقات'
         emptyDev      = 'لم يتم التعرّف على أجهزة مدعومة'
         emptyDevHint  = 'وصّل ماوس أو كيبورد أو سماعة أو ذراع ألعاب من شركة مدعومة، ثم أعد الفحص.'
         emptyDevScan  = 'جارٍ فحص الأجهزة الموصولة...'
@@ -3138,7 +3384,7 @@ Add-BootMark 'translations'
 #    { "id": "Publisher.App", "en": "Name", "ar": "الاسم", "category": "Utilities", "domain": "site.com" }
 #    (add  "source": "msstore"  for Store apps).  Find ids with:  winget search <name>
 # ----------------------------------------------------------------------------
-$CategoryOrder = @('All', 'Selected', 'Installed', 'Peripherals', 'MyPeripherals', 'Browsers', 'Gaming', 'Emulators', 'Communication', 'Media', 'Development',
+$CategoryOrder = @('All', 'Selected', 'Installed', 'Peripherals', 'MyPeripherals', 'AppRepair', 'Browsers', 'Gaming', 'Emulators', 'Communication', 'Media', 'Development',
                    'Utilities', 'Benchmark', 'Security', 'Productivity', 'Design', 'Cloud', 'Runtimes',
                    'Microsoft', 'Selfhosted', 'Store')
 # Side list icons: line drawings on a 24 x 24 grid, drawn with a 2 px stroke (Tabler Icons, MIT License, (c) Pawel Kuna)
@@ -3151,6 +3397,7 @@ $CategoryIconPath = @{
     Emulators = 'M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9 M16 3l-4 4l-4 -4 M15 7v13 M18 15v.01 M18 12v.01'
     Peripherals = 'M6 7a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-4a4 4 0 0 1 -4 -4l0 -10 M12 7l0 4'
     MyPeripherals = 'M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M15.51 15.56a5 5 0 1 0 -3.51 1.44 M18.832 17.86a9 9 0 1 0 -6.832 3.14 M12 12v9'
+    AppRepair = 'M8 8v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2 M4 10a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -8 M10 14h4 M12 12v4'   # first-aid kit (App Repair)
     Communication = 'M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10 M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2'
     Media = 'M7 4v16l13 -8l-13 -8'
     Development = 'M7 8l-4 4l4 4 M17 8l4 4l-4 4 M14 4l-4 16'
@@ -3170,7 +3417,7 @@ $CategoryGlyph = @{
     # Monochrome Segoe Fluent / MDL2 icon glyphs (same colour as the text, no coloured emoji)
     All = [string][char]0xE8A9; Selected = [string][char]0xE73E; Installed = [string][char]0xE7B8
     Browsers = [string][char]0xE774; Gaming = [string][char]0xE7FC; Emulators = [string][char]0xE7F4
-    Peripherals = [string][char]0xE765; MyPeripherals = [string][char]0xE772
+    Peripherals = [string][char]0xE765; MyPeripherals = [string][char]0xE772; AppRepair = [string][char]0xE90F
     Communication = [string][char]0xE8F2; Media = [string][char]0xE714
     Development = [string][char]0xE943; Utilities = [string][char]0xE90F
     Security = [string][char]0xEA18; Productivity = [string][char]0xE8A5
@@ -3182,7 +3429,7 @@ $CategoryGlyph = @{
 
 # Bright colours so the (monochrome) emoji glyphs are clearly visible on the dark background
 $CategoryColor = @{
-    All = '#E5E7EB'; Selected = '#4ADE80'; Installed = '#A78BFA'; Browsers = '#60A5FA'; Gaming = '#C084FC'; Emulators = '#818CF8'; Peripherals = '#F9A8D4'; MyPeripherals = '#F0ABFC'
+    All = '#E5E7EB'; Selected = '#4ADE80'; Installed = '#A78BFA'; Browsers = '#60A5FA'; Gaming = '#C084FC'; Emulators = '#818CF8'; Peripherals = '#F9A8D4'; MyPeripherals = '#F0ABFC'; AppRepair = '#FCA5A5'
     Communication = '#34D399'; Media = '#F472B6'; Development = '#38BDF8'; Utilities = '#FBBF24'
     Security = '#F87171'; Productivity = '#A3E635'; Design = '#FB923C'; Cloud = '#7DD3FC'
     Runtimes = '#CBD5E1'
@@ -3191,7 +3438,7 @@ $CategoryColor = @{
 
 # Darker versions of the same colours so the icons stay readable on the light background
 $CategoryColorLight = @{
-    All = '#6B7280'; Selected = '#16A34A'; Installed = '#7C3AED'; Browsers = '#2563EB'; Gaming = '#9333EA'; Emulators = '#4F46E5'; Peripherals = '#DB2777'; MyPeripherals = '#C026D3'
+    All = '#6B7280'; Selected = '#16A34A'; Installed = '#7C3AED'; Browsers = '#2563EB'; Gaming = '#9333EA'; Emulators = '#4F46E5'; Peripherals = '#DB2777'; MyPeripherals = '#C026D3'; AppRepair = '#DC2626'
     Communication = '#059669'; Media = '#BE185D'; Development = '#0284C7'; Utilities = '#D97706'
     Security = '#DC2626'; Productivity = '#65A30D'; Design = '#EA580C'; Cloud = '#0891B2'
     Runtimes = '#64748B'
@@ -4134,6 +4381,10 @@ Add-BootMark 'settings + paths'
                 <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
                 <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpDevices}"/>
               </DataTrigger>
+              <DataTrigger Binding="{Binding Key}" Value="MyPeripherals">
+                <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpTools}"/>
+              </DataTrigger>
               <DataTrigger Binding="{Binding Key}" Value="Browsers">
                 <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
                 <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpCats}"/>
@@ -4245,6 +4496,31 @@ Add-BootMark 'settings + paths'
                              RenderOptions.BitmapScalingMode="HighQuality"/>
                     </Border>
                   </Grid>
+                  <!-- (i): the app's details (version, size, publisher...) in a glass window; fetched only when clicked -->
+                  <Button Tag="mbinfo" Width="24" Height="24" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,32,0" Cursor="Hand"
+                          FocusVisualStyle="{x:Null}" ToolTip="{DynamicResource AiTipText}">
+                    <Button.Style>
+                      <Style TargetType="Button">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsDevice}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Button.Style>
+                    <Button.Template>
+                      <ControlTemplate TargetType="Button">
+                        <Border x:Name="ib" CornerRadius="12" Background="#00000000" BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5">
+                          <TextBlock x:Name="it" Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Foreground="{DynamicResource TextMuted}"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="ib" Property="BorderBrush" Value="{DynamicResource HoverBorder}"/>
+                            <Setter TargetName="it" Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Button.Template>
+                  </Button>
                   <Border x:Name="tick" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                           BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top">
                     <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
@@ -5171,6 +5447,85 @@ Add-BootMark 'settings + paths'
             </ItemsControl>
           </StackPanel>
         </ScrollViewer>
+        <!-- App Repair: one place to add a program (shortcut, program file or setup file); MeshalBox analyses it and lists
+             what it found with a fix for each. Shown instead of the cards while the App Repair section is open. -->
+        <ScrollViewer x:Name="repairPanel" Grid.Row="1" Grid.RowSpan="2" Margin="6,0,8,0" Visibility="Collapsed"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel MaxWidth="900" Margin="0,0,10,24">
+            <TextBlock x:Name="rpIntro" FontSize="13" Foreground="{DynamicResource TextSec2}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+            <!-- the drop zone (also a button: a click opens the file picker) -->
+            <Button x:Name="rpDrop" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRingBtn}" Height="250">
+              <Button.Template>
+                <ControlTemplate TargetType="Button">
+                  <Grid>
+                    <Border x:Name="bg" CornerRadius="16" Background="{DynamicResource CardBg}"/>
+                    <Border CornerRadius="16" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+                    <Border x:Name="hv" CornerRadius="16" Background="{DynamicResource CatHover}" Opacity="0" IsHitTestVisible="False"/>
+                    <Rectangle x:Name="dash" RadiusX="16" RadiusY="16" Stroke="{DynamicResource Edge}" StrokeThickness="1.6" StrokeDashArray="5 4" IsHitTestVisible="False"/>
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Grid>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="dash" Property="Stroke" Value="{DynamicResource Accent}"/>
+                      <Setter TargetName="hv" Property="Opacity" Value="1"/>
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Button.Template>
+              <StackPanel HorizontalAlignment="Center">
+                <Viewbox Width="40" Height="40" HorizontalAlignment="Center">
+                  <Canvas Width="24" Height="24">
+                    <Path Stroke="{DynamicResource Accent}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          Data="M14 3v4a1 1 0 0 0 1 1h4 M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2 M12 11v6 M9.5 13.5l2.5 -2.5l2.5 2.5"/>
+                  </Canvas>
+                </Viewbox>
+                <TextBlock x:Name="rpDropTitle" Margin="0,12,0,0" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="rpDropSub" Margin="0,5,0,0" FontSize="12.5" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center"/>
+                <StackPanel x:Name="rpKinds" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                <Border Margin="0,16,0,0" HorizontalAlignment="Center" CornerRadius="9" Padding="16,7" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource CardBg}">
+                  <TextBlock x:Name="rpPickText" FontSize="12.5" Foreground="{DynamicResource TextPrimary}"/>
+                </Border>
+              </StackPanel>
+            </Button>
+            <!-- the program being analysed -->
+            <Grid x:Name="rpTarget" Visibility="Collapsed" Margin="0,0,0,12">
+              <Border CornerRadius="13" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
+              <Border Margin="1" CornerRadius="12" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border Margin="1" CornerRadius="12" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <Grid Margin="14,11">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BadgeBg2}">
+                  <Grid>
+                    <TextBlock Text="&#xE8A5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Image x:Name="rpIcon" Width="30" Height="30" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                  </Grid>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="12,0,10,0" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="rpName" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" MaxWidth="460"/>
+                    <Border Margin="10,0,0,0" CornerRadius="9" Padding="8,2" Background="{DynamicResource BadgeBg2}" VerticalAlignment="Center">
+                      <TextBlock x:Name="rpType" FontSize="11.5" Foreground="{DynamicResource TextSec2}"/>
+                    </Border>
+                  </StackPanel>
+                  <TextBlock x:Name="rpPath" Margin="0,3,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis" FlowDirection="LeftToRight" TextAlignment="Left"/>
+                </StackPanel>
+                <Button x:Name="rpOther" Grid.Column="2" Style="{StaticResource GlassBtn}" VerticalAlignment="Center"/>
+              </Grid>
+            </Grid>
+            <!-- progress while analysing -->
+            <Grid x:Name="rpScan" Visibility="Collapsed" Margin="0,0,0,12">
+              <Border CornerRadius="13" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
+              <Border Margin="1" CornerRadius="12" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <StackPanel Margin="18,18">
+                <TextBlock x:Name="rpScanTitle" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+                <ProgressBar x:Name="rpBar" Style="{StaticResource Prog}" Height="5" Margin="0,12,0,8" Minimum="0" Maximum="100" Value="0"/>
+                <TextBlock x:Name="rpNow" FontSize="12" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
+              </StackPanel>
+            </Grid>
+            <!-- the results (built by Show-RepairResults) -->
+            <StackPanel x:Name="rpResults" Visibility="Collapsed"/>
+          </StackPanel>
+        </ScrollViewer>
         <StackPanel x:Name="emptyPanel" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Visibility="Collapsed">
           <TextBlock x:Name="txtEmptyIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="34" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
           <TextBlock x:Name="txtEmpty" Margin="0,14,0,0" Foreground="{DynamicResource TextPrimary}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap"/>
@@ -5442,6 +5797,8 @@ function Update-AppIcon([switch]$Now) {
 try {
     $helper = New-Object System.Windows.Interop.WindowInteropHelper($window)
     $script:Hwnd = $helper.EnsureHandle()    # the title bar colours are applied by Set-Theme
+    # App Repair: a program dropped anywhere on the window is analysed (see MeshalDrop for why it is done this way)
+    try { [MeshalDrop]::Attach($script:Hwnd); [MeshalDrop]::OnDrop = [Action[string[]]]{ param($f) try { Receive-RepairDrop $f } catch { Write-DebugLog ('App Repair drop: ' + $_.Exception.Message) } } } catch { Write-DebugLog ('App Repair drop: ' + $_.Exception.Message) }
 }
 catch { }
 
@@ -7639,6 +7996,8 @@ function Refresh-Grid {
         $srWord = New-Object System.Text.RegularExpressions.Regex(('(?<=[\s\-_.+(&/:,])' + [regex]::Escape($q)), ([System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [System.Text.RegularExpressions.RegexOptions]::CultureInvariant))
         $srBuckets = @((New-Object 'System.Collections.Generic.List[MeshalApp]'), (New-Object 'System.Collections.Generic.List[MeshalApp]'), (New-Object 'System.Collections.Generic.List[MeshalApp]'))
     }
+    # App Repair is a tool, not a list: typing a search there goes to All apps
+    if (($cat -eq 'AppRepair') -and $hasQ -and $script:CatMap.ContainsKey('All')) { $script:lstCats.SelectedItem = $script:CatMap['All']; return }
     foreach ($a in $script:Apps) {
         if ($a.IsDevice -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected')) { continue }
         if ($a.DeviceOnly -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected') -and ($cat -ne 'Installed')) { continue }
@@ -7710,6 +8069,7 @@ function Refresh-Grid {
     Update-DevScanUi
     Set-WgMoreButton $wgOpen $wgN
     if ($offerMore -or $wgOpen) { $script:moreWgRow.Visibility = 'Visible' } else { $script:moreWgRow.Visibility = 'Collapsed' }
+    Set-RepairMode ($cat -eq 'AppRepair')
 }
 
 function Update-InstalledCount {
@@ -7990,6 +8350,7 @@ function Initialize-Categories {
         elseif ($key -eq 'Selected') { $c.Count = 0 }
         else { $c.Count = [int]$perCat[$key] }
         if ($key -eq 'MyPeripherals') { $c.Count = 0 }
+        if ($key -eq 'AppRepair') { $c.Count = 0; $c.ShowCount = $false }      # a tool, not a list: no number
         $script:CatMap[$key] = $c
         $items.Add($c)
     }
@@ -8004,11 +8365,12 @@ function Set-LogVisible {
 }
 
 function Apply-Language {
+    try { $window.Resources['AiTipText'] = [string]$Strings[$script:Lang].aiTip } catch { }   # tooltip of the cards' (i) button
     Start-Detail
     $script:T = $Strings[$script:Lang]
     $t = $script:T
     if ($script:Lang -eq 'ar') { $window.FlowDirection = 'RightToLeft' } else { $window.FlowDirection = 'LeftToRight' }
-    $window.Resources['GrpDevices'] = [string]$t.grp_Devices; $window.Resources['GrpCats'] = [string]$t.grp_Cats   # side list group labels
+    $window.Resources['GrpDevices'] = [string]$t.grp_Devices; $window.Resources['GrpCats'] = [string]$t.grp_Cats; $window.Resources['GrpTools'] = [string]$t.grp_Tools   # side list group labels
     try { [void]$window.Dispatcher.BeginInvoke([Action]{ Move-CatSelector -Instant }, [System.Windows.Threading.DispatcherPriority]::Loaded) } catch { }
     Step-Detail 'direction'
     $window.Title             = $t.title
@@ -14739,6 +15101,742 @@ function Save-MakerPickChoice {
     Write-DebugLog ('learned device {0} = {1}' -f $mp.Usb, ($names -join ', '))
 }
 
+# ==================================================================================================================
+# App Repair: the person adds ONE thing (a desktop shortcut, a program file or a setup file). MeshalBox analyses it in the
+# background (reading only), lists the problems it found in plain words with a fix for each, and the fine checks folded
+# into one line. Every fix asks first in a glass dialog. Nothing is changed by the analysis itself.
+# Phase 1 checks: the file itself, Windows' "downloaded from the internet" block, DENY entries on its folders (and on the
+# temp / Installer folders for setup files), a copy stuck without a window, the Windows Installer service, free space,
+# a pending restart, the file's signature.
+# ==================================================================================================================
+$script:RepairWorker = {
+    param($sync, $path, $kind, $userSid)
+    $ErrorActionPreference = 'Stop'
+    $add = { param($id, $ok, $data) [void]$sync.Items.Add([pscustomobject]@{ Id = $id; Ok = [bool]$ok; Data = $data }) }
+    $ids = @('file', 'motw', 'acl')
+    if ($kind -eq 'program') { $ids += 'proc' } else { $ids += 'msi' }
+    $ids += 'space'
+    if ($kind -eq 'setup') { $ids += 'reboot' }
+    $ids += 'sig'
+    $sync.Ids = $ids; $sync.Total = $ids.Count
+    $stop = $false; $i = 0
+    foreach ($id in $ids) {
+        $sync.Step = $i; $i++
+        try {
+            if ($id -eq 'file') {
+                if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { & $add 'file' $false @{ Missing = $true }; $stop = $true }
+                else {
+                    $fi = Get-Item -LiteralPath $path -Force
+                    $okf = ($fi.Length -gt 1024)
+                    if ($okf) {
+                        $fs = [System.IO.File]::Open($path, 'Open', 'Read', 'ReadWrite')
+                        try { $b = New-Object byte[] 4; [void]$fs.Read($b, 0, 4) } finally { $fs.Close() }
+                        if ($path -match '(?i)\.msi$') { $okf = (($b[0] -eq 0xD0) -and ($b[1] -eq 0xCF)) } else { $okf = (($b[0] -eq 0x4D) -and ($b[1] -eq 0x5A)) }
+                    }
+                    & $add 'file' $okf @{ Bad = (-not $okf) }
+                    if (-not $okf) { $stop = $true }
+                }
+            }
+            elseif ($id -eq 'motw') {
+                # the "downloaded from the internet" mark (Zone.Identifier, zone 3/4). A program run from a folder that was
+                # unpacked from a download often has it on every file, and Windows / .NET can then refuse to load it silently.
+                $files = @($path)
+                if ($kind -eq 'program') {
+                    $dir = Split-Path -Parent $path
+                    $files += @(Get-ChildItem -LiteralPath $dir -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^\.(exe|dll)$' } | Select-Object -First 400 | ForEach-Object { $_.FullName })
+                }
+                $blocked = New-Object System.Collections.Generic.List[string]
+                foreach ($f in @($files | Select-Object -Unique)) {
+                    try { $z = (Get-Content -LiteralPath $f -Stream Zone.Identifier -ErrorAction Stop) -join "`n"; if ($z -match 'ZoneId\s*=\s*[34]') { $blocked.Add($f) } } catch { }
+                }
+                # a setup file that was just downloaded always has the mark: normal, Windows asks about it (SmartScreen)
+                if ($kind -eq 'setup') { & $add 'motw' $true @{ Files = $blocked.ToArray(); Setup = $true } }
+                else { & $add 'motw' ($blocked.Count -eq 0) @{ Files = $blocked.ToArray() } }
+            }
+            elseif ($id -eq 'acl') {
+                # explicit DENY entries for everyone / users / administrators / this account on the file, every folder above
+                # it, and (setup files) the temp and Installer folders that setups write to
+                $sids = @('S-1-1-0', 'S-1-5-32-545', 'S-1-5-11', 'S-1-5-32-544', 'S-1-5-4', [string]$userSid)
+                $paths = New-Object System.Collections.Generic.List[string]
+                $p0 = $path
+                while ($p0) { $paths.Add($p0); $par = Split-Path -Parent $p0; if ((-not $par) -or ($par -eq $p0)) { break }; $p0 = $par }
+                if ($kind -eq 'setup') { foreach ($x in @($env:TEMP, (Join-Path $env:SystemRoot 'Temp'), (Join-Path $env:SystemRoot 'Installer'))) { if ($x -and (Test-Path -LiteralPath $x)) { $paths.Add($x) } } }
+                $deny = New-Object System.Collections.Generic.List[string]
+                foreach ($q in @($paths | Select-Object -Unique)) {
+                    try {
+                        $acl = Get-Acl -LiteralPath $q
+                        foreach ($r in $acl.Access) {
+                            if (($r.AccessControlType -ne 'Deny') -or $r.IsInherited) { continue }
+                            $sid = ''; try { $sid = $r.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value } catch { $sid = [string]$r.IdentityReference }
+                            if (($sids -contains $sid) -and (-not $deny.Contains($q))) { $deny.Add($q) }
+                        }
+                    } catch { }
+                }
+                & $add 'acl' ($deny.Count -eq 0) @{ Paths = $deny.ToArray() }
+            }
+            elseif ($id -eq 'proc') {
+                $pr = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $pp = $null; try { $pp = $_.Path } catch { }; $pp -and [string]::Equals([string]$pp, $path, [StringComparison]::OrdinalIgnoreCase) })
+                $noWin = @($pr | Where-Object { $_.MainWindowHandle -eq [IntPtr]::Zero })
+                $bad = ($pr.Count -gt 0) -and ($noWin.Count -eq $pr.Count)
+                & $add 'proc' (-not $bad) @{ Pids = @($noWin | ForEach-Object { $_.Id }); Name = [System.IO.Path]::GetFileName($path) }
+            }
+            elseif ($id -eq 'msi') {
+                $svc = Get-Service -Name msiserver
+                & $add 'msi' ([string]$svc.StartType -ne 'Disabled') @{ StartType = [string]$svc.StartType }
+            }
+            elseif ($id -eq 'space') {
+                $min = [long]::MaxValue; $minDrv = ''
+                foreach ($dl in @(([System.IO.Path]::GetPathRoot($path)), ($env:SystemDrive + '\')) | Select-Object -Unique) {
+                    try { $di = New-Object System.IO.DriveInfo($dl); if ($di.IsReady -and ($di.AvailableFreeSpace -lt $min)) { $min = $di.AvailableFreeSpace; $minDrv = $di.Name.TrimEnd('\') } } catch { }
+                }
+                if ($minDrv) { & $add 'space' ($min -ge 2GB) @{ Drive = $minDrv; Free = $min } } else { & $add 'space' $true @{ Drive = ''; Free = -1 } }
+            }
+            elseif ($id -eq 'reboot') {
+                $rb = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
+                & $add 'reboot' (-not $rb) @{}
+            }
+            elseif ($id -eq 'sig') {
+                $sg = Get-AuthenticodeSignature -LiteralPath $path
+                $who = ''; try { if ($sg.SignerCertificate) { $who = $sg.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) } } catch { }
+                & $add 'sig' ([string]$sg.Status -ne 'HashMismatch') @{ Status = [string]$sg.Status; Signer = $who }
+            }
+        } catch { & $add $id $true @{ Err = $_.Exception.Message } }
+        if ($stop) { break }
+        Start-Sleep -Milliseconds 110            # a short pause per step, so the person can follow what is being checked
+    }
+    $sync.Step = $sync.Total
+    $sync.Done = $true
+}
+
+$script:Rp = $null
+function Set-RepairTexts {
+    $t = $script:T
+    try {
+        $window.FindName('rpIntro').Text = [string]$t.rpIntro
+        $window.FindName('rpDropTitle').Text = [string]$t.rpDrop
+        $window.FindName('rpDropSub').Text = [string]$t.rpDropSub
+        $window.FindName('rpPickText').Text = [string]$t.rpPick
+        $window.FindName('rpOther').Content = [string]$t.rpOther
+        $k = $window.FindName('rpKinds'); $k.Children.Clear()
+        foreach ($kt in @($t.rpKindLnk, $t.rpKindExe, $t.rpKindSetup)) {
+            $b = New-Object System.Windows.Controls.Border; $b.CornerRadius = New-Object System.Windows.CornerRadius(10); $b.Padding = New-Object System.Windows.Thickness(10, 3, 10, 3); $b.Margin = New-Object System.Windows.Thickness(4, 0, 4, 0)
+            $b.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BadgeBg2')
+            $tb = New-Object System.Windows.Controls.TextBlock; $tb.Text = [string]$kt; $tb.FontSize = 11.5
+            $tb.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2')
+            $b.Child = $tb; [void]$k.Children.Add($b)
+        }
+    } catch { }
+}
+function Set-RepairMode([bool]$On) {
+    try {
+        $rp = $window.FindName('repairPanel'); if (-not $rp) { return }
+        $tools = $script:btnSelectVisible.Parent
+        if ($On) {
+            $rp.Visibility = 'Visible'; $script:svApps.Visibility = 'Collapsed'; $script:emptyPanel.Visibility = 'Collapsed'
+            $script:moreWgRow.Visibility = 'Collapsed'; $script:bdCatCount.Visibility = 'Collapsed'
+            if ($tools) { $tools.Visibility = 'Collapsed' }
+            Set-RepairTexts
+        } else {
+            $rp.Visibility = 'Collapsed'; $script:svApps.Visibility = 'Visible'
+            if ($tools) { $tools.Visibility = 'Visible' }
+        }
+    } catch { Write-DebugLog ('Set-RepairMode: ' + $_.Exception.Message) }
+}
+function Open-AppRepair {
+    if ($script:CatMap.ContainsKey('AppRepair') -and ($script:Cat -ne 'AppRepair')) {
+        if ($script:txtSearch.Text.Length -gt 0) { $script:txtSearch.Clear() }
+        $script:lstCats.SelectedItem = $script:CatMap['AppRepair']
+    }
+}
+function Reset-RepairView {
+    $window.FindName('rpDrop').Visibility = 'Visible'
+    foreach ($n in 'rpTarget', 'rpScan', 'rpResults') { $window.FindName($n).Visibility = 'Collapsed' }
+    $window.FindName('rpResults').Children.Clear()
+    $script:Rp = $null
+}
+function Select-RepairFile {
+    $dlg = New-Object Microsoft.Win32.OpenFileDialog
+    $dlg.Filter = 'Programs (*.exe;*.msi;*.lnk)|*.exe;*.msi;*.lnk'
+    $dlg.DereferenceLinks = $false
+    try { $dlg.InitialDirectory = [Environment]::GetFolderPath('Desktop') } catch { }
+    if ($dlg.ShowDialog($window)) { Start-RepairAnalysis $dlg.FileName }
+}
+# files dropped anywhere on the window: the App Repair section opens with the first one
+function Receive-RepairDrop($Files) {
+    $f = @($Files) | Where-Object { $_ } | Select-Object -First 1
+    if (-not $f) { return }
+    Open-AppRepair
+    Start-RepairAnalysis ([string]$f)
+}
+function Get-RepairIcon([string]$File) {
+    try {
+        Add-Type -AssemblyName System.Drawing -ErrorAction SilentlyContinue
+        $ic = [System.Drawing.Icon]::ExtractAssociatedIcon($File)
+        if (-not $ic) { return $null }
+        try {
+            $src = [System.Windows.Interop.Imaging]::CreateBitmapSourceFromHIcon($ic.Handle, [System.Windows.Int32Rect]::Empty, [System.Windows.Media.Imaging.BitmapSizeOptions]::FromEmptyOptions())
+            $src.Freeze(); return $src
+        } finally { $ic.Dispose() }
+    } catch { return $null }
+}
+
+function Start-RepairAnalysis([string]$File) {
+    $t = $script:T
+    if ($script:Rp -and $script:Rp.Job -and (-not $script:Rp.Job.Sync.Done)) { Show-Notice -Kind info -Text $t.rpBusy; return }
+    $ext = [System.IO.Path]::GetExtension($File).ToLowerInvariant()
+    $target = $File; $launch = $File; $kind = 'program'; $typeText = [string]$t.rpTypeProgram
+    if ($ext -eq '.lnk') {
+        # a shortcut: the program it opens is analysed (Store apps and web links have no program file to look at)
+        $tp = ''
+        try { $sh = New-Object -ComObject WScript.Shell; $lk = $sh.CreateShortcut($File); $tp = [string]$lk.TargetPath } catch { }
+        if ((-not $tp) -or ($tp -notmatch '(?i)\.(exe|msi)$')) { Show-Notice -Kind warn -Text $t.rpStoreLnk; return }
+        $target = $tp; $typeText = [string]$t.rpTypeLnk
+        if ($tp -match '(?i)\.msi$') { $kind = 'setup' }
+    }
+    elseif ($ext -eq '.msi') { $kind = 'setup'; $typeText = [string]$t.rpTypeSetup }
+    elseif ($ext -eq '.exe') {
+        $dl = ''; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }
+        if (([System.IO.Path]::GetFileName($File) -match '(?i)(setup|install|installer|_inst|bootstrap)') -or ($dl -and $File.StartsWith($dl, [StringComparison]::OrdinalIgnoreCase))) { $kind = 'setup'; $typeText = [string]$t.rpTypeSetup }
+    }
+    else { Show-Notice -Kind warn -Text $t.rpBadType; return }
+
+    $window.FindName('rpDrop').Visibility = 'Collapsed'
+    $window.FindName('rpResults').Children.Clear(); $window.FindName('rpResults').Visibility = 'Collapsed'
+    $nm = [System.IO.Path]::GetFileNameWithoutExtension($File)
+    $window.FindName('rpName').Text = $nm
+    $window.FindName('rpType').Text = $typeText
+    if ($ext -eq '.lnk') { $window.FindName('rpPath').Text = ($File + '  ->  ' + $target) } else { $window.FindName('rpPath').Text = $File }
+    $window.FindName('rpIcon').Source = (Get-RepairIcon $target)
+    $window.FindName('rpTarget').Visibility = 'Visible'
+    $window.FindName('rpScanTitle').Text = [string]$t.rpTitleScan
+    $window.FindName('rpNow').Text = [string]$t.rpAnalyzing
+    $window.FindName('rpBar').Value = 0
+    $window.FindName('rpScan').Visibility = 'Visible'
+
+    $sid = ''; try { $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value } catch { }
+    $sync = [hashtable]::Synchronized(@{ Done = $false; Step = 0; Total = 1; Ids = @(); Items = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) })
+    $rs = Get-WarmRunspace; $ps = [powershell]::Create(); $ps.Runspace = $rs
+    [void]$ps.AddScript($script:RepairWorker).AddArgument($sync).AddArgument($target).AddArgument($kind).AddArgument($sid)
+    $script:Rp = @{ File = $File; Target = $target; Launch = $File; Kind = $kind; Name = $nm; Job = @{ Sync = $sync; Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke() }; Fixed = @{} }
+    Write-Log ('App Repair: analysing ' + $File + $(if ($target -ne $File) { ' -> ' + $target } else { '' }) + ' (' + $kind + ')')
+    if (-not $script:RpTimer) {
+        $script:RpTimer = New-Object System.Windows.Threading.DispatcherTimer; $script:RpTimer.Interval = [TimeSpan]::FromMilliseconds(100)
+        $script:RpTimer.Add_Tick({ Step-RepairAnalysis })
+    }
+    $script:RpTimer.Start()
+}
+function Step-RepairAnalysis {
+    try {
+        $rp = $script:Rp; if ((-not $rp) -or (-not $rp.Job)) { $script:RpTimer.Stop(); return }
+        $sy = $rp.Job.Sync; $t = $script:T
+        $tot = [int]$sy.Total; $st = [int]$sy.Step
+        if ($tot -gt 0) {
+            $window.FindName('rpBar').Value = [Math]::Min(100.0, 100.0 * $st / $tot)
+            if (($st -lt $tot) -and (@($sy.Ids).Count -gt $st)) { $window.FindName('rpNow').Text = ($t.rpStep -f ($st + 1), $tot, [string]$t[('ck_' + [string]@($sy.Ids)[$st])]) }
+        }
+        if ($sy.Done) {
+            $script:RpTimer.Stop()
+            $j = $rp.Job
+            try { $j.Ps.EndInvoke($j.Handle) } catch { }
+            try { $j.Ps.Dispose(); $j.Rs.Dispose() } catch { }
+            $rp.Items = @($sy.Items.ToArray()); $rp.Job = $null
+            $window.FindName('rpScan').Visibility = 'Collapsed'
+            Show-RepairResults
+        }
+    } catch { Write-DebugLog ('App Repair: ' + $_.Exception.Message); try { $script:RpTimer.Stop() } catch { } }
+}
+
+# the text of one check: [title, detail, fix label or '', glyph]
+function Get-RepairText($it) {
+    $t = $script:T; $d = $it.Data
+    $glyph = [string][char]0xE7BA
+    if ($d -and $d.Err) { return @([string]$t[('ck_' + [string]$it.Id)], [string]$t.aiUnknown, '', '') }   # the check itself could not run
+    switch ([string]$it.Id) {
+        'file' {
+            if ($it.Ok) { return @([string]$t.ck_file, [string]$t.ok_file, '', '') }
+            if ($d.Missing) { return @([string]$t.p_missing_t, ($t.p_missing_d -f [string]$script:Rp.Target), '', $glyph) }
+            return @([string]$t.p_badfile_t, [string]$t.p_badfile_d, '', $glyph)
+        }
+        'motw' {
+            if ($it.Ok) { if ($d.Setup -and (@($d.Files).Count -gt 0)) { return @([string]$t.ck_motw, [string]$t.ok_motwdl, '', '') }; return @([string]$t.ck_motw, [string]$t.ok_motw, '', '') }
+            return @([string]$t.p_motw_t, ($t.p_motw_d -f @($d.Files).Count), [string]$t.p_motw_f, [string][char]0xE72E)
+        }
+        'acl' {
+            if ($it.Ok) { return @([string]$t.ck_acl, [string]$t.ok_acl, '', '') }
+            return @([string]$t.p_acl_t, ($t.p_acl_d -f (@($d.Paths) -join '  ·  ')), [string]$t.p_acl_f, [string][char]0xE8B7)
+        }
+        'proc' {
+            if ($it.Ok) { return @([string]$t.ck_proc, [string]$t.ok_proc, '', '') }
+            return @([string]$t.p_proc_t, [string]$t.p_proc_d, [string]$t.p_proc_f, [string][char]0xE71A)
+        }
+        'msi' {
+            if ($it.Ok) { return @([string]$t.ck_msi, [string]$t.ok_msi, '', '') }
+            return @([string]$t.p_msi_t, [string]$t.p_msi_d, [string]$t.p_msi_f, [string][char]0xE7B8)
+        }
+        'space' {
+            $free = ''; if ([long]$d.Free -ge 0) { $free = Format-AiSize ([long]$d.Free) }
+            if ($it.Ok) { if ($free) { return @([string]$t.ck_space, ($t.ok_space -f $free), '', '') }; return @([string]$t.ck_space, [string]$t.ok_file, '', '') }
+            return @([string]$t.p_space_t, ($t.p_space_d -f [string]$d.Drive, $free), [string]$t.p_space_f, [string][char]0xEDA2)
+        }
+        'reboot' {
+            if ($it.Ok) { return @([string]$t.ck_reboot, [string]$t.ok_reboot, '', '') }
+            return @([string]$t.p_reboot_t, [string]$t.p_reboot_d, '', [string][char]0xE777)
+        }
+        'sig' {
+            if ($it.Ok) { if ([string]$d.Status -eq 'Valid' -and $d.Signer) { return @([string]$t.ck_sig, ($t.ok_sig -f [string]$d.Signer), '', '') }; return @([string]$t.ck_sig, [string]$t.ok_nosig, '', '') }
+            return @([string]$t.p_sig_t, ($t.p_sig_d -f [string]$d.Status), '', [string][char]0xEA18)
+        }
+    }
+    return @([string]$it.Id, '', '', '')
+}
+
+function New-RepairGlass([string]$Bg = 'CardBg') {
+    $g = New-Object System.Windows.Controls.Grid
+    $b1 = New-Object System.Windows.Controls.Border; $b1.CornerRadius = New-Object System.Windows.CornerRadius(12); $b1.BorderThickness = New-Object System.Windows.Thickness(1)
+    $b1.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $Bg); $b1.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge')
+    $b2 = New-Object System.Windows.Controls.Border; $b2.CornerRadius = New-Object System.Windows.CornerRadius(11); $b2.Margin = New-Object System.Windows.Thickness(1); $b2.IsHitTestVisible = $false
+    $b2.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'CardGlass')
+    [void]$g.Children.Add($b1); [void]$g.Children.Add($b2)
+    return ,@($g, $b1)
+}
+function Show-RepairResults {
+    $rp = $script:Rp; if (-not $rp) { return }
+    $t = $script:T
+    $host0 = $window.FindName('rpResults'); $host0.Children.Clear()
+    $probs = @($rp.Items | Where-Object { -not $_.Ok }); $oks = @($rp.Items | Where-Object { $_.Ok })
+    $rp.Cards = @{}
+    $mkText = { param([string]$txt, [double]$size, [string]$res, [bool]$bold) $x = New-Object System.Windows.Controls.TextBlock; $x.Text = $txt; $x.FontSize = $size; $x.TextWrapping = 'Wrap'; $x.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $res); if ($bold) { $x.FontWeight = 'SemiBold' }; return $x }
+    if ($probs.Count -eq 0) {
+        $gg = New-RepairGlass 'StOkBg'; $g = $gg[0]
+        $sp = New-Object System.Windows.Controls.StackPanel; $sp.Margin = New-Object System.Windows.Thickness(18, 16, 18, 16); $sp.HorizontalAlignment = 'Center'
+        $ic = & $mkText ([string][char]0xE930) 26 'StOkFg' $false; $ic.FontFamily = 'Segoe Fluent Icons, Segoe MDL2 Assets'; $ic.HorizontalAlignment = 'Center'
+        $a = & $mkText ($t.rpNone -f $rp.Name) 14.5 'TextPrimary' $true; $a.HorizontalAlignment = 'Center'; $a.Margin = New-Object System.Windows.Thickness(0, 8, 0, 0)
+        $b = & $mkText ($t.rpNoneSub -f $rp.Items.Count) 12.5 'TextSec2' $false; $b.HorizontalAlignment = 'Center'; $b.TextAlignment = 'Center'; $b.Margin = New-Object System.Windows.Thickness(0, 4, 0, 0)
+        [void]$sp.Children.Add($ic); [void]$sp.Children.Add($a); [void]$sp.Children.Add($b); [void]$g.Children.Add($sp)
+        [void]$host0.Children.Add($g)
+    }
+    else {
+        $hd = & $mkText ($t.rpFound -f $probs.Count) 13 'TextMuted' $true; $hd.Margin = New-Object System.Windows.Thickness(2, 0, 0, 8)
+        [void]$host0.Children.Add($hd)
+        foreach ($it in $probs) {
+            $tx = Get-RepairText $it
+            $gg = New-RepairGlass 'StWarnBg'; $g = $gg[0]; $g.Margin = New-Object System.Windows.Thickness(0, 0, 0, 8)
+            $row = New-Object System.Windows.Controls.Grid; $row.Margin = New-Object System.Windows.Thickness(14, 12, 12, 12)
+            foreach ($w in @('Auto', '*', 'Auto')) { $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = $(if ($w -eq '*') { New-Object System.Windows.GridLength(1, 'Star') } else { [System.Windows.GridLength]::Auto }); [void]$row.ColumnDefinitions.Add($cd) }
+            $ic = & $mkText $tx[3] 18 'StWarnFg' $false; $ic.FontFamily = 'Segoe Fluent Icons, Segoe MDL2 Assets'; $ic.Margin = New-Object System.Windows.Thickness(0, 1, 12, 0); $ic.VerticalAlignment = 'Top'
+            $sp = New-Object System.Windows.Controls.StackPanel; [System.Windows.Controls.Grid]::SetColumn($sp, 1)
+            [void]$sp.Children.Add((& $mkText $tx[0] 13.5 'TextPrimary' $true))
+            $dd = & $mkText $tx[1] 12.5 'TextSec2' $false; $dd.Margin = New-Object System.Windows.Thickness(0, 3, 0, 0); [void]$sp.Children.Add($dd)
+            [void]$row.Children.Add($ic); [void]$row.Children.Add($sp)
+            if ($tx[2]) {
+                $btn = New-Object System.Windows.Controls.Button
+                $btn.Style = [System.Windows.Style]$window.Resources['BtnPrimaryGlow']
+                $btn.Content = $tx[2]; $btn.Tag = [string]$it.Id; $btn.VerticalAlignment = 'Center'; $btn.Margin = New-Object System.Windows.Thickness(12, 0, 0, 0)
+                [System.Windows.Controls.Grid]::SetColumn($btn, 2)
+                $btn.Add_Click({ param($s, $e) Invoke-RepairFix @([string]$s.Tag) })
+                [void]$row.Children.Add($btn)
+            }
+            [void]$g.Children.Add($row)
+            $rp.Cards[[string]$it.Id] = @{ Bg = $gg[1]; Icon = $ic; Row = $row }
+            [void]$host0.Children.Add($g)
+        }
+    }
+    # the fine checks, folded into one line
+    if ($oks.Count -gt 0) {
+        $gg = New-RepairGlass; $g = $gg[0]; $g.Margin = New-Object System.Windows.Thickness(0, 4, 0, 0)
+        $sp = New-Object System.Windows.Controls.StackPanel
+        $hb = New-Object System.Windows.Controls.Button; $hb.Style = [System.Windows.Style]$window.Resources['GlassBtn']; $hb.HorizontalAlignment = 'Stretch'; $hb.HorizontalContentAlignment = 'Left'; $hb.Margin = New-Object System.Windows.Thickness(4)
+        $hb.Content = ([string][char]0x2713 + '  ' + ($t.rpOkList -f $oks.Count))
+        $list = New-Object System.Windows.Controls.StackPanel; $list.Margin = New-Object System.Windows.Thickness(16, 2, 16, 10); $list.Visibility = 'Collapsed'
+        foreach ($it in $oks) {
+            $tx = Get-RepairText $it
+            $ln = & $mkText ([string][char]0x2713 + '  ' + $tx[0] + '  -  ' + $tx[1]) 12 'TextMuted' $false; $ln.Margin = New-Object System.Windows.Thickness(0, 3, 0, 3)
+            [void]$list.Children.Add($ln)
+        }
+        $hb.Tag = $list
+        $hb.Add_Click({ param($s, $e) $l = $s.Tag; if ($l.Visibility -eq 'Visible') { $l.Visibility = 'Collapsed' } else { $l.Visibility = 'Visible' } })
+        [void]$sp.Children.Add($hb); [void]$sp.Children.Add($list); [void]$g.Children.Add($sp)
+        [void]$host0.Children.Add($g)
+    }
+    # the actions
+    $bar = New-Object System.Windows.Controls.DockPanel; $bar.Margin = New-Object System.Windows.Thickness(0, 14, 0, 0); $bar.LastChildFill = $false
+    $rep = New-Object System.Windows.Controls.Button; $rep.Style = [System.Windows.Style]$window.Resources['GlassBtn']; $rep.Content = [string]$t.rpReport
+    $rep.Add_Click({ Save-RepairReport }); [System.Windows.Controls.DockPanel]::SetDock($rep, 'Left'); [void]$bar.Children.Add($rep)
+    $right = New-Object System.Windows.Controls.StackPanel; $right.Orientation = 'Horizontal'; [System.Windows.Controls.DockPanel]::SetDock($right, 'Right')
+    $isMissing = @($rp.Items | Where-Object { ($_.Id -eq 'file') -and (-not $_.Ok) }).Count -gt 0
+    if (-not $isMissing) {
+        $op = New-Object System.Windows.Controls.Button; $op.Style = [System.Windows.Style]$window.Resources['GlassBtn']
+        $op.Content = $(if ($rp.Kind -eq 'setup') { [string]$t.rpRunSetup } else { [string]$t.rpTryOpen })
+        $op.Add_Click({ Start-RepairTryOpen }); [void]$right.Children.Add($op)
+    }
+    $fixable = @($probs | Where-Object { (Get-RepairText $_)[2] })
+    if ($fixable.Count -gt 1) {
+        $fa = New-Object System.Windows.Controls.Button; $fa.Style = [System.Windows.Style]$window.Resources['BtnPrimaryGlow']; $fa.Content = [string]$t.rpFixAll; $fa.Margin = New-Object System.Windows.Thickness(8, 0, 0, 0)
+        $fa.Add_Click({ $ids0 = @($script:Rp.Items | Where-Object { (-not $_.Ok) -and (Get-RepairText $_)[2] -and (-not $script:Rp.Fixed.ContainsKey([string]$_.Id)) } | ForEach-Object { [string]$_.Id }); if ($ids0.Count -gt 0) { Invoke-RepairFix $ids0 } })
+        [void]$right.Children.Add($fa)
+    }
+    [void]$bar.Children.Add($right)
+    [void]$host0.Children.Add($bar)
+    $host0.Visibility = 'Visible'
+    Write-Log ('App Repair: {0} problem(s), {1} check(s) fine' -f $probs.Count, $oks.Count)
+}
+
+# the fixes: what each one does, in the confirmation, and the action itself (returns $true when it worked)
+function Get-RepairFixText([string]$Id) {
+    $t = $script:T; $it = @($script:Rp.Items | Where-Object { $_.Id -eq $Id })[0]; $d = $it.Data
+    switch ($Id) {
+        'motw' { return ($t.fx_motw -f @($d.Files).Count) }
+        'acl' { return ($t.fx_acl -f (@($d.Paths) -join '  ·  ')) }
+        'proc' { return ($t.fx_proc -f [string]$d.Name) }
+        'msi' { return [string]$t.fx_msi }
+    }
+    return ''
+}
+function Invoke-RepairFixOne([string]$Id) {
+    $it = @($script:Rp.Items | Where-Object { $_.Id -eq $Id })[0]; $d = $it.Data
+    switch ($Id) {
+        'motw' { foreach ($f in @($d.Files)) { Unblock-File -LiteralPath $f -ErrorAction Stop }; return $true }
+        'acl' {
+            $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+            foreach ($p in @($d.Paths)) {
+                $out = & icacls.exe $p /remove:d '*S-1-1-0' '*S-1-5-32-545' '*S-1-5-11' '*S-1-5-32-544' '*S-1-5-4' ('*' + $sid) 2>&1 | Out-String
+                Write-Log ('App Repair: icacls ' + $p + ' /remove:d -> ' + ($out -replace '\s+', ' ').Trim())
+                if ($LASTEXITCODE -ne 0) { throw ('icacls ' + $LASTEXITCODE) }
+            }
+            return $true
+        }
+        'proc' { foreach ($pid0 in @($d.Pids)) { Stop-Process -Id ([int]$pid0) -Force -ErrorAction Stop }; return $true }
+        'msi' {
+            Set-Service -Name msiserver -StartupType Manual -ErrorAction Stop
+            try { Start-Service -Name msiserver -ErrorAction Stop } catch { }
+            $ms = Join-Path $env:SystemRoot 'System32\msiexec.exe'
+            Start-Process -FilePath $ms -ArgumentList '/unregister' -Wait -WindowStyle Hidden
+            Start-Process -FilePath $ms -ArgumentList '/regserver' -Wait -WindowStyle Hidden
+            return $true
+        }
+        'space' { Start-Process 'ms-settings:storagesense'; return $false }
+    }
+    return $false
+}
+function Invoke-RepairFix([string[]]$Ids) {
+    $rp = $script:Rp; if (-not $rp) { return }
+    $t = $script:T
+    $todo = @($Ids | Where-Object { -not $rp.Fixed.ContainsKey($_) })
+    if ($todo.Count -eq 0) { return }
+    if (($todo.Count -eq 1) -and ($todo[0] -eq 'space')) { [void](Invoke-RepairFixOne 'space'); return }   # only opens Windows' storage settings
+    $lines = @($todo | Where-Object { $_ -ne 'space' } | ForEach-Object { [string][char]0x2022 + ' ' + (Get-RepairFixText $_) })
+    $title = $(if ($todo.Count -eq 1) { ($t.rpConfirmTitle -f (Get-RepairText (@($rp.Items | Where-Object { $_.Id -eq $todo[0] })[0]))[0]) } else { [string]$t.rpFixAll })
+    $r = Show-Dialog -Title $title -Message ([string]$t.rpConfirmBody + "`n`n" + ($lines -join "`n")) -Buttons @(
+        @{ Id = 'cancel'; Text = [string]$t.rpCancel; Cancel = $true },
+        @{ Id = 'go'; Text = [string]$t.rpConfirmGo; Kind = 'primary'; Focus = $true })
+    if ($r -ne 'go') { return }
+    $window.Cursor = [System.Windows.Input.Cursors]::Wait
+    try {
+        foreach ($id in $todo) {
+            $ok = $false; $err = ''
+            try { $ok = Invoke-RepairFixOne $id } catch { $err = $_.Exception.Message }
+            if ($ok) {
+                $rp.Fixed[$id] = $true
+                Write-Log ('App Repair: fixed ' + $id)
+                $c = $rp.Cards[$id]
+                if ($c) {
+                    $c.Bg.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'StOkBg')
+                    $c.Icon.Text = [string][char]0xE930; $c.Icon.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'StOkFg')
+                    foreach ($ch in @($c.Row.Children)) {
+                        if ($ch -is [System.Windows.Controls.Button]) {
+                            $done = New-Object System.Windows.Controls.TextBlock; $done.Text = ([string][char]0x2713 + ' ' + [string]$t.rpFixed); $done.FontSize = 12.5; $done.VerticalAlignment = 'Center'; $done.Margin = New-Object System.Windows.Thickness(12, 0, 0, 0)
+                            $done.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'StOkFg')
+                            [System.Windows.Controls.Grid]::SetColumn($done, 2)
+                            $c.Row.Children.Remove($ch); [void]$c.Row.Children.Add($done); break
+                        }
+                    }
+                }
+            }
+            elseif ($err) { Write-Log ('App Repair: ' + $id + ' - ' + $err); Show-Notice -Kind err -Text ($t.rpFixFail -f $err) }
+        }
+    } finally { $window.Cursor = $null }
+}
+
+# "Try to open it": a program starts as the normal user (through Explorer, not as administrator) and is watched for a few
+# seconds; a setup file starts as is. The result is said in a notice.
+function Start-RepairTryOpen {
+    $rp = $script:Rp; if (-not $rp) { return }
+    try {
+        if ($rp.Kind -eq 'setup') { Start-Process -FilePath $rp.Target; return }
+        Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $rp.Launch + '"')
+        $script:RpOpen = @{ Seen = $false; Ticks = 0; Target = [string]$rp.Target; Name = [string]$rp.Name }
+        if (-not $script:RpOpenTimer) {
+            $script:RpOpenTimer = New-Object System.Windows.Threading.DispatcherTimer; $script:RpOpenTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+            $script:RpOpenTimer.Add_Tick({
+                    $o = $script:RpOpen; if (-not $o) { $script:RpOpenTimer.Stop(); return }
+                    $o.Ticks++
+                    $alive = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $pp = $null; try { $pp = $_.Path } catch { }; $pp -and [string]::Equals([string]$pp, $o.Target, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0
+                    if ($alive) { $o.Seen = $true }
+                    if (($o.Seen -and (-not $alive)) -or ($o.Ticks -ge 16)) {
+                        $script:RpOpenTimer.Stop(); $script:RpOpen = $null
+                        if ($alive) { Show-Notice -Kind ok -Text ($script:T.rpOpenOk -f $o.Name) } else { Show-Notice -Kind warn -Text ($script:T.rpOpenClosed -f $o.Name) }
+                        Write-Log ('App Repair: try to open ' + $o.Target + ' -> ' + $(if ($alive) { 'running' } else { 'not running' }))
+                    }
+                })
+        }
+        $script:RpOpenTimer.Start()
+    } catch { Show-Notice -Kind err -Text $_.Exception.Message }
+}
+
+# the diagnostic report: next to the settings (never on the desktop); the notice opens its folder
+function Save-RepairReport {
+    $rp = $script:Rp; if (-not $rp) { return }
+    try {
+        $sb = New-Object System.Text.StringBuilder
+        [void]$sb.AppendLine('MeshalBox App Repair report - ' + [string]$script:AppVersion)
+        [void]$sb.AppendLine('Created: ' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss') + ' - Windows ' + [Environment]::OSVersion.Version.ToString())
+        [void]$sb.AppendLine('File: ' + $rp.File)
+        if ($rp.Target -ne $rp.File) { [void]$sb.AppendLine('Opens: ' + $rp.Target) }
+        [void]$sb.AppendLine('Kind: ' + $rp.Kind)
+        [void]$sb.AppendLine('')
+        foreach ($it in @($rp.Items)) {
+            $st = $(if ($it.Ok) { 'OK     ' } elseif ($rp.Fixed.ContainsKey([string]$it.Id)) { 'FIXED  ' } else { 'PROBLEM' })
+            $dt = @(); foreach ($k in @($it.Data.Keys)) { $v = $it.Data[$k]; if ($v -is [array]) { $v = ($v -join '; ') }; $dt += ($k + '=' + [string]$v) }
+            [void]$sb.AppendLine(('{0}  {1,-7} {2}' -f $st, [string]$it.Id, ($dt -join ' | ')))
+        }
+        $f = Join-Path $script:SettingsDir 'repair-report.txt'
+        [System.IO.File]::WriteAllText($f, $sb.ToString(), (New-Object System.Text.UTF8Encoding($true)))
+        $script:RpReportFile = $f
+        Show-Notice -Kind ok -Text ($script:T.rpReportSaved -f $f) -ActionText $script:T.rpOpenFolder -Action { try { Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('/select,"' + $script:RpReportFile + '"') } catch { } }
+    } catch { Show-Notice -Kind err -Text $_.Exception.Message }
+}
+
+# ---- App details window (the (i) button of a card) ----------------------------------------------------------------------
+# Nothing is fetched until the person clicks (i). WinGet apps: the version comes from MeshalBox's WinGet index (or
+# "winget show"), the publisher / date / license / installer link from the package's own manifest on GitHub (YAML, the
+# same in every display language); the size from the installer's server (a HEAD request: nothing is downloaded).
+# Official downloads: the size from their server. Store apps and web tools: what MeshalBox already knows.
+$script:AppInfoWorker = {
+    param($sync, $kind, $id, $ver, $url, $wingetPath)
+    $ErrorActionPreference = 'Stop'
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+    $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+    function Get-Text([string]$u) {
+        $wc = New-Object System.Net.WebClient; $wc.Headers.Add('User-Agent', $ua); $wc.Encoding = [System.Text.Encoding]::UTF8
+        try { return $wc.DownloadString($u) } finally { $wc.Dispose() }
+    }
+    function Get-Size([string]$u) {
+        # HEAD first; servers that do not answer HEAD with a length get a 1-byte range request (Content-Range: bytes 0-0/<total>)
+        foreach ($mode in @('head', 'range')) {
+            $resp = $null
+            try {
+                $rq = [Net.HttpWebRequest]::Create($u); $rq.UserAgent = $ua; $rq.Timeout = 12000; $rq.AllowAutoRedirect = $true
+                if ($mode -eq 'head') { $rq.Method = 'HEAD' } else { $rq.AddRange(0, 0) }
+                $resp = $rq.GetResponse()
+                if ($mode -eq 'range') { $cr = [string]$resp.Headers['Content-Range']; if ($cr -match '/(\d+)\s*$') { return [long]$Matches[1] } }
+                elseif ($resp.ContentLength -gt 0) { return [long]$resp.ContentLength }
+            } catch { } finally { if ($resp) { try { $resp.Close() } catch { } } }
+        }
+        return [long]-1
+    }
+    function Get-Field([string]$yaml, [string]$name) {
+        $m = [regex]::Match($yaml, '(?m)^\s*-?\s*' + $name + ':\s*(.+?)\s*$')
+        if ($m.Success) { return ($m.Groups[1].Value.Trim().Trim('"').Trim("'")) }
+        return ''
+    }
+    try {
+        if ($kind -eq 'winget') {
+            if (-not $ver) {
+                # not in the index yet: "winget show" (the version is the first "label: 1.2.3" line, in any language)
+                try {
+                    $out = (& $wingetPath show --id $id --exact --source winget --accept-source-agreements --disable-interactivity 2>&1 | Out-String)
+                    foreach ($ln in ($out -split "`r?`n")) { if ($ln -match '^\S[^:]{0,40}:\s*(\d+(\.\d+)+)\s*$') { $ver = $Matches[1]; break } }
+                } catch { }
+            }
+            if ($ver) { $sync.Version = $ver }
+            if ($ver -and ($id -match '^[A-Za-z0-9][\w\-]*(\.[\w\-+]+)+$')) {
+                $parts = $id -split '\.'
+                $base = 'https://raw.githubusercontent.com/microsoft/winget-pkgs/master/manifests/' + $id.Substring(0, 1).ToLowerInvariant() + '/' + ($parts -join '/') + '/' + $ver + '/' + $id
+                $loc = ''
+                try { $loc = Get-Text ($base + '.locale.en-US.yaml') } catch { }
+                if (-not $loc) { try { $loc = Get-Text ($base + '.yaml') } catch { } }
+                if ($loc) {
+                    $sync.Publisher = Get-Field $loc 'Publisher'
+                    $sync.License = Get-Field $loc 'License'
+                }
+                $inst = ''
+                try { $inst = Get-Text ($base + '.installer.yaml') } catch { }
+                if ($inst) {
+                    $d = Get-Field $inst 'ReleaseDate'; if ($d) { $sync.Date = $d }
+                    # the installer for this PC: x64 first, then x86 / neutral (the same order as the direct download)
+                    $pick = ''
+                    foreach ($arch in @('x64', 'x86', 'neutral', 'arm64')) {
+                        $mm = [regex]::Match($inst, '(?ms)Architecture:\s*' + $arch + '\b.*?InstallerUrl:\s*(\S+)')
+                        if ($mm.Success) { $pick = $mm.Groups[1].Value.Trim('"', "'"); break }
+                    }
+                    if (-not $pick) { $pick = Get-Field $inst 'InstallerUrl' }
+                    if ($pick -match '^https://') { $sz = Get-Size $pick; if ($sz -gt 0) { $sync.Size = $sz } }
+                    if (-not $sync.Date) { $d2 = Get-Field $inst 'ReleaseDate'; if ($d2) { $sync.Date = $d2 } }
+                }
+            }
+        }
+        elseif ($kind -eq 'url') {
+            if ($url -match '^https://') { $sz = Get-Size $url; if ($sz -gt 0) { $sync.Size = $sz } }
+        }
+    } catch { $sync.Err = $_.Exception.Message }
+    $sync.Done = $true
+}
+
+$script:InfoDlgXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False"
+        SizeToContent="Height" Width="470" WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal" FontFamily="Segoe UI Variable Text, Segoe UI">
+  <Border x:Name="dRoot" Margin="30,22,30,42" RenderTransformOrigin="0.5,0.5">
+    <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
+    <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.55" BlurRadius="36" ShadowDepth="12" Direction="270"/></Border.Effect>
+   <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="14">
+   <Grid>
+    <Border CornerRadius="13" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+    <Border CornerRadius="13" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+    <StackPanel Margin="24,22,24,18">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Grid Width="44" Height="44">
+          <Border x:Name="aiTile" CornerRadius="11">
+            <TextBlock x:Name="aiInitial" Foreground="White" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <Border x:Name="aiIconBox" CornerRadius="11" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="6" Visibility="Collapsed">
+            <Image x:Name="aiIcon" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+          </Border>
+        </Grid>
+        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+          <TextBlock x:Name="aiName" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="aiCat" Margin="0,2,0,0" FontSize="12.5" Foreground="{DynamicResource TextMuted}"/>
+        </StackPanel>
+      </Grid>
+      <Grid x:Name="aiRows" Margin="0,16,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      </Grid>
+      <StackPanel x:Name="aiButtons" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0"/>
+    </StackPanel>
+   </Grid>
+   </Border>
+  </Border>
+</Window>
+'@
+
+function Format-AiSize([long]$b) {
+    if ($b -ge 1GB) { return ('{0:N1} GB' -f ($b / 1GB)) }
+    if ($b -ge 1MB) { return ('{0:N1} MB' -f ($b / 1MB)) }
+    if ($b -ge 1KB) { return ('{0:N0} KB' -f ($b / 1KB)) }
+    return ([string]$b + ' B')
+}
+
+function Show-AppInfo {
+    param($a)
+    if (-not ($a -is [MeshalApp])) { return }
+    $t = $script:T
+    $d = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$script:InfoDlgXaml)))
+    foreach ($k in @($window.Resources.Keys)) { $d.Resources[$k] = $window.Resources[$k] }
+    $d.Owner = $window; $d.FlowDirection = $window.FlowDirection
+    $d.Title = [string]$a.DisplayName
+    [System.Windows.Automation.AutomationProperties]::SetName($d, $d.Title)
+    $d.FindName('aiName').Text = [string]$a.DisplayName
+    $d.FindName('aiCat').Text = [string]$a.CategoryName
+    $d.FindName('aiInitial').Text = [string]$a.Initial
+    try { $d.FindName('aiTile').Background = (New-Object System.Windows.Media.BrushConverter).ConvertFromString([string]$a.Color) } catch { }
+    if ($a.HasIcon -and $a.Icon) { $ib = $d.FindName('aiIconBox'); $ib.Visibility = 'Visible'; try { if ($a.TileBg) { $ib.Background = (New-Object System.Windows.Media.BrushConverter).ConvertFromString([string]$a.TileBg) } } catch { }; $d.FindName('aiIcon').Source = $a.Icon }
+
+    # what kind of app, and what is fetched for it
+    $src = [string]$a.Source
+    $kind = 'none'; $ver = ''; $url = ''
+    $host0 = ''; try { if ($a.Url) { $host0 = ([uri][string]$a.Url).Host } } catch { }
+    if ($src -eq 'msstore') { $srcText = [string]$t.aiSrcStore }
+    elseif (($src -eq 'webtool') -or ($src -eq 'web')) { $srcText = ($t.aiSrcWeb -f $host0) }
+    elseif (($src -eq 'vendor') -or ($src -eq 'direct') -or (($src -eq 'discovered') -and $a.Url)) {
+        $kind = 'url'; $url = [string]$a.Url; $srcText = ($t.aiSrcSite -f $host0)
+        try { $fv = [regex]::Match([uri]::UnescapeDataString(([string]$url -replace '^.*/', '')), '(?i)v?(\d+(\.\d+){1,3})'); if ($fv.Success) { $ver = $fv.Groups[1].Value } } catch { }
+    }
+    else {
+        $kind = 'winget'; $srcText = ($t.aiSrcWinget -f [string]$a.Id)
+        if ($a.WgVersion) { $ver = [string]$a.WgVersion }
+        elseif ($script:WgIds) { for ($i = 0; $i -lt $script:WgIds.Length; $i++) { if ([string]::Equals($script:WgIds[$i], [string]$a.Id, [StringComparison]::OrdinalIgnoreCase)) { $ver = [string]$script:WgVers[$i]; break } } }
+    }
+
+    # the rows: label + value (values fill in as the answers arrive)
+    $rowsG = $d.FindName('aiRows'); $vals = @{}
+    $defs = @(@('ver', $t.aiVersion), @('size', $t.aiSize), @('pub', $t.aiPublisher), @('src', $t.aiSource), @('date', $t.aiDate), @('lic', $t.aiLicense))
+    if ($kind -ne 'winget') { $defs = @($defs | Where-Object { @('pub', 'date', 'lic') -notcontains $_[0] }) }
+    if ($kind -eq 'none') { $defs = @($defs | Where-Object { $_[0] -eq 'src' }) }
+    $r = 0
+    foreach ($df in $defs) {
+        [void]$rowsG.RowDefinitions.Add((New-Object System.Windows.Controls.RowDefinition))
+        if ($r -gt 0) {
+            $ln = New-Object System.Windows.Controls.Border; $ln.Height = 1; $ln.VerticalAlignment = 'Top'
+            $ln.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'Edge'); $ln.Opacity = 0.6
+            [System.Windows.Controls.Grid]::SetRow($ln, $r); [System.Windows.Controls.Grid]::SetColumnSpan($ln, 2); [void]$rowsG.Children.Add($ln)
+        }
+        $k = New-Object System.Windows.Controls.TextBlock; $k.Text = [string]$df[1]; $k.FontSize = 13; $k.Margin = (New-Object System.Windows.Thickness(0, 9, 18, 9))
+        $k.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted')
+        [System.Windows.Controls.Grid]::SetRow($k, $r); [void]$rowsG.Children.Add($k)
+        $v = New-Object System.Windows.Controls.TextBlock; $v.FontSize = 13; $v.FontWeight = 'SemiBold'; $v.TextWrapping = 'Wrap'; $v.Margin = (New-Object System.Windows.Thickness(0, 9, 0, 9))
+        $v.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary')
+        $v.TextAlignment = 'Right'; $v.FlowDirection = 'LeftToRight'
+        if ($script:Lang -eq 'ar') { $v.TextAlignment = 'Left' }
+        $v.Text = [string]$t.aiLoading
+        [System.Windows.Controls.Grid]::SetRow($v, $r); [System.Windows.Controls.Grid]::SetColumn($v, 1); [void]$rowsG.Children.Add($v)
+        $vals[[string]$df[0]] = $v
+        $r++
+    }
+    if ($vals.ContainsKey('src')) { $vals['src'].Text = $srcText; if ($script:Lang -eq 'ar') { $vals['src'].FlowDirection = 'RightToLeft'; $vals['src'].TextAlignment = 'Left' } }
+    if ($vals.ContainsKey('ver') -and $ver) { $vals['ver'].Text = $ver }
+
+    $bc = New-Object System.Windows.Controls.Button
+    $bc.Style = [System.Windows.Style]$d.Resources['GlassBtn']; $bc.Content = [string]$t.aiClose
+    $bc.Add_Click({ param($s, $e) [System.Windows.Window]::GetWindow($s).Close() })
+    [void]$d.FindName('aiButtons').Children.Add($bc)
+
+    # the background fetch, and a timer that writes the answers into the rows (the window stays responsive)
+    $job = $null
+    if ($kind -ne 'none') {
+        $sync = [hashtable]::Synchronized(@{ Done = $false; Err = ''; Version = ''; Size = [long]-1; Publisher = ''; Date = ''; License = '' })
+        $rs = Get-WarmRunspace; $ps = [powershell]::Create(); $ps.Runspace = $rs
+        [void]$ps.AddScript($script:AppInfoWorker).AddArgument($sync).AddArgument($kind).AddArgument([string]$a.Id).AddArgument($ver).AddArgument($url).AddArgument([string](Get-WingetPath))
+        $job = @{ Sync = $sync; Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke() }
+    }
+    $script:AppInfoState = @{ Job = $job; Vals = $vals; Kind = $kind; Ver = $ver; Dlg = $d }
+    $tm = New-Object System.Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromMilliseconds(150)
+    $script:AppInfoTimer = $tm
+    $tm.Add_Tick({
+            $st = $script:AppInfoState; if (-not $st) { $script:AppInfoTimer.Stop(); return }
+            $j = $st.Job; if (-not $j) { $script:AppInfoTimer.Stop(); return }
+            $sy = $j.Sync; $vv = $st.Vals; $tt = $script:T
+            if ($vv.ContainsKey('ver') -and $sy.Version) { $vv['ver'].Text = ($tt.aiLatest -f [string]$sy.Version) }
+            if ($vv.ContainsKey('pub') -and $sy.Publisher) { $vv['pub'].Text = [string]$sy.Publisher }
+            if ($vv.ContainsKey('date') -and $sy.Date) { $vv['date'].Text = [string]$sy.Date }
+            if ($vv.ContainsKey('lic') -and $sy.License) { $vv['lic'].Text = [string]$sy.License }
+            if ($vv.ContainsKey('size') -and ([long]$sy.Size -gt 0)) { $vv['size'].Text = (Format-AiSize ([long]$sy.Size)) }
+            if ($sy.Done) {
+                $script:AppInfoTimer.Stop()
+                if ($sy.Err) { Write-DebugLog ('App info: ' + [string]$sy.Err) }
+                foreach ($key in @($vv.Keys)) { if ([string]$vv[$key].Text -eq [string]$tt.aiLoading) { $vv[$key].Text = [string]$tt.aiUnknown } }
+                try { $j.Ps.EndInvoke($j.Handle) } catch { }
+                try { $j.Ps.Dispose(); $j.Rs.Dispose() } catch { }
+                $st.Job = $null
+            }
+        })
+    if ($job) { $tm.Start() }
+    $d.Add_PreviewKeyDown({ param($s, $e) if ($e.Key -eq 'Escape') { $e.Handled = $true; $s.Close() } })
+    $d.Add_Loaded({ param($s, $e) try { Start-PopIn ($s.FindName('dRoot')) } catch { } })
+    $d.Add_Closed({
+            # closed before the answers came: the fetch is left to finish on its own and is then released
+            try { $script:AppInfoTimer.Stop() } catch { }
+            $st = $script:AppInfoState; $script:AppInfoState = $null
+            if ($st -and $st.Job) {
+                $jj = $st.Job
+                try { if ($jj.Handle.IsCompleted) { $jj.Ps.Dispose(); $jj.Rs.Dispose() } else { [void]$script:DDZombies.Add(@{ Handle = $jj.Handle; Ps = $jj.Ps; Rs = $jj.Rs }) } } catch { }
+            }
+        })
+    [void]$d.ShowDialog()
+}
+
 # ---- "Choose your model" for a device that MeshalBox could not recognise at all, and the "Device not listed?" card -------------
 # A keyboard / mouse / headset with no program (not even after the discovery search) keeps a card: clicking it opens a glass
 # window where the person types the model; the picked model's software card is added. A vendors.json model is remembered for
@@ -17168,7 +18266,7 @@ function Finish-Install {
     Update-Selection
     if ($script:CloseAfter) { $script:CloseAfter = $false; $window.Close(); return }
     if (($r.fail -gt 0) -or ($r.net -gt 0)) { $kind = 'err' } else { $kind = 'ok' }
-    $script:FinishMsg = @{ Text = $summary; Kind = $kind }
+    $script:FinishMsg = @{ Text = $summary; Kind = $kind; Repair = (($script:Mode -eq 'install') -and ($r.fail -gt 0)) }
     if ($script:Sync -and $script:Sync.Cancel) {
         # stopped by the user: clear the bar right away
         Set-PbarNow 0
@@ -17843,7 +18941,8 @@ $script:ResetTimer.Add_Tick({
         Set-PbarNow 0                         # bar goes back to 0%
         if ($script:FinishMsg) {
             $m = $script:FinishMsg; $script:FinishMsg = $null
-            if ($m.Kind -eq 'err') { Show-Notice -Kind err -Text $m.Text -ActionText $script:T.showLog -Action { Set-LogVisible $true } }
+            if (($m.Kind -eq 'err') -and $m.Repair -and $script:CatMap.ContainsKey('AppRepair')) { Show-Notice -Kind err -Text $m.Text -ActionText $script:T.rpAnalyseAct -Action { Open-AppRepair } }
+            elseif ($m.Kind -eq 'err') { Show-Notice -Kind err -Text $m.Text -ActionText $script:T.showLog -Action { Set-LogVisible $true } }
             else { Show-Notice -Kind ok -Text $m.Text }
         }
     })
@@ -18228,6 +19327,8 @@ function Set-Zoom([int]$Pct, [switch]$Quiet) {
 $window.FindName('btnZoomOut').Add_Click({ Set-Zoom ($script:ZoomPct - 10) })
 $window.FindName('btnZoomIn').Add_Click({ Set-Zoom ($script:ZoomPct + 10) })
 $window.FindName('btnZoomReset').Add_Click({ Set-Zoom 100 })
+$window.FindName('rpDrop').Add_Click({ try { Select-RepairFile } catch { Write-DebugLog ('App Repair: ' + $_.Exception.Message) } })
+$window.FindName('rpOther').Add_Click({ Reset-RepairView; try { Select-RepairFile } catch { } })
 # the magnifier opens / closes the small menu (a click on the button while it is open closes it: StaysOpen=False already
 # closed it on that same click, so it is not opened again)
 $script:popZoom = $window.FindName('popZoom'); $script:ZoomPopClosedAt = [DateTime]::MinValue
@@ -18312,6 +19413,8 @@ $pbar.Add_ValueChanged({
 $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
     [System.Windows.RoutedEventHandler]{
         param($s, $e)
+        # the (i) button of a card: its details window (the card is not selected)
+        try { if (($e.OriginalSource -is [System.Windows.Controls.Button]) -and ([string]$e.OriginalSource.Tag -eq 'mbinfo')) { $e.Handled = $true; Show-AppInfo $e.OriginalSource.DataContext; return } } catch { Write-DebugLog ('App info: ' + $_.Exception.Message) }
         # a "choose your model" card is never selected: clicking it lists the maker's models
         $dc = $null; try { $dc = $e.OriginalSource.DataContext } catch { }
         if (($dc -is [MeshalApp]) -and ($dc.Source -eq 'makerpick')) { $dc.IsSelected = $false; Update-Selection; Open-MakerPick $dc; return }
