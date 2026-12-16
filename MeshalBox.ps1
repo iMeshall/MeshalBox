@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     MeshalBox - a bilingual (English / العربية) bulk software installer built on winget.
 
@@ -3014,12 +3014,7 @@ Add-BootMark 'settings + paths'
               <!-- hover: the cards' brighter glass and edge (neutral, not the theme colour) -->
               <Border x:Name="tint" CornerRadius="12" Background="{DynamicResource CardGlassHover}" BorderThickness="1" BorderBrush="{DynamicResource HoverBorder}" Opacity="0" IsHitTestVisible="False"/>
               <Grid Margin="10,9,9,9">
-                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" RecognizesAccessKey="False" Margin="0,0,20,0"/>
-                <Border x:Name="chk" Width="16" Height="16" CornerRadius="8" HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Background="{DynamicResource Accent}" Visibility="Collapsed">
-                  <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9" Foreground="{DynamicResource OnAccent}"
-                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
+                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" RecognizesAccessKey="False"/>
               </Grid>
             </Grid>
             <ControlTemplate.Triggers>
@@ -3038,9 +3033,8 @@ Add-BootMark 'settings + paths'
                 <Setter TargetName="tint" Property="BorderBrush" Value="{DynamicResource TextMuted}"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CardChecked}"/></Trigger>
-              <!-- the profile whose selection is still in place: accent frame and tick (wins over hover) -->
+              <!-- a profile whose selection is still in place: accent frame, no tick (several profiles can be chosen together) -->
               <Trigger Property="Tag" Value="on">
-                <Setter TargetName="chk" Property="Visibility" Value="Visible"/>
                 <Setter TargetName="b" Property="Background" Value="{DynamicResource CardChecked}"/>
                 <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                 <Setter TargetName="tint" Property="BorderBrush" Value="{DynamicResource Accent}"/>
@@ -8030,6 +8024,22 @@ $worker = {
             foreach ($pp0 in @(Get-Process -ErrorAction SilentlyContinue)) { [void]$h.Add([int]$pp0.Id) }
             return ,$h
         }
+        # Was this process started by the install that is running (directly or through its helpers)? Its parents are
+        # followed up: every one of them started after the install began, up to MeshalBox itself (winget, the installer...).
+        # A process the person opens (its parent is Explorer, Start or a program that was already running) is never one.
+        function Test-StartedByInstall([int]$ProcId, $before, $ppMap) {
+            $cur = $ProcId
+            for ($d = 0; $d -lt 12; $d++) {
+                if (-not $ppMap.ContainsKey($cur)) { return $false }
+                $par = [int]$ppMap[$cur]
+                if ($par -eq $PID) { return $true }
+                if ($par -le 4) { return $false }
+                if ($before.Contains($par)) { return $false }                 # already running before the install: not the install
+                if (-not $ppMap.ContainsKey($par)) { return $true }           # a new process that already ended (an installer step)
+                $cur = $par
+            }
+            return $false
+        }
         function Add-LaunchWatch($app, $pidsBefore, $exclude = @()) {
             if ((-not $pidsBefore) -or ($app.Cli) -or ([string]$app.Id -like 'CitizenFX.*')) { return }   # FiveM / RedM: their launcher IS the setup
             $keys = @()
@@ -8055,12 +8065,15 @@ $worker = {
             # file that was run, not the installed program (programs run as "Discord.exe", "obs64.exe", never with a version)
             $verRxL = '\d+\.\d+\.\d+'
             $winDir = [string]$env:WINDIR
+            # web browsers: a page the installer opens ("thanks for installing", sign-up...) is closed like after a removal
+            $webRx = '(?i)^(iexplore|msedge|chrome|firefox|opera|launcher|brave|vivaldi|browser|thorium|arc)$'
             $sw0 = [System.Diagnostics.Stopwatch]::StartNew()
             do {
                 $now = Get-Date
+                $ppMap = $null
                 foreach ($w in @($launchWatch)) {
                     if ($now -gt $w.Until) { $launchWatch.Remove($w); continue }
-                    $hit = @()
+                    $hit = @(); $webHit = @()
                     foreach ($pr in @(Get-Process -ErrorAction SilentlyContinue)) {
                         if ($w.Before.Contains([int]$pr.Id) -or ($pr.Id -eq $PID)) { continue }
                         try { if ($pr.SessionId -eq 0) { continue } } catch { }
@@ -8077,7 +8090,22 @@ $worker = {
                         }
                         $own = (Test-InDirs $pth $w.Dirs)
                         if (-not $own) { $np = Get-Norm $pth; foreach ($k in $w.Keys) { if ($np.Contains($k)) { $own = $true; break } } }
-                        if ($own) { $hit += $pr }
+                        if ($own) { $hit += $pr; continue }
+                        if ($pr.ProcessName -match $webRx) {
+                            if (($pr.ProcessName -match '(?i)^(launcher|browser)$') -and ($pth -notmatch '(?i)opera|yandex')) { continue }
+                            $hwW = [IntPtr]::Zero; try { $hwW = $pr.MainWindowHandle } catch { }
+                            if ($hwW -eq [IntPtr]::Zero) { continue }
+                            if ($sync.UserWebAt -and (((Get-Date) - $sync.UserWebAt).TotalSeconds -lt 20)) { continue }   # the person opened a page from MeshalBox
+                            if ($null -eq $ppMap) {
+                                $ppMap = @{}
+                                try { foreach ($cp in @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId -ErrorAction Stop)) { $ppMap[[int]$cp.ProcessId] = [int]$cp.ParentProcessId } } catch { }
+                            }
+                            if (Test-StartedByInstall ([int]$pr.Id) $w.Before $ppMap) { $webHit += $pr }
+                        }
+                    }
+                    if ($webHit.Count -gt 0) {
+                        foreach ($pr in $webHit) { try { Stop-Tree $pr.Id } catch { try { Stop-Process -Id $pr.Id -Force -ErrorAction SilentlyContinue } catch { } } }
+                        if (-not $w.WebLogged) { $w.WebLogged = $true; $sync.Queue.Enqueue("log|$($w.Id)|Closed the web page $($w.Name)'s installer opened ($((@($webHit | ForEach-Object { [string]$_.ProcessName + '.exe' }) | Select-Object -Unique) -join ', ')) - MeshalBox never opens websites.") }
                     }
                     if ($hit.Count -gt 0 -and $Live) {
                         # the program's window appeared while it was being installed: closed right away (with its other processes)
@@ -15986,8 +16014,8 @@ function Build-ProfileMenu {
     }
 }
 
-# The profile whose selection is still in place gets a tick (and an accent frame) in the menu:
-# every program it selected is still selected. Undo, clearing the selection or installing them removes the tick.
+# A profile whose selection is still in place gets an accent frame in the menu (no tick: several profiles can be chosen
+# together): every program it selected is still selected. Undo, clearing the selection or installing them removes the frame.
 $script:ProfileSel = @{}
 function Update-ProfileMarks {
     foreach ($b in $script:profList.Children) {
@@ -16267,7 +16295,7 @@ $btnAbout.Add_Click({
         $r = Show-Dialog -Title $script:T.title -Message ($script:T.aboutVersion -f $script:AppVersion) -Notes $script:T.aboutDesc -Buttons @(
             @{ Id = 'close'; Text = $script:T.btnClose; Cancel = $true; Focus = $true },
             @{ Id = 'web'; Text = $script:T.aboutOpen; Kind = 'primary' })
-        if ($r -eq 'web') { try { Start-Process ('https://github.com/{0}' -f $script:UpdateRepo) } catch { } }
+        if ($r -eq 'web') { try { if ($script:Sync) { $script:Sync.UserWebAt = Get-Date } } catch { }; try { Start-Process ('https://github.com/{0}' -f $script:UpdateRepo) } catch { } }
     })
 $btnInstall.Add_Click({ Start-Install })
 $btnUninstall.Add_Click({ Start-Uninstall })
