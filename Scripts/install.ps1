@@ -383,13 +383,27 @@ try {
 param($z, $w)
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 # (the ZIP itself sits in this folder, so the folder is not emptied first)
-$done = $false
+# three ways, one after another; if all fail, the message names the reason of each (not "check your internet")
+$why = @()
 try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory($z, $w)
-    $done = $true
-} catch { }
-if (-not $done) { Expand-Archive -LiteralPath $z -DestinationPath $w -Force }
+    return
+} catch { $why += ('.NET: ' + $_.Exception.Message) }
+try { Expand-Archive -LiteralPath $z -DestinationPath $w -Force; return } catch { $why += ('Expand-Archive: ' + $_.Exception.Message) }
+try {
+    # Windows' own ZIP folder support (Explorer), no PowerShell module needed. 0x14 = no dialogs, overwrite
+    $sh = New-Object -ComObject Shell.Application
+    $src = $sh.NameSpace([string]$z); $dst = $sh.NameSpace([string]$w)
+    if (($null -eq $src) -or ($null -eq $dst)) { throw 'the ZIP could not be opened' }
+    $dst.CopyHere($src.Items(), 0x14)
+    $t = [Diagnostics.Stopwatch]::StartNew()
+    while ((-not (Get-ChildItem -LiteralPath $w -Recurse -File -Filter 'MeshalBox.ps1' -ErrorAction SilentlyContinue)) -and ($t.Elapsed.TotalSeconds -lt 60)) { Start-Sleep -Milliseconds 300 }
+    Start-Sleep -Milliseconds 800
+    if (Get-ChildItem -LiteralPath $w -Recurse -File -Filter 'MeshalBox.ps1' -ErrorAction SilentlyContinue) { return }
+    throw 'nothing was unpacked'
+} catch { $why += ('Shell: ' + $_.Exception.Message) }
+throw ('Could not unpack the download. ' + ($why -join ' | '))
 '@
         $null = Invoke-MbBusy $unzipCode @($zip, $work) 37
 
@@ -448,8 +462,9 @@ if (-not $done) { Expand-Archive -LiteralPath $z -DestinationPath $w -Force }
         else {
             Set-MbStep 'download' 'fail' 'failed'; Show-MbFrame
             Write-Host ''
-            Write-MbLine ('Could not download MeshalBox: ' + $_.Exception.Message) @(248, 113, 113) 'Red'
-            Write-MbLine 'Check your internet connection and try again.' @(248, 113, 113) 'Red'
+            $em = [string]$_.Exception.Message
+            Write-MbLine ('Could not download MeshalBox: ' + $em) @(248, 113, 113) 'Red'
+            if ($em -notmatch 'unpack') { Write-MbLine 'Check your internet connection and try again.' @(248, 113, 113) 'Red' }
             return
         }
     }
