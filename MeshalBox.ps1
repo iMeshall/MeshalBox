@@ -2562,9 +2562,20 @@ $Strings = @{
         aiSrcSite     = 'Official site ({0})'
         aiSrcWeb      = 'Web tool ({0}) - nothing is downloaded'
         aiLatest      = '{0} (latest)'
-        rpIntro       = 'A program that does not work as it should? Add it here: MeshalBox analyses it and tells you the cause and the fix.'
+        rpBadge       = 'Safe check - changes nothing'
+        rpHeroTitle   = 'A program that does not work as it should?'
+        rpHeroSub     = 'Add it here: MeshalBox finds the cause and suggests the right fix.'
+        rpS1t         = 'Add the program'
+        rpS1d         = 'Its desktop shortcut, its file, or its setup file'
+        rpS2t         = 'We analyse it'
+        rpS2d         = 'Every known cause is checked in seconds'
+        rpS3t         = 'Fix it in one click'
+        rpS3d         = 'Each problem is explained, and fixed only with your OK'
+        rpTrust1      = 'Read only'
+        rpTrust2      = 'Fixes only with your OK'
+        rpHint        = 'or drop it anywhere on the window'
         rpDrop        = 'Drop the program here'
-        rpDropSub     = 'Its desktop shortcut, the program file, or the setup file'
+        rpDropSub     = 'Shortcut  ·  Program  ·  Setup file'
         rpKindLnk     = 'Shortcut .lnk'
         rpKindExe     = 'Program .exe'
         rpKindSetup   = 'Setup .msi / .exe'
@@ -2985,9 +2996,20 @@ $Strings = @{
         aiSrcSite     = 'الموقع الرسمي ({0})'
         aiSrcWeb      = 'أداة ويب ({0}) - لا يُحمَّل شيء'
         aiLatest      = '{0} (الأحدث)'
-        rpIntro       = 'برنامج لا يعمل كما يجب؟ أرفقه هنا، ويحلّله MeshalBox ويخبرك بالسبب وطريقة إصلاحه.'
+        rpBadge       = 'فحص آمن - لا يغيّر شيئاً'
+        rpHeroTitle   = 'برنامج لا يعمل كما يجب؟'
+        rpHeroSub     = 'أرفقه هنا، ويحدد MeshalBox السبب ويقترح الإصلاح المناسب.'
+        rpS1t         = 'أرفق البرنامج'
+        rpS1d         = 'اختصاره من سطح المكتب، أو ملفه، أو ملف التثبيت'
+        rpS2t         = 'نحلّله'
+        rpS2d         = 'نفحص كل الأسباب المعروفة خلال ثوانٍ'
+        rpS3t         = 'أصلحه بضغطة'
+        rpS3d         = 'نشرح كل مشكلة، ولا نصلح إلا بموافقتك'
+        rpTrust1      = 'قراءة فقط'
+        rpTrust2      = 'الإصلاح بموافقتك'
+        rpHint        = 'أو اسحبه فوق أي مكان في النافذة'
         rpDrop        = 'اسحب البرنامج هنا'
-        rpDropSub     = 'اختصار البرنامج من سطح المكتب، أو ملف البرنامج، أو ملف التثبيت'
+        rpDropSub     = 'اختصار  ·  برنامج  ·  ملف تثبيت'
         rpKindLnk     = 'اختصار .lnk'
         rpKindExe     = 'برنامج .exe'
         rpKindSetup   = 'ملف تثبيت .msi / .exe'
@@ -3384,7 +3406,7 @@ Add-BootMark 'translations'
 #    { "id": "Publisher.App", "en": "Name", "ar": "الاسم", "category": "Utilities", "domain": "site.com" }
 #    (add  "source": "msstore"  for Store apps).  Find ids with:  winget search <name>
 # ----------------------------------------------------------------------------
-$CategoryOrder = @('All', 'Selected', 'Installed', 'Peripherals', 'MyPeripherals', 'AppRepair', 'Browsers', 'Gaming', 'Emulators', 'Communication', 'Media', 'Development',
+$CategoryOrder = @('All', 'Selected', 'Installed', 'AppRepair', 'Peripherals', 'MyPeripherals', 'Browsers', 'Gaming', 'Emulators', 'Communication', 'Media', 'Development',
                    'Utilities', 'Benchmark', 'Security', 'Productivity', 'Design', 'Cloud', 'Runtimes',
                    'Microsoft', 'Selfhosted', 'Store')
 # Side list icons: line drawings on a 24 x 24 grid, drawn with a 2 px stroke (Tabler Icons, MIT License, (c) Pawel Kuna)
@@ -4380,10 +4402,6 @@ Add-BootMark 'settings + paths'
               <DataTrigger Binding="{Binding Key}" Value="Peripherals">
                 <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
                 <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpDevices}"/>
-              </DataTrigger>
-              <DataTrigger Binding="{Binding Key}" Value="MyPeripherals">
-                <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="grpText" Property="Text" Value="{DynamicResource GrpTools}"/>
               </DataTrigger>
               <DataTrigger Binding="{Binding Key}" Value="Browsers">
                 <Setter TargetName="grp" Property="Visibility" Value="Visible"/>
@@ -5452,75 +5470,156 @@ Add-BootMark 'settings + paths'
         <ScrollViewer x:Name="repairPanel" Grid.Row="1" Grid.RowSpan="2" Margin="6,0,8,0" Visibility="Collapsed"
                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel MaxWidth="900" Margin="0,0,10,24">
-            <TextBlock x:Name="rpIntro" FontSize="13" Foreground="{DynamicResource TextSec2}" TextWrapping="Wrap" Margin="0,0,0,14"/>
-            <!-- the drop zone (also a button: a click opens the file picker) -->
-            <Button x:Name="rpDrop" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRingBtn}" Height="250">
-              <Button.Template>
-                <ControlTemplate TargetType="Button">
-                  <Grid>
-                    <Border x:Name="bg" CornerRadius="16" Background="{DynamicResource CardBg}"/>
-                    <Border CornerRadius="16" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
-                    <Border x:Name="hv" CornerRadius="16" Background="{DynamicResource CatHover}" Opacity="0" IsHitTestVisible="False"/>
-                    <Rectangle x:Name="dash" RadiusX="16" RadiusY="16" Stroke="{DynamicResource Edge}" StrokeThickness="1.6" StrokeDashArray="5 4" IsHitTestVisible="False"/>
-                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  </Grid>
-                  <ControlTemplate.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="dash" Property="Stroke" Value="{DynamicResource Accent}"/>
-                      <Setter TargetName="hv" Property="Opacity" Value="1"/>
-                    </Trigger>
-                  </ControlTemplate.Triggers>
-                </ControlTemplate>
-              </Button.Template>
-              <StackPanel HorizontalAlignment="Center">
-                <Viewbox Width="40" Height="40" HorizontalAlignment="Center">
-                  <Canvas Width="24" Height="24">
-                    <Path Stroke="{DynamicResource Accent}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                          Data="M14 3v4a1 1 0 0 0 1 1h4 M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2 M12 11v6 M9.5 13.5l2.5 -2.5l2.5 2.5"/>
-                  </Canvas>
-                </Viewbox>
-                <TextBlock x:Name="rpDropTitle" Margin="0,12,0,0" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
-                <TextBlock x:Name="rpDropSub" Margin="0,5,0,0" FontSize="12.5" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center"/>
-                <StackPanel x:Name="rpKinds" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0"/>
-                <Border Margin="0,16,0,0" HorizontalAlignment="Center" CornerRadius="9" Padding="16,7" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource CardBg}">
-                  <TextBlock x:Name="rpPickText" FontSize="12.5" Foreground="{DynamicResource TextPrimary}"/>
-                </Border>
-              </StackPanel>
-            </Button>
-            <!-- the program being analysed -->
-            <Grid x:Name="rpTarget" Visibility="Collapsed" Margin="0,0,0,12">
-              <Border CornerRadius="13" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
-              <Border Margin="1" CornerRadius="12" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
-              <Border Margin="1" CornerRadius="12" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
-              <Grid Margin="14,11">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BadgeBg2}">
-                  <Grid>
-                    <TextBlock Text="&#xE8A5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    <Image x:Name="rpIcon" Width="30" Height="30" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
-                  </Grid>
-                </Border>
-                <StackPanel Grid.Column="1" Margin="12,0,10,0" VerticalAlignment="Center">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock x:Name="rpName" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" MaxWidth="460"/>
-                    <Border Margin="10,0,0,0" CornerRadius="9" Padding="8,2" Background="{DynamicResource BadgeBg2}" VerticalAlignment="Center">
-                      <TextBlock x:Name="rpType" FontSize="11.5" Foreground="{DynamicResource TextSec2}"/>
-                    </Border>
+            <!-- v2: on one side what happens (badge, three steps that light up as the work goes on, two promises); on the other
+                 the drop zone (moving dashed edge, pulsing rings, three file cards that fan out under the mouse). The analysis runs
+                 inside the same zone; the results come below. -->
+            <Grid x:Name="rpHero" Margin="0,0,0,14">
+              <Border CornerRadius="20" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
+              <Border Margin="1" CornerRadius="19" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border Margin="1" CornerRadius="19" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <Grid Margin="22,20,20,20">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1*"/><ColumnDefinition Width="20"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                  <Border HorizontalAlignment="Left" CornerRadius="11" Padding="9,3,11,3" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource BadgeBg2}">
+                    <StackPanel Orientation="Horizontal"><Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06 M15 19l2 2l4 -4"/></Canvas></Viewbox><TextBlock Text="{DynamicResource RpBadge}" Margin="6,0,0,0" FontSize="11.5" Foreground="{DynamicResource TextSec2}" VerticalAlignment="Center"/></StackPanel>
+                  </Border>
+                  <TextBlock Text="{DynamicResource RpHeroTitle}" Margin="0,12,0,0" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{DynamicResource RpHeroSub}" Margin="0,4,0,0" FontSize="12.5" LineHeight="19" Foreground="{DynamicResource TextSec2}" TextWrapping="Wrap"/>
+                  <StackPanel Margin="0,18,0,0">
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <Border x:Name="rpN1" Width="34" Height="34" CornerRadius="10" BorderThickness="1" VerticalAlignment="Top"><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path x:Name="rpP1" Stroke="{DynamicResource TextMuted}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M14 3v4a1 1 0 0 0 1 1h4 M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2 M12 11l0 6 M9 14l6 0"/></Canvas></Viewbox></Border>
+                      <StackPanel Grid.Column="1" Margin="12,1,0,0">
+                        <TextBlock x:Name="rpT1" Text="{DynamicResource RpS1t}" FontSize="13.5" FontWeight="SemiBold"/>
+                        <TextBlock Text="{DynamicResource RpS1d}" Margin="0,2,0,0" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                      </StackPanel>
+                    </Grid>
+                    <Border x:Name="rpC1" Width="2" Height="16" CornerRadius="1" HorizontalAlignment="Left" Margin="16,3,0,3"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <Border x:Name="rpN2" Width="34" Height="34" CornerRadius="10" BorderThickness="1" VerticalAlignment="Top"><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path x:Name="rpP2" Stroke="{DynamicResource TextMuted}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M4 7v-1a2 2 0 0 1 2 -2h2 M4 17v1a2 2 0 0 0 2 2h2 M16 4h2a2 2 0 0 1 2 2v1 M16 20h2a2 2 0 0 0 2 -2v-1 M5 12l14 0"/></Canvas></Viewbox></Border>
+                      <StackPanel Grid.Column="1" Margin="12,1,0,0">
+                        <TextBlock x:Name="rpT2" Text="{DynamicResource RpS2t}" FontSize="13.5" FontWeight="SemiBold"/>
+                        <TextBlock Text="{DynamicResource RpS2d}" Margin="0,2,0,0" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                      </StackPanel>
+                    </Grid>
+                    <Border x:Name="rpC2" Width="2" Height="16" CornerRadius="1" HorizontalAlignment="Left" Margin="16,3,0,3"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <Border x:Name="rpN3" Width="34" Height="34" CornerRadius="10" BorderThickness="1" VerticalAlignment="Top"><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path x:Name="rpP3" Stroke="{DynamicResource TextMuted}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5"/></Canvas></Viewbox></Border>
+                      <StackPanel Grid.Column="1" Margin="12,1,0,0">
+                        <TextBlock x:Name="rpT3" Text="{DynamicResource RpS3t}" FontSize="13.5" FontWeight="SemiBold"/>
+                        <TextBlock Text="{DynamicResource RpS3d}" Margin="0,2,0,0" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                      </StackPanel>
+                    </Grid>
                   </StackPanel>
-                  <TextBlock x:Name="rpPath" Margin="0,3,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis" FlowDirection="LeftToRight" TextAlignment="Left"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                    <Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/></Canvas></Viewbox><TextBlock Text="{DynamicResource RpTrust1}" Margin="5,0,16,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                    <Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M5 12l5 5l10 -10"/></Canvas></Viewbox><TextBlock Text="{DynamicResource RpTrust2}" Margin="5,0,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                  </StackPanel>
                 </StackPanel>
-                <Button x:Name="rpOther" Grid.Column="2" Style="{StaticResource GlassBtn}" VerticalAlignment="Center"/>
+                <!-- the drop zone (a click opens the file picker while nothing is being analysed) -->
+                <Button x:Name="rpDrop" Grid.Column="2" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRingBtn}" MinHeight="300">
+                  <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                      <Grid>
+                        <Border CornerRadius="17" Background="{DynamicResource BadgeBg2}"/>
+                        <Border x:Name="hv" CornerRadius="17" Background="{DynamicResource CatHover}" Opacity="0" IsHitTestVisible="False"/>
+                        <Rectangle x:Name="ants" RadiusX="17" RadiusY="17" Stroke="{DynamicResource Edge}" StrokeThickness="1.6" StrokeDashArray="5 4.5" IsHitTestVisible="False">
+                          <Rectangle.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="30">
+                            <DoubleAnimation Storyboard.TargetProperty="StrokeDashOffset" From="0" To="-19" Duration="0:0:1.4"/>
+                          </Storyboard></BeginStoryboard></EventTrigger></Rectangle.Triggers>
+                        </Rectangle>
+                        <StackPanel x:Name="idle" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <Grid Width="170" Height="104" HorizontalAlignment="Center">
+                            <Ellipse Width="92" Height="92" Stroke="{DynamicResource Accent}" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,10" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                              <Ellipse.RenderTransform><ScaleTransform ScaleX="0.7" ScaleY="0.7"/></Ellipse.RenderTransform>
+                              <Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" BeginTime="0:0:0" Timeline.DesiredFrameRate="30">
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.75" To="0" Duration="0:0:2.6"/>
+                              </Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+                            </Ellipse>
+                            <Ellipse Width="92" Height="92" Stroke="{DynamicResource Accent}" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,10" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                              <Ellipse.RenderTransform><ScaleTransform ScaleX="0.7" ScaleY="0.7"/></Ellipse.RenderTransform>
+                              <Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" BeginTime="0:0:1.3" Timeline.DesiredFrameRate="30">
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.75" To="0" Duration="0:0:2.6"/>
+                              </Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+                            </Ellipse>
+                            <Border x:Name="f1" Width="60" Height="76" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource CardBg}" HorizontalAlignment="Center" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                              <Border.RenderTransform><TransformGroup><RotateTransform Angle="-10"/><TranslateTransform X="-26"/></TransformGroup></Border.RenderTransform>
+                              <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.35" BlurRadius="14" ShadowDepth="5" Direction="270"/></Border.Effect>
+                              <Grid><Border CornerRadius="11" Background="{DynamicResource CardGlass}"/>
+                              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Viewbox Width="22" Height="22"><Canvas Width="24" Height="24"><Path Stroke="#7CB4FF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M9 15l6 -6 M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464 M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></Canvas></Viewbox>
+                                <TextBlock Text=".lnk" Margin="0,5,0,0" FontSize="10.5" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center" FlowDirection="LeftToRight"/>
+                              </StackPanel></Grid>
+                            </Border>
+                            <Border x:Name="f3" Width="60" Height="76" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource CardBg}" HorizontalAlignment="Center" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                              <Border.RenderTransform><TransformGroup><RotateTransform Angle="10"/><TranslateTransform X="26"/></TransformGroup></Border.RenderTransform>
+                              <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.35" BlurRadius="14" ShadowDepth="5" Direction="270"/></Border.Effect>
+                              <Grid><Border CornerRadius="11" Background="{DynamicResource CardGlass}"/>
+                              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Viewbox Width="22" Height="22"><Canvas Width="24" Height="24"><Path Stroke="#7FD4A6" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5 M12 12l8 -4.5 M12 12l0 9 M12 12l-8 -4.5 M16 5.25l-8 4.5"/></Canvas></Viewbox>
+                                <TextBlock Text=".msi" Margin="0,5,0,0" FontSize="10.5" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center" FlowDirection="LeftToRight"/>
+                              </StackPanel></Grid>
+                            </Border>
+                            <Border x:Name="f2" Panel.ZIndex="2" Width="60" Height="76" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Accent}" Background="{DynamicResource CardBg}" HorizontalAlignment="Center" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                              <Border.RenderTransform><TransformGroup><RotateTransform Angle="0"/><TranslateTransform X="0"/></TransformGroup></Border.RenderTransform>
+                              <Border.Effect><DropShadowEffect Color="#000000" Opacity="0.35" BlurRadius="14" ShadowDepth="5" Direction="270"/></Border.Effect>
+                              <Grid><Border CornerRadius="11" Background="{DynamicResource CardGlass}"/>
+                              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Viewbox Width="22" Height="22"><Canvas Width="24" Height="24"><Path Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -10 M6 8h.01 M9 8h.01"/></Canvas></Viewbox>
+                                <TextBlock Text=".exe" Margin="0,5,0,0" FontSize="10.5" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center" FlowDirection="LeftToRight"/>
+                              </StackPanel></Grid>
+                            </Border>
+                          </Grid>
+                          <TextBlock Text="{DynamicResource RpDropTitle}" Margin="0,16,0,0" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+                          <TextBlock Text="{DynamicResource RpDropSub}" Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center"/>
+                          <Border Margin="0,14,0,0" HorizontalAlignment="Center" CornerRadius="10" Padding="16,7" Background="{DynamicResource Accent}">
+                            <StackPanel Orientation="Horizontal">
+                              <Viewbox Width="14" Height="14"><Canvas Width="24" Height="24"><Path Stroke="{DynamicResource OnAccent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2"/></Canvas></Viewbox>
+                              <TextBlock Text="{DynamicResource RpPick}" Margin="7,0,0,0" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/>
+                            </StackPanel>
+                          </Border>
+                          <TextBlock Text="{DynamicResource RpHint}" Margin="0,9,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                      </Grid>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="ants" Property="Stroke" Value="{DynamicResource Accent}"/>
+                          <Setter TargetName="hv" Property="Opacity" Value="1"/>
+                          <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="f1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" To="-16" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" To="-46" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="4" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" To="16" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" To="46" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="4" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="-8" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                          <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="f1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" To="-10" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" To="-26" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" To="10" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" To="26" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                        </Trigger>
+                        <!-- analysing / done: the program is shown in the zone instead of the drop picture -->
+                        <Trigger Property="Tag" Value="busy">
+                          <Setter TargetName="idle" Property="Visibility" Value="Collapsed"/>
+                          <Setter TargetName="hv" Property="Opacity" Value="0"/>
+                          <Setter Property="Cursor" Value="Arrow"/>
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Button.Template>
+                  <StackPanel x:Name="rpBusy" Visibility="Collapsed" HorizontalAlignment="Center" Width="300">
+                    <Border Width="60" Height="60" CornerRadius="16" HorizontalAlignment="Center" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
+                      <Grid>
+                        <TextBlock Text="&#xE8A5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="22" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Image x:Name="rpIcon" Width="38" Height="38" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                      </Grid>
+                    </Border>
+                    <TextBlock x:Name="rpName" Margin="0,10,0,0" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="rpType" Margin="0,2,0,0" FontSize="11.5" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="rpPath" Margin="0,3,0,0" FontSize="11" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" FlowDirection="LeftToRight"/>
+                    <ProgressBar x:Name="rpBar" Style="{StaticResource Prog}" Height="6" Margin="0,14,0,8" Minimum="0" Maximum="100" Value="0"/>
+                    <TextBlock x:Name="rpNow" FontSize="12" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <Button x:Name="rpOther" Style="{StaticResource GlassBtn}" Margin="0,14,0,0" HorizontalAlignment="Center" Visibility="Collapsed"/>
+                  </StackPanel>
+                </Button>
               </Grid>
-            </Grid>
-            <!-- progress while analysing -->
-            <Grid x:Name="rpScan" Visibility="Collapsed" Margin="0,0,0,12">
-              <Border CornerRadius="13" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
-              <Border Margin="1" CornerRadius="12" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
-              <StackPanel Margin="18,18">
-                <TextBlock x:Name="rpScanTitle" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
-                <ProgressBar x:Name="rpBar" Style="{StaticResource Prog}" Height="5" Margin="0,12,0,8" Minimum="0" Maximum="100" Value="0"/>
-                <TextBlock x:Name="rpNow" FontSize="12" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
-              </StackPanel>
             </Grid>
             <!-- the results (built by Show-RepairResults) -->
             <StackPanel x:Name="rpResults" Visibility="Collapsed"/>
@@ -15212,18 +15311,30 @@ $script:Rp = $null
 function Set-RepairTexts {
     $t = $script:T
     try {
-        $window.FindName('rpIntro').Text = [string]$t.rpIntro
-        $window.FindName('rpDropTitle').Text = [string]$t.rpDrop
-        $window.FindName('rpDropSub').Text = [string]$t.rpDropSub
-        $window.FindName('rpPickText').Text = [string]$t.rpPick
+        foreach ($pr in @(@('RpBadge', 'rpBadge'), @('RpHeroTitle', 'rpHeroTitle'), @('RpHeroSub', 'rpHeroSub'), @('RpS1t', 'rpS1t'), @('RpS1d', 'rpS1d'), @('RpS2t', 'rpS2t'), @('RpS2d', 'rpS2d'),
+                          @('RpS3t', 'rpS3t'), @('RpS3d', 'rpS3d'), @('RpTrust1', 'rpTrust1'), @('RpTrust2', 'rpTrust2'), @('RpDropTitle', 'rpDrop'), @('RpDropSub', 'rpDropSub'), @('RpPick', 'rpPick'), @('RpHint', 'rpHint'))) {
+            $window.Resources[$pr[0]] = [string]$t[$pr[1]]
+        }
         $window.FindName('rpOther').Content = [string]$t.rpOther
-        $k = $window.FindName('rpKinds'); $k.Children.Clear()
-        foreach ($kt in @($t.rpKindLnk, $t.rpKindExe, $t.rpKindSetup)) {
-            $b = New-Object System.Windows.Controls.Border; $b.CornerRadius = New-Object System.Windows.CornerRadius(10); $b.Padding = New-Object System.Windows.Thickness(10, 3, 10, 3); $b.Margin = New-Object System.Windows.Thickness(4, 0, 4, 0)
-            $b.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BadgeBg2')
-            $tb = New-Object System.Windows.Controls.TextBlock; $tb.Text = [string]$kt; $tb.FontSize = 11.5
-            $tb.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2')
-            $b.Child = $tb; [void]$k.Children.Add($b)
+        if (-not $script:Rp) { Set-RepairStep 1 }
+    } catch { }
+}
+# the three steps beside the drop zone: done ones turn green, the current one takes the theme colour
+function Set-RepairStep([int]$N) {
+    try {
+        for ($i = 1; $i -le 3; $i++) {
+            $nd = $window.FindName('rpN' + $i); $ic = $window.FindName('rpP' + $i); $tt = $window.FindName('rpT' + $i)
+            if ($i -lt $N) { $bg = 'StOkBg'; $bd = 'StOkBg'; $fg = 'StOkFg'; $tx = 'TextPrimary' }
+            elseif ($i -eq $N) { $bg = 'Accent'; $bd = 'Accent'; $fg = 'OnAccent'; $tx = 'TextPrimary' }
+            else { $bg = 'CardBg'; $bd = 'Edge'; $fg = 'TextMuted'; $tx = 'TextSec2' }
+            $nd.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $bg)
+            $nd.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, $bd)
+            $ic.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, $fg)
+            $tt.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $tx)
+        }
+        for ($k = 1; $k -le 2; $k++) {
+            $c = $window.FindName('rpC' + $k)
+            if ($N -gt $k) { $c.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'Accent') } else { $c.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'Edge') }
         }
     } catch { }
 }
@@ -15249,10 +15360,11 @@ function Open-AppRepair {
     }
 }
 function Reset-RepairView {
-    $window.FindName('rpDrop').Visibility = 'Visible'
-    foreach ($n in 'rpTarget', 'rpScan', 'rpResults') { $window.FindName($n).Visibility = 'Collapsed' }
-    $window.FindName('rpResults').Children.Clear()
+    $d = $window.FindName('rpDrop'); $d.Tag = $null
+    $window.FindName('rpBusy').Visibility = 'Collapsed'; $window.FindName('rpOther').Visibility = 'Collapsed'
+    $window.FindName('rpResults').Children.Clear(); $window.FindName('rpResults').Visibility = 'Collapsed'
     $script:Rp = $null
+    Set-RepairStep 1
 }
 function Select-RepairFile {
     $dlg = New-Object Microsoft.Win32.OpenFileDialog
@@ -15300,18 +15412,17 @@ function Start-RepairAnalysis([string]$File) {
     }
     else { Show-Notice -Kind warn -Text $t.rpBadType; return }
 
-    $window.FindName('rpDrop').Visibility = 'Collapsed'
+    $window.FindName('rpDrop').Tag = 'busy'
+    $window.FindName('rpBusy').Visibility = 'Visible'; $window.FindName('rpOther').Visibility = 'Collapsed'
     $window.FindName('rpResults').Children.Clear(); $window.FindName('rpResults').Visibility = 'Collapsed'
+    Set-RepairStep 2
     $nm = [System.IO.Path]::GetFileNameWithoutExtension($File)
     $window.FindName('rpName').Text = $nm
     $window.FindName('rpType').Text = $typeText
     if ($ext -eq '.lnk') { $window.FindName('rpPath').Text = ($File + '  ->  ' + $target) } else { $window.FindName('rpPath').Text = $File }
     $window.FindName('rpIcon').Source = (Get-RepairIcon $target)
-    $window.FindName('rpTarget').Visibility = 'Visible'
-    $window.FindName('rpScanTitle').Text = [string]$t.rpTitleScan
     $window.FindName('rpNow').Text = [string]$t.rpAnalyzing
     $window.FindName('rpBar').Value = 0
-    $window.FindName('rpScan').Visibility = 'Visible'
 
     $sid = ''; try { $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value } catch { }
     $sync = [hashtable]::Synchronized(@{ Done = $false; Step = 0; Total = 1; Ids = @(); Items = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) })
@@ -15340,7 +15451,11 @@ function Step-RepairAnalysis {
             try { $j.Ps.EndInvoke($j.Handle) } catch { }
             try { $j.Ps.Dispose(); $j.Rs.Dispose() } catch { }
             $rp.Items = @($sy.Items.ToArray()); $rp.Job = $null
-            $window.FindName('rpScan').Visibility = 'Collapsed'
+            $window.FindName('rpBar').Value = 100
+            $nP = @($rp.Items | Where-Object { -not $_.Ok }).Count
+            if ($nP -gt 0) { $window.FindName('rpNow').Text = ($t.rpFound -f $nP) } else { $window.FindName('rpNow').Text = ($t.rpNone -f $rp.Name) }
+            $window.FindName('rpOther').Visibility = 'Visible'
+            Set-RepairStep 3
             Show-RepairResults
         }
     } catch { Write-DebugLog ('App Repair: ' + $_.Exception.Message); try { $script:RpTimer.Stop() } catch { } }
@@ -19327,8 +19442,8 @@ function Set-Zoom([int]$Pct, [switch]$Quiet) {
 $window.FindName('btnZoomOut').Add_Click({ Set-Zoom ($script:ZoomPct - 10) })
 $window.FindName('btnZoomIn').Add_Click({ Set-Zoom ($script:ZoomPct + 10) })
 $window.FindName('btnZoomReset').Add_Click({ Set-Zoom 100 })
-$window.FindName('rpDrop').Add_Click({ try { Select-RepairFile } catch { Write-DebugLog ('App Repair: ' + $_.Exception.Message) } })
-$window.FindName('rpOther').Add_Click({ Reset-RepairView; try { Select-RepairFile } catch { } })
+$window.FindName('rpDrop').Add_Click({ param($s, $e) if ($e.OriginalSource -ne $s) { return }; if ([string]$s.Tag -eq 'busy') { return }; try { Select-RepairFile } catch { Write-DebugLog ('App Repair: ' + $_.Exception.Message) } })
+$window.FindName('rpOther').Add_Click({ param($s, $e) $e.Handled = $true; if ($script:Rp -and $script:Rp.Job) { return }; Reset-RepairView; try { Select-RepairFile } catch { } })
 # the magnifier opens / closes the small menu (a click on the button while it is open closes it: StaysOpen=False already
 # closed it on that same click, so it is not opened again)
 $script:popZoom = $window.FindName('popZoom'); $script:ZoomPopClosedAt = [DateTime]::MinValue
