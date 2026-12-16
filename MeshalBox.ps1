@@ -5846,6 +5846,9 @@ $script:WarmTimer.Interval = [TimeSpan]::FromMilliseconds(90)
 $script:WarmTimer.Add_Tick({
         try {
             if (Test-UserActive) { return }       # the user is clicking: rehearse a moment later
+            # never while the start-up animation plays: WPF draws everything on ONE render thread, so re-painting the window
+            # (or a big load on this thread) makes the animation stutter (seen in its frame log)
+            if ($script:SplashOn) { $fin = $true; try { $fin = [bool][MeshalSplash]::Finished } catch { }; if (-not $fin) { return } }
             # each step re-applies the theme to the whole window (~0.5 s): never just before or right after the window
             # appears (seen in the log: a step right after it appeared = the white frame)
             if ($script:UseGate) {
@@ -6559,7 +6562,7 @@ function Load-WgMeta {
 # fills a card with what is known about it (text + website for the logo)
 function Apply-WgMeta {
     param($a)
-    Ensure-DeferredData
+    Ensure-WgMeta
     $m = $script:WgMeta[$a.Id.ToLowerInvariant()]
     if (-not $m) { return }
     Set-WgCardText $a
@@ -6579,7 +6582,7 @@ function Apply-WgMeta {
 
 function Request-WgMeta {
     param($Cards)
-    Ensure-DeferredData
+    Ensure-WgMeta
     $wanted = @{}
     foreach ($a in $Cards) { $wanted[$a.Id] = $true }
     $script:WgMetaSync.Wanted = $wanted
@@ -6718,7 +6721,7 @@ $script:WgTrOkN   = 0
 
 function Request-WgTranslate {
     param($Cards)
-    Ensure-DeferredData
+    Ensure-WgMeta
     foreach ($a in $Cards) {
         $k = $a.Id.ToLowerInvariant()
         $m = $script:WgMeta[$k]
@@ -6841,6 +6844,14 @@ function Initialize-WgIndex {
 
 $script:WgMetaLoaded = $false
 $script:VendorsLoaded = $false
+# the WinGet descriptions only (small, ~10 ms): the WinGet card texts need them, not vendors.json (~0.5 s, device detection)
+function Ensure-WgMeta {
+    if (-not $script:WgMetaLoaded) {
+        $script:WgMetaLoaded = $true
+        $sw = [System.Diagnostics.Stopwatch]::StartNew(); Load-WgMeta
+        Write-DebugLog ('Deferred: WinGet descriptions loaded in {0:N0} ms' -f $sw.Elapsed.TotalMilliseconds)
+    }
+}
 function Ensure-DeferredData {
     if (-not $script:WgMetaLoaded) {
         $script:WgMetaLoaded = $true
@@ -6858,6 +6869,9 @@ $script:DeferTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:DeferTimer.Interval = [TimeSpan]::FromMilliseconds(250)
 $script:DeferTimer.Add_Tick({
         if (Test-UserActive) { return }
+        # never while the start-up animation plays: WPF draws everything on ONE render thread, so re-painting the window
+        # (or a big load on this thread) makes the animation stutter (seen in its frame log)
+        if ($script:SplashOn) { $fin = $true; try { $fin = [bool][MeshalSplash]::Finished } catch { }; if (-not $fin) { return } }
         try {
             if (-not $script:WgMetaLoaded) { $script:WgMetaLoaded = $true; $sw = [System.Diagnostics.Stopwatch]::StartNew(); Load-WgMeta; Write-DebugLog ('Deferred: WinGet descriptions loaded in {0:N0} ms' -f $sw.Elapsed.TotalMilliseconds); return }
             if (-not $script:VendorsLoaded) { $script:VendorsLoaded = $true; $sw = [System.Diagnostics.Stopwatch]::StartNew(); Load-Vendors; Write-DebugLog ('Deferred: vendors.json loaded in {0:N0} ms' -f $sw.Elapsed.TotalMilliseconds) }
@@ -6895,7 +6909,7 @@ function Get-WgDedupe {
 
 function Set-WgCardText {
     param($a)
-    Ensure-DeferredData
+    Ensure-WgMeta
     $a.CategoryName = [string]$script:T.wgCat
     $ver = [string]$a.WgVersion
     if ($ver -and ($ver -ne 'Unknown')) { $tip = ($script:T.wgDescVer -f $a.Id, $ver) } else { $tip = ($script:T.wgDesc -f $a.Id) }
