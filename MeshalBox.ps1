@@ -9027,8 +9027,8 @@ $worker = {
             # WITHOUT administrator rights.
             $kindD = ''
             if ($id -notlike 'CitizenFX.*') { try { $kindD = Get-InstallerKind $exe } catch { $kindD = '' } }
-            $silentD = ''
-            switch ($kindD) { 'inno' { $silentD = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' } 'nsis' { $silentD = '/S' } }
+            $silentD = Get-SilentArgs $kindD
+            $pD = $null
             try {
                 if ($kindD -eq 'msi') {
                     $q.Enqueue("log|$id|Installing $file silently (MSI)...")
@@ -9036,19 +9036,34 @@ $worker = {
                 }
                 elseif ($silentD) {
                     $q.Enqueue("log|$id|Installing $file silently ($kindD installer)...")
-                    [void](Start-Process -FilePath $exe -ArgumentList $silentD -WorkingDirectory (Split-Path -Parent $exe) -PassThru)
+                    $pD = Start-Process -FilePath $exe -ArgumentList $silentD -WorkingDirectory (Split-Path -Parent $exe) -PassThru
+                }
+                elseif (@('squirrel', 'velopack') -contains $kindD) {
+                    $q.Enqueue("log|$id|Installing $file ($kindD installer: it installs by itself for your user, no questions)...")
+                    Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $exe + '"')
                 }
                 else {
-                    $q.Enqueue("log|$id|Starting the official installer ($file). It installs for your user - keep its window open until it finishes.")
+                    $q.Enqueue("log|$id|Starting the official installer ($file, type not recognised). It installs for your user - keep its window open until it finishes.")
                     Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $exe + '"')
                 }
             } catch { $q.Enqueue("log|$id|$($_.Exception.Message)"); return $null }
-            $sw = [System.Diagnostics.Stopwatch]::StartNew(); $hits = 0
+            $sw = [System.Diagnostics.Stopwatch]::StartNew(); $hits = 0; $exitSeen = 0
             while ($sw.Elapsed.TotalMinutes -lt 10) {
                 if ($sync.Cancel) { return -1 }
                 Start-Sleep -Milliseconds 1500
                 try { Invoke-LaunchWatch 0 -Live } catch { }
                 if ($goOld) { $isDone = Test-GoXLRAppCurrent (Get-GoXLRAppEntry) $goNeed } else { $isDone = (& $testArp) -or (& $testArpNew) }
+                # a newer silent switch that installed nothing: the installer is started the normal way once
+                if ((-not $isDone) -and $pD -and ($silentRetryKinds -contains $kindD)) {
+                    $ended = $false; try { $ended = $pD.HasExited } catch { }
+                    if ($ended) { $exitSeen++ }
+                    if ($exitSeen -ge 4) {
+                        $ecD = ''; try { $ecD = [string]$pD.ExitCode } catch { }
+                        $q.Enqueue("log|$id|The silent install ($kindD, exit code $ecD) did not install it - starting the installer normally; finish its steps.")
+                        $pD = $null
+                        try { Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $exe + '"') } catch { $q.Enqueue("log|$id|$($_.Exception.Message)"); return $null }
+                    }
+                }
                 if ($isDone) { $hits++ } else { $hits = 0 }
                 if ($hits -ge 2) {
                     if ($work) { try { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
@@ -9073,10 +9088,33 @@ $worker = {
                 $txt = [System.Text.Encoding]::ASCII.GetString($buf)
                 if ($txt.Contains('Inno Setup')) { return 'inno' }
                 if ($txt.Contains('Nullsoft') -or $txt.Contains('NSIS Error')) { return 'nsis' }
-                if ($txt.Contains('InstallShield')) { return 'installshield' }
+                # the other types also write their names as UTF-16 text (both byte alignments are read)
+                $u0 = [System.Text.Encoding]::Unicode.GetString($buf)
+                $u1 = ''; if ($n -gt 1) { $u1 = [System.Text.Encoding]::Unicode.GetString($buf, 1, $n - 1) }
+                $all = $txt + "`n" + $u0 + "`n" + $u1
+                if ($txt.Contains('.wixburn')) { return 'burn' }                                   # WiX Burn bundle (section name)
+                if ($all.Contains('SquirrelTemp') -or $all.Contains('Squirrel.Windows')) { return 'squirrel' }
+                if ($all.Contains('Velopack')) { return 'velopack' }
+                if ($all.Contains('Advanced Installer')) { return 'advinst' }
+                if ($all.Contains('InstallShield')) { return 'installshield' }
             } catch { }
             return ''
         }
+        # Silent switches of each installer type. Squirrel / Velopack install by themselves for the user with no questions
+        # (they only show a small "installing" picture) and are started as the normal user, so they get none here.
+        function Get-SilentArgs([string]$kind) {
+            switch ($kind) {
+                'inno'          { return '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' }
+                'nsis'          { return '/S' }
+                'burn'          { return '/quiet /norestart' }
+                'advinst'       { return '/exenoui /qn /norestart' }
+                'installshield' { return '/s /v"/qn /norestart"' }
+            }
+            return ''
+        }
+        # types whose silent switches are newer in MeshalBox: if the quiet run installs nothing, the installer is started
+        # the normal way once (as before), so a program is never left uninstalled because of a switch
+        $silentRetryKinds = @('burn', 'advinst', 'installshield')
         function Install-VendorPackage($app, [string]$dir) {
             $q = $sync.Queue; $id = $app.Id
             $files = @(Get-ChildItem -LiteralPath $dir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @('.exe', '.msi') })
@@ -9097,11 +9135,7 @@ $worker = {
                 $before = Get-StartLnks
                 $arpBefore = New-Object 'System.Collections.Generic.HashSet[string]'
                 try { foreach ($it in (Get-ArpFast)) { if ($it.DisplayName) { [void]$arpBefore.Add([string]$it.DisplayName) } } } catch { }
-                $silentArgs = ''
-                switch ($kind) {
-                    'inno' { $silentArgs = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' }
-                    'nsis' { $silentArgs = '/S' }
-                }
+                $silentArgs = Get-SilentArgs $kind
                 try {
                     if ($kind -eq 'msi') {
                         $q.Enqueue("log|$id|Installing $($setup.Name) silently...")
@@ -9121,6 +9155,22 @@ $worker = {
                     if ($sync.Cancel) { return -1 }
                     Start-Sleep -Milliseconds 700
                     try { Invoke-LaunchWatch 0 -Live } catch { }
+                }
+                # a newer silent switch that installed nothing: the installer is started the normal way once
+                if ($silentArgs -and ($silentRetryKinds -contains $kind) -and $p.HasExited) {
+                    Start-Sleep -Milliseconds 1500
+                    $gotV = $false
+                    try { foreach ($it in (Get-ArpFast)) { $dn = [string]$it.DisplayName; if ($dn -and (-not $arpBefore.Contains($dn))) { $gotV = $true; break } } } catch { }
+                    if (-not $gotV) {
+                        $q.Enqueue("log|$id|The silent install ($kind, exit code $($p.ExitCode)) did not install it - starting the installer normally; finish its steps.")
+                        try { $p = Start-Process -FilePath $setup.FullName -WorkingDirectory $setup.DirectoryName -PassThru } catch { $q.Enqueue("log|$id|The installer could not be started: $($_.Exception.Message)"); return -1 }
+                        $sw = [System.Diagnostics.Stopwatch]::StartNew()
+                        while ((-not $p.HasExited) -and ($sw.Elapsed.TotalMinutes -lt 20)) {
+                            if ($sync.Cancel) { return -1 }
+                            Start-Sleep -Milliseconds 700
+                            try { Invoke-LaunchWatch 0 -Live } catch { }
+                        }
+                    }
                 }
                 foreach ($lw in @($launchWatch)) { if ($lw.Id -eq [string]$app.Id) { $lw.Until = (Get-Date).AddSeconds(8) } }
                 Start-Sleep -Milliseconds 1500
