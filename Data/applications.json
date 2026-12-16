@@ -5774,7 +5774,7 @@
       "detect": {"kw": ["Stream Dock", "AKP153", "AKP815", "AKP01", "AKP03", "AKP05"], "ids": ["0300:1010", "0300:1020"]},
       "domain": "a-jazz.com",
       "source": "direct",
-      "url": "https://ajazz.key123.vip/win",
+      "url": "https://cdn1.key123.vip/Custom/AJAZZ/global/Stream-Dock-AJAZZ-Installer_Windows_global.exe",
       "file": "AJAZZ_StreamDock_Setup.exe",
       "resolve": {"pages": ["https://ajazz.key123.vip/win"], "pick": "Stream-Dock-AJAZZ-Installer_Windows_global\\.exe$"},
       "dir": "AJAZZStreamDock",
