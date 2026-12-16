@@ -1321,6 +1321,122 @@ public static class MeshalDwm
 // Windows gives the temp folder of a user name in Arabic (or any non-Latin script) a short 8.3 name ("C:\Users\5207~1\...").
 // Some PowerShell commands fail on such a path (Remove-Item: "An object at the specified path C:\Users\5207~1 does not exist"),
 // so MeshalBox uses the full name; cmd.exe batch files get the short one (they cannot read the other script reliably).
+// Fast download for big files: the file is split into parts that download at the same time over several connections
+// (servers far away often limit each connection, not the line). Used only when the server supports byte ranges and sends
+// the file as it is (no compression on the way); otherwise Result = 0 and the normal one-connection download is used.
+public sealed class MeshalSegJob
+{
+    public long Total, Done;
+    public volatile bool Finished, Cancel;
+    public int Result;                 // 1 done, 0 not possible here (use the normal download), -1 failed
+    public int Parts;
+    public string Error = "", FinalUrl = "", ContentType = "";
+    public double Seconds;
+}
+public static class MeshalSegDl
+{
+    public static MeshalSegJob Start(string url, string path, string ua, int parts, long minSize)
+    {
+        MeshalSegJob job = new MeshalSegJob();
+        System.Threading.Thread t = new System.Threading.Thread(delegate () { Run(job, url, path, ua, parts, minSize); });
+        t.IsBackground = true;
+        t.Start();
+        return job;
+    }
+
+    static System.Net.HttpWebRequest Req(string url, string ua)
+    {
+        System.Net.HttpWebRequest r = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
+        r.UserAgent = ua; r.Timeout = 30000; r.ReadWriteTimeout = 30000;
+        r.AutomaticDecompression = System.Net.DecompressionMethods.None;
+        return r;
+    }
+
+    static void Run(MeshalSegJob job, string url, string path, string ua, int parts, long minSize)
+    {
+        System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            if (System.Net.ServicePointManager.DefaultConnectionLimit < 32) System.Net.ServicePointManager.DefaultConnectionLimit = 32;
+            // 1) ask for the first byte only: a "206 Partial Content" answer with the full size means byte ranges work
+            long total = -1; string final = url;
+            System.Net.HttpWebRequest pr = Req(url, ua);
+            pr.AddRange(0L, 0L);
+            using (System.Net.HttpWebResponse r = (System.Net.HttpWebResponse)pr.GetResponse())
+            {
+                final = r.ResponseUri.AbsoluteUri;
+                job.ContentType = r.ContentType ?? "";
+                string enc = r.Headers["Content-Encoding"] ?? "";
+                string cr = r.Headers["Content-Range"] ?? "";
+                if ((int)r.StatusCode == 206 && enc.Length == 0 && cr.Contains("/"))
+                {
+                    string tail = cr.Substring(cr.LastIndexOf('/') + 1).Trim();
+                    long.TryParse(tail, out total);
+                }
+            }
+            job.FinalUrl = final;
+            if (total < minSize || job.ContentType.IndexOf("text/html", System.StringComparison.OrdinalIgnoreCase) >= 0) { job.Result = 0; return; }
+            job.Total = total;
+            if (parts < 2) parts = 2;
+            job.Parts = parts;
+            using (System.IO.FileStream fs = new System.IO.FileStream(path, System.IO.FileMode.Create, System.IO.FileAccess.Write, System.IO.FileShare.ReadWrite)) fs.SetLength(total);
+
+            // 2) every part downloads on its own thread into its own place in the file (a broken connection resumes, 4 tries)
+            long size = total / parts;
+            string[] errs = new string[parts];
+            System.Threading.Thread[] th = new System.Threading.Thread[parts];
+            for (int i = 0; i < parts; i++)
+            {
+                long from = i * size;
+                long to = (i == parts - 1) ? total - 1 : (from + size - 1);
+                int idx = i;
+                th[i] = new System.Threading.Thread(delegate ()
+                {
+                    long pos = from;
+                    for (int attempt = 0; attempt < 4 && pos <= to && !job.Cancel; attempt++)
+                    {
+                        try
+                        {
+                            System.Net.HttpWebRequest rq = Req(final, ua);
+                            rq.AddRange(pos, to);
+                            using (System.Net.HttpWebResponse rs = (System.Net.HttpWebResponse)rq.GetResponse())
+                            {
+                                if ((int)rs.StatusCode != 206) throw new System.Exception("the server sent the whole file instead of a part");
+                                using (System.IO.Stream src = rs.GetResponseStream())
+                                using (System.IO.FileStream dst = new System.IO.FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.Write, System.IO.FileShare.ReadWrite))
+                                {
+                                    dst.Position = pos;
+                                    byte[] buf = new byte[262144];
+                                    int n;
+                                    while (pos <= to && (n = src.Read(buf, 0, (int)System.Math.Min(buf.Length, to - pos + 1))) > 0)
+                                    {
+                                        if (job.Cancel) return;
+                                        dst.Write(buf, 0, n);
+                                        pos += n;
+                                        System.Threading.Interlocked.Add(ref job.Done, n);
+                                    }
+                                }
+                            }
+                        }
+                        catch (System.Exception ex) { errs[idx] = ex.Message; System.Threading.Thread.Sleep(800); }
+                    }
+                    if (pos > to) errs[idx] = null;
+                    else if (errs[idx] == null) errs[idx] = "the part ended early";
+                });
+                th[i].IsBackground = true;
+                th[i].Start();
+            }
+            foreach (System.Threading.Thread x in th) x.Join();
+            if (job.Cancel) { job.Result = -1; job.Error = "cancelled"; return; }
+            foreach (string e in errs) if (e != null) { job.Result = -1; job.Error = e; return; }
+            long len = new System.IO.FileInfo(path).Length;
+            if (len != total || System.Threading.Interlocked.Read(ref job.Done) != total) { job.Result = -1; job.Error = "size check failed (" + job.Done + " of " + total + " bytes)"; return; }
+            job.Result = 1;
+        }
+        catch (System.Exception ex) { job.Result = -1; job.Error = ex.Message; }
+        finally { job.Seconds = sw.Elapsed.TotalSeconds; job.Finished = true; }
+    }
+}
 public static class MeshalPath
 {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern uint GetLongPathName(string s, System.Text.StringBuilder l, uint n);
@@ -9103,6 +9219,33 @@ $worker = {
             try { [void](New-Item -ItemType Directory -Path $dir -Force) } catch { $q.Enqueue("log|$id|$($_.Exception.Message)"); return $null }
 
             $q.Enqueue("log|$id|Downloading: $($app.Url)")
+            # big files: several connections at once (MeshalSegDl); the normal one-connection download below is used when the
+            # server does not allow it, sends a page, compresses the file on the way, or the fast download fails
+            $segDone = $false; $dlType = ''; $dlFrom = ''
+            try {
+                $sj = [MeshalSegDl]::Start([string]$app.Url, $part, $ua, 8, 50MB)
+                $lastF = 0.0
+                while (-not $sj.Finished) {
+                    Start-Sleep -Milliseconds 300
+                    if ($sync.Cancel) { $sj.Cancel = $true }
+                    if ($sj.Total -gt 0) {
+                        $fr = [Math]::Min(1.0, [double]$sj.Done / [double]$sj.Total)
+                        if (($fr - $lastF) -ge 0.01) { $lastF = $fr; $q.Enqueue("prog|$id|" + ([double]$fr).ToString([Globalization.CultureInfo]::InvariantCulture)) }
+                    }
+                }
+                if ($sync.Cancel) { Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue; return $null }
+                if ($sj.Result -eq 1) {
+                    $segDone = $true; $dlType = [string]$sj.ContentType; $dlFrom = [string]$sj.FinalUrl
+                    $mbs = ([double]$sj.Total / 1MB) / [Math]::Max(0.1, $sj.Seconds)
+                    $q.Enqueue("prog|$id|1")
+                    $q.Enqueue("log|$id|Downloaded $([Math]::Round($sj.Total / 1MB)) MB in $([Math]::Round($sj.Seconds)) s over $($sj.Parts) connections ($($mbs.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture)) MB/s).")
+                }
+                elseif ($sj.Result -eq -1) {
+                    $q.Enqueue("log|$id|The fast download did not work ($([string]$sj.Error)) - downloading it the normal way.")
+                    Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
+                }
+            } catch { Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue }
+            if (-not $segDone) {
             try {
                 $req = [Net.HttpWebRequest]::Create($app.Url); $req.UserAgent = $ua; $req.Timeout = 30000; $req.ReadWriteTimeout = 30000
                 $req.AutomaticDecompression = [Net.DecompressionMethods]::GZip -bor [Net.DecompressionMethods]::Deflate; $resp = $req.GetResponse(); $total = $resp.ContentLength
@@ -9135,6 +9278,7 @@ $worker = {
                     }
                 }
                 return $null
+            }
             }
 
             # a file that is still gzip-compressed (the server compressed it on the way and it was not unpacked: Overwolf)
