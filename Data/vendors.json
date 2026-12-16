@@ -4982,6 +4982,261 @@
           "web": "https://hub.aulacn.com/"
         }
       ]
+    },
+    {
+      "id": "glorious",
+      "name": "Glorious",
+      "domain": "gloriousgaming.com",
+      "page": "https://www.gloriousgaming.com/pages/software",
+      "hosts": [
+        "gloriouscore.nyc3.digitaloceanspaces.com",
+        "downloads.gloriousgamingservices.com"
+      ],
+      "webHosts": [],
+      "aliases": [
+        "glorious",
+        "glorious gaming",
+        "glorious pc gaming race",
+        "gmmk",
+        "قلوريس",
+        "جلوريس",
+        "غلوريس",
+        "قلوريوس"
+      ],
+      "detectTokens": [
+        "gmmk"
+      ],
+      "models": [
+        {
+          "name": "Glorious CORE",
+          "kind": "mouse",
+          "url": "https://gloriouscore.nyc3.digitaloceanspaces.com/CORE2/app/GloriousCORE_2.1.24_Setup.zip",
+          "alt": [
+            "Glorious CORE 2"
+          ],
+          "all": true
+        },
+        {
+          "name": "Glorious CORE v1 (Legacy)",
+          "kind": "mouse",
+          "url": "https://downloads.gloriousgamingservices.com/download/GloriousCore.zip",
+          "alt": [
+            "CORE v1"
+          ]
+        },
+        {
+          "name": "Glorious Pairing Utility",
+          "kind": "other",
+          "url": "https://downloads.gloriousgamingservices.com/download/GloriousPairingUtility.zip"
+        },
+        {
+          "name": "Model O Wired (V1)",
+          "kind": "mouse",
+          "url": "https://downloads.gloriousgamingservices.com/download/ModelO_1-0-9.zip",
+          "alt": [
+            "Model O Wired",
+            "Model O- Wired"
+          ]
+        },
+        {
+          "name": "Model D Wired (V1)",
+          "kind": "mouse",
+          "url": "https://downloads.gloriousgamingservices.com/download/ModelD_1-0-3.zip",
+          "alt": [
+            "Model D Wired",
+            "Model D- Wired"
+          ]
+        },
+        {
+          "name": "GMMK 1 Compact (ANSI)",
+          "kind": "keyboard",
+          "url": "https://downloads.gloriousgamingservices.com/download/GMMK1%20Compact%20ANSI%20software.zip",
+          "alt": [
+            "GMMK Compact",
+            "GMMK 1 Compact"
+          ]
+        },
+        {
+          "name": "GMMK 1 Compact (ISO)",
+          "kind": "keyboard",
+          "url": "https://downloads.gloriousgamingservices.com/download/GMMK1%20Compact%20ISO%20software.zip",
+          "alt": [
+            "GMMK Compact",
+            "GMMK 1 Compact"
+          ]
+        },
+        {
+          "name": "GMMK 1 TKL (ANSI)",
+          "kind": "keyboard",
+          "url": "https://downloads.gloriousgamingservices.com/download/GMMK1%20TKL%20ANSI%20software.zip",
+          "alt": [
+            "GMMK TKL",
+            "GMMK 1 TKL"
+          ]
+        },
+        {
+          "name": "GMMK 1 TKL (ISO)",
+          "kind": "keyboard",
+          "url": "https://downloads.gloriousgamingservices.com/download/GMMK1%20TKL%20ISO%20software.zip",
+          "alt": [
+            "GMMK TKL",
+            "GMMK 1 TKL"
+          ]
+        },
+        {
+          "name": "GMMK 1 Full Size (ANSI)",
+          "kind": "keyboard",
+          "url": "https://downloads.gloriousgamingservices.com/download/GMMK1%20FS%20ANSI%20software.zip",
+          "alt": [
+            "GMMK Full Size",
+            "GMMK 1 Full Size"
+          ]
+        },
+        {
+          "name": "GMMK 1 Full Size (ISO)",
+          "kind": "keyboard",
+          "url": "https://downloads.gloriousgamingservices.com/download/GMMK1%20FS%20ISO%20software.zip",
+          "alt": [
+            "GMMK Full Size",
+            "GMMK 1 Full Size"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wlmouse",
+      "name": "WLMOUSE",
+      "domain": "wlmouse.com",
+      "page": "https://www.wlmouse.com/pages/download",
+      "hosts": [
+        "chn.wlmouse.com",
+        "drive.usercontent.google.com"
+      ],
+      "webHosts": [
+        "gm.wlmouse.gg",
+        "kb.wlmouse.gg",
+        "kb75.wlmouse.gg",
+        "h63.wlmouse.gg",
+        "iem.wlmouse.gg"
+      ],
+      "aliases": [
+        "wlmouse",
+        "wl mouse",
+        "wlmouse.gg",
+        "دبليو ال ماوس",
+        "دبليو إل ماوس",
+        "وي ال ماوس"
+      ],
+      "vids": [
+        "36A7"
+      ],
+      "models": [
+        {
+          "name": "Beast X 4K",
+          "kind": "mouse",
+          "url": "https://drive.usercontent.google.com/download?id=1iuIrqoY-8MfGxmbm7jIniX4ZLNMX6dlL&export=download&confirm=t#WLmouseGM_V0109.exe"
+        },
+        {
+          "name": "Beast X Mini",
+          "kind": "mouse",
+          "url": "https://chn.wlmouse.com/uploadfile/202602/781f2fc5b1883c5.zip",
+          "alt": [
+            "Beast X Mini Pro"
+          ]
+        },
+        {
+          "name": "Beast X 8K",
+          "kind": "mouse",
+          "url": "https://chn.wlmouse.com/uploadfile/202602/781f2fc5b1883c5.zip",
+          "alt": [
+            "Beast X Pro"
+          ]
+        },
+        {
+          "name": "Beast X Max",
+          "kind": "mouse",
+          "url": "https://chn.wlmouse.com/uploadfile/202602/781f2fc5b1883c5.zip"
+        },
+        {
+          "name": "Sword X",
+          "kind": "mouse",
+          "url": "https://chn.wlmouse.com/uploadfile/202602/781f2fc5b1883c5.zip",
+          "alt": [
+            "SwordX"
+          ]
+        },
+        {
+          "name": "Strider",
+          "kind": "mouse",
+          "url": "https://chn.wlmouse.com/uploadfile/202602/781f2fc5b1883c5.zip"
+        },
+        {
+          "name": "Beast Miao",
+          "kind": "mouse",
+          "url": "https://chn.wlmouse.com/uploadfile/202602/781f2fc5b1883c5.zip"
+        },
+        {
+          "name": "YING CF",
+          "kind": "mouse",
+          "url": "https://chn.wlmouse.com/uploadfile/202602/781f2fc5b1883c5.zip",
+          "alt": [
+            "YING MG"
+          ]
+        },
+        {
+          "name": "HUAN",
+          "kind": "mouse",
+          "url": "https://chn.wlmouse.com/uploadfile/202602/781f2fc5b1883c5.zip",
+          "alt": [
+            "HUAN M"
+          ]
+        },
+        {
+          "name": "Beast G",
+          "kind": "mouse",
+          "url": "https://chn.wlmouse.com/uploadfile/202602/781f2fc5b1883c5.zip"
+        },
+        {
+          "name": "Beast X V2",
+          "kind": "mouse",
+          "url": "https://chn.wlmouse.com/uploadfile/202602/781f2fc5b1883c5.zip"
+        },
+        {
+          "name": "WLMOUSE Web Hub",
+          "kind": "mouse",
+          "web": "https://gm.wlmouse.gg/",
+          "all": true
+        },
+        {
+          "name": "YING 63",
+          "kind": "keyboard",
+          "web": "https://kb.wlmouse.gg/connect/",
+          "alt": [
+            "YING63"
+          ]
+        },
+        {
+          "name": "YING 75",
+          "kind": "keyboard",
+          "web": "https://kb75.wlmouse.gg/",
+          "alt": [
+            "YING75"
+          ]
+        },
+        {
+          "name": "HUAN63",
+          "kind": "keyboard",
+          "web": "https://h63.wlmouse.gg/",
+          "alt": [
+            "HUAN 63"
+          ]
+        },
+        {
+          "name": "HUAN IEM",
+          "kind": "headset",
+          "web": "https://iem.wlmouse.gg/"
+        }
+      ]
     }
   ],
   "providersNote": "Official software providers for Device Software Discovery. NOTHING here is claimed to work until the diagnostic report confirms it: a provider runs only when status is 'verified' (or 'experimental'/'unverified' while AllowUnverified is on). resolvers: page-scan (pages + linkPattern/followPattern), json-api (url template with {model} {modelkey} {maker} {vid} {pid}; items/urlField/nameField/versionField/sha256Field/modelsField), github-release (repo + assetPattern), direct-url (url). Every download hop must be https and on 'hosts'. signers = exact legal names of the Authenticode signer; silent.args only if the maker documents it.",
