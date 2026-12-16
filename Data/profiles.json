@@ -45,8 +45,8 @@
     },
     {
       "id": "streamer",
-      "en": "Streamer & Creator",
-      "ar": "ستريمر وصانع محتوى",
+      "en": "Streamer",
+      "ar": "ستريمر",
       "glyph": "E714",
       "icon": "M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4 M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8",
       "desc": "Stream, record and edit: OBS, audio mixer, Twitch chat, screenshots and video editing.",
@@ -83,8 +83,8 @@
     },
     {
       "id": "essentials",
-      "en": "New PC essentials",
-      "ar": "أساسيات الجهاز الجديد",
+      "en": "Essentials",
+      "ar": "الأساسيات",
       "glyph": "E80F",
       "icon": "M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10 M7 20h10 M9 16v4 M15 16v4",
       "desc": "What every new PC needs: 7-Zip, VLC, Everything search, PowerToys and the common runtimes.",
@@ -103,8 +103,8 @@
     },
     {
       "id": "checkup",
-      "en": "PC health check",
-      "ar": "فحص صحة الجهاز",
+      "en": "PC Checkup",
+      "ar": "فحص الجهاز",
       "glyph": "E9D9",
       "icon": "M3 12h4l3 8l4 -16l3 8h4",
       "desc": "For a new or used PC: hardware info, temperatures, disk health and speed, stress test and internet speed.",
