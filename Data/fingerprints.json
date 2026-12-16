@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "_readme": "Device fingerprints for the fingerprint engine. STEP 1 = SHADOW MODE: the engine only writes what it would decide into devices-detail.txt and fingerprint-shadow.log; nothing is shown in MeshalBox and no detection result changes. Only devices the current detection reports as 'no match' are checked. New brands, software and records are added here; the engine code does not change.",
+  "_howToAdd": "1) Copy the [Fingerprint] line of the device from the user's devices-detail.txt into 'fingerprint'. 2) Copy the keys from the line 'Keys for adding this device as evidence' (shadow section of the same report) into the evidence item (machine/device/report). 3) Put what the source says in 'claims' (brand, model and/or software). A record for the same VID:PID with a different fingerprint is a NEW record, never an edit. Reports that share a computer, a device or a report file count once.",
+  "settings": {
+    "_note": "All numbers the engine uses. Similarity weights add up to 100. Confidence = noisy-OR of independent sources (1 - product of (1 - weight x match factor)).",
+    "softwareThreshold": 0.8,
+    "modelThreshold": 0.85,
+    "brandThreshold": 0.8,
+    "conflictFloor": 0.15,
+    "relatedMinSimilarity": 0.75,
+    "weights": {
+      "usbInterfaces": 20,
+      "reportDescriptors": 5,
+      "hidCollections": 25,
+      "reportIds": 15,
+      "reportLengths": 20,
+      "revision": 5,
+      "strings": 10
+    },
+    "matchFactor": {
+      "exact": 1.0,
+      "firmwareVariant": 0.6,
+      "firmwareVariantSharedChip": 0.35,
+      "related": 0
+    },
+    "evidenceTypes": {
+      "user-report": {
+        "weight": 0.56,
+        "note": "the owner names the brand/model (devices-detail.txt sent by hand). One report = 56% (not enough); two independent reports = 81%."
+      },
+      "maintainer-device": {
+        "weight": 0.6,
+        "note": "the maintainer tested the device himself"
+      },
+      "hardware-id-database": {
+        "weight": 0.7,
+        "note": "a public Hardware ID database names the BRAND for this exact VID:PID (a chip maker name is not a brand claim)"
+      },
+      "official-page": {
+        "weight": 0.85,
+        "note": "the maker's own site lists this VID:PID or this exact device"
+      },
+      "vendor-software-file": {
+        "weight": 0.9,
+        "note": "the VID:PID is listed inside the maker's own signed software (config/driver files). Enough on its own."
+      }
+    },
+    "sharedChipVids": {
+      "258A": "SINO WEALTH",
+      "0C45": "Microdia / SONiX",
+      "04D9": "Holtek",
+      "1A2C": "China Resource Semico",
+      "1D57": "Xenta",
+      "0079": "DragonRise",
+      "1BCF": "Sunplus Innovation",
+      "093A": "Pixart Imaging",
+      "1C4F": "SiGma Micro",
+      "0E8F": "GreenAsia",
+      "3151": "YiChip",
+      "1A86": "QinHeng"
+    },
+    "genericStrings": [
+      "Gaming Keyboard",
+      "Gaming Mouse",
+      "Keyboard",
+      "KEYBOARD",
+      "Mouse",
+      "USB Keyboard",
+      "USB Gaming Keyboard",
+      "USB Mouse",
+      "USB Receiver",
+      "Wireless Receiver",
+      "2.4G Receiver",
+      "2.4G Wireless Receiver",
+      "USB Device",
+      "HID Device",
+      "USB Composite Device",
+      "USB Input Device",
+      "BY Tech",
+      "SINO WEALTH",
+      "SONiX",
+      "SONiX USB DEVICE",
+      "Holtek",
+      "Compx",
+      "ITE Device",
+      "ITE Tech. Inc.",
+      "Generic",
+      "USB-HID Keyboard",
+      "USB-HID Gaming Keyboard",
+      "Telink",
+      "SEMICO"
+    ]
+  },
+  "brands": [
+    {
+      "id": "redragon",
+      "name": "Redragon",
+      "unifiedSoftware": "",
+      "note": "no single program for all Redragon devices is known: software is per model"
+    }
+  ],
+  "software": [
+    {
+      "id": "redragon-k617he",
+      "name": "Redragon K617 HE software",
+      "brand": "redragon",
+      "catalog": "",
+      "models": [
+        {
+          "brand": "redragon",
+          "model": "K617 HE"
+        }
+      ],
+      "note": "not in the catalog yet (catalog is empty): the engine can only log it"
+    }
+  ],
+  "fingerprints": [
+    {
+      "id": "redragon-258a-0049-rev0103",
+      "fingerprint": "258A:0049|rev=0103|usb=0200|ep0=8|manu=BY Tech|prod=Gaming Keyboard|cfg=030101,r67,e81:8,030000,r251,e82:16|hid=mi00=0001/0006:9/2/0:1:000,100;mi01c01=0001/0080:2/0/0:1:001;mi01c02=000C/0001:3/0/0:1:002;mi01c03=FF00/0001:4/0/0:1:003;mi01c04=0001/0006:16/0/0:1:004;mi01c05=FF00/0001:0/0/6:1:205;mi01c06=FF00/0001:0/0/1032:1:206;mi01c07=0001/0002:8/0/0:2:007;mi01c08=FF00/0001:0/0/382:1:208",
+      "status": "unverified",
+      "note": "Sinowealth keyboard controller (VID 258A, strings 'BY Tech' / 'Gaming Keyboard' are the chip maker's generic ones). One owner report says Redragon K617 HE. Unverified reference for the Sinowealth family, NOT a confirmed K617 HE match: other brands may ship the same firmware.",
+      "evidence": [
+        {
+          "type": "user-report",
+          "date": "2026-12-16",
+          "source": "devices-detail.txt sent by the owner",
+          "machine": "",
+          "device": "c4af3a67ff1296fb",
+          "report": "15e6e72ee99dc59d",
+          "claims": {
+            "brand": "redragon",
+            "model": "K617 HE"
+          }
+        }
+      ]
+    }
+  ]
+}
