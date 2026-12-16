@@ -10475,7 +10475,12 @@ $worker = {
                 } finally { $outS.Close(); $inS.Close(); $resp.Close() }
                 $unz = Join-Path $work 'unpacked'
                 $q.Enqueue("log|$id|Unpacking $dname...")
-                Expand-Archive -LiteralPath $zip -DestinationPath $unz -Force
+                # .NET's own ZIP reader first (Expand-Archive's module cannot be loaded on some PCs); Expand-Archive is the fallback
+                if (Test-Path -LiteralPath $unz) { Remove-Item -LiteralPath $unz -Recurse -Force -ErrorAction SilentlyContinue }
+                $unzOk = $false
+                try { Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($zip, $unz); $unzOk = $true }
+                catch { if (Test-Path -LiteralPath $unz) { Remove-Item -LiteralPath $unz -Recurse -Force -ErrorAction SilentlyContinue } }
+                if (-not $unzOk) { Expand-Archive -LiteralPath $zip -DestinationPath $unz -Force }
                 $cands = @(Get-ChildItem -LiteralPath $unz -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @('.exe', '.msi') })
                 $pick = $cands | Where-Object { $_.Name -match '(?i)driver' } | Select-Object -First 1
                 if (-not $pick) { $pick = $cands | Where-Object { $_.Name -match '(?i)setup|install' } | Select-Object -First 1 }
@@ -10843,7 +10848,12 @@ $worker = {
                 try {
                     $q.Enqueue("log|$id|Unpacking the download...")
                     $unz = Join-Path $work 'unpacked'
-                    Expand-Archive -LiteralPath $exe -DestinationPath $unz -Force
+                    # .NET's own ZIP reader first (Expand-Archive's module cannot be loaded on some PCs); Expand-Archive is the fallback
+                    if (Test-Path -LiteralPath $unz) { Remove-Item -LiteralPath $unz -Recurse -Force -ErrorAction SilentlyContinue }
+                    $unzOk = $false
+                    try { Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($exe, $unz); $unzOk = $true }
+                    catch { if (Test-Path -LiteralPath $unz) { Remove-Item -LiteralPath $unz -Recurse -Force -ErrorAction SilentlyContinue } }
+                    if (-not $unzOk) { Expand-Archive -LiteralPath $exe -DestinationPath $unz -Force }
                     $cands = @(Get-ChildItem -LiteralPath $unz -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @('.exe', '.msi') })
                     $pick = $cands | Where-Object { $_.Name -match '(?i)setup|install' } | Select-Object -First 1
                     if (-not $pick) { $pick = $cands | Sort-Object Length -Descending | Select-Object -First 1 }
