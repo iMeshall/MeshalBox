@@ -2897,8 +2897,7 @@ Add-BootMark 'settings + paths'
                   <TextBlock Grid.Column="0" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5"
                              VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   <StackPanel Grid.Column="1">
-                    <Border CornerRadius="9" Padding="0,2" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" MaxWidth="110" RenderTransformOrigin="0.5,0.5">
-                    <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
+                    <Border CornerRadius="9" Padding="0,2" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" MaxWidth="110">
                     <Border.Style>
                       <Style TargetType="Border">
                         <Setter Property="Background" Value="Transparent"/>
@@ -2906,9 +2905,9 @@ Add-BootMark 'settings + paths'
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_queued"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_installing"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard Name="pulseCI"><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.55" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="pulseCI"/></DataTrigger.ExitActions></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_uninstalling"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard Name="pulseCU"><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.55" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="pulseCU"/></DataTrigger.ExitActions></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_manual"><Setter Property="Background" Value="Transparent"/></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_already"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
@@ -3135,9 +3134,9 @@ Add-BootMark 'settings + paths'
       <Style.Triggers>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_installing"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/><DataTrigger.EnterActions><BeginStoryboard Name="pulseRI"><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.55" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="pulseRI"/></DataTrigger.ExitActions></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_uninstalling"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/><DataTrigger.EnterActions><BeginStoryboard Name="pulseRU"><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.55" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="pulseRU"/></DataTrigger.ExitActions></DataTrigger>
-        <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_manual"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/></DataTrigger>
-        <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.8" To="1" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_already"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Foreground" Value="{DynamicResource StErrFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
@@ -3199,7 +3198,7 @@ Add-BootMark 'settings + paths'
                   <TextBlock Text="{Binding Tip}" Foreground="{DynamicResource TextSec2}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
                 </StackPanel>
                 <TextBlock Grid.Column="2" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Column="3" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><ScaleTransform/></TextBlock.RenderTransform></TextBlock>
+                <TextBlock Grid.Column="3" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center"/>
                 <Border x:Name="tick" Grid.Column="4" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                         BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" VerticalAlignment="Center">
                   <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
@@ -7296,8 +7295,46 @@ $worker = {
         }
         # ---------------------------------------------------------------------------------
 
+        # ---- never close MeshalBox's own window ---------------------------------------------
+        # MeshalBox runs inside a console (Windows Terminal / the console host, started by the launcher). Closing any of
+        # those - or anything MeshalBox itself runs under - closes MeshalBox with them, at once and without a trace (seen:
+        # the window vanished after an install / removal). Every process that is stopped below is checked here first.
+        function Test-KeepAlive([int]$ProcId) {
+            if ($null -eq $script:KeepAliveSet) {
+                $set = New-Object 'System.Collections.Generic.HashSet[int]'
+                $cur = [int]$PID
+                for ($n = 0; $n -lt 12; $n++) {
+                    [void]$set.Add($cur)
+                    $par = 0; try { $par = [int](Get-CimInstance Win32_Process -Filter "ProcessId=$cur" -ErrorAction Stop).ParentProcessId } catch { }
+                    if (($par -le 4) -or $set.Contains($par)) { break }
+                    $cur = $par
+                }
+                $script:KeepAliveSet = $set
+            }
+            if ($script:KeepAliveSet.Contains($ProcId)) { return $true }
+            $nm = ''; try { $nm = [string](Get-Process -Id $ProcId -ErrorAction Stop).ProcessName } catch { }
+            return ($nm -match '(?i)^(WindowsTerminal|OpenConsole|conhost|explorer|dwm|csrss|winlogon|sihost|svchost|ShellExperienceHost|StartMenuExperienceHost)$')
+        }
+        function Write-KeptAlive([int]$ProcId) {
+            $nm = ''; try { $nm = [string](Get-Process -Id $ProcId -ErrorAction Stop).ProcessName } catch { }
+            $sync.Queue.Enqueue("log||Kept $nm.exe (process $ProcId) running: closing it would close MeshalBox or Windows itself.")
+        }
+        # every Stop-Process in the work below goes through this check first (same parameters as the real one)
+        function Stop-Process {
+            [CmdletBinding()]
+            param([Parameter(ValueFromPipeline = $true)]$InputObject, [int[]]$Id, [switch]$Force)
+            process {
+                $ids = @(); if ($Id) { $ids += $Id }; if ($InputObject -and $InputObject.Id) { $ids += [int]$InputObject.Id }
+                foreach ($i in $ids) {
+                    if (Test-KeepAlive $i) { Write-KeptAlive $i; continue }
+                    Microsoft.PowerShell.Management\Stop-Process -Id $i -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+
         # ---- helpers: stop a process together with everything it started ----------------
         function Stop-Tree([int]$ProcId) {
+            if (Test-KeepAlive $ProcId) { Write-KeptAlive $ProcId; return }
             try {
                 $psi = New-Object System.Diagnostics.ProcessStartInfo
                 $psi.FileName = 'taskkill.exe'; $psi.Arguments = "/PID $ProcId /T /F"
@@ -16040,12 +16077,35 @@ try {
         $script:GateTimer.Start()
     }
 
+    # An error inside a click or timer used to end the whole window without a trace (the console that showed it closes
+    # with it). It is now written to the debug log and the window stays open.
+    $window.Dispatcher.Add_UnhandledException({
+            param($s, $e)
+            try {
+                $ex = $e.Exception
+                $where = ''
+                if ($ex -is [System.Management.Automation.RuntimeException] -and $ex.ErrorRecord) { $where = [string]$ex.ErrorRecord.ScriptStackTrace }
+                Write-DebugLog ('ERROR (window kept open): ' + $ex.GetType().Name + ': ' + $ex.Message + $(if ($where) { ' | at ' + ($where -replace '\r?\n', ' <- ') } else { '' }))
+                if ($ex.InnerException) { Write-DebugLog ('  inner: ' + $ex.InnerException.GetType().Name + ': ' + $ex.InnerException.Message) }
+                Flush-DebugLog
+            } catch { }
+            $e.Handled = $true
+        })
+    $window.Add_Closed({ try { Write-DebugLog 'Window closed' } catch { } })
     [void]$window.ShowDialog()
 }
 catch {
+    try { Write-DebugLog ('FATAL: ' + $_.Exception.Message + ' | at ' + ([string]$_.ScriptStackTrace -replace '\r?\n', ' <- ')) } catch { }
     [void][System.Windows.MessageBox]::Show("Fatal error:`n$($_.Exception.Message)`n`n$($_.ScriptStackTrace)", 'MeshalBox', 'OK', 'Error')
 }
 finally {
+    # the last errors PowerShell recorded (they were only printed in the console, which closes with MeshalBox)
+    try {
+        foreach ($er in @($Error | Select-Object -First 5)) {
+            $pos = ''; try { $pos = [string]$er.InvocationInfo.PositionMessage } catch { }
+            Write-DebugLog ('Last error recorded (often a handled one): ' + [string]$er.Exception.Message + $(if ($pos) { ' | ' + (($pos -split "`n")[0]).Trim() } else { '' }))
+        }
+    } catch { }
     try { if ($script:DebugLogTimer) { $script:DebugLogTimer.Stop() } } catch { }
     Flush-DebugLog                      # also covers a fatal error before/after the window (Closed may not have run)
     Write-MeshalGoodbye
