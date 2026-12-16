@@ -4352,31 +4352,56 @@ Add-BootMark 'settings + paths'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
+            <!-- mouse over, like the app cards: the tile lifts a little over a soft shadow that stays on the ground, a neutral
+                 ring and a soft glow (theme colour, like its icon) from the icon's corner. The root does not move (no flicker). -->
+            <Grid Background="Transparent">
+              <Border x:Name="liftShadow" Margin="8,10,8,-2" CornerRadius="12" Background="{DynamicResource CardLiftShadow}" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
+                <Border.Effect><BlurEffect Radius="14"/></Border.Effect>
+              </Border>
             <Grid>
+              <Grid.RenderTransform><TranslateTransform x:Name="liftT"/></Grid.RenderTransform>
               <!-- glass, like the app cards: card colour, a soft sheen over it and a shiny top edge -->
               <Border x:Name="b" CornerRadius="12" Background="{DynamicResource CardBg}" BorderThickness="1" BorderBrush="{DynamicResource Edge}"/>
               <Border x:Name="glass" Margin="1" CornerRadius="11" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
               <Border x:Name="shine" Margin="1" CornerRadius="11" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
               <!-- hover: the cards' brighter glass and edge (neutral, not the theme colour) -->
-              <Border x:Name="tint" CornerRadius="12" Background="{DynamicResource CardGlassHover}" BorderThickness="1" BorderBrush="{DynamicResource HoverBorder}" Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="tint" CornerRadius="12" Background="{DynamicResource CardGlassHover}" BorderThickness="1" BorderBrush="Transparent" Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="glow" Margin="1" CornerRadius="11" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False">
+                <Border.OpacityMask>
+                  <RadialGradientBrush Center="0.12,0.5" GradientOrigin="0.12,0.5" RadiusX="0.55" RadiusY="1.1">
+                    <GradientStop Color="#FF000000" Offset="0"/><GradientStop Color="#00000000" Offset="1"/>
+                  </RadialGradientBrush>
+                </Border.OpacityMask>
+              </Border>
               <Grid Margin="10,9,9,9">
                 <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" RecognizesAccessKey="False"/>
               </Grid>
+              <Border x:Name="hring" CornerRadius="12" BorderThickness="1.5" BorderBrush="{DynamicResource HoverRing}" Opacity="0" IsHitTestVisible="False"/>
+            </Grid>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="liftShadow" Property="Visibility" Value="Visible"/>
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
                   <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
                   <DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
+                  <DoubleAnimation Storyboard.TargetName="liftT" Storyboard.TargetProperty="Y" To="-3" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="liftShadow" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/>
+                  <DoubleAnimation Storyboard.TargetName="hring" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.22" Duration="0:0:0.2"/>
                 </Storyboard></BeginStoryboard></Trigger.EnterActions>
                 <Trigger.ExitActions><BeginStoryboard><Storyboard>
                   <DoubleAnimation Storyboard.TargetName="tint" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
                   <DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/>
+                  <DoubleAnimation Storyboard.TargetName="liftT" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  <DoubleAnimation Storyboard.TargetName="liftShadow" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
+                  <DoubleAnimation Storyboard.TargetName="hring" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+                  <DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
                 </Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="tint" Property="Opacity" Value="1"/>
-                <Setter TargetName="tint" Property="BorderBrush" Value="{DynamicResource TextMuted}"/>
+                <Setter TargetName="hring" Property="Opacity" Value="1"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CardChecked}"/></Trigger>
               <!-- a profile whose selection is still in place: accent frame, no tick (several profiles can be chosen together) -->
