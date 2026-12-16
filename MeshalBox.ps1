@@ -2563,7 +2563,7 @@ $Strings = @{
         aiSrcWeb      = 'Web tool ({0}) - nothing is downloaded'
         aiLatest      = '{0} (latest)'
         rpBadge       = 'Safe check - changes nothing'
-        rpHeroTitle   = 'A program that does not work as it should?'
+        rpHeroTitle   = 'A program not working right?'
         rpHeroSub     = 'Add it here: MeshalBox finds the cause and suggests the right fix.'
         rpS1t         = 'Add the program'
         rpS1d         = 'Its desktop shortcut, its file, or its setup file'
@@ -2574,6 +2574,9 @@ $Strings = @{
         rpTrust1      = 'Read only'
         rpTrust2      = 'Fixes only with your OK'
         rpHint        = 'or drop it anywhere on the window'
+        rpBack        = 'Back to start'
+        rpTypeGame    = 'Game shortcut - {0}'
+        rpPublicDesk  = 'Public desktop'
         rpDrop        = 'Drop the program here'
         rpDropSub     = 'Shortcut  ·  Program  ·  Setup file'
         rpKindLnk     = 'Shortcut .lnk'
@@ -2605,8 +2608,8 @@ $Strings = @{
         rpCancel      = 'Cancel'
         rpOpenOk      = '{0} is running now.'
         rpOpenClosed  = '{0} closed right after it started. Create a report and send it.'
-        rpBadType     = 'This kind of file is not supported. Add a shortcut, an .exe or an .msi file.'
-        rpStoreLnk    = 'This is a shortcut to a Microsoft Store app or a web page; it cannot be analysed yet.'
+        rpBadType     = 'This kind of file is not supported. Add a shortcut (.lnk / .url), an .exe or an .msi file.'
+        rpStoreLnk    = 'MeshalBox could not find the program this shortcut opens (a Store app, a web page, or a game that is not installed).'
         rpAnalyseAct  = 'Analyse the problem'
         rpBusy        = 'An analysis is already running.'
         ck_file       = 'The file exists and is valid'
@@ -3008,6 +3011,9 @@ $Strings = @{
         rpTrust1      = 'قراءة فقط'
         rpTrust2      = 'الإصلاح بموافقتك'
         rpHint        = 'أو اسحبه فوق أي مكان في النافذة'
+        rpBack        = 'العودة للبداية'
+        rpTypeGame    = 'اختصار لعبة - {0}'
+        rpPublicDesk  = 'سطح المكتب العام'
         rpDrop        = 'اسحب البرنامج هنا'
         rpDropSub     = 'اختصار  ·  برنامج  ·  ملف تثبيت'
         rpKindLnk     = 'اختصار .lnk'
@@ -3039,8 +3045,8 @@ $Strings = @{
         rpCancel      = 'إلغاء'
         rpOpenOk      = '{0} يعمل الآن.'
         rpOpenClosed  = '{0} أُغلق مباشرة بعد تشغيله. أنشئ تقريراً وأرسله.'
-        rpBadType     = 'هذا النوع من الملفات غير مدعوم. أرفق اختصاراً أو ملف .exe أو .msi.'
-        rpStoreLnk    = 'هذا اختصار لتطبيق من المتجر أو لصفحة ويب، ولا يمكن تحليله بعد.'
+        rpBadType     = 'هذا النوع من الملفات غير مدعوم. أرفق اختصاراً (.lnk / .url) أو ملف .exe أو .msi.'
+        rpStoreLnk    = 'لم يجد MeshalBox البرنامج الذي يفتحه هذا الاختصار (تطبيق من المتجر، أو صفحة ويب، أو لعبة غير مثبتة).'
         rpAnalyseAct  = 'حلّل المشكلة'
         rpBusy        = 'يوجد تحليل يعمل الآن.'
         ck_file       = 'الملف موجود وسليم'
@@ -5494,7 +5500,7 @@ Add-BootMark 'settings + paths'
                   <Border HorizontalAlignment="Left" CornerRadius="11" Padding="9,3,11,3" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource BadgeBg2}">
                     <StackPanel Orientation="Horizontal"><Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06 M15 19l2 2l4 -4"/></Canvas></Viewbox><TextBlock Text="{DynamicResource RpBadge}" Margin="6,0,0,0" FontSize="11.5" Foreground="{DynamicResource TextSec2}" VerticalAlignment="Center"/></StackPanel>
                   </Border>
-                  <TextBlock Text="{DynamicResource RpHeroTitle}" Margin="0,12,0,0" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{DynamicResource RpHeroTitle}" Margin="0,12,0,0" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                   <TextBlock Text="{DynamicResource RpHeroSub}" Margin="0,4,0,0" FontSize="12.5" LineHeight="19" Foreground="{DynamicResource TextSec2}" TextWrapping="Wrap"/>
                   <StackPanel Margin="0,18,0,0">
                     <Grid>
@@ -5589,12 +5595,19 @@ Add-BootMark 'settings + paths'
                           </Grid>
                           <TextBlock Text="{DynamicResource RpDropTitle}" Margin="0,16,0,0" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
                           <TextBlock Text="{DynamicResource RpDropSub}" Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center"/>
-                          <Border Margin="0,14,0,0" HorizontalAlignment="Center" CornerRadius="10" Padding="16,7" Background="{DynamicResource Accent}">
-                            <StackPanel Orientation="Horizontal">
+                          <!-- "Choose a file": on hover a ring of light, a soft shine and a small grow (like the Install button) -->
+                          <Grid x:Name="pick" Margin="0,14,0,0" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform><ScaleTransform x:Name="pickS"/></Grid.RenderTransform>
+                            <Border x:Name="pickRing" Margin="-3" CornerRadius="13" BorderThickness="1.5" BorderBrush="{DynamicResource Accent}" Opacity="0"/>
+                            <Border CornerRadius="10" Padding="16,7" Background="{DynamicResource Accent}">
+                              <StackPanel Orientation="Horizontal">
                               <Viewbox Width="14" Height="14"><Canvas Width="24" Height="24"><Path Stroke="{DynamicResource OnAccent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2"/></Canvas></Viewbox>
                               <TextBlock Text="{DynamicResource RpPick}" Margin="7,0,0,0" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/>
                             </StackPanel>
-                          </Border>
+                            </Border>
+                            <Border x:Name="pickVeil" CornerRadius="10" Background="#FFFFFF" Opacity="0" IsHitTestVisible="False"/>
+                            <Border CornerRadius="10" BorderThickness="0,1,0,0" BorderBrush="#40FFFFFF" IsHitTestVisible="False"/>
+                          </Grid>
                           <TextBlock Text="{DynamicResource RpHint}" Margin="0,9,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
                         </StackPanel>
                         <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
@@ -5605,6 +5618,21 @@ Add-BootMark 'settings + paths'
                           <Setter TargetName="hv" Property="Opacity" Value="1"/>
                           <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="f1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" To="-16" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" To="-46" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="4" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" To="16" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" To="46" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="4" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="-8" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
                           <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="f1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" To="-10" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" To="-26" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" To="10" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" To="26" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="f2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.420"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger SourceName="pick" Property="IsMouseOver" Value="True">
+                          <Setter TargetName="pickRing" Property="Opacity" Value="0.6"/>
+                          <Setter TargetName="pickVeil" Property="Opacity" Value="0.12"/>
+                          <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="pickS" Storyboard.TargetProperty="ScaleX" To="1.04" Duration="0:0:0.15"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                            <DoubleAnimation Storyboard.TargetName="pickS" Storyboard.TargetProperty="ScaleY" To="1.04" Duration="0:0:0.15"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                          </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                          <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="pickS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
+                            <DoubleAnimation Storyboard.TargetName="pickS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
+                          </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                          <Setter TargetName="pickVeil" Property="Opacity" Value="0.2"/>
                         </Trigger>
                         <!-- analysing / done: the program is shown in the zone instead of the drop picture -->
                         <Trigger Property="Tag" Value="busy">
@@ -5627,7 +5655,10 @@ Add-BootMark 'settings + paths'
                     <TextBlock x:Name="rpPath" Margin="0,3,0,0" FontSize="11" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" FlowDirection="LeftToRight"/>
                     <ProgressBar x:Name="rpBar" Style="{StaticResource Prog}" Height="6" Margin="0,14,0,8" Minimum="0" Maximum="100" Value="0"/>
                     <TextBlock x:Name="rpNow" FontSize="12" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    <Button x:Name="rpOther" Style="{StaticResource GlassBtn}" Margin="0,14,0,0" HorizontalAlignment="Center" Visibility="Collapsed"/>
+                    <StackPanel x:Name="rpDoneBtns" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0" Visibility="Collapsed">
+                      <Button x:Name="rpBack" Style="{StaticResource GlassBtn}" Margin="0,0,8,0"/>
+                      <Button x:Name="rpOther" Style="{StaticResource GlassBtn}"/>
+                    </StackPanel>
                   </StackPanel>
                 </Button>
               </Grid>
@@ -15318,6 +15349,39 @@ $script:RepairWorker = {
     $sync.Done = $true
 }
 
+# ---- App Repair motion (only while animations are on): things that appear slide up a little while they fade in,
+# one after another; the progress bar glides; the current step pops in. Nothing moves when animations are off.
+function Start-RpEnter($El, [int]$Delay = 0, [double]$From = 12.0) {
+    if ((-not $El) -or (-not $script:AnimOn)) { return }
+    try {
+        $tt = New-Object System.Windows.Media.TranslateTransform(0, $From); $El.RenderTransform = $tt
+        $ease = New-Object System.Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseOut'
+        $bt = [TimeSpan]::FromMilliseconds($Delay)
+        $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(220))))
+        $fa.BeginTime = $bt; $fa.EasingFunction = $ease; $fa.FillBehavior = 'HoldEnd'
+        $ta = New-Object System.Windows.Media.Animation.DoubleAnimation($From, 0.0, (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(280))))
+        $ta.BeginTime = $bt; $ta.EasingFunction = $ease; $ta.FillBehavior = 'HoldEnd'
+        $El.Opacity = 0.0
+        $El.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
+        $tt.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $ta)
+    } catch { try { $El.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null); $El.Opacity = 1.0 } catch { } }
+}
+function Set-RpBar([double]$To) {
+    $b = $window.FindName('rpBar'); if (-not $b) { return }
+    if (-not $script:AnimOn) { $b.BeginAnimation([System.Windows.Controls.Primitives.RangeBase]::ValueProperty, $null); $b.Value = $To; return }
+    $a = New-Object System.Windows.Media.Animation.DoubleAnimation($To, (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(180))))
+    $e = New-Object System.Windows.Media.Animation.CubicEase; $e.EasingMode = 'EaseOut'; $a.EasingFunction = $e; $a.FillBehavior = 'HoldEnd'
+    $b.BeginAnimation([System.Windows.Controls.Primitives.RangeBase]::ValueProperty, $a)
+}
+function Start-RpPop($El) {
+    if ((-not $El) -or (-not $script:AnimOn)) { return }
+    try {
+        $st = New-Object System.Windows.Media.ScaleTransform(1, 1); $El.RenderTransformOrigin = New-Object System.Windows.Point(0.5, 0.5); $El.RenderTransform = $st
+        $a = New-Object System.Windows.Media.Animation.DoubleAnimation(0.8, 1.0, (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(320))))
+        $e = New-Object System.Windows.Media.Animation.BackEase; $e.EasingMode = 'EaseOut'; $e.Amplitude = 0.5; $a.EasingFunction = $e
+        $st.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $a); $st.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $a)
+    } catch { }
+}
 $script:Rp = $null
 function Set-RepairTexts {
     $t = $script:T
@@ -15327,12 +15391,15 @@ function Set-RepairTexts {
             $window.Resources[$pr[0]] = [string]$t[$pr[1]]
         }
         $window.FindName('rpOther').Content = [string]$t.rpOther
+        $window.FindName('rpBack').Content = [string]$t.rpBack
         if (-not $script:Rp) { Set-RepairStep 1 }
     } catch { }
 }
 # the three steps beside the drop zone: done ones turn green, the current one takes the theme colour
 function Set-RepairStep([int]$N) {
     try {
+        if (($null -ne $script:RpStepNow) -and ($script:RpStepNow -ne $N)) { Start-RpPop ($window.FindName('rpN' + $N)) }
+        $script:RpStepNow = $N
         for ($i = 1; $i -le 3; $i++) {
             $nd = $window.FindName('rpN' + $i); $ic = $window.FindName('rpP' + $i); $tt = $window.FindName('rpT' + $i)
             if ($i -lt $N) { $bg = 'StOkBg'; $bd = 'StOkBg'; $fg = 'StOkFg'; $tx = 'TextPrimary' }
@@ -15372,16 +15439,20 @@ function Open-AppRepair {
 }
 function Reset-RepairView {
     $d = $window.FindName('rpDrop'); $d.Tag = $null
-    $window.FindName('rpBusy').Visibility = 'Collapsed'; $window.FindName('rpOther').Visibility = 'Collapsed'
+    Start-RpEnter $d 0 8
+    $window.FindName('rpBusy').Visibility = 'Collapsed'; $window.FindName('rpDoneBtns').Visibility = 'Collapsed'
     $window.FindName('rpResults').Children.Clear(); $window.FindName('rpResults').Visibility = 'Collapsed'
     $script:Rp = $null
     Set-RepairStep 1
 }
 function Select-RepairFile {
     $dlg = New-Object Microsoft.Win32.OpenFileDialog
-    $dlg.Filter = 'Programs (*.exe;*.msi;*.lnk)|*.exe;*.msi;*.lnk'
+    $dlg.Filter = 'Programs (*.exe;*.msi;*.lnk;*.url)|*.exe;*.msi;*.lnk;*.url'
     $dlg.DereferenceLinks = $false
     try { $dlg.InitialDirectory = [Environment]::GetFolderPath('Desktop') } catch { }
+    # shortcuts that installers put for every user live in the public desktop (Windows shows them on everyone's desktop,
+    # but the Desktop folder itself does not hold them): it is offered on the side of the picker
+    try { $pub = [Environment]::GetFolderPath('CommonDesktopDirectory'); if ($pub -and (Test-Path -LiteralPath $pub)) { $dlg.CustomPlaces.Add((New-Object Microsoft.Win32.FileDialogCustomPlace($pub))) } } catch { }
     if ($dlg.ShowDialog($window)) { Start-RepairAnalysis $dlg.FileName }
 }
 # files dropped anywhere on the window: the App Repair section opens with the first one
@@ -15390,6 +15461,62 @@ function Receive-RepairDrop($Files) {
     if (-not $f) { return }
     Open-AppRepair
     Start-RepairAnalysis ([string]$f)
+}
+# a Steam / Epic (or other launcher) internet shortcut -> the game's own program: @{ Exe; Store }, or $null
+function Find-RepairMainExe([string]$Dir) {
+    if (-not (Test-Path -LiteralPath $Dir)) { return '' }
+    $skip = '(?i)(unins|setup|install|redist|crash|report|dxsetup|prereq|easyanticheat|battleye|^be|helper|update|vc_?redist|dotnet|directx|launcher_?helper|cefprocess|webhelper)'
+    $c = @(Get-ChildItem -LiteralPath $Dir -Recurse -Depth 3 -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -notmatch $skip } | Sort-Object Length -Descending)
+    if ($c.Count -gt 0) { return $c[0].FullName }
+    return ''
+}
+function Resolve-RepairGameUrl([string]$File) {
+    $u = ''; $ico = ''
+    foreach ($ln in [System.IO.File]::ReadAllLines($File)) {
+        if ($ln -match '^\s*URL\s*=\s*(.+)$') { $u = $Matches[1].Trim() }
+        elseif ($ln -match '^\s*IconFile\s*=\s*(.+)$') { $ico = $Matches[1].Trim() }
+    }
+    if (-not $u) { return $null }
+    # Steam: steam://rungameid/<id> -> the library that holds appmanifest_<id>.acf -> steamapps\common\<installdir>
+    if ($u -match '(?i)^steam://(rungameid|run|launch)/(\d+)') {
+        $id = $Matches[2]
+        $sp = ''; try { $sp = [string](Get-ItemProperty -LiteralPath 'HKCU:\Software\Valve\Steam' -ErrorAction Stop).SteamPath } catch { }
+        if (-not $sp) { try { $sp = [string](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam' -ErrorAction Stop).InstallPath } catch { } }
+        if (-not $sp) { return $null }
+        $sp = $sp -replace '/', '\'
+        $libs = New-Object System.Collections.Generic.List[string]; $libs.Add($sp)
+        $vdf = Join-Path $sp 'steamapps\libraryfolders.vdf'
+        if (Test-Path -LiteralPath $vdf) { foreach ($m in [regex]::Matches([System.IO.File]::ReadAllText($vdf), '"path"\s+"([^"]+)"')) { $lp = ($m.Groups[1].Value -replace '\\\\', '\'); if (-not $libs.Contains($lp)) { $libs.Add($lp) } } }
+        foreach ($lib in $libs) {
+            $acf = Join-Path $lib ('steamapps\appmanifest_' + $id + '.acf')
+            if (-not (Test-Path -LiteralPath $acf)) { continue }
+            $mm = [regex]::Match([System.IO.File]::ReadAllText($acf), '"installdir"\s+"([^"]+)"')
+            if (-not $mm.Success) { continue }
+            $dir = Join-Path $lib ('steamapps\common\' + $mm.Groups[1].Value)
+            if (($ico -match '(?i)\.exe$') -and (Test-Path -LiteralPath $ico) -and $ico.StartsWith($dir, [StringComparison]::OrdinalIgnoreCase)) { return @{ Exe = $ico; Store = 'Steam' } }
+            $exe = Find-RepairMainExe $dir
+            if ($exe) { return @{ Exe = $exe; Store = 'Steam' } }
+        }
+        return $null
+    }
+    # Epic: com.epicgames.launcher://apps/<namespace>%3A<catalog>%3A<AppName>?action=launch -> its manifest (*.item)
+    if ($u -match '(?i)^com\.epicgames\.launcher://apps/([^?]+)') {
+        $key = [uri]::UnescapeDataString($Matches[1]); $parts = @($key -split ':')
+        $md = Join-Path $env:ProgramData 'Epic\EpicGamesLauncher\Data\Manifests'
+        foreach ($f in @(Get-ChildItem -LiteralPath $md -Filter '*.item' -File -ErrorAction SilentlyContinue)) {
+            try {
+                $j = Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+                if (($parts -contains [string]$j.AppName) -or ($parts -contains [string]$j.CatalogItemId) -or ($parts -contains [string]$j.MainGameAppName)) {
+                    $exe = Join-Path ([string]$j.InstallLocation) ([string]$j.LaunchExecutable)
+                    if (Test-Path -LiteralPath $exe) { return @{ Exe = $exe; Store = 'Epic Games' } }
+                }
+            } catch { }
+        }
+        return $null
+    }
+    # any other launcher: its icon is often the game's own program
+    if (($ico -match '(?i)\.exe$') -and (Test-Path -LiteralPath $ico)) { return @{ Exe = $ico; Store = ([uri]$u).Scheme } }
+    return $null
 }
 function Get-RepairIcon([string]$File) {
     try {
@@ -15416,6 +15543,12 @@ function Start-RepairAnalysis([string]$File) {
         $target = $tp; $typeText = [string]$t.rpTypeLnk
         if ($tp -match '(?i)\.msi$') { $kind = 'setup' }
     }
+    elseif ($ext -eq '.url') {
+        # an internet shortcut: Steam / Epic games (and launchers whose icon is the game itself) are traced to the game's program
+        $g = $null; try { $g = Resolve-RepairGameUrl $File } catch { Write-DebugLog ('App Repair .url: ' + $_.Exception.Message) }
+        if (-not $g) { Show-Notice -Kind warn -Text $t.rpStoreLnk; return }
+        $target = [string]$g.Exe; $typeText = ($t.rpTypeGame -f [string]$g.Store)
+    }
     elseif ($ext -eq '.msi') { $kind = 'setup'; $typeText = [string]$t.rpTypeSetup }
     elseif ($ext -eq '.exe') {
         $dl = ''; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }
@@ -15424,16 +15557,17 @@ function Start-RepairAnalysis([string]$File) {
     else { Show-Notice -Kind warn -Text $t.rpBadType; return }
 
     $window.FindName('rpDrop').Tag = 'busy'
-    $window.FindName('rpBusy').Visibility = 'Visible'; $window.FindName('rpOther').Visibility = 'Collapsed'
+    $window.FindName('rpBusy').Visibility = 'Visible'; $window.FindName('rpDoneBtns').Visibility = 'Collapsed'
     $window.FindName('rpResults').Children.Clear(); $window.FindName('rpResults').Visibility = 'Collapsed'
     Set-RepairStep 2
     $nm = [System.IO.Path]::GetFileNameWithoutExtension($File)
     $window.FindName('rpName').Text = $nm
     $window.FindName('rpType').Text = $typeText
-    if ($ext -eq '.lnk') { $window.FindName('rpPath').Text = ($File + '  ->  ' + $target) } else { $window.FindName('rpPath').Text = $File }
+    if (($ext -eq '.lnk') -or ($ext -eq '.url')) { $window.FindName('rpPath').Text = ($File + '  ->  ' + $target) } else { $window.FindName('rpPath').Text = $File }
     $window.FindName('rpIcon').Source = (Get-RepairIcon $target)
     $window.FindName('rpNow').Text = [string]$t.rpAnalyzing
-    $window.FindName('rpBar').Value = 0
+    $rb0 = $window.FindName('rpBar'); $rb0.BeginAnimation([System.Windows.Controls.Primitives.RangeBase]::ValueProperty, $null); $rb0.Value = 0; $script:RpBarTo = 0.0
+    Start-RpEnter ($window.FindName('rpBusy')) 0 10
 
     $sid = ''; try { $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value } catch { }
     $sync = [hashtable]::Synchronized(@{ Done = $false; Step = 0; Total = 1; Ids = @(); Items = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) })
@@ -15453,7 +15587,8 @@ function Step-RepairAnalysis {
         $sy = $rp.Job.Sync; $t = $script:T
         $tot = [int]$sy.Total; $st = [int]$sy.Step
         if ($tot -gt 0) {
-            $window.FindName('rpBar').Value = [Math]::Min(100.0, 100.0 * $st / $tot)
+            $want = [Math]::Min(100.0, 100.0 * $st / $tot)
+            if ($want -ne $script:RpBarTo) { $script:RpBarTo = $want; Set-RpBar $want }
             if (($st -lt $tot) -and (@($sy.Ids).Count -gt $st)) { $window.FindName('rpNow').Text = ($t.rpStep -f ($st + 1), $tot, [string]$t[('ck_' + [string]@($sy.Ids)[$st])]) }
         }
         if ($sy.Done) {
@@ -15462,11 +15597,13 @@ function Step-RepairAnalysis {
             try { $j.Ps.EndInvoke($j.Handle) } catch { }
             try { $j.Ps.Dispose(); $j.Rs.Dispose() } catch { }
             $rp.Items = @($sy.Items.ToArray()); $rp.Job = $null
-            $window.FindName('rpBar').Value = 100
+            $script:RpBarTo = 100.0; Set-RpBar 100.0
             $nP = @($rp.Items | Where-Object { -not $_.Ok }).Count
             if ($nP -gt 0) { $window.FindName('rpNow').Text = ($t.rpFound -f $nP) } else { $window.FindName('rpNow').Text = ($t.rpNone -f $rp.Name) }
-            $window.FindName('rpOther').Visibility = 'Visible'
-            Set-RepairStep 3
+            $window.FindName('rpDoneBtns').Visibility = 'Visible'
+            Start-RpEnter ($window.FindName('rpDoneBtns')) 80 8
+            # nothing to fix: all three steps are done (green); otherwise "Fix it" is the current step
+            if ($nP -gt 0) { Set-RepairStep 3 } else { Set-RepairStep 4 }
             Show-RepairResults
         }
     } catch { Write-DebugLog ('App Repair: ' + $_.Exception.Message); try { $script:RpTimer.Stop() } catch { } }
@@ -15580,7 +15717,7 @@ function Show-RepairResults {
             [void]$list.Children.Add($ln)
         }
         $hb.Tag = $list
-        $hb.Add_Click({ param($s, $e) $l = $s.Tag; if ($l.Visibility -eq 'Visible') { $l.Visibility = 'Collapsed' } else { $l.Visibility = 'Visible' } })
+        $hb.Add_Click({ param($s, $e) $l = $s.Tag; if ($l.Visibility -eq 'Visible') { $l.Visibility = 'Collapsed' } else { $l.Visibility = 'Visible'; $k0 = 0; foreach ($c0 in @($l.Children)) { Start-RpEnter $c0 (35 * $k0) 6; $k0++ } } })
         [void]$sp.Children.Add($hb); [void]$sp.Children.Add($list); [void]$g.Children.Add($sp)
         [void]$host0.Children.Add($g)
     }
@@ -15604,6 +15741,7 @@ function Show-RepairResults {
     [void]$bar.Children.Add($right)
     [void]$host0.Children.Add($bar)
     $host0.Visibility = 'Visible'
+    $di = 0; foreach ($ch in @($host0.Children)) { Start-RpEnter $ch (70 * $di) 14; $di++ }
     Write-Log ('App Repair: {0} problem(s), {1} check(s) fine' -f $probs.Count, $oks.Count)
 }
 
@@ -15673,13 +15811,16 @@ function Invoke-RepairFix([string[]]$Ids) {
                             $done = New-Object System.Windows.Controls.TextBlock; $done.Text = ([string][char]0x2713 + ' ' + [string]$t.rpFixed); $done.FontSize = 12.5; $done.VerticalAlignment = 'Center'; $done.Margin = New-Object System.Windows.Thickness(12, 0, 0, 0)
                             $done.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'StOkFg')
                             [System.Windows.Controls.Grid]::SetColumn($done, 2)
-                            $c.Row.Children.Remove($ch); [void]$c.Row.Children.Add($done); break
+                            $c.Row.Children.Remove($ch); [void]$c.Row.Children.Add($done); Start-RpPop $done; Start-RpPop $c.Icon; break
                         }
                     }
                 }
             }
             elseif ($err) { Write-Log ('App Repair: ' + $id + ' - ' + $err); Show-Notice -Kind err -Text ($t.rpFixFail -f $err) }
         }
+        # every problem that has a fix is fixed: the last step turns green too
+        $left = @($rp.Items | Where-Object { (-not $_.Ok) -and (Get-RepairText $_)[2] -and (-not $rp.Fixed.ContainsKey([string]$_.Id)) -and ([string]$_.Id -ne 'space') })
+        if ($left.Count -eq 0) { Set-RepairStep 4 }
     } finally { $window.Cursor = $null }
 }
 
@@ -19454,6 +19595,7 @@ $window.FindName('btnZoomOut').Add_Click({ Set-Zoom ($script:ZoomPct - 10) })
 $window.FindName('btnZoomIn').Add_Click({ Set-Zoom ($script:ZoomPct + 10) })
 $window.FindName('btnZoomReset').Add_Click({ Set-Zoom 100 })
 $window.FindName('rpDrop').Add_Click({ param($s, $e) if ($e.OriginalSource -ne $s) { return }; if ([string]$s.Tag -eq 'busy') { return }; try { Select-RepairFile } catch { Write-DebugLog ('App Repair: ' + $_.Exception.Message) } })
+$window.FindName('rpBack').Add_Click({ param($s, $e) $e.Handled = $true; if ($script:Rp -and $script:Rp.Job) { return }; Reset-RepairView; try { $window.FindName('repairPanel').ScrollToTop() } catch { } })
 $window.FindName('rpOther').Add_Click({ param($s, $e) $e.Handled = $true; if ($script:Rp -and $script:Rp.Job) { return }; Reset-RepairView; try { Select-RepairFile } catch { } })
 # the magnifier opens / closes the small menu (a click on the button while it is open closes it: StaysOpen=False already
 # closed it on that same click, so it is not opened again)
