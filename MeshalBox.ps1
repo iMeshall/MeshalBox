@@ -3763,6 +3763,79 @@ Add-BootMark 'settings + paths'
       <Setter Property="Background" Value="#DC2626"/>
       <Setter Property="Foreground" Value="White"/>
     </Style>
+    <!-- Install (the main action): theme colour, a little bigger, a download icon and a fine light line on the top edge.
+         On hover it gets stronger (a veil: light on a dark theme colour, dark on a light one) instead of dimming. -->
+    <Style x:Key="BtnInstall" TargetType="Button" BasedOn="{StaticResource BtnPrimary}">
+      <Setter Property="Padding" Value="30,12"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid x:Name="root" RenderTransformOrigin="0.5,0.5">
+              <Grid.RenderTransform><ScaleTransform x:Name="bS"/></Grid.RenderTransform>
+              <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="10"/>
+              <Border x:Name="veil" Background="{DynamicResource PriOverlay}" CornerRadius="10" Opacity="0" IsHitTestVisible="False"/>
+              <Border CornerRadius="10" BorderBrush="#59FFFFFF" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,1,9,0" Foreground="{TemplateBinding Foreground}"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </StackPanel>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="veil" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="veil" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.07"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.07"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.14"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.14"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="root" Property="Opacity" Value="0.35"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- Uninstall: rose text, edge and a faint rose fill with a bin icon (clearly a removal, without competing with Install) -->
+    <Style x:Key="BtnDangerSoft" TargetType="Button" BasedOn="{StaticResource Btn}">
+      <Setter Property="Foreground" Value="{DynamicResource DangerSoftFg}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{DynamicResource DangerSoftBg}" BorderBrush="{DynamicResource DangerSoftEdge}" BorderThickness="1" CornerRadius="10"
+                    Padding="{TemplateBinding Padding}" RenderTransformOrigin="0.5,0.5">
+              <Border.RenderTransform><ScaleTransform x:Name="bS"/></Border.RenderTransform>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="&#xE74D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,1,8,0" Foreground="{TemplateBinding Foreground}"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource DangerSoftBgHover}"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource DangerSoftEdgeHover}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.07"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.07"/>
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.14"/>
+                  <DoubleAnimation Storyboard.TargetName="bS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.14"/>
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
 
     <!-- Search box -->
     <Style x:Key="SearchBox" TargetType="TextBox">
@@ -4705,8 +4778,8 @@ Add-BootMark 'settings + paths'
             <Button x:Name="btnCancel" Style="{StaticResource BtnDanger}" Visibility="Collapsed"/>
             <Button x:Name="btnUpgrade" Style="{StaticResource GlassBtn}"/>
             <Border Width="1" Height="24" Margin="10,0,10,0" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
-            <Button x:Name="btnUninstall" Style="{StaticResource Btn}" Visibility="Collapsed"/>
-            <Button x:Name="btnInstall" Style="{StaticResource BtnPrimary}" FontSize="15"/>
+            <Button x:Name="btnUninstall" Style="{StaticResource BtnDangerSoft}" Visibility="Collapsed"/>
+            <Button x:Name="btnInstall" Style="{StaticResource BtnInstall}" FontSize="15"/>
           </StackPanel>
         </Grid>
         <TextBox x:Name="txtLog" Grid.Row="1" Height="110" Margin="0,12,0,0" IsReadOnly="True" Visibility="Collapsed" TextWrapping="Wrap"
@@ -4833,8 +4906,9 @@ catch { Write-DebugLog ('App icon: ' + $_.Exception.Message) }
 $script:AppIconKey = ''
 function Update-AppIcon([switch]$Now) {
     if (-not $script:AppIconDec) { return }
+    # the app icon (title bar, taskbar, Alt+Tab) keeps its original white lid in every theme, like the header logo and the
+    # start-up animation (it used to take the theme colour). The tinting code below stays for a colour, if ever wanted again.
     $hex = '#F4F4F5'
-    try { $pe = $Palettes[$script:Palette]; if ($pe -and $pe.AccentDark) { $hex = [string]$pe.AccentDark } } catch { }
     if ($hex -eq $script:AppIconKey) { return }
     $script:AppIconKey = $hex
     $build = {
@@ -5010,6 +5084,11 @@ function Get-ThemeTable {
     if ($al -gt 0.80) { $t.FloppyLabel = '#2A2A2E' } else { $t.FloppyLabel = '#FFFFFF' }
     # header logo: its box is always black, so a near-black theme colour (Classic Black, light mode) would vanish on it -> drawn white
     if ($al -lt 0.25) { $t.LogoAccent = '#F4F4F5' } else { $t.LogoAccent = $acc }
+    # Install button hover veil: dark on a light theme colour, light on a dark one (the button gets stronger, never dimmer)
+    if ($al -gt 0.62) { $t.PriOverlay = '#14000000' } else { $t.PriOverlay = '#24FFFFFF' }
+    # Uninstall button: rose (a darker rose on the light theme so it stays readable on white)
+    if ($Mode -eq 'dark') { $t.DangerSoftFg = '#FB7185' } else { $t.DangerSoftFg = '#E11D48' }
+    $t.DangerSoftBg = '#14F43F5E'; $t.DangerSoftBgHover = '#29F43F5E'; $t.DangerSoftEdge = '#73F43F5E'; $t.DangerSoftEdgeHover = '#B3F43F5E'
     return $t
 }
 
