@@ -377,7 +377,21 @@ try {
             $prog = [hashtable]::Synchronized(@{ Done = [long]0; Total = [long]-1 })
             $null = Invoke-MbBusy $dlCode @($zipUrl, $zip, $prog) 32 $prog
         }
-        $null = Invoke-MbBusy 'param($z, $w) $ErrorActionPreference = ''Stop''; $ProgressPreference = ''SilentlyContinue''; Expand-Archive -LiteralPath $z -DestinationPath $w -Force' @($zip, $work) 37
+        # unpacked with .NET's own ZIP reader: on some PCs the Expand-Archive command exists but its module
+        # (Microsoft.PowerShell.Archive) cannot be loaded. Expand-Archive is only the fallback.
+        $unzipCode = @'
+param($z, $w)
+$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+# (the ZIP itself sits in this folder, so the folder is not emptied first)
+$done = $false
+try {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::ExtractToDirectory($z, $w)
+    $done = $true
+} catch { }
+if (-not $done) { Expand-Archive -LiteralPath $z -DestinationPath $w -Force }
+'@
+        $null = Invoke-MbBusy $unzipCode @($zip, $work) 37
 
         # the app files may sit in the repository root or in a sub-folder: the folder that holds MeshalBox.ps1 is the source
         $found = Get-ChildItem -LiteralPath $work -Recurse -File -Filter 'MeshalBox.ps1' | Select-Object -First 1
