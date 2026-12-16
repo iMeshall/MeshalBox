@@ -3486,11 +3486,30 @@ Add-BootMark 'settings + paths'
     <Style x:Key="ScrollThumb" TargetType="Thumb">
       <Setter Property="Template">
         <Setter.Value>
+          <!-- quiet when unused (thin, faded); a little clearer while the list scrolls (Tag 'active', set by Set-ThinScrollBars);
+               widens to a full pill with the mouse over the scroll bar; theme colour while it is dragged -->
           <ControlTemplate TargetType="Thumb">
-            <Border x:Name="t" CornerRadius="2" Background="{DynamicResource ThumbBg}" Margin="2,0"/>
+            <Grid Background="Transparent">
+              <Border x:Name="t" Width="4" CornerRadius="4" Background="{DynamicResource ThumbBg}" HorizontalAlignment="Center" Opacity="0.6"/>
+            </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="Background" Value="{DynamicResource ThumbHover}"/></Trigger>
-              <Trigger Property="IsDragging" Value="True"><Setter TargetName="t" Property="Background" Value="{DynamicResource Accent}"/></Trigger>
+              <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ScrollBar}}" Value="active">
+                <Setter TargetName="t" Property="Opacity" Value="1"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ScrollBar}}" Value="True">
+                <Setter TargetName="t" Property="Opacity" Value="1"/>
+                <Setter TargetName="t" Property="Background" Value="{DynamicResource ThumbHover}"/>
+                <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="t" Storyboard.TargetProperty="Width" To="8" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+                <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="t" Storyboard.TargetProperty="Width" To="4" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+              </DataTrigger>
+              <Trigger Property="IsDragging" Value="True">
+                <Setter TargetName="t" Property="Opacity" Value="1"/>
+                <Setter TargetName="t" Property="Background" Value="{DynamicResource Accent}"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -3503,6 +3522,8 @@ Add-BootMark 'settings + paths'
         <Setter.Value>
           <ControlTemplate TargetType="ScrollBar">
             <Grid Background="Transparent">
+              <!-- faint track, only with the mouse over the scroll bar -->
+              <Border x:Name="trk" Width="8" CornerRadius="4" Background="{DynamicResource TextPrimary}" Opacity="0" HorizontalAlignment="Center" IsHitTestVisible="False"/>
               <Track x:Name="PART_Track" IsDirectionReversed="True">
                 <Track.DecreaseRepeatButton>
                   <RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource ScrollPage}"/>
@@ -3515,6 +3536,12 @@ Add-BootMark 'settings + paths'
                 </Track.IncreaseRepeatButton>
               </Track>
             </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="trk" Storyboard.TargetProperty="Opacity" To="0.05" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="trk" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.22"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -4583,10 +4610,27 @@ Add-BootMark 'settings + paths'
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock x:Name="txtCatTitle" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-            <Border x:Name="bdCatCount" CornerRadius="10" Background="{DynamicResource BadgeBg2}" Padding="10,2" Margin="12,2,0,0" VerticalAlignment="Center">
-              <TextBlock x:Name="txtCatCount" Foreground="{DynamicResource TextSec2}" FontSize="12"/>
-            </Border>
+            <!-- the category's icon in a small glass tile (theme colour), the title, and the count in a glass pill with a theme-colour dot -->
+            <Grid x:Name="bdCatIcon" Width="34" Height="34" Margin="0,0,12,0" VerticalAlignment="Center">
+              <Border CornerRadius="10" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Background="{DynamicResource CardBg}"/>
+              <Border Margin="1" CornerRadius="9" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border Margin="1" CornerRadius="9" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <Viewbox Width="18" Height="18">
+                <Canvas Width="24" Height="24">
+                  <Path x:Name="catTitleIco" Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                </Canvas>
+              </Viewbox>
+            </Grid>
+            <TextBlock x:Name="txtCatTitle" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+            <Grid x:Name="bdCatCount" Margin="12,2,0,0" VerticalAlignment="Center">
+              <Border CornerRadius="12" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Background="{DynamicResource CardBg}"/>
+              <Border Margin="1" CornerRadius="11" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border Margin="1" CornerRadius="11" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <StackPanel Orientation="Horizontal" Margin="9,3,11,3">
+                <Ellipse Width="6" Height="6" Fill="{DynamicResource Accent}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="txtCatCount" Foreground="{DynamicResource TextSec2}" FontSize="12" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Grid>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
             <Grid Margin="0,0,8,0">
@@ -5664,6 +5708,31 @@ $window.Add_Closed({ try { if ($script:DebugLogTimer) { $script:DebugLogTimer.St
 
 
 # ---- Plurals ("1 app", "3 apps", Arabic dual / few / many) -----------------------------
+# Category header: the count with its leading number in bold (the rest in the soft text colour)
+function Set-CatCount([string]$Text) {
+    $tb = $script:txtCatCount
+    if (-not $tb) { return }
+    $tb.Inlines.Clear()
+    if (-not $Text) { return }
+    $m = [regex]::Match($Text, '^([0-9][0-9,.]*)(.*)$', 'Singleline')
+    if ($m.Success) {
+        $r1 = New-Object System.Windows.Documents.Run($m.Groups[1].Value)
+        $r1.FontWeight = [System.Windows.FontWeights]::SemiBold
+        $r1.SetResourceReference([System.Windows.Documents.TextElement]::ForegroundProperty, 'TextPrimary')
+        $tb.Inlines.Add($r1)
+        $tb.Inlines.Add((New-Object System.Windows.Documents.Run($m.Groups[2].Value)))
+    }
+    else { $tb.Inlines.Add((New-Object System.Windows.Documents.Run($Text))) }
+}
+# Category header: the icon of the selected category (same drawing as in the category list)
+function Update-CatTitleIcon {
+    try {
+        $ico = $window.FindName('catTitleIco'); $tile = $window.FindName('bdCatIcon')
+        if (-not $ico -or -not $tile) { return }
+        $c = $null; if ($script:CatMap -and $script:CatMap.ContainsKey([string]$script:Cat)) { $c = $script:CatMap[[string]$script:Cat] }
+        if ($c -and $c.Geo) { $ico.Data = $c.Geo; $tile.Visibility = 'Visible' } else { $tile.Visibility = 'Collapsed' }
+    } catch { }
+}
 function Format-Apps {
     param([int]$N)
     if ($script:Lang -eq 'ar') {
@@ -6020,7 +6089,7 @@ function Update-EmptyText {
 # Device Detection: nothing is written about how many devices / programs there are until the scan has finished
 function Update-CatCountBadge {
     if (($script:Cat -eq 'MyPeripherals') -and ($script:DevBusy -or (-not $script:DevScanned))) {
-        $script:txtCatCount.Text = ''
+        Set-CatCount ''
         $script:bdCatCount.Visibility = 'Collapsed'
     }
     else { $script:bdCatCount.Visibility = 'Visible' }
@@ -7084,15 +7153,15 @@ function Refresh-Grid {
     Add-GridBatch (Get-FirstBatchCount)                # first screen appears immediately
     # the rest streams in without freezing the UI (after the section transition, when one is playing)
     if (($script:GridPos -lt $list.Count) -and (-not $script:HoldStream)) { $script:GridTimer.Start() }
-    $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]
+    $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]; Update-CatTitleIcon
     if ($hasQ) {
         # a search is active: show "1 of 14" so a filtered list is never mistaken for the whole category
-        if ($wgN -gt 0) { $script:txtCatCount.Text = ($script:T.wgCount -f ($shownN - $wgN), $catTotal, $wgN) }
-        elseif ($script:Lang -eq 'ar') { $script:txtCatCount.Text = ('{0} من {1}' -f $shownN, $catTotal) }
-        else { $script:txtCatCount.Text = ('{0} of {1} apps' -f $shownN, $catTotal) }
+        if ($wgN -gt 0) { Set-CatCount ($script:T.wgCount -f ($shownN - $wgN), $catTotal, $wgN) }
+        elseif ($script:Lang -eq 'ar') { Set-CatCount ('{0} من {1}' -f $shownN, $catTotal) }
+        else { Set-CatCount ('{0} of {1} apps' -f $shownN, $catTotal) }
     }
-    elseif ($cat -eq 'MyPeripherals') { $script:txtCatCount.Text = ($script:T.devSummary -f $script:DevFound, $list.Count) }
-    else { $script:txtCatCount.Text = (Format-Apps $list.Count) }
+    elseif ($cat -eq 'MyPeripherals') { Set-CatCount ($script:T.devSummary -f $script:DevFound, $list.Count) }
+    else { Set-CatCount (Format-Apps $list.Count) }
     Update-SearchCount ([bool]$hasQ) ([int]$shownN)
     Update-CatCountBadge
     Update-EmptyText
@@ -17054,9 +17123,9 @@ $script:SearchTimer.Add_Tick({
 $btnLang.Add_Click({
         if ($script:Lang -eq 'en') { $script:Lang = 'ar' } else { $script:Lang = 'en' }
         Invoke-ListSwap { Apply-Language; Update-WgCardTexts }
-        $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]
-        if ($script:Cat -eq 'MyPeripherals') { $script:txtCatCount.Text = ($script:T.devSummary -f $script:DevFound, $script:CurrentList.Count) }
-        else { $script:txtCatCount.Text = (Format-Apps $script:CurrentList.Count) }
+        $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]; Update-CatTitleIcon
+        if ($script:Cat -eq 'MyPeripherals') { Set-CatCount ($script:T.devSummary -f $script:DevFound, $script:CurrentList.Count) }
+        else { Set-CatCount (Format-Apps $script:CurrentList.Count) }
         Update-CatCountBadge
         Update-DevScanUi
     })
@@ -18032,6 +18101,19 @@ try {
     $lstCats.SelectedIndex = 0
     $script:IsAdminNow = $isAdmin
 
+    $script:ScrollHooked = New-Object 'System.Collections.Generic.HashSet[object]'
+    $script:ScrollActiveAt = @{}
+    $script:ScrollFadeTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:ScrollFadeTimer.Interval = [TimeSpan]::FromMilliseconds(150)
+    $script:ScrollFadeTimer.Add_Tick({
+            try {
+                $now = [DateTime]::UtcNow
+                foreach ($v in @($script:ScrollActiveAt.Keys)) {
+                    if (($now - $script:ScrollActiveAt[$v]).TotalMilliseconds -ge 900) { $v.Tag = $null; $script:ScrollActiveAt.Remove($v) }
+                }
+                if ($script:ScrollActiveAt.Count -eq 0) { $script:ScrollFadeTimer.Stop() }
+            } catch { $script:ScrollFadeTimer.Stop() }
+        })
     # Slim scrollbars: force the width directly on every ScrollViewer's vertical bar (does not depend on style lookup)
     function Set-ThinScrollBars($node) {
         $n = [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($node)
@@ -18042,6 +18124,18 @@ try {
                     [void]$c.ApplyTemplate()
                     $sb = $c.Template.FindName('PART_VerticalScrollBar', $c)
                     if ($sb) { $sb.Width = 8; $sb.MinWidth = 0 }
+                    # while a list scrolls its thumb is a little clearer, then it fades back (see the ScrollThumb style)
+                    if ($sb -and -not $script:ScrollHooked.Contains($c)) {
+                        [void]$script:ScrollHooked.Add($c)
+                        $c.Add_ScrollChanged({
+                                param($s, $e)
+                                try {
+                                    if ($e.VerticalChange -eq 0) { return }
+                                    $v = $s.Template.FindName('PART_VerticalScrollBar', $s)
+                                    if ($v) { $v.Tag = 'active'; $script:ScrollActiveAt[$v] = [DateTime]::UtcNow; $script:ScrollFadeTimer.Start() }
+                                } catch { }
+                            })
+                    }
                 } catch { }
             }
             Set-ThinScrollBars $c
