@@ -7425,7 +7425,7 @@ $worker = {
             $exe = Join-Path $env:TEMP ([System.IO.Path]::GetFileName($url))
             try {
                 $req = [Net.HttpWebRequest]::Create($url); $req.UserAgent = $ua; $req.Timeout = 30000; $req.ReadWriteTimeout = 30000
-                $resp = $req.GetResponse(); $total = $resp.ContentLength
+                $req.AutomaticDecompression = [Net.DecompressionMethods]::GZip -bor [Net.DecompressionMethods]::Deflate; $resp = $req.GetResponse(); $total = $resp.ContentLength
                 $inS = $resp.GetResponseStream(); $outS = [System.IO.File]::Create($exe)
                 try {
                     $buf = New-Object byte[] 81920; $got = 0; $last = 0.0
@@ -7433,7 +7433,7 @@ $worker = {
                         if ($sync.Cancel) { throw 'cancelled' }
                         $outS.Write($buf, 0, $n); $got += $n
                         if ($total -gt 0) {
-                            $fr = $got / $total
+                            $fr = $got / $total; if ($fr -gt 1) { $fr = 1 }   # a compressed download counts more bytes than its size
                             if (($fr - $last) -ge 0.01) { $last = $fr; $q.Enqueue("prog|$id|" + ([double]$fr).ToString([Globalization.CultureInfo]::InvariantCulture)) }
                         }
                     }
@@ -8721,7 +8721,7 @@ $worker = {
                 try {
                     $q.Enqueue("log|$id|Downloading $name from Sony: $url")
                     $req = [Net.HttpWebRequest]::Create($url); $req.UserAgent = $ua; $req.Timeout = 30000; $req.ReadWriteTimeout = 60000
-                    $resp = $req.GetResponse(); $total = $resp.ContentLength
+                    $req.AutomaticDecompression = [Net.DecompressionMethods]::GZip -bor [Net.DecompressionMethods]::Deflate; $resp = $req.GetResponse(); $total = $resp.ContentLength
                     $inS = $resp.GetResponseStream(); $outS = [System.IO.File]::Create($part)
                     try {
                         $buf = New-Object byte[] 262144; $got = 0; $last = 0.0
@@ -8729,7 +8729,7 @@ $worker = {
                             if ($sync.Cancel) { throw 'cancelled' }
                             $outS.Write($buf, 0, $n); $got += $n
                             if ($total -gt 0) {
-                                $fr = $got / $total
+                                $fr = $got / $total; if ($fr -gt 1) { $fr = 1 }   # a compressed download counts more bytes than its size
                                 if (($fr - $last) -ge 0.01) { $last = $fr; $q.Enqueue("prog|$id|" + ([double]$fr).ToString([Globalization.CultureInfo]::InvariantCulture)) }
                             }
                         }
@@ -9008,7 +9008,7 @@ $worker = {
             $q.Enqueue("log|$id|Downloading: $($app.Url)")
             try {
                 $req = [Net.HttpWebRequest]::Create($app.Url); $req.UserAgent = $ua; $req.Timeout = 30000; $req.ReadWriteTimeout = 30000
-                $resp = $req.GetResponse(); $total = $resp.ContentLength
+                $req.AutomaticDecompression = [Net.DecompressionMethods]::GZip -bor [Net.DecompressionMethods]::Deflate; $resp = $req.GetResponse(); $total = $resp.ContentLength
                 $dlType = ''; $dlFrom = ''; try { $dlType = [string]$resp.ContentType; $dlFrom = [string]$resp.ResponseUri } catch { }
                 $inS = $resp.GetResponseStream(); $outS = [System.IO.File]::Create($part)
                 try {
@@ -9017,7 +9017,7 @@ $worker = {
                         if ($sync.Cancel) { throw 'cancelled' }
                         $outS.Write($buf, 0, $n); $got += $n
                         if ($total -gt 0) {
-                            $fr = $got / $total
+                            $fr = $got / $total; if ($fr -gt 1) { $fr = 1 }   # a compressed download counts more bytes than its size
                             if (($fr - $last) -ge 0.01) { $last = $fr; $q.Enqueue("prog|$id|" + ([double]$fr).ToString([Globalization.CultureInfo]::InvariantCulture)) }
                         }
                     }
@@ -9381,7 +9381,7 @@ $worker = {
                 [void](New-Item -ItemType Directory -Path $unpack -Force)
                 $q.Enqueue("log|$id|Downloading: $url")
                 $req = [Net.HttpWebRequest]::Create($url); $req.UserAgent = $ua; $req.Timeout = 30000; $req.ReadWriteTimeout = 30000
-                $resp = $req.GetResponse(); $total = $resp.ContentLength
+                $req.AutomaticDecompression = [Net.DecompressionMethods]::GZip -bor [Net.DecompressionMethods]::Deflate; $resp = $req.GetResponse(); $total = $resp.ContentLength
                 $inS = $resp.GetResponseStream(); $outS = [System.IO.File]::Create($archive)
                 try {
                     $buf = New-Object byte[] 81920; $got = 0; $last = 0.0
@@ -9389,7 +9389,7 @@ $worker = {
                         if ($sync.Cancel) { throw 'cancelled' }
                         $outS.Write($buf, 0, $n); $got += $n
                         if ($total -gt 0) {
-                            $fr = $got / $total
+                            $fr = $got / $total; if ($fr -gt 1) { $fr = 1 }   # a compressed download counts more bytes than its size
                             if (($fr - $last) -ge 0.01) { $last = $fr; $q.Enqueue("prog|$id|" + ([double]$fr * 0.9).ToString([Globalization.CultureInfo]::InvariantCulture)) }
                         }
                     }
@@ -10505,7 +10505,7 @@ $worker = {
                     $req = [Net.HttpWebRequest]::Create($app.Url)
                     $req.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
                     $req.Timeout = 30000; $req.ReadWriteTimeout = 30000
-                    $resp = $req.GetResponse(); $total = $resp.ContentLength
+                    $req.AutomaticDecompression = [Net.DecompressionMethods]::GZip -bor [Net.DecompressionMethods]::Deflate; $resp = $req.GetResponse(); $total = $resp.ContentLength
                     $inS = $resp.GetResponseStream(); $outS = [System.IO.File]::Create($vpart)
                     try {
                         $buf = New-Object byte[] 81920; $got = 0; $last = 0.0
@@ -10513,7 +10513,7 @@ $worker = {
                             if ($sync.Cancel) { throw 'cancelled' }
                             $outS.Write($buf, 0, $n); $got += $n
                             if ($total -gt 0) {
-                                $fr = $got / $total
+                                $fr = $got / $total; if ($fr -gt 1) { $fr = 1 }   # a compressed download counts more bytes than its size
                                 if (($fr - $last) -ge 0.01) { $last = $fr; $sync.Queue.Enqueue("prog|$($app.Id)|" + ([double]$fr).ToString([Globalization.CultureInfo]::InvariantCulture)) }
                             }
                         }
