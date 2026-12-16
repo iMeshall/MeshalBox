@@ -1518,7 +1518,8 @@ public static class MeshalSplash
     static System.Windows.Controls.Canvas all, cam, floorC, splC, tback, tfront, logo, box, beam, lid, txt, mark, nameShineHost;
     static Xf allX, camX, floorX, logoX, boxX, beamX, lidX;
     static System.Windows.Shapes.Ellipse shadow;
-    static System.Windows.Media.ScaleTransform shadowS = new System.Windows.Media.ScaleTransform();
+    static System.Windows.Media.ScaleTransform shadowS;     // made in Build, on the animation's own thread (a WPF object made in a field
+                                                            // initializer can be created on MeshalBox's thread -> "different thread" error)
     static System.Windows.Shapes.Polygon holeGlow;
     static System.Windows.Shapes.Polygon[] boxFaces;
     static System.Windows.Media.SolidColorBrush[] boxFill;
@@ -1694,7 +1695,7 @@ public static class MeshalSplash
         logo = NewCanvas(cam); logoX = new Xf(logo); logoX.T0.Y = -LogoCY; logoX.T.Y = LogoCY;
         shadow = new System.Windows.Shapes.Ellipse();
         shadow.Width = 168; shadow.Height = 26; shadow.Fill = System.Windows.Media.Brushes.Black; shadow.Opacity = 0; At(shadow, -84, BoxY + 118 - 13);
-        shadow.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5); shadow.RenderTransform = shadowS;
+        shadowS = new System.Windows.Media.ScaleTransform(); shadow.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5); shadow.RenderTransform = shadowS;
         logo.Children.Add(shadow);
         box = NewCanvas(logo); boxX = new Xf(box); boxX.S.CenterY = 110; boxX.T.Y = BoxY;
         string[] bp = { "-70,35 0,75 0,110 -70,70", "0,75 70,35 70,70 0,110", "0,-5 70,35 0,75 -70,35", "0,13 38,35 0,57 -38,35" };
@@ -3104,7 +3105,7 @@ $CategoryOrder = @('All', 'Selected', 'Installed', 'Peripherals', 'MyPeripherals
 $CategoryIconPath = @{
     All = 'M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4 M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4 M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4 M14 7l6 0 M17 4l0 6'
     Selected = 'M3.5 5.5l1.5 1.5l2.5 -2.5 M3.5 11.5l1.5 1.5l2.5 -2.5 M3.5 17.5l1.5 1.5l2.5 -2.5 M11 6l9 0 M11 12l9 0 M11 18l9 0'
-    Installed = 'M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5 M12 12l8 -4.5 M12 12l0 9 M12 12l-8 -4.5 M16 5.25l-8 4.5'
+    Installed = 'M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2 M7 11l5 5l5 -5 M12 4l0 12'      # download into a tray (installed)
     Browsers = 'M19.5 7a9 9 0 0 0 -7.5 -4a8.991 8.991 0 0 0 -7.484 4 M11.5 3a16.989 16.989 0 0 0 -1.826 4 M12.5 3a16.989 16.989 0 0 1 1.828 4 M19.5 17a9 9 0 0 1 -7.5 4a8.991 8.991 0 0 1 -7.484 -4 M11.5 21a16.989 16.989 0 0 1 -1.826 -4 M12.5 21a16.989 16.989 0 0 0 1.828 -4 M2 10l1 4l1.5 -4l1.5 4l1 -4 M17 10l1 4l1.5 -4l1.5 4l1 -4 M9.5 10l1 4l1.5 -4l1.5 4l1 -4'
     Gaming = 'M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.015 4.227a2.3 2.3 0 0 1 -3.923 -2.035l1.634 -8.173a5 5 0 0 1 4.904 -4.019h3.4 M14 15l4.07 4.284a2.3 2.3 0 0 0 3.925 -2.023l-1.6 -8.232 M8 9v2 M7 10h2 M14 10h2'
     Emulators = 'M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9 M16 3l-4 4l-4 -4 M15 7v13 M18 15v.01 M18 12v.01'
