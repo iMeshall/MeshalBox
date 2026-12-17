@@ -2978,6 +2978,8 @@ $Strings = @{
         wgCat         = 'WinGet'
         wgDesc        = 'From WinGet - {0}'
         wgDescVer     = 'From WinGet - {0} - version {1}'
+        discDesc      = 'From Programs and Features'
+        discDescVer   = 'version {0}'
         wgCount       = '{0} of {1} apps + {2} from WinGet'
         wgSearching   = 'Searching WinGet for "{0}"...'
         wgBuilding    = 'Preparing the WinGet search list (first run only, about a minute)...'
@@ -3451,6 +3453,8 @@ $Strings = @{
         wgCat         = 'WinGet'
         wgDesc        = 'من WinGet - {0}'
         wgDescVer     = 'من WinGet - {0} - الإصدار {1}'
+        discDesc      = 'من البرامج والميزات'
+        discDescVer   = 'الإصدار {0}'
         wgCount       = '{0} من {1} + {2} من WinGet'
         wgSearching   = 'جارٍ البحث في WinGet عن "{0}"...'
         wgBuilding    = 'جارٍ تجهيز قائمة بحث WinGet (في أول تشغيل فقط، حوالي دقيقة)...'
@@ -4625,7 +4629,7 @@ Add-BootMark 'settings + paths'
                   <Border x:Name="tick" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                           BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top">
                     <!-- the search cards are not picked for install: no tick circle -->
-                    <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="local"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                    <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
                     <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
                   </Border>
                 </Grid>
@@ -5112,7 +5116,7 @@ Add-BootMark 'settings + paths'
                 <TextBlock Grid.Column="4" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center"/>
                 <Border x:Name="tick" Grid.Column="5" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                         BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" VerticalAlignment="Center">
-                  <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="local"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                  <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
                   <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
                 </Border>
               </Grid>
@@ -13730,7 +13734,8 @@ function Finish-InstalledScan {
     Mark-Installed
     Update-InstalledCount
     Update-Selection
-    Write-Log ($script:T.scanDone -f $set.Count)
+    $nLog = 0; foreach ($k1 in @($set.Keys)) { if (-not ($script:DiscIds -and $script:DiscIds.ContainsKey($k1))) { $nLog++ } }
+    Write-Log ($script:T.scanDone -f $nLog)      # catalog apps (the other programs on this PC are counted in their own list)
     if ($script:GateSw -and (-not $script:GateLogged2)) { $script:GateLogged2 = $true; Write-DebugLog ('Startup: installed-apps scan finished after {0:N1}s' -f $script:GateSw.Elapsed.TotalSeconds) }
     try { $script:ScanPs.EndInvoke($script:ScanHandle) } catch { }
     try { $script:ScanPs.Dispose(); $script:ScanRs.Dispose() } catch { }
@@ -13872,6 +13877,11 @@ function Complete-SoftDiscovery {
         if ((-not $x) -or (-not $x.Id)) { continue }
         $wid = [string]$x.Id
         if ($wid -notmatch $script:WgIdRx) { continue }
+        # only a real WinGet package: winget cuts long columns short, so a row can come out shifted ("Riot Client ARP\User\X64\..."
+        # with the id "Riot_Client."). The id must be in WinGet's package list, and the name must not hold a cut-off ARP / MSIX id.
+        if ((-not $script:WgIds) -or ([Array]::IndexOf($script:WgIds, $wid) -lt 0)) { continue }
+        if (([string]$x.Name) -match '(?i)\b(ARP|MSIX)\\') { continue }
+        if ($wid -match '(?i)^Microsoft\.(DotNet|dotnet|VCRedist|VCLibs|UI\.Xaml|WindowsAppRuntime|DirectX|GameInput|EdgeWebView2Runtime|Edge|WindowsSDK|WindowsTerminal|AppInstaller|DesktopAppInstaller|NuGet|WindowsADK|VisualStudio\.Installer)(\.|$)') { continue }
         if ($mine.ContainsKey($wid.ToLowerInvariant())) { continue }                         # installed through MeshalBox: listed with the catalog as before
         if ($dd.ContainsKey('i:' + (Normalize-WgId $wid))) { continue }
         if ($script:ById.ContainsKey($wid) -and (-not $script:ById[$wid].IsWinget)) { continue }
@@ -13933,8 +13943,8 @@ function Set-LocalCardText {
     $t = $script:T; $r = $a.VendorRef
     $a.DisplayName = $a.NameEn
     $a.CategoryName = [string]$t.discUnknown
-    $parts = @(); if ($r -and $r.Pub) { $parts += [string]$r.Pub }; if ($r -and $r.Ver) { $parts += [string]$r.Ver }
-    $a.Tip = ($parts -join '  ·  ')
+    $parts = @([string]$t.discDesc); if ($r -and $r.Pub) { $parts += [string]$r.Pub }; if ($r -and $r.Ver) { $parts += ($t.discDescVer -f [string]$r.Ver) }
+    $a.Tip = ($parts -join ' - ')
     if ($a.StatusKey) { $a.Status = [string]$t[$a.StatusKey] }
 }
 
@@ -14034,7 +14044,7 @@ $icDisc.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
             }
         } catch { Write-DebugLog ('Discovery card: ' + $_.Exception.Message) }
         # a program found on this PC is never selected (MeshalBox does not install it); a WinGet card is, like anywhere else
-        if (($dc -is [MeshalApp]) -and ($dc.Source -eq 'local')) { $dc.IsSelected = $false; return }
+        if (($dc -is [MeshalApp]) -and ($dc.Source -eq 'local')) { $dc.IsSelected = $false; try { Show-AppInfo $dc } catch { }; return }   # clicking it shows its details
         Update-Selection
     })
 
