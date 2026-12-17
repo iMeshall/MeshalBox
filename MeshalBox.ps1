@@ -4528,6 +4528,27 @@ Add-BootMark 'settings + paths'
     </Style>
 
     <!-- App card (a CheckBox dressed as a card: click anywhere to select) -->
+    <!-- (defined before the card styles: a StaticResource must come first) small icon button on a card (Repair / Uninstall of a program found on this PC) -->
+    <Style x:Key="CardMiniBtn" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextSec2}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" CornerRadius="8" Padding="7,4" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource BadgeBg2}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="Card" TargetType="CheckBox">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingCard}"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -4976,27 +4997,6 @@ Add-BootMark 'settings + paths'
     </Style>
 
     <!-- App row (list view): same CheckBox-as-card idea, one app per line -->
-    <!-- small icon button on a card (Repair / Uninstall of a program found on this PC) -->
-    <Style x:Key="CardMiniBtn" TargetType="Button">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-      <Setter Property="Foreground" Value="{DynamicResource TextSec2}"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="b" CornerRadius="8" Padding="7,4" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource BadgeBg2}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
     <Style x:Key="CardRow" TargetType="CheckBox">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
       <Setter Property="Cursor" Value="Hand"/>
