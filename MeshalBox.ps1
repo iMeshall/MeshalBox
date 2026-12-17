@@ -224,6 +224,17 @@ if ($IsCompiledExe -and (-not $isAdmin) -and (-not $NoElevate)) {
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
 Set-LaunchStep 'types'
+# The taskbar groups windows by the program that runs them: without this MeshalBox sat under powershell.exe and showed the
+# PowerShell icon. Its own id makes Windows give it its own taskbar button with the window's icon (MeshalBox's logo).
+# Declared at run time without compiling (Add-Type would cost time at every start).
+try {
+    $ab0 = [AppDomain]::CurrentDomain.DefineDynamicAssembly((New-Object Reflection.AssemblyName 'MbShellId'), [Reflection.Emit.AssemblyBuilderAccess]::Run)
+    $tb0 = $ab0.DefineDynamicModule('MbShellId').DefineType('MbShellId.S32', 'Public, Class')
+    $m0 = $tb0.DefinePInvokeMethod('SetCurrentProcessExplicitAppUserModelID', 'shell32.dll', [Reflection.MethodAttributes]'Public, Static, PinvokeImpl',
+        [Reflection.CallingConventions]::Standard, [int], [Type[]]@([string]), [Runtime.InteropServices.CallingConvention]::Winapi, [Runtime.InteropServices.CharSet]::Unicode)
+    $m0.SetImplementationFlags([Reflection.MethodImplAttributes]::PreserveSig)
+    [void]($tb0.CreateType())::SetCurrentProcessExplicitAppUserModelID('iMeshall.MeshalBox')
+} catch { }
 Add-BootMark 'admin check + WPF assemblies'
 Add-WarmRunspace 4      # they open on other threads while everything below runs
 
@@ -8572,6 +8583,7 @@ function Update-Selection {
     # one plain loop instead of two Where-Object pipelines over every card (this runs on every card click)
     $n = 0; $ni = 0
     foreach ($sa0 in $script:Apps) { if ($sa0.IsSelected) { $n++; if ($script:InstalledIds.ContainsKey($sa0.Id)) { $ni++ } } }
+    if ($script:LocalCards) { foreach ($sa1 in @($script:LocalCards.Values)) { if ($sa1.IsSelected) { $n++; $ni++ } } }   # programs found on this PC: installed
     $script:btnUpgrade.IsEnabled = (-not $script:Busy)
     # "Desktop shortcuts" switch in the top bar: locked while apps are being installed / removed
     try {
@@ -8596,6 +8608,7 @@ function Update-Selection {
     } else { $script:txtSelected.Text = $t.selectedNone }
     $script:SelItems.Clear(); $shown = 0
     foreach ($sa in $script:Apps) { if ($sa.IsSelected) { if ($shown -lt 8) { $script:SelItems.Add($sa) }; $shown++ } }
+    if ($script:LocalCards) { foreach ($sa in @($script:LocalCards.Values)) { if ($sa.IsSelected) { if ($shown -lt 8) { $script:SelItems.Add($sa) }; $shown++ } } }
     if ($n -gt 8) { $script:txtSelMore.Text = ('+{0}' -f ($n - 8)) } else { $script:txtSelMore.Text = '' }
     $script:CatMap['Selected'].Count = $n
     $script:btnInstall.IsEnabled = ($nNew -gt 0) -and (-not $mixed) -and (-not $script:Busy)
@@ -8769,6 +8782,7 @@ function Apply-Language {
     Update-Selection
     Step-Detail 'selection'
     Update-RepairLanguage   # App Repair: its texts and any shown results follow the new language
+    if ($script:DiscReady) { try { Update-DiscPanel ([string]$script:txtSearch.Text.Trim()) ([int]@($script:CurrentList).Count) } catch { Write-DebugLog ('Update-DiscPanel: ' + $_.Exception.Message) } }   # "Other programs on this PC" and its cards
     Save-Settings
     Step-Detail 'save settings'
     End-Detail 'language'
@@ -13983,6 +13997,38 @@ function Invoke-LocalUninstall($a) {
     }
 }
 
+# several programs found on this PC: their own uninstallers one after another (not two Windows Installers at once),
+# then the selected catalog / WinGet apps through the normal engine, then a new scan
+function Start-LocalUninstallQueue($Loc, $Rest) {
+    $script:LocalQ = @{ Items = [System.Collections.ArrayList]@($Loc); Rest = @($Rest); Cur = $null }
+    foreach ($a in $Loc) { $a.IsSelected = $false; Set-Status $a 'st_queued' }
+    Update-Selection
+    if (-not $script:LocalQTimer) {
+        $script:LocalQTimer = New-Object System.Windows.Threading.DispatcherTimer
+        $script:LocalQTimer.Interval = [TimeSpan]::FromMilliseconds(600)
+        $script:LocalQTimer.Add_Tick({
+                $q = $script:LocalQ; if (-not $q) { $script:LocalQTimer.Stop(); return }
+                if ($q.Cur) {
+                    if (-not $q.Cur.Proc.HasExited) { return }
+                    Write-Log ($script:T.discDelDone -f [string]$q.Cur.App.DisplayName); Set-Status $q.Cur.App 'st_installed'; $q.Cur = $null
+                }
+                if ($q.Items.Count -eq 0) {
+                    $script:LocalQTimer.Stop(); $script:LocalQ = $null
+                    if (@($q.Rest).Count -gt 0) { Start-Work 'uninstall' @($q.Rest) } else { Start-InstalledScan -NoDevices }
+                    return
+                }
+                $a = $q.Items[0]; $q.Items.RemoveAt(0)
+                $r = $a.VendorRef; $cmd = ''; if ($r) { if ($r.QUnin) { $cmd = [string]$r.QUnin } else { $cmd = [string]$r.Unin } }
+                if (-not $cmd) { Write-Log ($script:T.discDelNoCmd + ' (' + [string]$a.DisplayName + ')'); Set-Status $a 'st_installed'; return }
+                Write-Log ('Uninstall (found on this PC): ' + [string]$a.DisplayName + ' -> ' + $cmd)
+                Set-Status $a 'st_uninstalling'
+                try { $q.Cur = @{ App = $a; Proc = (Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList ('/d /s /c "' + $cmd + '"') -PassThru -WindowStyle Hidden) } }
+                catch { Set-Status $a 'st_installed'; Write-DebugLog ('Local uninstall: ' + $_.Exception.Message) }
+            })
+    }
+    $script:LocalQTimer.Start()
+}
+
 $icDisc.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
     [System.Windows.RoutedEventHandler]{
         param($s, $e)
@@ -13996,7 +14042,6 @@ $icDisc.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
             }
         } catch { Write-DebugLog ('Discovery card: ' + $_.Exception.Message) }
         # a program found on this PC is never selected (MeshalBox does not install it); a WinGet card is, like anywhere else
-        if (($dc -is [MeshalApp]) -and ($dc.Source -eq 'local')) { $dc.IsSelected = $false; try { Show-AppInfo $dc } catch { }; return }   # clicking it shows its details
         Update-Selection
     })
 
@@ -16781,21 +16826,6 @@ function Show-AppInfo {
     $bc = New-Object System.Windows.Controls.Button
     $bc.Style = [System.Windows.Style]$d.Resources['GlassBtn']; $bc.Content = [string]$t.aiClose
     $bc.Add_Click({ param($s, $e) [System.Windows.Window]::GetWindow($s).Close() })
-    if ($src -eq 'local') {
-        # a program found on this PC: Repair (App Repair) and Uninstall, from its details (the card itself looks like every card)
-        $script:AiLocalApp = $a
-        foreach ($spec in @(@('fix', [string]$t.discFixTip), @('del', [string]$t.discDelTip))) {
-            $bx = New-Object System.Windows.Controls.Button
-            $bx.Style = [System.Windows.Style]$d.Resources['GlassBtn']; $bx.Content = $spec[1]; $bx.Tag = $spec[0]; $bx.Margin = (New-Object System.Windows.Thickness(0, 0, 8, 0))
-            $bx.Add_Click({
-                    param($s0, $e0)
-                    $what = [string]$s0.Tag; $la = $script:AiLocalApp
-                    [System.Windows.Window]::GetWindow($s0).Close()
-                    if ($what -eq 'fix') { Invoke-LocalRepair $la } else { Invoke-LocalUninstall $la }
-                })
-            [void]$d.FindName('aiButtons').Children.Add($bx)
-        }
-    }
     [void]$d.FindName('aiButtons').Children.Add($bc)
 
     # the background fetch, and a timer that writes the answers into the rows (the window stays responsive)
@@ -19927,18 +19957,20 @@ function Start-Install {
 
 function Start-Uninstall {
     $sel = @($script:Apps | Where-Object { $_.IsSelected -and $script:InstalledIds.ContainsKey($_.Id) })
+    $loc = @(); if ($script:LocalCards) { $loc = @($script:LocalCards.Values | Where-Object { $_.IsSelected }) }
     $t = $script:T
-    if ($sel.Count -eq 0) { Show-Notice -Kind warn -Text $t.noInstalledSel; return }
-    if (-not (Get-WingetPath)) { Show-WingetMissing; return }
-    $n = Format-Apps $sel.Count
+    if (($sel.Count + $loc.Count) -eq 0) { Show-Notice -Kind warn -Text $t.noInstalledSel; return }
+    if (($sel.Count -gt 0) -and (-not (Get-WingetPath))) { Show-WingetMissing; return }
+    $n = Format-Apps ($sel.Count + $loc.Count)
     # dangerous action: the safe button (Cancel) has the initial focus
-    $r = Show-Dialog -Title ($t.dlgUninstTitle -f $n) -Message $t.dlgUninstBody -Items $sel -Notes $t.dlgUninstNote -Buttons @(
+    $r = Show-Dialog -Title ($t.dlgUninstTitle -f $n) -Message $t.dlgUninstBody -Items (@($sel) + @($loc)) -Notes $t.dlgUninstNote -Buttons @(
         @{ Id = 'cancel'; Text = $t.btnCancel2; Cancel = $true; Focus = $true },
         @{ Id = 'go'; Text = ($t.btnUninstN -f $n); Kind = 'danger' },
         @{ Id = 'deep'; Text = $t.btnDeepUninst; Kind = 'danger' })
     if (($r -ne 'go') -and ($r -ne 'deep')) { return }
     $script:DeepClean = ($r -eq 'deep')
     Hide-Notice
+    if ($loc.Count -gt 0) { Start-LocalUninstallQueue $loc $sel; return }     # the engine follows once they are done
     Start-Work 'uninstall' $sel
 }
 
@@ -20751,7 +20783,8 @@ $btnSelectVisible.Add_Click({
 
 $btnClear.Add_Click({
         $ids = @($script:Apps | Where-Object { $_.IsSelected } | ForEach-Object { $_.Id })
-        if ($ids.Count -eq 0) { return }
+        if ($script:LocalCards) { foreach ($la in @($script:LocalCards.Values)) { $la.IsSelected = $false } }
+        if ($ids.Count -eq 0) { Update-Selection; return }
         foreach ($a in $script:Apps) { $a.IsSelected = $false }
         Update-Selection
         if ($script:Cat -eq 'Selected') { Refresh-Grid }
