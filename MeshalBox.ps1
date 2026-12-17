@@ -2575,7 +2575,6 @@ $Strings = @{
         rpTrust2      = 'Fixes only with your OK'
         rpHint        = 'or drop it anywhere on the window'
         rpBack        = 'Back to start'
-        rpTypeGame    = 'Game shortcut - {0}'
         rpPublicDesk  = 'Public desktop'
         rpDrop        = 'Drop the program here'
         rpDropSub     = 'Shortcut  ·  Program  ·  Setup file'
@@ -2608,8 +2607,9 @@ $Strings = @{
         rpCancel      = 'Cancel'
         rpOpenOk      = '{0} is running now.'
         rpOpenClosed  = '{0} closed right after it started. Create a report and send it.'
-        rpBadType     = 'This kind of file is not supported. Add a shortcut (.lnk / .url), an .exe or an .msi file.'
-        rpStoreLnk    = 'MeshalBox could not find the program this shortcut opens (a Store app, a web page, or a game that is not installed).'
+        rpBadType     = 'This kind of file is not supported. Add a shortcut (.lnk), an .exe or an .msi file.'
+        rpGameNo      = 'App Repair is for programs, not games. Add the shortcut or the file of a program.'
+        rpStoreLnk    = 'MeshalBox could not find the program this shortcut opens (a Store app or a web page).'
         rpAnalyseAct  = 'Analyse the problem'
         rpBusy        = 'An analysis is already running.'
         ck_file       = 'The file exists and is valid'
@@ -2665,24 +2665,11 @@ $Strings = @{
         p_dx_d        = 'Older DirectX parts this program needs are not installed.'
         p_dotnet_t    = '{0} is missing'
         p_dotnet_d    = 'This program is built on it and cannot run without it.'
-        p_shader_t    = 'The graphics cache may be damaged'
-        p_shader_d    = 'It crashed recently inside the graphics driver.'
-        p_ac_t        = 'The anti-cheat service is turned off'
-        p_ac_d        = 'The game cannot run without it.'
-        p_steamv_t    = 'Game files may be missing or damaged'
-        p_steamv_d    = 'Steam can check them and download only what is broken.'
         p_install_f   = 'Install'
-        p_shader_f    = 'Clear the cache'
-        p_ac_f        = 'Turn it on'
-        p_steamv_f    = 'Verify with Steam'
         fx_vcpp       = 'Install Microsoft Visual C++ Redistributable ({0}) with WinGet.'
         fx_dx         = 'Install the DirectX End-User Runtime with WinGet.'
         fx_dotnet     = 'Install {0} with WinGet.'
-        fx_shader     = 'Delete the graphics shader cache (DirectX, NVIDIA, AMD, Intel). Windows and the driver build it again.'
-        fx_ac         = 'Set {0} to start when needed and start it.'
-        fx_steamv     = 'Ask Steam to verify the game files (Steam shows the progress).'
         rpInstalling  = 'Installing...'
-        rpSentSteam   = 'Sent to Steam'
         rpWaitInstall = 'Wait for the current installation to finish first.'
         rpReanalyse   = '{0} closed right after it started. MeshalBox checked it again with what just happened.'
         rpSelfLnk     = 'This is the MeshalBox shortcut itself: it runs the MeshalBox launcher, there is no program in it to check.'
@@ -3047,7 +3034,6 @@ $Strings = @{
         rpTrust2      = 'الإصلاح بموافقتك'
         rpHint        = 'أو اسحبه فوق أي مكان في النافذة'
         rpBack        = 'العودة للبداية'
-        rpTypeGame    = 'اختصار لعبة - {0}'
         rpPublicDesk  = 'سطح المكتب العام'
         rpDrop        = 'اسحب البرنامج هنا'
         rpDropSub     = 'اختصار  ·  برنامج  ·  ملف تثبيت'
@@ -3080,8 +3066,9 @@ $Strings = @{
         rpCancel      = 'إلغاء'
         rpOpenOk      = '{0} يعمل الآن.'
         rpOpenClosed  = '{0} أُغلق مباشرة بعد تشغيله. أنشئ تقريراً وأرسله.'
-        rpBadType     = 'هذا النوع من الملفات غير مدعوم. أرفق اختصاراً (.lnk / .url) أو ملف .exe أو .msi.'
-        rpStoreLnk    = 'لم يجد MeshalBox البرنامج الذي يفتحه هذا الاختصار (تطبيق من المتجر، أو صفحة ويب، أو لعبة غير مثبتة).'
+        rpBadType     = 'هذا النوع من الملفات غير مدعوم. أرفق اختصاراً (.lnk) أو ملف .exe أو .msi.'
+        rpGameNo      = 'إصلاح التطبيقات مخصص للبرامج وليس للألعاب. أرفق اختصار برنامج أو ملفه.'
+        rpStoreLnk    = 'لم يجد MeshalBox البرنامج الذي يفتحه هذا الاختصار (تطبيق من المتجر أو صفحة ويب).'
         rpAnalyseAct  = 'حلّل المشكلة'
         rpBusy        = 'يوجد تحليل يعمل الآن.'
         ck_file       = 'الملف موجود وسليم'
@@ -3137,24 +3124,11 @@ $Strings = @{
         p_dx_d        = 'أجزاء قديمة من DirectX يحتاجها البرنامج غير مثبتة.'
         p_dotnet_t    = 'ينقصه {0}'
         p_dotnet_d    = 'البرنامج مبني عليه ولا يعمل بدونه.'
-        p_shader_t    = 'ذاكرة الرسوميات المؤقتة قد تكون تالفة'
-        p_shader_d    = 'انهار مؤخراً داخل تعريف كرت الشاشة.'
-        p_ac_t        = 'خدمة مكافح الغش معطّلة'
-        p_ac_d        = 'اللعبة لا تعمل بدونها.'
-        p_steamv_t    = 'ملفات اللعبة قد تكون ناقصة أو تالفة'
-        p_steamv_d    = 'يفحصها Steam ويحمّل التالف منها فقط.'
         p_install_f   = 'تثبيت'
-        p_shader_f    = 'مسح الذاكرة المؤقتة'
-        p_ac_f        = 'تفعيل الخدمة'
-        p_steamv_f    = 'تحقق عبر Steam'
         fx_vcpp       = 'تثبيت Microsoft Visual C++ Redistributable ({0}) عبر WinGet.'
         fx_dx         = 'تثبيت DirectX End-User Runtime عبر WinGet.'
         fx_dotnet     = 'تثبيت {0} عبر WinGet.'
-        fx_shader     = 'حذف ذاكرة الرسوميات المؤقتة (DirectX وNVIDIA وAMD وIntel). يعيد ويندوز والتعريف بناءها تلقائياً.'
-        fx_ac         = 'ضبط {0} ليعمل عند الحاجة وتشغيله.'
-        fx_steamv     = 'طلب التحقق من ملفات اللعبة من Steam (يظهر التقدم في Steam).'
         rpInstalling  = 'جارٍ التثبيت...'
-        rpSentSteam   = 'أُرسل إلى Steam'
         rpWaitInstall = 'انتظر حتى ينتهي التثبيت الحالي أولاً.'
         rpReanalyse   = '{0} أُغلق مباشرة بعد تشغيله. أعاد MeshalBox فحصه بناءً على ما حدث.'
         rpSelfLnk     = 'هذا اختصار MeshalBox نفسه: يشغّل مشغّل MeshalBox، ولا يوجد فيه برنامج لفحصه.'
@@ -4545,8 +4519,8 @@ Add-BootMark 'settings + paths'
                     BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="16,14,14,12">
               <Grid>
               <!-- glass: a soft light-to-clear sheen over the card, a shiny top edge, and a glow in the logo's colour in the corner -->
-              <Border Margin="-16,-14,-14,-12" CornerRadius="13" Background="{DynamicResource FindGlow}" IsHitTestVisible="False" Visibility="Collapsed">
-                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Border.Style>
+              <Border Margin="-16,-14,-14,-12" CornerRadius="13" Background="{DynamicResource FindGlow}" IsHitTestVisible="False">
+                <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Border.Style>
               </Border>
               <Border x:Name="glow" Margin="-16,-14,-14,-12" CornerRadius="13" Opacity="0.13" IsHitTestVisible="False">
                 <Border.Background>
@@ -4594,8 +4568,8 @@ Add-BootMark 'settings + paths'
                              RenderOptions.BitmapScalingMode="HighQuality"/>
                     </Border>
                     <!-- "Device not listed?": a glass tile in the theme colour with a search icon -->
-                    <Border CornerRadius="12" Background="{DynamicResource FindTileBg}" BorderBrush="{DynamicResource FindTileEdge}" BorderThickness="1" Visibility="Collapsed">
-                      <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                    <Border CornerRadius="12" Background="{DynamicResource FindTileBg}" BorderBrush="{DynamicResource FindTileEdge}" BorderThickness="1">
+                      <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Border.Style>
                       <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                   </Grid>
@@ -4655,11 +4629,12 @@ Add-BootMark 'settings + paths'
                   <TextBlock Grid.Column="0" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5"
                              VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   <StackPanel Grid.Column="2">
-                    <Border CornerRadius="9" Padding="0,2" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Border CornerRadius="9" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Border.Style>
                       <Style TargetType="Border">
                         <Setter Property="Background" Value="Transparent"/>
                         <Setter Property="MaxWidth" Value="110"/>
+                        <Setter Property="Padding" Value="0,2"/>
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_queued"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_installing"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard Name="pulseCI"><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.55" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="pulseCI"/></DataTrigger.ExitActions></DataTrigger>
@@ -4680,8 +4655,8 @@ Add-BootMark 'settings + paths'
                       </Style>
                     </Border.Style>
                     <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource OnAccent}" Visibility="Collapsed">
-                      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding StatusKey}" Value="st_findany"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding StatusKey}" Value="st_pickmodel"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource OnAccent}">
+                      <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding StatusKey}" Value="st_findany"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding StatusKey}" Value="st_pickmodel"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                     </TextBlock>
                     <TextBlock Text="{Binding Status}" FontSize="12.5" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis">
                       <TextBlock.Style>
@@ -5633,27 +5608,16 @@ Add-BootMark 'settings + paths'
                         <Border CornerRadius="17" Background="{DynamicResource BadgeBg2}"/>
                         <Border x:Name="hv" CornerRadius="17" Background="{DynamicResource CatHover}" Opacity="0" IsHitTestVisible="False"/>
                         <Rectangle x:Name="ants" RadiusX="17" RadiusY="17" Stroke="{DynamicResource Edge}" StrokeThickness="1.6" StrokeDashArray="5 4.5" IsHitTestVisible="False">
-                          <Rectangle.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="30">
-                            <DoubleAnimation Storyboard.TargetProperty="StrokeDashOffset" From="0" To="-19" Duration="0:0:1.4"/>
-                          </Storyboard></BeginStoryboard></EventTrigger></Rectangle.Triggers>
                         </Rectangle>
                         <StackPanel x:Name="idle" HorizontalAlignment="Center" VerticalAlignment="Center">
                           <Grid Width="170" Height="104" HorizontalAlignment="Center">
-                            <Ellipse Width="92" Height="92" Stroke="{DynamicResource Accent}" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,10" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                            <Ellipse x:Name="rpPulse1" Width="92" Height="92" Stroke="{DynamicResource Accent}" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,10" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
                               <Ellipse.RenderTransform><ScaleTransform ScaleX="0.7" ScaleY="0.7"/></Ellipse.RenderTransform>
-                              <Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" BeginTime="0:0:0" Timeline.DesiredFrameRate="30">
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.75" To="0" Duration="0:0:2.6"/>
-                              </Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+                              
                             </Ellipse>
-                            <Ellipse Width="92" Height="92" Stroke="{DynamicResource Accent}" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,10" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                            <Ellipse x:Name="rpPulse2" Width="92" Height="92" Stroke="{DynamicResource Accent}" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,10" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
                               <Ellipse.RenderTransform><ScaleTransform ScaleX="0.7" ScaleY="0.7"/></Ellipse.RenderTransform>
-                              <Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" BeginTime="0:0:1.3" Timeline.DesiredFrameRate="30">
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.75" To="0" Duration="0:0:2.6"/>
-                              </Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+                              
                             </Ellipse>
                             <Border x:Name="f1" Width="60" Height="76" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource CardBg}" HorizontalAlignment="Center" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
                               <Border.RenderTransform><TransformGroup><RotateTransform Angle="-10"/><TranslateTransform X="-26"/></TransformGroup></Border.RenderTransform>
@@ -5703,6 +5667,15 @@ Add-BootMark 'settings + paths'
                         <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
                       </Grid>
                       <ControlTemplate.Triggers>
+                        <!-- the endless drop-zone motion runs only while the section is on screen (it used to tick from start-up on, hidden) -->
+                        <Trigger Property="IsVisible" Value="True">
+                          <Trigger.EnterActions><BeginStoryboard Name="rpLoop"><Storyboard Timeline.DesiredFrameRate="30">
+                            <ParallelTimeline RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetName="ants" Storyboard.TargetProperty="StrokeDashOffset" From="0" To="-19" Duration="0:0:1.4"/></ParallelTimeline>
+                            <ParallelTimeline RepeatBehavior="Forever" BeginTime="0:0:0"><DoubleAnimation Storyboard.TargetName="rpPulse1" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>                                 <DoubleAnimation Storyboard.TargetName="rpPulse1" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>                                 <DoubleAnimation Storyboard.TargetName="rpPulse1" Storyboard.TargetProperty="Opacity" From="0.75" To="0" Duration="0:0:2.6"/></ParallelTimeline>
+                            <ParallelTimeline RepeatBehavior="Forever" BeginTime="0:0:1.3"><DoubleAnimation Storyboard.TargetName="rpPulse2" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>                                 <DoubleAnimation Storyboard.TargetName="rpPulse2" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>                                 <DoubleAnimation Storyboard.TargetName="rpPulse2" Storyboard.TargetProperty="Opacity" From="0.75" To="0" Duration="0:0:2.6"/></ParallelTimeline>
+                          </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                          <Trigger.ExitActions><StopStoryboard BeginStoryboardName="rpLoop"/></Trigger.ExitActions>
+                        </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                           <Setter TargetName="ants" Property="Stroke" Value="{DynamicResource Accent}"/>
                           <Setter TargetName="hv" Property="Opacity" Value="1"/>
@@ -6352,16 +6325,16 @@ function Set-Theme {
         # "Device not listed?" card: tile, corner glow and button hover in the theme colour
         $fa = ([string]$pal.Accent).TrimStart('#'); if ($fa.Length -eq 8) { $fa = $fa.Substring(2) }
         if ($Name -eq 'dark') { $tA = '1F'; $eA2 = '55'; $gA2 = '40' } else { $tA = '1A'; $eA2 = '59'; $gA2 = '33' }
-        $window.Resources['FindTileBg'] = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj ('#' + $tA + $fa)))
-        $window.Resources['FindTileEdge'] = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj ('#' + $eA2 + $fa)))
+        [System.Windows.Media.Brush]$fb1 = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj ('#' + $tA + $fa))); $fb1.Freeze(); $window.Resources['FindTileBg'] = $fb1
+        [System.Windows.Media.Brush]$fb2 = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj ('#' + $eA2 + $fa))); $fb2.Freeze(); $window.Resources['FindTileEdge'] = $fb2
         $lum = 0.299 * [Convert]::ToInt32($fa.Substring(0, 2), 16) + 0.587 * [Convert]::ToInt32($fa.Substring(2, 2), 16) + 0.114 * [Convert]::ToInt32($fa.Substring(4, 2), 16)
         if ($lum -gt 190) { $fh = Get-Mix ('#' + $fa) '#000000' 0.14 } else { $fh = Get-Mix ('#' + $fa) '#FFFFFF' 0.2 }   # a very light theme colour gets a little darker instead
-        $window.Resources['FindPillHover'] = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj $fh))
+        [System.Windows.Media.Brush]$fb3 = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj $fh)); $fb3.Freeze(); $window.Resources['FindPillHover'] = $fb3
         $rg = New-Object System.Windows.Media.RadialGradientBrush
         $rg.Center = New-Object System.Windows.Point(1, 0); $rg.GradientOrigin = $rg.Center; $rg.RadiusX = 1.2; $rg.RadiusY = 0.75
         $rg.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#' + $gA2 + $fa)), 0)))
         $rg.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $fa)), 1)))
-        $rg.Freeze(); $window.Resources['FindGlow'] = $rg
+        $rg.Freeze(); [System.Windows.Media.Brush]$fb4 = $rg; $window.Resources['FindGlow'] = $fb4
     } catch { Write-DebugLog ('Card glass colours: ' + $_.Exception.Message) }
     # side list: icons in the theme colour, set in engraved tiles
     try {
@@ -6778,6 +6751,8 @@ $script:WarmTimer.Add_Tick({
                 }
                 $since = ''; if ($script:GateOpenedAt) { $since = ' ({0:N1}s after the window appeared)' -f ((([DateTime]::UtcNow) - $script:GateOpenedAt).TotalSeconds) }
                 Write-DebugLog ("Theme warm-up $($script:WarmStep - 1): $($swW.ElapsedMilliseconds) ms" + $since)
+                # a slow rehearsal freezes the window for that long: stop rehearsing instead of repeating it
+                if ($swW.ElapsedMilliseconds -gt 900) { $script:WarmStep = 5; Write-DebugLog 'Theme warm-up: stopped (a step was slow)' }
                 return
             }
             $script:WarmTimer.Stop()
@@ -15355,7 +15330,7 @@ function Save-MakerPickChoice {
 # a pending restart, the file's signature.
 # ==================================================================================================================
 $script:RepairWorker = {
-    param($sync, $path, $kind, $userSid, $appId)
+    param($sync, $path, $kind, $userSid)
     $ErrorActionPreference = 'Stop'
     $add = { param($id, $ok, $data, $hidden) [void]$sync.Items.Add([pscustomobject]@{ Id = $id; Ok = [bool]$ok; Data = $data; Hidden = [bool]$hidden }) }
     # ---- phase 2 helpers (from MeshalFix's Game Doctor): the libraries a program imports, read from its own file
@@ -15415,15 +15390,6 @@ $script:RepairWorker = {
     # the fixes found from the evidence (shown to the person); the evidence itself is kept only for the report
     $fix = [ordered]@{}
     $arch = 'x64'
-    if (-not $appId) {
-        # a Steam game started by its own file or a .lnk: its App ID from the library it sits in
-        if ($path -match '(?i)^(.*)\\steamapps\\common\\([^\\]+)\\') {
-            $libR = $Matches[1]; $gdir = $Matches[2]
-            foreach ($acf in @(Get-ChildItem -LiteralPath (Join-Path $libR 'steamapps') -Filter 'appmanifest_*.acf' -File -ErrorAction SilentlyContinue)) {
-                try { $tx = [IO.File]::ReadAllText($acf.FullName); $mi = [regex]::Match($tx, '"installdir"\s+"([^"]+)"'); if ($mi.Success -and ($mi.Groups[1].Value -eq $gdir)) { $ma = [regex]::Match($tx, '"appid"\s+"(\d+)"'); if ($ma.Success) { $appId = $ma.Groups[1].Value; break } } } catch { }
-            }
-        }
-    }
     $ids = @('file', 'motw', 'acl')
     if ($kind -eq 'program') { $ids += @('proc', 'deps', 'netrt', 'crash') } else { $ids += 'msi' }
     $ids += 'space'
@@ -15497,7 +15463,7 @@ $script:RepairWorker = {
             }
             elseif ($id -eq 'deps') {
                 # libraries the program imports that exist nowhere Windows would look: VC++ / DirectX -> install them;
-                # anything else in a Steam game -> Steam's own file check; otherwise only in the report
+                # anything else only in the report
                 $pe = Get-PEImports $path
                 if ($pe.Machine -eq 0x14C) { $arch = 'x86' } elseif ($pe.Machine -eq 0xAA64) { $arch = 'arm64' }
                 if ($pe.Error -or ($pe.Imports.Count -eq 0)) { & $add 'deps' $true @{ Err = $(if ($pe.Error) { $pe.Error } else { 'no import table' }) } }
@@ -15517,7 +15483,6 @@ $script:RepairWorker = {
                         $cl = Get-DllClass $m
                         if ($cl -eq 'VC++') { if (-not $fix.Contains('vcpp')) { $fix['vcpp'] = @{ Archs = @(); Dlls = @() } }; if ($fix['vcpp'].Archs -notcontains $arch) { $fix['vcpp'].Archs += $arch }; $fix['vcpp'].Dlls += $m }
                         elseif ($cl -eq 'DirectX') { if (-not $fix.Contains('dx')) { $fix['dx'] = @{ Dlls = @() } }; $fix['dx'].Dlls += $m }
-                        elseif ($appId -and (-not $fix.Contains('steamv'))) { $fix['steamv'] = @{ AppId = $appId; Why = ('missing ' + $m) } }
                     }
                     if ($missing.Count -eq 0) { & $add 'deps' $true @{ Count = $pe.Imports.Count } } else { & $add 'deps' $true @{ Missing = $missing } $true }
                 }
@@ -15559,19 +15524,12 @@ $script:RepairWorker = {
                 }
                 $net = $false
                 try { $nev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime'; Id = 1026; StartTime = (Get-Date).AddDays(-14) } -MaxEvents 100 -ErrorAction Stop); foreach ($x in $nev) { if (([string]$x.Message) -match [regex]::Escape($exeName)) { $net = $true; break } } } catch { }
-                $acSvc = @()
                 foreach ($c in $mine) {
                     $md = $c.Module; $cd = $c.Code.PadLeft(8, '0')
                     if (($cd -eq 'c0000135') -or ($cd -eq 'c000007b') -or ($md -match '^(vcruntime|msvcp|msvcr1)\d')) { if (-not $fix.Contains('vcpp')) { $fix['vcpp'] = @{ Archs = @(); Dlls = @() } }; if ($fix['vcpp'].Archs -notcontains $arch) { $fix['vcpp'].Archs += $arch } }
-                    if (($md -match '^(nvwgf2um|nvoglv|nvd3dum|nvlddmkm|atidxx|atiumd|amdxx|amdvlk|atio6axx|aticfx|igd|ig9|igxel|igc|d3d1[12]|dxgi|d3dcompiler)') -or ($cd -match '^887a000[567]$')) { $fix['shader'] = @{ } }
-                    if ($md -match '(easyanticheat|^eac|beclient|battleye|^vgk|equ8)') {
-                        foreach ($sn in @('EasyAntiCheat', 'EasyAntiCheat_EOS', 'BEService', 'vgc')) { try { $sv = Get-Service -Name $sn -ErrorAction Stop; if (([string]$sv.StartType -eq 'Disabled') -and ($acSvc -notcontains $sn)) { $acSvc += $sn } } catch { } }
-                    }
                 }
-                if ($acSvc.Count -gt 0) { $fix['ac'] = @{ Services = $acSvc } }
-                if ($appId -and ($mine.Count -gt 0) -and (-not $fix.Contains('steamv'))) { $fix['steamv'] = @{ AppId = $appId; Why = 'recent crashes' } }
                 $lines = @($mine | Select-Object -First 8 | ForEach-Object { $_.Time.ToString('yyyy-MM-dd HH:mm') + ' ' + $_.Module + ' 0x' + $_.Code })
-                & $add 'crash' $true @{ Crashes = $mine.Count; Recent = $lines; DotNet = $net; SteamAppId = [string]$appId } $true
+                & $add 'crash' $true @{ Crashes = $mine.Count; Recent = $lines; DotNet = $net } $true
             }
             elseif ($id -eq 'space') {
                 $min = [long]::MaxValue; $minDrv = ''
@@ -15714,7 +15672,7 @@ function Reset-RepairView {
 }
 function Select-RepairFile {
     $dlg = New-Object Microsoft.Win32.OpenFileDialog
-    $dlg.Filter = 'Programs (*.exe;*.msi;*.lnk;*.url)|*.exe;*.msi;*.lnk;*.url'
+    $dlg.Filter = 'Programs (*.exe;*.msi;*.lnk)|*.exe;*.msi;*.lnk'
     $dlg.DereferenceLinks = $false
     try { $dlg.InitialDirectory = [Environment]::GetFolderPath('Desktop') } catch { }
     # shortcuts that installers put for every user live in the public desktop (Windows shows them on everyone's desktop,
@@ -15728,62 +15686,6 @@ function Receive-RepairDrop($Files) {
     if (-not $f) { return }
     Open-AppRepair
     Start-RepairAnalysis ([string]$f)
-}
-# a Steam / Epic (or other launcher) internet shortcut -> the game's own program: @{ Exe; Store }, or $null
-function Find-RepairMainExe([string]$Dir) {
-    if (-not (Test-Path -LiteralPath $Dir)) { return '' }
-    $skip = '(?i)(unins|setup|install|redist|crash|report|dxsetup|prereq|easyanticheat|battleye|^be|helper|update|vc_?redist|dotnet|directx|launcher_?helper|cefprocess|webhelper)'
-    $c = @(Get-ChildItem -LiteralPath $Dir -Recurse -Depth 3 -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -notmatch $skip } | Sort-Object Length -Descending)
-    if ($c.Count -gt 0) { return $c[0].FullName }
-    return ''
-}
-function Resolve-RepairGameUrl([string]$File) {
-    $u = ''; $ico = ''
-    foreach ($ln in [System.IO.File]::ReadAllLines($File)) {
-        if ($ln -match '^\s*URL\s*=\s*(.+)$') { $u = $Matches[1].Trim() }
-        elseif ($ln -match '^\s*IconFile\s*=\s*(.+)$') { $ico = $Matches[1].Trim() }
-    }
-    if (-not $u) { return $null }
-    # Steam: steam://rungameid/<id> -> the library that holds appmanifest_<id>.acf -> steamapps\common\<installdir>
-    if ($u -match '(?i)^steam://(rungameid|run|launch)/(\d+)') {
-        $id = $Matches[2]
-        $sp = ''; try { $sp = [string](Get-ItemProperty -LiteralPath 'HKCU:\Software\Valve\Steam' -ErrorAction Stop).SteamPath } catch { }
-        if (-not $sp) { try { $sp = [string](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam' -ErrorAction Stop).InstallPath } catch { } }
-        if (-not $sp) { return $null }
-        $sp = $sp -replace '/', '\'
-        $libs = New-Object System.Collections.Generic.List[string]; $libs.Add($sp)
-        $vdf = Join-Path $sp 'steamapps\libraryfolders.vdf'
-        if (Test-Path -LiteralPath $vdf) { foreach ($m in [regex]::Matches([System.IO.File]::ReadAllText($vdf), '"path"\s+"([^"]+)"')) { $lp = ($m.Groups[1].Value -replace '\\\\', '\'); if (-not $libs.Contains($lp)) { $libs.Add($lp) } } }
-        foreach ($lib in $libs) {
-            $acf = Join-Path $lib ('steamapps\appmanifest_' + $id + '.acf')
-            if (-not (Test-Path -LiteralPath $acf)) { continue }
-            $mm = [regex]::Match([System.IO.File]::ReadAllText($acf), '"installdir"\s+"([^"]+)"')
-            if (-not $mm.Success) { continue }
-            $dir = Join-Path $lib ('steamapps\common\' + $mm.Groups[1].Value)
-            if (($ico -match '(?i)\.exe$') -and (Test-Path -LiteralPath $ico) -and $ico.StartsWith($dir, [StringComparison]::OrdinalIgnoreCase)) { return @{ Exe = $ico; Store = 'Steam'; AppId = $id } }
-            $exe = Find-RepairMainExe $dir
-            if ($exe) { return @{ Exe = $exe; Store = 'Steam'; AppId = $id } }
-        }
-        return $null
-    }
-    # Epic: com.epicgames.launcher://apps/<namespace>%3A<catalog>%3A<AppName>?action=launch -> its manifest (*.item)
-    if ($u -match '(?i)^com\.epicgames\.launcher://apps/([^?]+)') {
-        $key = [uri]::UnescapeDataString($Matches[1]); $parts = @($key -split ':')
-        $md = Join-Path $env:ProgramData 'Epic\EpicGamesLauncher\Data\Manifests'
-        foreach ($f in @(Get-ChildItem -LiteralPath $md -Filter '*.item' -File -ErrorAction SilentlyContinue)) {
-            try {
-                $j = Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
-                if (($parts -contains [string]$j.AppName) -or ($parts -contains [string]$j.CatalogItemId) -or ($parts -contains [string]$j.MainGameAppName)) {
-                    $exe = Join-Path ([string]$j.InstallLocation) ([string]$j.LaunchExecutable)
-                    if (Test-Path -LiteralPath $exe) { return @{ Exe = $exe; Store = 'Epic Games' } }
-                }
-            } catch { }
-        }
-        return $null
-    }
-    # any other launcher: its icon is often the game's own program
-    if (($ico -match '(?i)\.exe$') -and (Test-Path -LiteralPath $ico)) { return @{ Exe = $ico; Store = ([uri]$u).Scheme } }
-    return $null
 }
 function Get-RepairIcon([string]$File) {
     try {
@@ -15801,7 +15703,7 @@ function Start-RepairAnalysis([string]$File) {
     $t = $script:T
     if ($script:Rp -and $script:Rp.Job -and (-not $script:Rp.Job.Sync.Done)) { Show-Notice -Kind info -Text $t.rpBusy; return }
     $ext = [System.IO.Path]::GetExtension($File).ToLowerInvariant()
-    $target = $File; $launch = $File; $kind = 'program'; $typeText = [string]$t.rpTypeProgram; $appId0 = ''
+    $target = $File; $launch = $File; $kind = 'program'; $typeText = [string]$t.rpTypeProgram
     if ($ext -eq '.lnk') {
         # a shortcut: the program it opens is analysed (Store apps and web links have no program file to look at)
         $tp = ''; $targs = ''
@@ -15817,18 +15719,17 @@ function Start-RepairAnalysis([string]$File) {
         $target = $tp; $typeText = [string]$t.rpTypeLnk
         if ($tp -match '(?i)\.msi$') { $kind = 'setup' }
     }
-    elseif ($ext -eq '.url') {
-        # an internet shortcut: Steam / Epic games (and launchers whose icon is the game itself) are traced to the game's program
-        $g = $null; try { $g = Resolve-RepairGameUrl $File } catch { Write-DebugLog ('App Repair .url: ' + $_.Exception.Message) }
-        if (-not $g) { Show-Notice -Kind warn -Text $t.rpStoreLnk; return }
-        $target = [string]$g.Exe; $typeText = ($t.rpTypeGame -f [string]$g.Store); $appId0 = [string]$g.AppId
-    }
     elseif ($ext -eq '.msi') { $kind = 'setup'; $typeText = [string]$t.rpTypeSetup }
     elseif ($ext -eq '.exe') {
         $dl = ''; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }
         if (([System.IO.Path]::GetFileName($File) -match '(?i)(setup|install|installer|_inst|bootstrap)') -or ($dl -and $File.StartsWith($dl, [StringComparison]::OrdinalIgnoreCase))) { $kind = 'setup'; $typeText = [string]$t.rpTypeSetup }
     }
+    elseif ($ext -eq '.url') { Show-Notice -Kind info -Text $t.rpGameNo; Write-Log ('App Repair: ' + $File + ' is an internet / game shortcut - not checked'); return }
     else { Show-Notice -Kind warn -Text $t.rpBadType; return }
+    # App Repair is for programs: a game (inside a game library) is not analysed
+    if ($target -match '(?i)\\(steamapps\\common|Epic Games\\(?!Launcher\\)[^\\]+|EA Games|GOG Galaxy\\Games|XboxGames|Ubisoft Game Launcher\\games)\\') {
+        Show-Notice -Kind info -Text $t.rpGameNo; Write-Log ('App Repair: ' + $target + ' is a game - not checked'); return
+    }
 
     try {
         $tfi = Get-Item -LiteralPath $target -Force -ErrorAction Stop
@@ -15841,7 +15742,7 @@ function Start-RepairAnalysis([string]$File) {
     $nm = [System.IO.Path]::GetFileNameWithoutExtension($File)
     $window.FindName('rpName').Text = $nm
     $window.FindName('rpType').Text = $typeText
-    if (($ext -eq '.lnk') -or ($ext -eq '.url')) { $window.FindName('rpPath').Text = ($File + '  ->  ' + $target) } else { $window.FindName('rpPath').Text = $File }
+    if ($ext -eq '.lnk') { $window.FindName('rpPath').Text = ($File + '  ->  ' + $target) } else { $window.FindName('rpPath').Text = $File }
     $window.FindName('rpIcon').Source = (Get-RepairIcon $target)
     $window.FindName('rpNow').Text = [string]$t.rpAnalyzing
     $rb0 = $window.FindName('rpBar'); $rb0.BeginAnimation([System.Windows.Controls.Primitives.RangeBase]::ValueProperty, $null); $rb0.Value = 0; $script:RpBarTo = 0.0
@@ -15850,7 +15751,7 @@ function Start-RepairAnalysis([string]$File) {
     $sid = ''; try { $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value } catch { }
     $sync = [hashtable]::Synchronized(@{ Done = $false; Step = 0; Total = 1; Ids = @(); Items = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) })
     $rs = Get-WarmRunspace; $ps = [powershell]::Create(); $ps.Runspace = $rs
-    [void]$ps.AddScript($script:RepairWorker).AddArgument($sync).AddArgument($target).AddArgument($kind).AddArgument($sid).AddArgument([string]$appId0)
+    [void]$ps.AddScript($script:RepairWorker).AddArgument($sync).AddArgument($target).AddArgument($kind).AddArgument($sid)
     $script:Rp = @{ File = $File; Target = $target; Launch = $File; Kind = $kind; Name = $nm; Job = @{ Sync = $sync; Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke() }; Fixed = @{}; Busy = @{} }
     Write-Log ('App Repair: analysing ' + $File + $(if ($target -ne $File) { ' -> ' + $target } else { '' }) + ' (' + $kind + ')')
     if (-not $script:RpTimer) {
@@ -15928,9 +15829,6 @@ function Get-RepairText($it) {
         'vcpp' { return @([string]$t.p_vcpp_t, [string]$t.p_vcpp_d, [string]$t.p_install_f, [string][char]0xE7B8) }
         'dx' { return @([string]$t.p_dx_t, [string]$t.p_dx_d, [string]$t.p_install_f, [string][char]0xE7B8) }
         'dotnet' { return @(($t.p_dotnet_t -f ((@($d.Items) | ForEach-Object { [string]$_.Label }) -join ' + ')), [string]$t.p_dotnet_d, [string]$t.p_install_f, [string][char]0xE7B8) }
-        'shader' { return @([string]$t.p_shader_t, [string]$t.p_shader_d, [string]$t.p_shader_f, [string][char]0xE7F8) }
-        'ac' { return @([string]$t.p_ac_t, [string]$t.p_ac_d, [string]$t.p_ac_f, [string][char]0xEA18) }
-        'steamv' { return @([string]$t.p_steamv_t, [string]$t.p_steamv_d, [string]$t.p_steamv_f, [string][char]0xE895) }
         'sig' {
             if ($it.Ok) { if ([string]$d.Status -eq 'Valid' -and $d.Signer) { return @([string]$t.ck_sig, ($t.ok_sig -f [string]$d.Signer), '', '') }; return @([string]$t.ck_sig, [string]$t.ok_nosig, '', '') }
             return @([string]$t.p_sig_t, ($t.p_sig_d -f [string]$d.Status), '', [string][char]0xEA18)
@@ -16042,9 +15940,6 @@ function Get-RepairFixText([string]$Id) {
         'vcpp' { return ($t.fx_vcpp -f (@($d.Archs) -join ' + ')) }
         'dx' { return [string]$t.fx_dx }
         'dotnet' { return ($t.fx_dotnet -f ((@($d.Items) | ForEach-Object { [string]$_.Label }) -join ' + ')) }
-        'shader' { return [string]$t.fx_shader }
-        'ac' { return ($t.fx_ac -f (@($d.Services) -join ', ')) }
-        'steamv' { return [string]$t.fx_steamv }
     }
     return ''
 }
@@ -16081,15 +15976,6 @@ function Invoke-RepairFixOne([string]$Id) {
             return $true
         }
         'space' { Start-Process 'ms-settings:storagesense'; return $false }
-        'shader' {
-            # only cache files: every folder is emptied, files in use are skipped
-            $dirs = @((Join-Path $env:LOCALAPPDATA 'D3DSCache'), (Join-Path $env:LOCALAPPDATA 'NVIDIA\DXCache'), (Join-Path $env:LOCALAPPDATA 'NVIDIA\GLCache'),
-                (Join-Path $env:LOCALAPPDATA 'AMD\DxCache'), (Join-Path $env:LOCALAPPDATA 'AMD\DxcCache'), (Join-Path $env:LOCALAPPDATA 'AMD\VkCache'), (Join-Path $env:LOCALAPPDATA 'Intel\ShaderCache'))
-            foreach ($dd in $dirs) { if (Test-Path -LiteralPath $dd) { Get-ChildItem -LiteralPath $dd -Force -ErrorAction SilentlyContinue | ForEach-Object { try { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction Stop } catch { } } } }
-            return $true
-        }
-        'ac' { foreach ($sn in @($d.Services)) { Set-Service -Name $sn -StartupType Manual -ErrorAction Stop; try { Start-Service -Name $sn -ErrorAction Stop } catch { } }; return $true }
-        'steamv' { Start-Process -FilePath ('steam://validate/' + [string]$d.AppId); return $true }
     }
     return $false
 }
@@ -16145,7 +16031,7 @@ function Invoke-RepairFix([string[]]$Ids) {
             if ($ok) {
                 $rp.Fixed[$id] = $true
                 Write-Log ('App Repair: fixed ' + $id)
-                Set-RepairCardState $id 'done' $(if ($id -eq 'steamv') { [string]$t.rpSentSteam } else { '' })
+                Set-RepairCardState $id 'done'
             }
             elseif ($err) { Write-Log ('App Repair: ' + $id + ' - ' + $err); Show-Notice -Kind err -Text ($t.rpFixFail -f $err) }
         }
