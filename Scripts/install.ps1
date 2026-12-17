@@ -268,11 +268,12 @@ function Show-MeshalLoadingBar($proc, [string]$statusFile) {
         if ($done) { break }
         $exited = $false
         try { if ($proc -and $proc.HasExited) { $exited = $true } } catch { }
-        if ($exited) { if ($step -eq 'scan') { Set-MbStep 'scan' 'fail' } else { Set-MbStep 'apps' 'fail' }; Show-MbFrame; Write-Host ''; Write-MbLine 'MeshalBox stopped while starting.' @(251, 191, 36) 'Yellow'; return }
+        if ($exited) { if ($step -eq 'scan') { Set-MbStep 'scan' 'fail' } else { Set-MbStep 'apps' 'fail' }; Show-MbFrame; Write-Host ''; Write-MbLine 'MeshalBox stopped while starting.' @(251, 191, 36) 'Yellow'; return $false }
         if ($sw.Elapsed.TotalSeconds -gt 90) { Set-MbStep 'apps' 'ok'; Set-MbStep 'scan' 'ok'; Set-MbStep 'window' 'ok'; Show-MbFrame; break }   # never keep the console busy forever
         Start-Sleep -Milliseconds 90
     }
     try { Remove-Item -LiteralPath $statusFile -Force -ErrorAction SilentlyContinue } catch { }
+    return $true
 }
 
 function Invoke-MeshalBoxLauncher {
@@ -499,16 +500,19 @@ throw ('Could not unpack the download. ' + ($why -join ' | '))
     }
     $admNote = 'granted'; if ($isAdmin) { $admNote = 'already admin' }
     Set-MbStep 'admin' 'ok' $admNote; Set-MbPct 50; Show-MbFrame
-    Show-MeshalLoadingBar $proc $statusFile
+    $started = Show-MeshalLoadingBar $proc $statusFile
     Write-Host ''
-    [Console]::Write('  '); Out-MbSeg ($script:MbOk + '  MeshalBox is ready') @(52, 211, 153) 'Green'; Out-MbSeg ('  ' + [char]0x2014 + '  Close MeshalBox to finish.') @(107, 114, 128) 'DarkGray'; Out-MbEnd
-    try { [Console]::CursorVisible = $true } catch { }
-
-    # keep this console open until MeshalBox is closed, then say goodbye
-    try { if ($proc) { $proc.WaitForExit() } } catch { return }
-    Write-Host ''
-    [Console]::Write('  '); Out-MbGrad 'MeshalBox closed. Thanks for using MeshalBox - see you next time!' 'Cyan'; Out-MbEnd
-    Write-Host ''
+    if (-not $started) {
+        # MeshalBox did not reach its window: this console stays, so the message can be read
+        try { [Console]::CursorVisible = $true } catch { }
+        Write-MbLine 'Press Enter to close this window.' @(107, 114, 128) 'DarkGray'
+        try { [void][Console]::ReadLine() } catch { }
+        return
+    }
+    [Console]::Write('  '); Out-MbSeg ($script:MbOk + '  MeshalBox is ready') @(52, 211, 153) 'Green'; Out-MbSeg ('  ' + [char]0x2014 + '  this window closes now.') @(107, 114, 128) 'DarkGray'; Out-MbEnd
+    # MeshalBox runs in its own process: the console is no longer needed, it closes (after the clean-up in Start-MeshalBoxLauncher)
+    Start-Sleep -Milliseconds 1200
+    $script:MbCloseConsole = $true
 }
 
 # The classic console (and Windows PowerShell's window) has "Quick Edit": one mouse click starts a text selection and PAUSES
@@ -550,6 +554,7 @@ function Restore-MbQuickEdit {
 }
 
 function Start-MeshalBoxLauncher {
+    $script:MbCloseConsole = $false
     # the banner uses block characters: switch the console to UTF-8 while we run, then restore it
     $prevEnc = $null
     try { $prevEnc = [Console]::OutputEncoding; [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
@@ -567,6 +572,8 @@ function Start-MeshalBoxLauncher {
         try { if ($prevEnc) { [Console]::OutputEncoding = $prevEnc } } catch { }
         Restore-MbQuickEdit
     }
+    # MeshalBox is on the screen: close this console window (Windows Terminal closes the tab)
+    if ($script:MbCloseConsole) { [Environment]::Exit(0) }
 }
 
 Start-MeshalBoxLauncher
