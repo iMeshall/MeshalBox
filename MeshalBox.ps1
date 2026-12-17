@@ -6737,7 +6737,8 @@ $script:WarmTimer.Add_Tick({
                 $script:WarmStep++
                 if (($null -ne $script:DwmFade) -or ($script:imgThemeFade -and $script:imgThemeFade.Visibility -eq 'Visible')) { $script:WarmStep--; return }   # a real switch is running: try again on the next tick
                 $swW = [System.Diagnostics.Stopwatch]::StartNew()
-                Set-Theme $script:Theme
+                # the full theme rehearsal (Set-Theme on the same theme) froze the window for ~2 s each time (log), while a real
+                # switch is already quick: only the small one-time parts are warmed now
                 if ($script:WarmStep -eq 2) {
                     try {
                         $bx2 = New-Object System.Windows.Controls.Border
@@ -6752,7 +6753,7 @@ $script:WarmTimer.Add_Tick({
                 $since = ''; if ($script:GateOpenedAt) { $since = ' ({0:N1}s after the window appeared)' -f ((([DateTime]::UtcNow) - $script:GateOpenedAt).TotalSeconds) }
                 Write-DebugLog ("Theme warm-up $($script:WarmStep - 1): $($swW.ElapsedMilliseconds) ms" + $since)
                 # a slow rehearsal freezes the window for that long: stop rehearsing instead of repeating it
-                if ($swW.ElapsedMilliseconds -gt 900) { $script:WarmStep = 5; Write-DebugLog 'Theme warm-up: stopped (a step was slow)' }
+                if (($script:WarmStep -ge 2) -or ($swW.ElapsedMilliseconds -gt 900)) { $script:WarmStep = 5; Write-DebugLog 'Theme warm-up: done' }
                 return
             }
             $script:WarmTimer.Stop()
