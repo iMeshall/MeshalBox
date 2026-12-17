@@ -2557,6 +2557,20 @@ $Strings = @{
         aiLoading     = 'Loading...'
         aiUnknown     = 'Not known'
         aiClose       = 'Close'
+        discHeadCat   = 'Catalog apps'
+        discTitle     = 'Other programs on this PC'
+        discSub       = 'Installed programs that are not in the MeshalBox catalog. Read from this PC only: nothing is sent anywhere.'
+        discUnknown   = 'Unknown'
+        discFixTip    = 'Repair (App Repair)'
+        discDelTip    = 'Uninstall'
+        discDelTitle  = 'Uninstall {0}?'
+        discDelBody   = "The program's own uninstaller will run. MeshalBox cannot install it again, because it is not in the catalog."
+        discDelGo     = 'Uninstall'
+        discDelNoCmd  = 'This program has no uninstaller registered. Remove it from Windows Settings > Apps.'
+        discDelDone   = 'The uninstaller of {0} finished.'
+        discFixNoExe  = 'MeshalBox could not find the program file of {0}. Add its shortcut or file in App Repair.'
+        st_updavail   = [string][char]0x2191 + ' Update available'
+        aiSrcLocal    = 'Programs and Features'
         aiSrcWinget   = 'WinGet ({0})'
         aiSrcStore    = 'Microsoft Store'
         aiSrcSite     = 'Official site ({0})'
@@ -3016,6 +3030,20 @@ $Strings = @{
         aiLoading     = 'جارٍ التحميل...'
         aiUnknown     = 'غير معروف'
         aiClose       = 'إغلاق'
+        discHeadCat   = 'برامج الكتالوج'
+        discTitle     = 'برامج أخرى على جهازك'
+        discSub       = 'برامج مثبّتة ليست في كتالوج MeshalBox. تُقرأ من جهازك فقط ولا يُرسل منها شيء.'
+        discUnknown   = 'غير معروف'
+        discFixTip    = 'إصلاح (إصلاح التطبيقات)'
+        discDelTip    = 'حذف'
+        discDelTitle  = 'حذف {0}؟'
+        discDelBody   = 'سيعمل برنامج الحذف الخاص بالبرنامج نفسه. لا يستطيع MeshalBox تثبيته مرة أخرى لأنه ليس في الكتالوج.'
+        discDelGo     = 'حذف'
+        discDelNoCmd  = 'هذا البرنامج ليس له برنامج حذف مسجّل. احذفه من إعدادات ويندوز > التطبيقات.'
+        discDelDone   = 'انتهى برنامج حذف {0}.'
+        discFixNoExe  = 'لم يجد MeshalBox ملف برنامج {0}. أرفق اختصاره أو ملفه في إصلاح التطبيقات.'
+        st_updavail   = [string][char]0x2191 + ' تحديث متوفر'
+        aiSrcLocal    = 'البرامج والميزات'
         aiSrcWinget   = 'WinGet ({0})'
         aiSrcStore    = 'متجر مايكروسوفت'
         aiSrcSite     = 'الموقع الرسمي ({0})'
@@ -4576,7 +4604,7 @@ Add-BootMark 'settings + paths'
                   <Border x:Name="tick" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                           BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top">
                     <!-- the search cards are not picked for install: no tick circle -->
-                    <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                    <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="local"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
                     <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
                   </Border>
                 </Grid>
@@ -4629,6 +4657,7 @@ Add-BootMark 'settings + paths'
                   <TextBlock Grid.Column="0" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5"
                              VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   <StackPanel Grid.Column="2">
+                    <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Source}" Value="local"/><Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Hidden"/></MultiDataTrigger></Style.Triggers></Style></StackPanel.Style>
                     <Border CornerRadius="9" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Border.Style>
                       <Style TargetType="Border">
@@ -4669,7 +4698,7 @@ Add-BootMark 'settings + paths'
                             <DataTrigger Binding="{Binding StatusKey}" Value="st_manual"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/></DataTrigger>
                             <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
                             <DataTrigger Binding="{Binding StatusKey}" Value="st_already"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
-                            <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger><DataTrigger Binding="{Binding StatusKey}" Value="st_updavail"><Setter Property="Foreground" Value="{DynamicResource Accent}"/></DataTrigger>
                             <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Foreground" Value="{DynamicResource StErrFg}"/></DataTrigger>
                             <DataTrigger Binding="{Binding StatusKey}" Value="st_cancelled"><Setter Property="Foreground" Value="{DynamicResource StWarnFg}"/></DataTrigger>
                             <DataTrigger Binding="{Binding StatusKey}" Value="st_pickmodel"><Setter Property="Foreground" Value="{DynamicResource OnAccent}"/></DataTrigger>
@@ -4680,6 +4709,14 @@ Add-BootMark 'settings + paths'
                     </TextBlock>
                     </StackPanel>
                   </Border>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,0">
+                    <!-- a program found on this PC but not in the catalog: "Repair" (App Repair) and "Uninstall", while the mouse is over it -->
+                    <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+                      <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Source}" Value="local"/><Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger>
+                    </Style.Triggers></Style></StackPanel.Style>
+                    <Button Tag="mbfix" Style="{StaticResource CardMiniBtn}" ToolTip="{DynamicResource DiscFixTip}"><Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5"/></Canvas></Viewbox></Button>
+                    <Button Tag="mbdel" Style="{StaticResource CardMiniBtn}" Margin="5,0,0,0" ToolTip="{DynamicResource DiscDelTip}"><Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M4 7l16 0 M10 11l0 6 M14 11l0 6 M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12 M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></Canvas></Viewbox></Button>
                   </StackPanel>
                 </Grid>
               </Grid>
@@ -4932,13 +4969,34 @@ Add-BootMark 'settings + paths'
         <DataTrigger Binding="{Binding StatusKey}" Value="st_manual"><Setter Property="Foreground" Value="{DynamicResource StInfoFg}"/></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_already"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
-        <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Foreground" Value="{DynamicResource StOkFg}"/></DataTrigger><DataTrigger Binding="{Binding StatusKey}" Value="st_updavail"><Setter Property="Foreground" Value="{DynamicResource Accent}"/></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Foreground" Value="{DynamicResource StErrFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="st_cancelled"><Setter Property="Foreground" Value="{DynamicResource StWarnFg}"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
       </Style.Triggers>
     </Style>
 
     <!-- App row (list view): same CheckBox-as-card idea, one app per line -->
+    <!-- small icon button on a card (Repair / Uninstall of a program found on this PC) -->
+    <Style x:Key="CardMiniBtn" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextSec2}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" CornerRadius="8" Padding="7,4" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource BadgeBg2}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="CardRow" TargetType="CheckBox">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -4973,6 +5031,7 @@ Add-BootMark 'settings + paths'
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto"/>
                   <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
                   <ColumnDefinition Width="150"/>
                   <ColumnDefinition Width="110"/>
                   <ColumnDefinition Width="Auto"/>
@@ -5000,11 +5059,60 @@ Add-BootMark 'settings + paths'
                   <TextBlock Text="{Binding DisplayName}" Foreground="{DynamicResource TextPrimary}" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                   <TextBlock Text="{Binding Tip}" Foreground="{DynamicResource TextSec2}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
                 </StackPanel>
-                <TextBlock Grid.Column="2" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Column="3" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center"/>
-                <Border x:Name="tick" Grid.Column="4" Width="24" Height="24" CornerRadius="12" Background="#00000000"
+                <!-- "Details" in the list too: shown while the mouse is over the row, like in the grid -->
+                <Button Grid.Column="2" Tag="mbinfo" Margin="0,0,16,0" Cursor="Hand" VerticalAlignment="Center" FocusVisualStyle="{x:Null}">
+                  <Button.Style>
+                    <Style TargetType="Button">
+                      <Setter Property="Opacity" Value="0"/>
+                      <Setter Property="IsHitTestVisible" Value="False"/>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True">
+                          <Setter Property="IsHitTestVisible" Value="True"/>
+                          <DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+                          <DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsDevice}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Button.Style>
+                  <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                      <Border x:Name="db" CornerRadius="8" Padding="8,3,9,3" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource BadgeBg2}">
+                        <StackPanel Orientation="Horizontal">
+                          <Viewbox Width="13" Height="13" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path x:Name="dp" Stroke="{DynamicResource TextSec2}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M13 5h8 M13 9h5 M13 15h8 M13 19h5 M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/></Canvas></Viewbox>
+                          <TextBlock x:Name="dt" Text="{DynamicResource AiTipText}" Margin="5,0,0,0" FontSize="12" Foreground="{DynamicResource TextSec2}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="db" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                          <Setter TargetName="dt" Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                          <Setter TargetName="dp" Property="Stroke" Value="{DynamicResource TextPrimary}"/>
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Button.Template>
+                </Button>
+                <TextBlock Grid.Column="3" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,0">
+
+                  <!-- a program found on this PC but not in the catalog: "Repair" (App Repair) and "Uninstall", while the mouse is over it -->
+
+                  <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+
+                    <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Source}" Value="local"/><Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger>
+
+                  </Style.Triggers></Style></StackPanel.Style>
+
+                  <Button Tag="mbfix" Style="{StaticResource CardMiniBtn}" ToolTip="{DynamicResource DiscFixTip}"><Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5"/></Canvas></Viewbox></Button>
+
+                  <Button Tag="mbdel" Style="{StaticResource CardMiniBtn}" Margin="5,0,0,0" ToolTip="{DynamicResource DiscDelTip}"><Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M4 7l16 0 M10 11l0 6 M14 11l0 6 M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12 M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></Canvas></Viewbox></Button>
+
+                </StackPanel>
+                <TextBlock Grid.Column="4" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center"/>
+                <Border x:Name="tick" Grid.Column="5" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                         BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" VerticalAlignment="Center">
-                  <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                  <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="local"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
                   <Ellipse x:Name="mark" Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><ScaleTransform x:Name="markS"/></Ellipse.RenderTransform></Ellipse>
                 </Border>
               </Grid>
@@ -5509,6 +5617,13 @@ Add-BootMark 'settings + paths'
         <ScrollViewer x:Name="svApps" Grid.Row="0" Grid.RowSpan="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <ScrollViewer.RenderTransform><TranslateTransform x:Name="svAppsT"/></ScrollViewer.RenderTransform>
           <StackPanel x:Name="svAppsPad" Margin="0,58,0,0">
+            <!-- Installed: "Catalog apps" above the cards when the list of other programs (below) is shown too -->
+            <StackPanel x:Name="discHeadCat" Orientation="Horizontal" Margin="8,0,0,10" Visibility="Collapsed">
+              <TextBlock x:Name="txtDiscHeadCat" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+              <Border CornerRadius="10" Padding="8,1" Margin="10,0,0,0" Background="{DynamicResource BadgeBg2}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" VerticalAlignment="Center">
+                <TextBlock x:Name="txtDiscHeadCatN" FontSize="11.5" Foreground="{DynamicResource TextSec2}"/>
+              </Border>
+            </StackPanel>
             <ItemsControl x:Name="icApps" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
@@ -5545,6 +5660,22 @@ Add-BootMark 'settings + paths'
                 <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
             </ItemsControl>
+            <!-- Software Discovery (Installed only): programs on this PC that are not in the catalog - WinGet knows some of them
+                 (they install / update / uninstall like any WinGet card), the rest are listed as found with Repair and Uninstall -->
+            <StackPanel x:Name="discPanel" Margin="0,18,0,26" Visibility="Collapsed">
+              <StackPanel Orientation="Horizontal" Margin="8,0,0,4">
+                <TextBlock x:Name="txtDiscTitle" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                <Border CornerRadius="10" Padding="8,1" Margin="10,0,0,0" Background="{DynamicResource BadgeBg2}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" VerticalAlignment="Center">
+                  <TextBlock x:Name="txtDiscN" FontSize="11.5" Foreground="{DynamicResource TextSec2}"/>
+                </Border>
+              </StackPanel>
+              <TextBlock x:Name="txtDiscSub" Margin="8,0,0,12" FontSize="12.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+              <ItemsControl x:Name="icDisc" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
         <!-- App Repair: one place to add a program (shortcut, program file or setup file); MeshalBox analyses it and lists
@@ -5921,7 +6052,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
 }
 # header logo: the app icon as a small 3D model with two lights circling it (follows the theme colour by itself)
 try { if ($imgLogo -and ('MeshalHeaderLogo' -as [type])) { [MeshalHeaderLogo]::Attach($imgLogo) } } catch { }
-foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'icWg', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -8223,7 +8354,7 @@ function Refresh-Grid {
         if ($a.DeviceOnly -and ($cat -ne 'MyPeripherals') -and ($cat -ne 'Selected') -and ($cat -ne 'Installed')) { continue }
         if (($a.IsWinget -or $a.IsVendor) -and (-not (($cat -eq 'Installed') -and ($a.IsWinget -or $a.IsVendor) -and $script:InstalledIds.ContainsKey($a.Id))) -and (-not (($cat -eq 'Selected') -and $a.IsSelected)) -and (-not (($a.IsVendor -or $a.IsWinget) -and ($cat -eq 'MyPeripherals') -and $script:DetectedIds.ContainsKey($a.Id)))) { continue }   # these cards only come from the searches below
         if ($cat -eq 'Selected') { if (-not $a.IsSelected) { continue } }
-        elseif ($cat -eq 'Installed') { if (-not $script:InstalledIds.ContainsKey($a.Id)) { continue } }
+        elseif ($cat -eq 'Installed') { if ((-not $script:InstalledIds.ContainsKey($a.Id)) -or ($script:DiscIds -and $script:DiscIds.ContainsKey($a.Id))) { continue } }
         elseif ($cat -eq 'MyPeripherals') { if ((-not $a.IsDevice) -and (-not $script:DetectedIds.ContainsKey($a.Id))) { continue } }
         elseif ($cat -ne 'All' -and $a.Category -ne $cat) { continue }
         $catTotal++
@@ -8289,11 +8420,12 @@ function Refresh-Grid {
     Update-DevScanUi
     Set-WgMoreButton $wgOpen $wgN
     if ($offerMore -or $wgOpen) { $script:moreWgRow.Visibility = 'Visible' } else { $script:moreWgRow.Visibility = 'Collapsed' }
+    if ($script:DiscReady) { Update-DiscPanel $q $list.Count }
     Set-RepairMode ($cat -eq 'AppRepair')
 }
 
 function Update-InstalledCount {
-    if ($script:CatMap.ContainsKey('Installed')) { $script:CatMap['Installed'].Count = $script:InstalledIds.Count }
+    if ($script:CatMap.ContainsKey('Installed')) { $n0 = 0; foreach ($k0 in @($script:InstalledIds.Keys)) { if (-not ($script:DiscIds -and $script:DiscIds.ContainsKey($k0))) { $n0++ } }; $script:CatMap['Installed'].Count = $n0 }
 }
 
 # WinGet packages (not in the catalog) installed through MeshalBox: their ids, one per line
@@ -8585,7 +8717,8 @@ function Set-LogVisible {
 }
 
 function Apply-Language {
-    try { $window.Resources['AiTipText'] = [string]$Strings[$script:Lang].aiTip } catch { }   # tooltip of the cards' (i) button
+    try { $window.Resources['AiTipText'] = [string]$Strings[$script:Lang].aiTip } catch { }
+    try { $window.Resources['DiscFixTip'] = [string]$Strings[$script:Lang].discFixTip; $window.Resources['DiscDelTip'] = [string]$Strings[$script:Lang].discDelTip } catch { }   # tooltip of the cards' (i) button
     Start-Detail
     $script:T = $Strings[$script:Lang]
     $t = $script:T
@@ -13605,7 +13738,305 @@ function Finish-InstalledScan {
     $script:btnRefresh.IsEnabled = (-not $script:Busy)
     if ((-not $script:Busy) -and ($script:txtProgress.Text -eq $script:T.scanStart)) { $script:txtProgress.Text = $script:T.ready }
     if ($script:Cat -eq 'Installed') { Refresh-Grid }
+    if ($script:DiscReady) { try { Start-SoftDiscovery } catch { Write-DebugLog ('Software discovery: ' + $_.Exception.Message) } }
 }
+
+# ----------------------------------------------------------------------------
+# Software Discovery (Installed): programs on this PC that are not in the catalog. Runs after each installed-apps scan, in
+# the background. WinGet's own list (from that scan) says which of them WinGet knows: they get a normal WinGet card. The rest
+# of "Programs and Features" is listed as found ("Unknown"), with Details, Repair and Uninstall. Nothing leaves the PC.
+# ----------------------------------------------------------------------------
+$script:DiscIds = @{}            # WinGet cards that came from the discovery (listed below the catalog, not with it)
+$script:DiscCards = @()          # the cards of the section, in order
+$script:LocalCards = @{}         # 'local:<key>' -> MeshalApp of a program no source knows
+$script:DiscIconCache = @{}      # icon file path -> ImageSource (or $null when it could not be read)
+$script:DiscJob = $null
+$script:DiscTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:DiscTimer.Interval = [TimeSpan]::FromMilliseconds(250)
+$script:DiscReady = $true         # Refresh-Grid may run before this part of the file is read: it fills the second list only from here on
+
+$script:SoftDiscWorker = {
+    param($sync, $knownIcons)
+    try {
+        try { Add-Type -AssemblyName System.Drawing -ErrorAction Stop } catch { }
+        # runtimes, SDKs, drivers and Windows' own parts: not programs a person looks for
+        $noise = '(?i)^(Microsoft Visual C\+\+ |Microsoft \.NET|Microsoft ASP\.NET|Microsoft Windows Desktop Runtime|Windows Software Development Kit|Windows SDK|Microsoft Edge|Microsoft Update Health|Update for |Security Update|Hotfix|Windows Driver Package|Microsoft GameInput|Windows PC Health Check|Microsoft Windows Desktop Targeting|Microsoft Visual Studio Installer|vs_|Microsoft Web Deploy|Microsoft System CLR Types|Microsoft SQL Server .*(CLR|Native Client|LocalDB|Setup)|Microsoft Policy Platform|Intel\(R\) .*(Driver|Management Engine|Chipset|Serial IO)|NVIDIA (PhysX|Graphics Driver|HD Audio|FrameView|USBC|Display Container|RTX Voice Driver)|AMD (Chipset|Software Installer)|Realtek .*Driver|DirectX|Python \d.* (Core Interpreter|Development|Documentation|Executables|Standard Library|Test Suite|Tcl|pip|Utility Scripts|Add to Path)|Java .*Update \d+ \(64-bit\)$|Teams Machine-Wide Installer|Office 16 Click-to-Run)'
+        $out = New-Object 'System.Collections.Generic.List[object]'
+        $seen = @{}
+        $uPath = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
+        $hives = @(@([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64), @([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry32),
+            @([Microsoft.Win32.RegistryHive]::CurrentUser, [Microsoft.Win32.RegistryView]::Registry64), @([Microsoft.Win32.RegistryHive]::CurrentUser, [Microsoft.Win32.RegistryView]::Registry32))
+        foreach ($h in $hives) {
+            try {
+                $bk = [Microsoft.Win32.RegistryKey]::OpenBaseKey($h[0], $h[1]); $uk = $bk.OpenSubKey($uPath)
+                if (-not $uk) { $bk.Close(); continue }
+                foreach ($sn in @($uk.GetSubKeyNames())) {
+                    try {
+                        $sk = $uk.OpenSubKey($sn); if (-not $sk) { continue }
+                        $g = { param($n) try { return $sk.GetValue($n) } catch { return $null } }
+                        $dn = ([string](& $g 'DisplayName')).Trim()
+                        $sys = & $g 'SystemComponent'; $par = [string](& $g 'ParentKeyName'); $rt = [string](& $g 'ReleaseType')
+                        $un = [string](& $g 'UninstallString'); $qun = [string](& $g 'QuietUninstallString')
+                        $rec = $null
+                        if ($dn -and ($sys -ne 1) -and (-not $par) -and ($rt -notmatch '(?i)update|hotfix|service ?pack') -and $un -and ($dn -notmatch $noise) -and ($dn -notmatch '(?i)\bKB\d{6,}\b')) {
+                            $k = ([regex]::Replace($dn.ToLowerInvariant(), '[^\p{L}\p{Nd}]', ''))
+                            if ($k -and (-not $seen.ContainsKey($k))) {
+                                $seen[$k] = $true
+                                $ic = ([string](& $g 'DisplayIcon')).Trim()
+                                if ($ic) { $ic = ($ic -replace ',\s*-?\d+\s*$', '').Trim().Trim('"') ; try { $ic = [Environment]::ExpandEnvironmentVariables($ic) } catch { } }
+                                $sz = 0L; try { $sz = [long](& $g 'EstimatedSize') } catch { }
+                                $rec = [pscustomobject]@{ Key = $k; Name = $dn; Pub = ([string](& $g 'Publisher')).Trim(); Ver = ([string](& $g 'DisplayVersion')).Trim()
+                                    Unin = $un; QUnin = $qun; Icon = $ic; Loc = ([string](& $g 'InstallLocation')).Trim().Trim('"'); SizeKB = $sz; Date = [string](& $g 'InstallDate'); Png = $null }
+                            }
+                        }
+                        try { $sk.Close() } catch { }
+                        if (-not $rec) { continue }
+                        # the program's own icon (read here, off the window thread; icons read before are not read again)
+                        if ($rec.Icon -and (-not $knownIcons.ContainsKey($rec.Icon)) -and ($rec.Icon -match '(?i)\.(exe|ico)$') -and (Test-Path -LiteralPath $rec.Icon -PathType Leaf)) {
+                            try {
+                                if ($rec.Icon -match '(?i)\.ico$') { $ico = New-Object System.Drawing.Icon($rec.Icon, 48, 48) } else { $ico = [System.Drawing.Icon]::ExtractAssociatedIcon($rec.Icon) }
+                                $bmp = $ico.ToBitmap(); $ms = New-Object System.IO.MemoryStream
+                                $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); $rec.Png = $ms.ToArray()
+                                $ms.Dispose(); $bmp.Dispose(); $ico.Dispose()
+                            } catch { }
+                        }
+                        $out.Add($rec)
+                    } catch { }
+                }
+                $uk.Close(); $bk.Close()
+            } catch { }
+        }
+        $sync.Rows = $out.ToArray()
+    } catch { $sync.Err = $_.Exception.Message }
+    finally { $sync.Done = $true }
+}
+
+function Start-SoftDiscovery {
+    if ($script:DiscJob) { $script:DiscAgain = $true; return }      # one at a time: a scan that ends meanwhile runs it again after
+    $sync = [hashtable]::Synchronized(@{ Done = $false; Err = ''; Rows = @() })
+    $known = @{}; foreach ($k in @($script:DiscIconCache.Keys)) { $known[$k] = $true }
+    $script:DiscWgRows = @($script:ScanResult.WgRows)      # WinGet's list of this scan (a new scan may start before this one ends)
+    $rs = Get-WarmRunspace; $ps = [powershell]::Create(); $ps.Runspace = $rs
+    [void]$ps.AddScript($script:SoftDiscWorker).AddArgument($sync).AddArgument($known)
+    $script:DiscJob = @{ Sync = $sync; Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke(); Sw = [Diagnostics.Stopwatch]::StartNew() }
+    $script:DiscTimer.Start()
+}
+$script:DiscTimer.Add_Tick({
+        $j = $script:DiscJob
+        if ((-not $j) -or (-not $j.Sync.Done)) { return }
+        $script:DiscTimer.Stop(); $script:DiscJob = $null
+        try { $j.Ps.EndInvoke($j.Handle) } catch { }
+        try { $j.Ps.Dispose(); $j.Rs.Dispose() } catch { }
+        if ($j.Sync.Err) { Write-DebugLog ('Software discovery: ' + [string]$j.Sync.Err) }
+        try { Complete-SoftDiscovery @($j.Sync.Rows) ([long]$j.Sw.ElapsedMilliseconds) } catch { Write-DebugLog ('Software discovery: ' + $_.Exception.Message) }
+        if ($script:DiscAgain) { $script:DiscAgain = $false; Start-SoftDiscovery }
+    })
+
+# "CrystalDiskInfo 9.7.2 Shizuku Edition", "7-Zip 24.08 (x64)" -> the program's own name (as the installed scan does it)
+function Get-DiscBaseName([string]$s) {
+    $b = $s -replace '\s*[\(\[][^\)\]]*[\)\]]', ' '
+    $b = $b -replace '\s+[vV]?\d+(\.\d+)+.*$', ''
+    $b = $b -replace '(?i)\s+(x64|x86|arm64|64-bit|32-bit|64bit|32bit)\s*$', ''
+    $b = $b -replace '(?i)\s+[-\u2013]?\s*(\w+ )?edition\s*$', ''
+    return $b.Trim()
+}
+function Get-DiscNorm([string]$s) { return ([regex]::Replace((([string]$s).ToLowerInvariant() -replace '\+', 'plus'), '[^\p{L}\p{Nd}]', '')) }
+
+function Complete-SoftDiscovery {
+    param($Rows, [long]$Ms)
+    $dd = Get-WgDedupe
+    $mine = Get-WgRemembered
+    # what the catalog already shows as installed: those programs are not listed again
+    $catKeys = New-Object 'System.Collections.Generic.List[string]'
+    foreach ($id in @($script:InstalledIds.Keys)) {
+        if (-not $script:ById.ContainsKey($id)) { continue }
+        $a = $script:ById[$id]; if ($a.IsWinget -or $a.IsDevice) { continue }
+        foreach ($nm in @([string]$a.NameEn) + @($a.InstNames)) { $k = Get-DiscNorm $nm; if ($k.Length -ge 3) { $catKeys.Add($k) } }
+    }
+    $isCatalog = {
+        param([string]$name)
+        $full = Get-DiscNorm $name; $base = Get-DiscNorm (Get-DiscBaseName $name)
+        if ($dd.ContainsKey('n:' + (Normalize-WgKey $name)) -or $dd.ContainsKey('n:' + (Normalize-WgKey (Get-DiscBaseName $name)))) { return $true }
+        foreach ($ck in $catKeys) {
+            foreach ($x in @($full, $base)) {
+                if (-not $x) { continue }
+                if ($x -eq $ck) { return $true }
+                if ($x.StartsWith($ck) -and (($x.Substring($ck.Length)) -match '^(\d+(x64|x86|arm64)?|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?|forwindows|forpc)$')) { return $true }
+            }
+        }
+        return $false
+    }
+    $ids = @{}; $cards = New-Object 'System.Collections.Generic.List[MeshalApp]'; $used = @{}
+    # 1. what WinGet itself matched on this PC (winget list, from the installed-apps scan): a normal WinGet card
+    foreach ($x in @($script:DiscWgRows)) {
+        if ((-not $x) -or (-not $x.Id)) { continue }
+        $wid = [string]$x.Id
+        if ($wid -notmatch $script:WgIdRx) { continue }
+        if ($mine.ContainsKey($wid.ToLowerInvariant())) { continue }                         # installed through MeshalBox: listed with the catalog as before
+        if ($dd.ContainsKey('i:' + (Normalize-WgId $wid))) { continue }
+        if ($script:ById.ContainsKey($wid) -and (-not $script:ById[$wid].IsWinget)) { continue }
+        $rowName = ([string]$x.Name).TrimEnd([char]0x2026).Trim()
+        if (& $isCatalog $rowName) { $used[(Get-DiscNorm $rowName)] = $true; continue }
+        $nm = $rowName; $latest = ''
+        if ($script:WgIds) { $ix = [Array]::IndexOf($script:WgIds, $wid); if ($ix -ge 0) { if ($script:WgNames[$ix]) { $nm = [string]$script:WgNames[$ix] }; $latest = [string]$script:WgVers[$ix] } }
+        if (-not $nm) { continue }
+        $wc = Get-WgCard $wid $nm ([string]$x.Ver)
+        if (-not $wc) { continue }
+        $ids[$wc.Id] = $true
+        $script:InstalledIds[$wc.Id] = $true
+        # a newer version in WinGet's list than the one on the PC: "Update available"
+        $up = $false
+        try { if ($latest -and $x.Ver -and ($x.Ver -ne 'Unknown')) { $up = ([version](($latest -replace '[^\d\.]', '') -replace '\.+$', '')) -gt ([version](([string]$x.Ver -replace '[^\d\.]', '') -replace '\.+$', '')) } } catch { }
+        if (($wc.StatusKey -eq '') -or ($wc.StatusKey -eq 'st_installed') -or ($wc.StatusKey -eq 'st_updavail')) { Set-Status $wc $(if ($up) { 'st_updavail' } else { 'st_installed' }) }
+        $cards.Add($wc)
+        $used[(Get-DiscNorm $rowName)] = $true; $used[(Get-DiscNorm $nm)] = $true
+        $used[(Get-DiscNorm (Get-DiscBaseName $rowName))] = $true
+    }
+    # 2. the rest of "Programs and Features": listed as found
+    $loc = @{}
+    foreach ($r in @($Rows)) {
+        if ((-not $r) -or (-not $r.Name)) { continue }
+        if ($used.ContainsKey($r.Key) -or $used.ContainsKey((Get-DiscNorm (Get-DiscBaseName $r.Name)))) { continue }
+        if (& $isCatalog ([string]$r.Name)) { continue }
+        if ($r.Png -and (-not $script:DiscIconCache.ContainsKey($r.Icon))) { try { $script:DiscIconCache[$r.Icon] = Load-CardIcon -Bytes ([byte[]]$r.Png) } catch { $script:DiscIconCache[$r.Icon] = $null } }
+        $cid = 'local:' + $r.Key
+        $a = $script:LocalCards[$cid]
+        if (-not $a) {
+            $a = New-Object MeshalApp
+            $a.Id = $cid; $a.Source = 'local'; $a.Category = 'Local'
+            $ch = ([string]$r.Name).Trim().Substring(0, 1).ToUpper(); if ($ch -notmatch '[\p{L}\p{Nd}]') { $ch = '?' }
+            $a.Initial = $ch
+            $sum = 0; foreach ($c in $cid.ToCharArray()) { $sum += [int]$c }
+            $a.Color = $palette[$sum % $palette.Count]
+            $script:LocalCards[$cid] = $a
+        }
+        $a.NameEn = [string]$r.Name; $a.NameAr = $a.NameEn; $a.VendorRef = $r
+        if ($r.Icon -and $script:DiscIconCache.ContainsKey($r.Icon) -and $script:DiscIconCache[$r.Icon] -and (-not $a.Icon)) { try { $a.Icon = $script:DiscIconCache[$r.Icon]; $a.IconSize = 32 } catch { } }
+        Set-LocalCardText $a
+        Set-Status $a 'st_installed'
+        $loc[$cid] = $true
+        $cards.Add($a)
+    }
+    foreach ($k in @($script:LocalCards.Keys)) { if (-not $loc.ContainsKey($k)) { $script:LocalCards.Remove($k) } }   # uninstalled since
+    # WinGet cards first (they can do more), then the others; each part by name
+    $wgPart = @($cards | Where-Object { $_.IsWinget } | Sort-Object { $_.DisplayName })
+    $lcPart = @($cards | Where-Object { -not $_.IsWinget } | Sort-Object { $_.DisplayName })
+    $script:DiscIds = $ids
+    $script:DiscCards = @($wgPart) + @($lcPart)
+    Update-InstalledCount
+    Write-DebugLog ('Software discovery: {0} WinGet + {1} other program(s) not in the catalog, in {2} ms' -f $wgPart.Count, $lcPart.Count, $Ms)
+    if ($script:Cat -eq 'Installed') { Refresh-Grid }
+}
+
+function Set-LocalCardText {
+    param($a)
+    $t = $script:T; $r = $a.VendorRef
+    $a.DisplayName = $a.NameEn
+    $a.CategoryName = [string]$t.discUnknown
+    $parts = @(); if ($r -and $r.Pub) { $parts += [string]$r.Pub }; if ($r -and $r.Ver) { $parts += [string]$r.Ver }
+    $a.Tip = ($parts -join '  ·  ')
+    if ($a.StatusKey) { $a.Status = [string]$t[$a.StatusKey] }
+}
+
+# the second list of "Installed" (filled on every refresh of the list; only shown in Installed)
+function Update-DiscPanel {
+    param([string]$Q, [int]$MainCount)
+    $t = $script:T
+    $script:DiscItems.Clear()
+    $show = ($script:Cat -eq 'Installed') -and (@($script:DiscCards).Count -gt 0)
+    if ($show) {
+        foreach ($a in @($script:DiscCards)) {
+            if ($a.Source -eq 'local') { Set-LocalCardText $a }
+            if ($Q -and ($a.DisplayName.IndexOf($Q, [StringComparison]::OrdinalIgnoreCase) -lt 0) -and ([string]$a.Tip).IndexOf($Q, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+            $script:DiscItems.Add($a)
+        }
+        $script:txtDiscTitle.Text = [string]$t.discTitle
+        $script:txtDiscN.Text = [string]$script:DiscItems.Count
+        $script:txtDiscSub.Text = [string]$t.discSub
+        $script:txtDiscHeadCat.Text = [string]$t.discHeadCat
+        $script:txtDiscHeadCatN.Text = [string]$MainCount
+        if ($script:DiscItems.Count -gt 0) {
+            $script:discPanel.Visibility = 'Visible'; $script:discHeadCat.Visibility = 'Visible'
+            # the "nothing installed" message is not shown while this list has programs
+            $script:emptyPanel.Visibility = 'Collapsed'
+            return
+        }
+    }
+    $script:discPanel.Visibility = 'Collapsed'; $script:discHeadCat.Visibility = 'Collapsed'
+}
+
+# Details of a program found on this PC (Programs and Features), Repair, Uninstall
+function Get-LocalMainExe($a) {
+    $r = $a.VendorRef; if (-not $r) { return $null }
+    $bad = '(?i)unins|uninstall|setup|install|update|crash|helper|repair|redist|elevat|report'
+    if ($r.Icon -and ($r.Icon -match '(?i)\.exe$') -and ([IO.Path]::GetFileName($r.Icon) -notmatch $bad) -and (Test-Path -LiteralPath $r.Icon -PathType Leaf)) { return [string]$r.Icon }
+    $dir = [string]$r.Loc
+    if ((-not $dir) -and $r.Icon) { try { $dir = Split-Path -Parent $r.Icon } catch { } }
+    if ($dir -and (Test-Path -LiteralPath $dir -PathType Container)) {
+        $exes = @(Get-ChildItem -LiteralPath $dir -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch $bad })
+        if ($exes.Count -gt 0) {
+            $k = Get-DiscNorm (Get-DiscBaseName ([string]$r.Name))
+            $best = @($exes | Where-Object { $k -and ((Get-DiscNorm $_.BaseName).Length -ge 3) -and ($k.Contains((Get-DiscNorm $_.BaseName)) -or (Get-DiscNorm $_.BaseName).Contains($k)) } | Select-Object -First 1)
+            if ($best.Count -gt 0) { return $best[0].FullName }
+            return (@($exes | Sort-Object Length -Descending)[0]).FullName
+        }
+    }
+    return $null
+}
+function Invoke-LocalRepair($a) {
+    $exe = Get-LocalMainExe $a
+    if (-not $exe) { Show-Notice -Kind warn -Text ($script:T.discFixNoExe -f [string]$a.DisplayName); return }
+    Open-AppRepair
+    Start-RepairAnalysis $exe
+}
+function Invoke-LocalUninstall($a) {
+    $t = $script:T; $r = $a.VendorRef
+    $cmd = ''; if ($r) { if ($r.QUnin) { $cmd = [string]$r.QUnin } else { $cmd = [string]$r.Unin } }
+    if (-not $cmd) { Show-Notice -Kind warn -Text $t.discDelNoCmd; return }
+    $res = Show-Dialog -Title ($t.discDelTitle -f [string]$a.DisplayName) -Message ([string]$t.discDelBody) -Buttons @(
+        @{ Id = 'cancel'; Text = [string]$t.rpCancel; Cancel = $true; Focus = $true },
+        @{ Id = 'go'; Text = [string]$t.discDelGo; Kind = 'primary' })
+    if ($res -ne 'go') { return }
+    Write-Log ('Uninstall (found on this PC): ' + [string]$a.DisplayName + ' -> ' + $cmd)
+    Set-Status $a 'st_uninstalling'
+    try {
+        # the uninstall command exactly as the program registered it in Windows (what Settings > Apps runs too)
+        $p = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList ('/d /s /c "' + $cmd + '"') -PassThru -WindowStyle Hidden
+        $script:LocalUninst = @{ Proc = $p; App = $a }
+        $tm = New-Object System.Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromMilliseconds(700)
+        $script:LocalUninstTimer = $tm
+        $tm.Add_Tick({
+                $u = $script:LocalUninst
+                if ((-not $u) -or (-not $u.Proc.HasExited)) { return }
+                $script:LocalUninstTimer.Stop(); $script:LocalUninst = $null
+                Write-Log ($script:T.discDelDone -f [string]$u.App.DisplayName)
+                Set-Status $u.App 'st_installed'
+                Start-InstalledScan -NoDevices                     # the scan, then the discovery, show whether it is gone
+            })
+        $tm.Start()
+    } catch {
+        Set-Status $a 'st_installed'
+        Show-Notice -Kind warn -Text $t.discDelNoCmd
+        Write-DebugLog ('Local uninstall: ' + $_.Exception.Message)
+    }
+}
+
+$icDisc.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
+    [System.Windows.RoutedEventHandler]{
+        param($s, $e)
+        $src = $e.OriginalSource; $dc = $null; try { $dc = $src.DataContext } catch { }
+        try {
+            if ($src -is [System.Windows.Controls.Button]) {
+                $tg = [string]$src.Tag
+                if ($tg -eq 'mbinfo') { $e.Handled = $true; Show-AppInfo $dc; return }
+                if ($tg -eq 'mbfix') { $e.Handled = $true; Invoke-LocalRepair $dc; return }
+                if ($tg -eq 'mbdel') { $e.Handled = $true; Invoke-LocalUninstall $dc; return }
+            }
+        } catch { Write-DebugLog ('Discovery card: ' + $_.Exception.Message) }
+        # a program found on this PC is never selected (MeshalBox does not install it); a WinGet card is, like anywhere else
+        if (($dc -is [MeshalApp]) -and ($dc.Source -eq 'local')) { $dc.IsSelected = $false; return }
+        Update-Selection
+    })
 
 # ----------------------------------------------------------------------------
 # Device Software Discovery engine (DeviceDiscovery.lib.ps1 in the project; the same text is built into this file).
@@ -16302,7 +16733,8 @@ function Show-AppInfo {
     $src = [string]$a.Source
     $kind = 'none'; $ver = ''; $url = ''
     $host0 = ''; try { if ($a.Url) { $host0 = ([uri][string]$a.Url).Host } } catch { }
-    if ($src -eq 'msstore') { $srcText = [string]$t.aiSrcStore }
+    if ($src -eq 'local') { $kind = 'local'; $srcText = [string]$t.aiSrcLocal; $lr = $a.VendorRef; if ($lr -and $lr.Ver) { $ver = [string]$lr.Ver } }
+    elseif ($src -eq 'msstore') { $srcText = [string]$t.aiSrcStore }
     elseif (($src -eq 'webtool') -or ($src -eq 'web')) { $srcText = ($t.aiSrcWeb -f $host0) }
     elseif (($src -eq 'vendor') -or ($src -eq 'direct') -or (($src -eq 'discovered') -and $a.Url)) {
         $kind = 'url'; $url = [string]$a.Url; $srcText = ($t.aiSrcSite -f $host0)
@@ -16317,7 +16749,8 @@ function Show-AppInfo {
     # the rows: label + value (values fill in as the answers arrive)
     $rowsG = $d.FindName('aiRows'); $vals = @{}
     $defs = @(@('ver', $t.aiVersion), @('size', $t.aiSize), @('pub', $t.aiPublisher), @('src', $t.aiSource), @('date', $t.aiDate), @('lic', $t.aiLicense))
-    if ($kind -ne 'winget') { $defs = @($defs | Where-Object { @('pub', 'date', 'lic') -notcontains $_[0] }) }
+    if ($kind -eq 'local') { $defs = @($defs | Where-Object { $_[0] -ne 'lic' }) }
+    elseif ($kind -ne 'winget') { $defs = @($defs | Where-Object { @('pub', 'date', 'lic') -notcontains $_[0] }) }
     if ($kind -eq 'none') { $defs = @($defs | Where-Object { $_[0] -eq 'src' }) }
     $r = 0
     foreach ($df in $defs) {
@@ -16341,6 +16774,18 @@ function Show-AppInfo {
     }
     if ($vals.ContainsKey('src')) { $vals['src'].Text = $srcText; if ($script:Lang -eq 'ar') { $vals['src'].FlowDirection = 'RightToLeft'; $vals['src'].TextAlignment = 'Left' } }
     if ($vals.ContainsKey('ver') -and $ver) { $vals['ver'].Text = $ver }
+    if ($kind -eq 'local') {
+        # all from Programs and Features; the folder is shown as the source when it is known
+        $lr = $a.VendorRef
+        if ($lr) {
+            if ($lr.Pub) { $vals['pub'].Text = [string]$lr.Pub }
+            if ([long]$lr.SizeKB -gt 0) { $vals['size'].Text = (Format-AiSize ([long]$lr.SizeKB * 1024)) }
+            if ([string]$lr.Date -match '^(\d{4})(\d{2})(\d{2})$') { $vals['date'].Text = ('{0}-{1}-{2}' -f $Matches[1], $Matches[2], $Matches[3]) }
+            if ($lr.Loc) { $vals['src'].Text = ([string]$t.aiSrcLocal + '  ·  ' + [string]$lr.Loc) }
+        }
+        foreach ($key in @($vals.Keys)) { if ([string]$vals[$key].Text -eq [string]$t.aiLoading) { $vals[$key].Text = [string]$t.aiUnknown } }
+        $kind = 'none'                                         # nothing to fetch
+    }
 
     $bc = New-Object System.Windows.Controls.Button
     $bc.Style = [System.Windows.Style]$d.Resources['GlassBtn']; $bc.Content = [string]$t.aiClose
@@ -19538,6 +19983,8 @@ $script:GridPos     = 0
 $icApps.ItemsSource = $script:GridItems
 $script:WgItems = New-Object 'System.Collections.ObjectModel.ObservableCollection[MeshalApp]'
 $icWg.ItemsSource = $script:WgItems
+$script:DiscItems = New-Object 'System.Collections.ObjectModel.ObservableCollection[MeshalApp]'
+$icDisc.ItemsSource = $script:DiscItems
 
 # Cards stretch so the row always fills the whole width (no empty strip on the right).
 $window.Resources['CardW'] = [double]290
@@ -19601,6 +20048,7 @@ function Set-ViewMode {
         if ($script:ViewMode -eq 'grid') { $script:icApps.ItemTemplate = [System.Windows.DataTemplate]$window.Resources['tplGrid'] }
         else { $script:icApps.ItemTemplate = [System.Windows.DataTemplate]$window.Resources['tplList'] }
         $script:icWg.ItemTemplate = $script:icApps.ItemTemplate
+        $script:icDisc.ItemTemplate = $script:icApps.ItemTemplate
         Update-ViewButtons
         $script:LastCardW = 0.0
         Update-CardWidth
