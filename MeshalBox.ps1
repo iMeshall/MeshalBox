@@ -2561,7 +2561,7 @@ $Strings = @{
         discTitle     = 'Other programs on this PC'
         discSub       = 'Installed programs that are not in the MeshalBox catalog. Read from this PC only: nothing is sent anywhere.'
         discUnknown   = 'Unknown'
-        discFixTip    = 'Repair (App Repair)'
+        discFixTip    = 'Repair'
         discDelTip    = 'Uninstall'
         discDelTitle  = 'Uninstall {0}?'
         discDelBody   = "The program's own uninstaller will run. MeshalBox cannot install it again, because it is not in the catalog."
@@ -3036,7 +3036,7 @@ $Strings = @{
         discTitle     = 'برامج أخرى على جهازك'
         discSub       = 'برامج مثبّتة ليست في كتالوج MeshalBox. تُقرأ من جهازك فقط ولا يُرسل منها شيء.'
         discUnknown   = 'غير معروف'
-        discFixTip    = 'إصلاح (إصلاح التطبيقات)'
+        discFixTip    = 'إصلاح'
         discDelTip    = 'حذف'
         discDelTitle  = 'حذف {0}؟'
         discDelBody   = 'سيعمل برنامج الحذف الخاص بالبرنامج نفسه. لا يستطيع MeshalBox تثبيته مرة أخرى لأنه ليس في الكتالوج.'
@@ -4532,27 +4532,6 @@ Add-BootMark 'settings + paths'
     </Style>
 
     <!-- App card (a CheckBox dressed as a card: click anywhere to select) -->
-    <!-- (defined before the card styles: a StaticResource must come first) small icon button on a card (Repair / Uninstall of a program found on this PC) -->
-    <Style x:Key="CardMiniBtn" TargetType="Button">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-      <Setter Property="Foreground" Value="{DynamicResource TextSec2}"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="b" CornerRadius="8" Padding="7,4" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource BadgeBg2}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
     <Style x:Key="Card" TargetType="CheckBox">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingCard}"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -4682,7 +4661,6 @@ Add-BootMark 'settings + paths'
                   <TextBlock Grid.Column="0" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5"
                              VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   <StackPanel Grid.Column="2">
-                    <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Source}" Value="local"/><Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Hidden"/></MultiDataTrigger></Style.Triggers></Style></StackPanel.Style>
                     <Border CornerRadius="9" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Border.Style>
                       <Style TargetType="Border">
@@ -4734,14 +4712,6 @@ Add-BootMark 'settings + paths'
                     </TextBlock>
                     </StackPanel>
                   </Border>
-                  </StackPanel>
-                  <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,0">
-                    <!-- a program found on this PC but not in the catalog: "Repair" (App Repair) and "Uninstall", while the mouse is over it -->
-                    <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
-                      <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Source}" Value="local"/><Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger>
-                    </Style.Triggers></Style></StackPanel.Style>
-                    <Button Tag="mbfix" Style="{StaticResource CardMiniBtn}" ToolTip="{DynamicResource DiscFixTip}"><Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5"/></Canvas></Viewbox></Button>
-                    <Button Tag="mbdel" Style="{StaticResource CardMiniBtn}" Margin="5,0,0,0" ToolTip="{DynamicResource DiscDelTip}"><Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M4 7l16 0 M10 11l0 6 M14 11l0 6 M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12 M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></Canvas></Viewbox></Button>
                   </StackPanel>
                 </Grid>
               </Grid>
@@ -5098,21 +5068,6 @@ Add-BootMark 'settings + paths'
                   </Button.Template>
                 </Button>
                 <TextBlock Grid.Column="3" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,0">
-
-                  <!-- a program found on this PC but not in the catalog: "Repair" (App Repair) and "Uninstall", while the mouse is over it -->
-
-                  <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
-
-                    <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Source}" Value="local"/><Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger>
-
-                  </Style.Triggers></Style></StackPanel.Style>
-
-                  <Button Tag="mbfix" Style="{StaticResource CardMiniBtn}" ToolTip="{DynamicResource DiscFixTip}"><Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5"/></Canvas></Viewbox></Button>
-
-                  <Button Tag="mbdel" Style="{StaticResource CardMiniBtn}" Margin="5,0,0,0" ToolTip="{DynamicResource DiscDelTip}"><Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M4 7l16 0 M10 11l0 6 M14 11l0 6 M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12 M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></Canvas></Viewbox></Button>
-
-                </StackPanel>
                 <TextBlock Grid.Column="4" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center"/>
                 <Border x:Name="tick" Grid.Column="5" Width="24" Height="24" CornerRadius="12" Background="#00000000"
                         BorderBrush="{DynamicResource TickBorder}" BorderThickness="1.5" VerticalAlignment="Center">
@@ -5739,6 +5694,12 @@ Add-BootMark 'settings + paths'
                 <Button x:Name="rpDrop" Grid.Column="2" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRingBtn}" MinHeight="300">
                   <Button.Template>
                     <ControlTemplate TargetType="Button">
+                      <!-- the endless drop-zone motion: started when App Repair opens, stopped (and freed) when it closes -->
+                      <ControlTemplate.Resources><Storyboard x:Key="rpLoopSb" Timeline.DesiredFrameRate="30">
+                            <ParallelTimeline RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetName="ants" Storyboard.TargetProperty="StrokeDashOffset" From="0" To="-19" Duration="0:0:1.4"/></ParallelTimeline>
+                            <ParallelTimeline RepeatBehavior="Forever" BeginTime="0:0:0"><DoubleAnimation Storyboard.TargetName="rpPulse1" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>                                 <DoubleAnimation Storyboard.TargetName="rpPulse1" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>                                 <DoubleAnimation Storyboard.TargetName="rpPulse1" Storyboard.TargetProperty="Opacity" From="0.75" To="0" Duration="0:0:2.6"/></ParallelTimeline>
+                            <ParallelTimeline RepeatBehavior="Forever" BeginTime="0:0:1.3"><DoubleAnimation Storyboard.TargetName="rpPulse2" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>                                 <DoubleAnimation Storyboard.TargetName="rpPulse2" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>                                 <DoubleAnimation Storyboard.TargetName="rpPulse2" Storyboard.TargetProperty="Opacity" From="0.75" To="0" Duration="0:0:2.6"/></ParallelTimeline>
+                          </Storyboard></ControlTemplate.Resources>
                       <Grid>
                         <Border CornerRadius="17" Background="{DynamicResource BadgeBg2}"/>
                         <Border x:Name="hv" CornerRadius="17" Background="{DynamicResource CatHover}" Opacity="0" IsHitTestVisible="False"/>
@@ -5802,15 +5763,6 @@ Add-BootMark 'settings + paths'
                         <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
                       </Grid>
                       <ControlTemplate.Triggers>
-                        <!-- the endless drop-zone motion runs only while the section is on screen (it used to tick from start-up on, hidden) -->
-                        <Trigger Property="IsVisible" Value="True">
-                          <Trigger.EnterActions><BeginStoryboard Name="rpLoop"><Storyboard Timeline.DesiredFrameRate="30">
-                            <ParallelTimeline RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetName="ants" Storyboard.TargetProperty="StrokeDashOffset" From="0" To="-19" Duration="0:0:1.4"/></ParallelTimeline>
-                            <ParallelTimeline RepeatBehavior="Forever" BeginTime="0:0:0"><DoubleAnimation Storyboard.TargetName="rpPulse1" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>                                 <DoubleAnimation Storyboard.TargetName="rpPulse1" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>                                 <DoubleAnimation Storyboard.TargetName="rpPulse1" Storyboard.TargetProperty="Opacity" From="0.75" To="0" Duration="0:0:2.6"/></ParallelTimeline>
-                            <ParallelTimeline RepeatBehavior="Forever" BeginTime="0:0:1.3"><DoubleAnimation Storyboard.TargetName="rpPulse2" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>                                 <DoubleAnimation Storyboard.TargetName="rpPulse2" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.7" To="2.0" Duration="0:0:2.6"><DoubleAnimation.EasingFunction><QuadraticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>                                 <DoubleAnimation Storyboard.TargetName="rpPulse2" Storyboard.TargetProperty="Opacity" From="0.75" To="0" Duration="0:0:2.6"/></ParallelTimeline>
-                          </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                          <Trigger.ExitActions><StopStoryboard BeginStoryboardName="rpLoop"/></Trigger.ExitActions>
-                        </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                           <Setter TargetName="ants" Property="Stroke" Value="{DynamicResource Accent}"/>
                           <Setter TargetName="hv" Property="Opacity" Value="1"/>
@@ -16083,6 +16035,32 @@ function Set-RepairStep([int]$N) {
         }
     } catch { }
 }
+# the drop zone's endless motion (moving edge, two pulses): only while App Repair is open
+function Set-RepairLoop([bool]$On) {
+    try {
+        $d = $window.FindName('rpDrop'); if ((-not $d) -or (-not $d.Template)) { return }
+        $sb = [System.Windows.Media.Animation.Storyboard]$d.Template.Resources['rpLoopSb']
+        if ($On -and $script:AnimOn) { if (-not $script:RpLoopOn) { [void]$d.ApplyTemplate(); $sb.Begin($d, $d.Template, $true); $script:RpLoopOn = $true } }
+        elseif ($script:RpLoopOn) { $sb.Stop($d); $sb.Remove($d); $script:RpLoopOn = $false }
+    } catch { Write-DebugLog ('Set-RepairLoop: ' + $_.Exception.Message) }
+}
+# how busy the window is for 3 s after a change: the slowest gap between two ticks of a 50 ms timer goes to the log
+function Start-LagProbe([string]$What) {
+    try {
+        $script:LagProbe = @{ What = $What; Sw = [Diagnostics.Stopwatch]::StartNew(); Last = 0L; Max = 0L; Sum = 0L }
+        if (-not $script:LagTimer) {
+            $script:LagTimer = New-Object System.Windows.Threading.DispatcherTimer
+            $script:LagTimer.Interval = [TimeSpan]::FromMilliseconds(50)
+            $script:LagTimer.Add_Tick({
+                    $p = $script:LagProbe; if (-not $p) { $script:LagTimer.Stop(); return }
+                    $now = $p.Sw.ElapsedMilliseconds; $gap = $now - $p.Last - 50; $p.Last = $now
+                    if ($gap -gt $p.Max) { $p.Max = $gap }; if ($gap -gt 30) { $p.Sum += $gap }
+                    if ($now -ge 3000) { $script:LagTimer.Stop(); $script:LagProbe = $null; Write-DebugLog ('Lag after {0}: longest freeze {1} ms, {2} ms late in all over 3 s' -f $p.What, $p.Max, $p.Sum) }
+                })
+        }
+        $script:LagTimer.Stop(); $script:LagTimer.Start()
+    } catch { }
+}
 function Set-RepairMode([bool]$On) {
     try {
         $rp = $window.FindName('repairPanel'); if (-not $rp) { return }
@@ -16092,7 +16070,10 @@ function Set-RepairMode([bool]$On) {
             $script:moreWgRow.Visibility = 'Collapsed'; $script:bdCatCount.Visibility = 'Collapsed'
             if ($tools) { $tools.Visibility = 'Collapsed' }
             Set-RepairTexts
+            Set-RepairLoop $true
         } else {
+            if ($rp.Visibility -eq 'Visible') { Start-LagProbe 'leaving App Repair' }
+            Set-RepairLoop $false
             $rp.Visibility = 'Collapsed'; $script:svApps.Visibility = 'Visible'
             if ($tools) { $tools.Visibility = 'Visible' }
         }
@@ -16800,6 +16781,21 @@ function Show-AppInfo {
     $bc = New-Object System.Windows.Controls.Button
     $bc.Style = [System.Windows.Style]$d.Resources['GlassBtn']; $bc.Content = [string]$t.aiClose
     $bc.Add_Click({ param($s, $e) [System.Windows.Window]::GetWindow($s).Close() })
+    if ($src -eq 'local') {
+        # a program found on this PC: Repair (App Repair) and Uninstall, from its details (the card itself looks like every card)
+        $script:AiLocalApp = $a
+        foreach ($spec in @(@('fix', [string]$t.discFixTip), @('del', [string]$t.discDelTip))) {
+            $bx = New-Object System.Windows.Controls.Button
+            $bx.Style = [System.Windows.Style]$d.Resources['GlassBtn']; $bx.Content = $spec[1]; $bx.Tag = $spec[0]; $bx.Margin = (New-Object System.Windows.Thickness(0, 0, 8, 0))
+            $bx.Add_Click({
+                    param($s0, $e0)
+                    $what = [string]$s0.Tag; $la = $script:AiLocalApp
+                    [System.Windows.Window]::GetWindow($s0).Close()
+                    if ($what -eq 'fix') { Invoke-LocalRepair $la } else { Invoke-LocalUninstall $la }
+                })
+            [void]$d.FindName('aiButtons').Children.Add($bx)
+        }
+    }
     [void]$d.FindName('aiButtons').Children.Add($bc)
 
     # the background fetch, and a timer that writes the answers into the rows (the window stays responsive)
