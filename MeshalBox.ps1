@@ -16438,7 +16438,25 @@ function New-PickRow {
     $ch = $mk.Trim(); if ($ch.Length -gt 0) { $ch = $ch.Substring(0, 1).ToUpper() } else { $ch = '?' }
     if ($ch -notmatch '[A-Z0-9]') { $ch = '?' }
     $sum = 0; foreach ($c in $mk.ToCharArray()) { $sum += [int]$c }
-    return [pscustomobject]@{ Name = $nm; Sub = $sub; Initial = $ch; Color = $palette[$sum % $palette.Count]; Ref = $Ref; Type = $Type }
+    # the logo: the program's own, or the maker's (bundled logos\@<domain>.png, or the one a card of that maker already shows)
+    $ic = $null; $tile = $null
+    try {
+        if ($Type -eq 'vm') {
+            $dm = ([string]$Ref.Domain).ToLowerInvariant()
+            if ($dm) {
+                if (-not $script:PickLogoCache) { $script:PickLogoCache = @{} }
+                if (-not $script:PickLogoCache.ContainsKey($dm)) {
+                    $hit = $null
+                    if ($script:DomainLogoBytes -and $script:DomainLogoBytes.ContainsKey($dm)) { $hit = @{ Icon = (Load-CardIcon -Bytes $script:DomainLogoBytes[$dm]); Tile = $null } }
+                    else { foreach ($x in $script:Apps) { if ($x.Icon -and ([string]$x.Domain).ToLowerInvariant() -eq $dm) { $hit = @{ Icon = $x.Icon; Tile = $x.TileBg }; break } } }
+                    $script:PickLogoCache[$dm] = $hit
+                }
+                $hc = $script:PickLogoCache[$dm]; if ($hc) { $ic = $hc.Icon; $tile = $hc.Tile }
+            }
+        } elseif ($Ref.Icon) { $ic = $Ref.Icon; $tile = $Ref.TileBg }
+    } catch { Write-DebugLog ('pick logo: ' + $_.Exception.Message) }
+    if ($ic -and (-not $tile)) { $tile = '#000000'; try { if ([MeshalImg]::IsDarkLogo($ic)) { $tile = '#FFFFFF' } } catch { } }   # same backing as the cards: a dark logo on white, a light one on black
+    return [pscustomobject]@{ Name = $nm; Sub = $sub; Initial = $ch; Color = $palette[$sum % $palette.Count]; Ref = $Ref; Type = $Type; Icon = $ic; HasIcon = [bool]$ic; TileBg = $tile }
 }
 
 # suggestions for an unknown device: models whose ids list it, and the models that fingerprints.json records name for this id
@@ -16569,6 +16587,11 @@ $script:PickDlgXaml = @'
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <Border Width="30" Height="30" CornerRadius="8" Background="{Binding Color}">
                     <TextBlock Text="{Binding Initial}" Foreground="White" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <!-- the program's or the maker's logo, when there is one (over the letter) -->
+                  <Border Width="30" Height="30" CornerRadius="8" Background="{Binding TileBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="4">
+                    <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasIcon}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                    <Image Source="{Binding Icon}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
                   </Border>
                   <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="12,0,8,0" VerticalAlignment="Center" FontSize="13.5"
                              Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
