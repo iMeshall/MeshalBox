@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     MeshalBox - a bilingual (English / العربية) bulk software installer built on winget.
 
@@ -15184,6 +15184,7 @@ $script:SizeTimer.Add_Tick({
             # the page is drawn again only when the sizes really changed (each return to the window measures again)
             $sig0 = 0L; foreach ($v0 in $script:SizeCache.Values) { $sig0 += [long]$v0 }
             $chg = ([Math]::Abs([double]($sig0 - [long]$script:StSizeSig)) -gt ([double]$sig0 * 0.005)); $script:StSizeSig = $sig0
+            if ($chg) { $script:StDirty = $true }
             if ($script:StOn -and $chg) { try { Build-Storage $false } catch { Write-DebugLog ('Storage: ' + $_.Exception.Message) } }
             if ((-not $script:StoreRes) -and (-not $script:StoreJob)) { try { Start-StoreScan } catch { } }
             if ($script:SizeAgain) { $script:SizeAgain = $false; Start-SizeScan }
@@ -15930,7 +15931,7 @@ function New-StTile([string]$label, [string]$hex, [long]$bytes, [string]$sub, [b
 function Build-Storage([bool]$Animate = $true) {
     if ($script:svStorage.Visibility -ne 'Visible') { $script:StDirty = $true; return }
     $swB = [Diagnostics.Stopwatch]::StartNew()
-    $script:StDirty = $false
+    $script:StDirty = $false; $script:StLang = $script:Lang
     $t = $script:T
     try { Build-StModel } catch { Write-DebugLog ('Storage model: ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber); return }
     try {
@@ -16003,6 +16004,7 @@ $script:StoreTimer.Add_Tick({
             $r = $script:StoreRes
             Write-DebugLog ('Storage scan: {0} folders, {1} big files, {2} caches, {3} old installers in {4:N1} s{5}' -f @($r.Roots).Count, @($r.Files).Count, @($r.Caches).Count, @($r.Installers).Count, $j.Sw.Elapsed.TotalSeconds, $(if ($r.TimedOut) { ' (stopped at the time limit)' } else { '' }))
         }
+        $script:StDirty = $true
         if ($script:StOn) { try { Build-Storage $true } catch { Write-DebugLog ('Storage: ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber) } }
     })
 function Start-StoreScan([switch]$Force) {
@@ -16038,19 +16040,25 @@ function Set-StorageView([bool]$On) {
     $tools = $window.FindName('toolsStrip')
     $ce = New-Object System.Windows.Media.Animation.CubicEase; $ce.EasingMode = 'EaseOut'
     if ($On) {
-        $script:svApps.Visibility = 'Collapsed'; $script:emptyPanel.Visibility = 'Collapsed'
+        $script:svApps.Visibility = 'Hidden'; $script:emptyPanel.Visibility = 'Collapsed'
         if ($tools) { $tools.Visibility = 'Collapsed' }
         $script:svStorage.Visibility = 'Visible'
         $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(280)); $script:svStorage.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
         $ma = New-Object System.Windows.Media.Animation.DoubleAnimation(14, 0, [System.Windows.Duration][TimeSpan]::FromMilliseconds(340)); $ma.EasingFunction = $ce; $script:svStorageT.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $ma)
-        [void]$script:svStorage.Dispatcher.BeginInvoke([Action]{ try { Build-Storage $true } catch { Write-DebugLog ('Storage: ' + $_.Exception.Message) }; try { Start-StoreScan } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background)
+        # drawn only the first time, or when something changed since (sizes, folders, language)
+        if ($script:StDirty -or (-not $script:StRoot) -or ($script:StLang -ne $script:Lang)) {
+            [void]$script:svStorage.Dispatcher.BeginInvoke([Action]{ try { Build-Storage $true } catch { Write-DebugLog ('Storage: ' + $_.Exception.Message) }; try { Start-StoreScan } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background)
+        } else {
+            try { $script:StSweepTimer.Start() } catch { }
+            try { Start-StoreScan } catch { }
+        }
         try { Set-HdrGlass ([double]$script:svStorage.VerticalOffset -gt 2) } catch { }
     } else {
-        $script:svStorage.Visibility = 'Collapsed'
+        $script:svStorage.Visibility = 'Hidden'
         if ($tools) { $tools.Visibility = 'Visible' }
         $script:svApps.Visibility = 'Visible'
         $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(240)); $script:svApps.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
-        Refresh-Grid
+        $ma = New-Object System.Windows.Media.Animation.DoubleAnimation(14, 0, [System.Windows.Duration][TimeSpan]::FromMilliseconds(320)); $ma.EasingFunction = $ce; $script:svAppsT.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $ma)
         try { Set-HdrGlass ([double]$script:svApps.VerticalOffset -gt 2) } catch { }
     }
 }
@@ -16065,7 +16073,7 @@ function Update-StorageSwitch {
         $tools = $window.FindName('toolsStrip'); if ($tools -and (-not ($rp -and ($rp.Visibility -eq 'Visible')))) { $tools.Visibility = 'Visible' }
         Move-StSwitch $false
     }
-    if ($show -and $script:StOn) { $script:svApps.Visibility = 'Collapsed'; $script:emptyPanel.Visibility = 'Collapsed' }
+    if ($show -and $script:StOn) { $script:svApps.Visibility = 'Hidden'; $script:emptyPanel.Visibility = 'Collapsed' }
 }
 $stSwProg.Add_MouseLeftButtonUp({ try { Set-StorageView $false } catch { Write-DebugLog ('Storage switch: ' + $_.Exception.Message) } })
 $stSwStor.Add_MouseLeftButtonUp({ try { Set-StorageView $true } catch { Write-DebugLog ('Storage switch: ' + $_.Exception.Message) } })
