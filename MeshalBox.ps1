@@ -5872,10 +5872,15 @@ Add-BootMark 'settings + paths'
               <!-- the banner of the second list: glass, a scan light passing slowly, the found programs' logos stacked -->
               <Grid x:Name="discBanner" Margin="0,0,0,14" Height="86" ClipToBounds="True">
                 <Border x:Name="discBannerBg" CornerRadius="18" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
-                <Border x:Name="discSweep" Width="240" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Opacity="0.16" IsHitTestVisible="False">
-                  <Border.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.5"/><GradientStop Color="#00000000" Offset="1"/></LinearGradientBrush></Border.OpacityMask>
-                  <Border.RenderTransform><TranslateTransform x:Name="discSweepT" X="-200"/></Border.RenderTransform>
-                </Border>
+                <Grid x:Name="discSweep" Width="240" HorizontalAlignment="Left" IsHitTestVisible="False">
+                  <Grid.RenderTransform><TranslateTransform x:Name="discSweepT" X="-260"/></Grid.RenderTransform>
+                  <Border Background="{DynamicResource Accent}" Opacity="0.20">
+                    <Border.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.5"/><GradientStop Color="#00000000" Offset="1"/></LinearGradientBrush></Border.OpacityMask>
+                  </Border>
+                  <Border Width="1.5" Background="{DynamicResource Accent}" Opacity="0.55">
+                    <Border.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.5"/><GradientStop Color="#00000000" Offset="1"/></LinearGradientBrush></Border.OpacityMask>
+                  </Border>
+                </Grid>
                 <Grid Margin="18,0,18,0">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <Grid Width="50" Height="50" VerticalAlignment="Center">
@@ -14747,20 +14752,24 @@ function Set-DiscStack {
     }
 }
 # the scan light crosses the banner every few seconds, only while the banner is on screen
+$script:DiscSweepSw = [System.Diagnostics.Stopwatch]::StartNew()
+$script:DiscSweepTimer = New-Object System.Windows.Threading.DispatcherTimer([System.Windows.Threading.DispatcherPriority]::Render)
+$script:DiscSweepTimer.Interval = [TimeSpan]::FromMilliseconds(16)
+$script:DiscSweepTimer.Add_Tick({
+        try {
+            if (-not $script:discBanner.IsVisible) { $script:DiscSweepTimer.Stop(); return }
+            $w = $script:discBanner.ActualWidth
+            # 3.2 s across (eased), then 2.3 s of rest, again and again
+            $t = ($script:DiscSweepSw.Elapsed.TotalSeconds % 5.5) / 3.2
+            if ($t -ge 1) { $script:discSweepT.X = -260; return }
+            $e = 0.5 - 0.5 * [Math]::Cos([Math]::PI * $t)
+            $script:discSweepT.X = -260 + ($w + 270) * $e
+        } catch { $script:DiscSweepTimer.Stop(); Write-DebugLog ('Disc sweep: ' + $_.Exception.Message) }
+    })
 function Start-DiscSweep {
-    $w = $script:discBanner.ActualWidth; if ($w -lt 50) { return }
-    if ($script:DiscSweepW -eq [int]$w) { return }   # already running across this width
-    $script:DiscSweepW = [int]$w
-    $an = New-Object System.Windows.Media.Animation.DoubleAnimation(-200, $w + 10, [System.Windows.Duration][TimeSpan]::FromSeconds(3.2))
-    $an.BeginTime = [TimeSpan]::Zero
-    $sb = New-Object System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames
-    $sb.Duration = [System.Windows.Duration][TimeSpan]::FromSeconds(5.5); $sb.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
-    $k0 = New-Object System.Windows.Media.Animation.DiscreteDoubleKeyFrame(-260, [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::Zero))
-    $k1 = New-Object System.Windows.Media.Animation.EasingDoubleKeyFrame(($w + 10), [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromSeconds(3.2)))
-    $e = New-Object System.Windows.Media.Animation.SineEase; $e.EasingMode = 'EaseInOut'; $k1.EasingFunction = $e
-    [void]$sb.KeyFrames.Add($k0); [void]$sb.KeyFrames.Add($k1)
-    $script:discSweepT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $sb)
-    Write-DebugLog ('Disc banner: scan light on ({0} px)' -f [int]$w)
+    if ($script:DiscSweepTimer.IsEnabled) { return }
+    $script:DiscSweepSw.Restart(); $script:DiscSweepTimer.Start()
+    Write-DebugLog ('Disc banner: scan light on ({0} px)' -f [int]$script:discBanner.ActualWidth)
 }
 function Update-DiscPanel {
     param([string]$Q, [int]$MainCount)
@@ -21342,7 +21351,7 @@ $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
         Update-Selection
     })
 # the lens card (All apps): click opens the WinGet apps; the lens follows the mouse; drawn each frame only while on screen
-$discBanner.Add_IsVisibleChanged({ try { if ($script:discBanner.IsVisible) { [void]$script:discBanner.Dispatcher.BeginInvoke([Action]{ try { Start-DiscSweep } catch { Write-DebugLog ('Disc sweep: ' + $_.Exception.Message) } }, [System.Windows.Threading.DispatcherPriority]::Loaded) } else { $script:discSweepT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $null); $script:DiscSweepW = 0 } } catch { } })
+$discBanner.Add_IsVisibleChanged({ try { if ($script:discBanner.IsVisible) { [void]$script:discBanner.Dispatcher.BeginInvoke([Action]{ try { Start-DiscSweep } catch { Write-DebugLog ('Disc sweep: ' + $_.Exception.Message) } }, [System.Windows.Threading.DispatcherPriority]::Loaded) } else { $script:DiscSweepTimer.Stop() } } catch { } })
 $discBanner.Add_SizeChanged({ try { $script:discBanner.Clip = New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, $script:discBanner.ActualWidth, $script:discBanner.ActualHeight)), 18, 18); if ($script:discBanner.IsVisible) { Start-DiscSweep } } catch { Write-DebugLog ('Disc sweep: ' + $_.Exception.Message) } })
 $wgLens.Add_MouseLeftButtonUp({ Invoke-WgMore })
 $wgLens.Add_MouseEnter({ $script:LensHov = $true; $lensEdge.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'HoverBorder'); $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'HoverBorder') })
