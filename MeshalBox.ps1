@@ -2596,6 +2596,60 @@ $Strings = @{
         discSub       = ' programs outside the MeshalBox catalog'
         discLocal     = 'Local'
         discLocalTip  = 'Read from this PC only: nothing is sent anywhere.'
+        stProg        = 'Programs'
+        stStorage     = 'Storage'
+        stFreeOf      = 'free of {0}'
+        stDrive       = 'Local disk {0}:'
+        stGames       = 'Games'
+        stApps        = 'Apps'
+        stFiles       = 'Your files'
+        stCaches      = 'Caches'
+        stSafe        = 'Safe to clear'
+        stCountGames  = '{0} games'
+        stCountApps   = '{0} apps'
+        stReclaimT    = 'You can free this safely'
+        stReclaimS    = 'Caches {0}  ·  old setup files in Downloads {1}'
+        stReclaimBtn  = 'Show them'
+        stMapT        = 'What takes the space'
+        stSearchPh    = 'Search: steam, mp4'
+        stMore        = '+{0} more'
+        stSmall       = 'Small items'
+        stOpenIn      = 'open'
+        stHint        = 'Click a block for its details  ·  blocks with items inside open into their own map'
+        stNothing     = 'Nothing matches'
+        stItems       = '{0} items  ·  biggest first'
+        stInside      = '{0} items inside'
+        stKindGame    = 'Game'
+        stKindApp     = 'Program'
+        stKindFolder  = 'Folder'
+        stKindFile    = 'File'
+        stKindCache   = 'Cache'
+        stKindGroup   = 'Group'
+        stKindSmall   = 'Many small files'
+        stFl_all      = 'All'
+        stFl_game     = 'Games'
+        stFl_app      = 'Apps'
+        stFl_file     = 'Your files'
+        stFl_cache    = 'Caches'
+        stF_Desktop   = 'Desktop'
+        stF_Documents = 'Documents'
+        stF_Downloads = 'Downloads'
+        stF_Pictures  = 'Pictures'
+        stF_Videos    = 'Videos'
+        stF_Music     = 'Music'
+        stFilesT      = 'Your biggest files'
+        stFilesSub    = 'Removed files go to the Recycle Bin'
+        stNoBig       = 'No file of 1 GB or more in your folders.'
+        stShow        = 'Show in folder'
+        stOpenFolder  = 'Open folder'
+        stRecycle     = 'Move to Recycle Bin'
+        stUninstall   = 'Uninstall'
+        stAge1        = 'Not opened in a year'
+        stAgeN        = 'Not opened in {0} years'
+        stRecycleTitle = 'Move "{0}" to the Recycle Bin?'
+        stRecycleBody = 'It frees {0}. You can bring it back from the Recycle Bin until it is emptied.'
+        stScanning    = 'Measuring in the background...'
+        stScanned     = 'Measured at {0}'
         discUnknown   = 'Unknown'
         discFixTip    = 'Repair'
         discDelTip    = 'Uninstall'
@@ -3087,6 +3141,60 @@ $Strings = @{
         discSub       = ' برنامج خارج كتالوج MeshalBox'
         discLocal     = 'محلي'
         discLocalTip  = 'تُقرأ من جهازك فقط ولا يُرسل منها شيء.'
+        stProg        = 'البرامج'
+        stStorage     = 'المساحة'
+        stFreeOf      = 'متاحة من {0}'
+        stDrive       = 'القرص المحلي {0}:'
+        stGames       = 'الألعاب'
+        stApps        = 'البرامج'
+        stFiles       = 'ملفاتك'
+        stCaches      = 'الكاش'
+        stSafe        = 'حذفه آمن'
+        stCountGames  = '{0} لعبة'
+        stCountApps   = '{0} برنامج'
+        stReclaimT    = 'تقدر توفّر هذي المساحة بأمان'
+        stReclaimS    = 'الكاش {0}  ·  ملفات تثبيت قديمة في التنزيلات {1}'
+        stReclaimBtn  = 'اعرضها'
+        stMapT        = 'وش ياخذ المساحة'
+        stSearchPh    = 'ابحث: steam، mp4'
+        stMore        = '+{0} أخرى'
+        stSmall       = 'أشياء صغيرة'
+        stOpenIn      = 'افتحه'
+        stHint        = 'اضغط أي مربع لتفاصيله  ·  المربعات اللي فيها أشياء تنفتح لخريطتها'
+        stNothing     = 'ما فيه نتائج'
+        stItems       = '{0} عنصر  ·  الأكبر أولاً'
+        stInside      = 'فيه {0} عنصر'
+        stKindGame    = 'لعبة'
+        stKindApp     = 'برنامج'
+        stKindFolder  = 'مجلد'
+        stKindFile    = 'ملف'
+        stKindCache   = 'كاش'
+        stKindGroup   = 'مجموعة'
+        stKindSmall   = 'ملفات صغيرة كثيرة'
+        stFl_all      = 'الكل'
+        stFl_game     = 'الألعاب'
+        stFl_app      = 'البرامج'
+        stFl_file     = 'ملفاتك'
+        stFl_cache    = 'الكاش'
+        stF_Desktop   = 'سطح المكتب'
+        stF_Documents = 'المستندات'
+        stF_Downloads = 'التنزيلات'
+        stF_Pictures  = 'الصور'
+        stF_Videos    = 'الفيديوهات'
+        stF_Music     = 'الموسيقى'
+        stFilesT      = 'أكبر ملفاتك'
+        stFilesSub    = 'الملفات المحذوفة تروح لسلة المحذوفات'
+        stNoBig       = 'ما فيه ملف حجمه 1 جيجا أو أكثر في مجلداتك.'
+        stShow        = 'اعرضه في المجلد'
+        stOpenFolder  = 'افتح المجلد'
+        stRecycle     = 'انقله للسلة'
+        stUninstall   = 'إزالة'
+        stAge1        = 'ما انفتح من سنة'
+        stAgeN        = 'ما انفتح من {0} سنوات'
+        stRecycleTitle = 'نقل "{0}" لسلة المحذوفات؟'
+        stRecycleBody = 'يوفّر {0}. تقدر ترجعه من سلة المحذوفات لين تفرّغها.'
+        stScanning    = 'جاري الحساب في الخلفية...'
+        stScanned     = 'آخر حساب {0}'
         discUnknown   = 'غير معروف'
         discFixTip    = 'إصلاح'
         discDelTip    = 'حذف'
@@ -5745,6 +5853,28 @@ Add-BootMark 'settings + paths'
                 <TextBlock x:Name="txtCatCount" Foreground="{DynamicResource TextSec2}" FontSize="12" VerticalAlignment="Center"/>
               </StackPanel>
             </Grid>
+            <!-- Installed: Programs | Storage. The light pill slides under the picked one -->
+            <Grid x:Name="stSwitch" Margin="14,2,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+              <Border CornerRadius="13" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Background="{DynamicResource CardBg}"/>
+              <Border Margin="1" CornerRadius="12" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border x:Name="stSwInd" HorizontalAlignment="Left" Margin="3" CornerRadius="10" Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" IsHitTestVisible="False">
+                <Border.RenderTransform><TranslateTransform x:Name="stSwIndT"/></Border.RenderTransform>
+              </Border>
+              <StackPanel Orientation="Horizontal" Margin="3">
+                <Border x:Name="stSwProg" Background="Transparent" Cursor="Hand" Padding="12,5,13,5" CornerRadius="10">
+                  <StackPanel Orientation="Horizontal">
+                    <Viewbox Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,6,0"><Canvas Width="24" Height="24"><Path x:Name="stSwProgIc" Data="M4 4h6v6h-6z M14 4h6v6h-6z M4 14h6v6h-6z M14 14h6v6h-6z" Stroke="{DynamicResource TextSec2}" StrokeThickness="2" StrokeLineJoin="Round"/></Canvas></Viewbox>
+                    <TextBlock x:Name="stSwProgTx" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSec2}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+                <Border x:Name="stSwStor" Background="Transparent" Cursor="Hand" Padding="12,5,13,5" CornerRadius="10">
+                  <StackPanel Orientation="Horizontal">
+                    <Viewbox Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,6,0"><Canvas Width="24" Height="24"><Path x:Name="stSwStorIc" Data="M12 3a9 9 0 1 0 9 9h-9z M15 3.5a9 9 0 0 1 5.5 5.5h-5.5z" Stroke="{DynamicResource TextSec2}" StrokeThickness="2" StrokeLineJoin="Round"/></Canvas></Viewbox>
+                    <TextBlock x:Name="stSwStorTx" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSec2}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Grid>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
             <!-- the toolbar in one glass strip too: cards | list, profiles, select shown / clear selection -->
@@ -5979,6 +6109,92 @@ Add-BootMark 'settings + paths'
                 </ItemsControl.ItemsPanel>
               </ItemsControl>
             </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+        <!-- Storage (Installed): what takes the space on the disk. Shown instead of the cards when "Storage" is picked. -->
+        <ScrollViewer x:Name="svStorage" Grid.Row="0" Grid.RowSpan="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+          <ScrollViewer.RenderTransform><TranslateTransform x:Name="svStorageT"/></ScrollViewer.RenderTransform>
+          <StackPanel x:Name="stPad" Margin="8,64,8,30" MaxWidth="1400">
+            <Grid Margin="0,0,0,12">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Border CornerRadius="18" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="14" Margin="0,0,12,0">
+                <StackPanel>
+                  <Grid Width="170" Height="170" HorizontalAlignment="Center">
+                    <Canvas x:Name="stGauge" Width="170" Height="170"/>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                      <TextBlock x:Name="stFree" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+                      <TextBlock x:Name="stFreeSub" FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock x:Name="stDrive" Margin="0,8,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center"/>
+                </StackPanel>
+              </Border>
+              <Grid Grid.Column="1">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <UniformGrid x:Name="stTiles" Columns="4" Margin="0,0,0,12"/>
+                <Border x:Name="stReclaim" Grid.Row="1" CornerRadius="18" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" ClipToBounds="True">
+                  <Grid>
+                    <Border x:Name="stReclaimTint" Background="#FFF0B24A" Opacity="0.07" CornerRadius="18" IsHitTestVisible="False"/>
+                    <Grid x:Name="stReclaimSweep" Width="200" HorizontalAlignment="Left" IsHitTestVisible="False">
+                      <Grid.RenderTransform><TranslateTransform x:Name="stReclaimSweepT" X="-220"/></Grid.RenderTransform>
+                      <Border Background="#FFF0B24A" Opacity="0.16">
+                        <Border.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.5"/><GradientStop Color="#00000000" Offset="1"/></LinearGradientBrush></Border.OpacityMask>
+                      </Border>
+                    </Grid>
+                    <Grid Margin="20,14,16,14" VerticalAlignment="Center">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <TextBlock x:Name="stReclaimN" FontSize="30" FontWeight="Bold" Foreground="#FFF0B24A" VerticalAlignment="Center"/>
+                      <StackPanel Grid.Column="1" Margin="16,0,12,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="stReclaimT" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                        <TextBlock x:Name="stReclaimS" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                      </StackPanel>
+                      <Button x:Name="stReclaimBtn" Grid.Column="2" Style="{StaticResource GlassBtn}" VerticalAlignment="Center"/>
+                    </Grid>
+                  </Grid>
+                </Border>
+              </Grid>
+            </Grid>
+            <Grid Margin="0,0,0,12">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="270"/></Grid.ColumnDefinitions>
+              <Border CornerRadius="18" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="14" Margin="0,0,12,0">
+                <StackPanel>
+                  <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <WrapPanel x:Name="stCrumbs" VerticalAlignment="Center"/>
+                    <Grid Grid.Column="1" Width="190" Margin="8,0,8,0" VerticalAlignment="Center">
+                      <Border CornerRadius="10" Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
+                      <TextBlock x:Name="stSearchPh" Margin="11,0,0,0" FontSize="12.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                      <TextBox x:Name="stSearch" Margin="8,5,8,5" FontSize="12.5" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                      <Button x:Name="stMapBtn" Style="{StaticResource GlassBtn}" Padding="9,6" Margin="0,0,6,0"/>
+                      <Button x:Name="stListBtn" Style="{StaticResource GlassBtn}" Padding="9,6"/>
+                    </StackPanel>
+                  </Grid>
+                  <WrapPanel x:Name="stFilters" Margin="0,0,0,8" Visibility="Collapsed"/>
+                  <Grid x:Name="stMapHost" Height="300" ClipToBounds="True">
+                    <Canvas x:Name="stMap"/>
+                  </Grid>
+                  <StackPanel x:Name="stList" Visibility="Collapsed"/>
+                  <TextBlock x:Name="stFoot" Margin="2,10,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" CornerRadius="18" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="16">
+                <StackPanel x:Name="stDet">
+                  <StackPanel.RenderTransform><TranslateTransform x:Name="stDetT"/></StackPanel.RenderTransform>
+                </StackPanel>
+              </Border>
+            </Grid>
+            <Border CornerRadius="18" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="16,14,16,8">
+              <StackPanel>
+                <Grid Margin="0,0,0,6">
+                  <TextBlock x:Name="stFilesT" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                  <TextBlock x:Name="stFilesSub" FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+                <StackPanel x:Name="stFiles"/>
+              </StackPanel>
+            </Border>
+            <TextBlock x:Name="stStatus" Margin="4,12,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
           </StackPanel>
         </ScrollViewer>
         <!-- App Repair: one place to add a program (shortcut, program file or setup file); MeshalBox analyses it and lists
@@ -6352,7 +6568,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
 }
 # header logo: the app icon as a small 3D model with two lights circling it (follows the theme colour by itself)
 try { if ($imgLogo -and ('MeshalHeaderLogo' -as [type])) { [MeshalHeaderLogo]::Attach($imgLogo) } } catch { }
-foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtWgAll', 'wgLens', 'lensFrostCv', 'lensClear', 'lensClearCv', 'lensRing', 'lensTitle', 'lensSub', 'lensBtn', 'lensBtnTx', 'lensBtnCh', 'lensBtnS', 'lensBtnGlow', 'lensBtnChT', 'lensEdge', 'discBanner', 'discSweep', 'discSweepT', 'discStack', 'discLocal', 'txtDiscLocal', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtWgAll', 'wgLens', 'lensFrostCv', 'lensClear', 'lensClearCv', 'lensRing', 'lensTitle', 'lensSub', 'lensBtn', 'lensBtnTx', 'lensBtnCh', 'lensBtnS', 'lensBtnGlow', 'lensBtnChT', 'lensEdge', 'stSwitch', 'stSwInd', 'stSwIndT', 'stSwProg', 'stSwStor', 'stSwProgTx', 'stSwStorTx', 'stSwProgIc', 'stSwStorIc', 'svStorage', 'svStorageT', 'stGauge', 'stFree', 'stFreeSub', 'stDrive', 'stTiles', 'stReclaim', 'stReclaimN', 'stReclaimT', 'stReclaimS', 'stReclaimBtn', 'stReclaimSweepT', 'stCrumbs', 'stSearch', 'stSearchPh', 'stMapBtn', 'stListBtn', 'stFilters', 'stMapHost', 'stMap', 'stList', 'stFoot', 'stDet', 'stDetT', 'stFilesT', 'stFilesSub', 'stFiles', 'stStatus', 'discBanner', 'discSweep', 'discSweepT', 'discStack', 'discLocal', 'txtDiscLocal', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -9159,6 +9375,7 @@ function Refresh-Grid {
     Update-EmptyText
     # while the scan is running the scanning panel is the feedback, so the "nothing found" message waits for the end
     if (($list.Count -eq 0) -and (-not (($cat -eq 'MyPeripherals') -and $script:DevBusy))) { $script:emptyPanel.Visibility = 'Visible' } else { $script:emptyPanel.Visibility = 'Collapsed' }
+    try { Update-StorageSwitch } catch { }
     Update-DevScanUi
     Set-WgMoreButton $wgOpen $wgN
     if ($offerMore -or $wgOpen) { $script:moreWgRow.Visibility = 'Visible' } else { $script:moreWgRow.Visibility = 'Collapsed' }
@@ -14834,6 +15051,7 @@ $script:SizeWorker = {
                 try {
                     foreach ($sd in $di.EnumerateDirectories()) {
                         if (($sd.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { continue }      # links: counted where they really are
+                        if ($sd.Name -eq 'steamapps') { continue }                                               # Steam's games: each counted as its own game
                         $st.Push($sd)
                     }
                 } catch { }
@@ -14887,24 +15105,23 @@ $script:SizeWorker = {
     finally { $sync.Done = $true }
 }
 
-function Format-Size([long]$b) {
-    if ($b -ge 10GB) { return ('{0:N0} GB' -f [Math]::Round($b / 1GB)) }
-    if ($b -ge 1GB) { return ('{0:N1} GB' -f ($b / 1GB)) }
-    return ('{0:N0} MB' -f [Math]::Max(1, [Math]::Round($b / 1MB)))
-}
 function Set-CardSize($a, [long]$b) {
     if (-not $a) { return }
-    # only programs of 500 MB or more get a chip: small ones are not what takes the space
-    $a.SetSize($b, (Format-Size $b), ($b -ge 500MB), ($b -ge 10GB))
+    # the size is kept for the Storage dashboard; no chip is shown on the cards
+    $a.SetSize($b, (Format-Size $b), $false, $false)
 }
 $script:SizeFile = Join-Path (Join-Path $env:LOCALAPPDATA 'MeshalBox') 'sizes.json'
-$script:SizeCache = @{}
+$script:SizeCache = @{}; $script:SizeInfo = @{}
 try {
     if (Test-Path -LiteralPath $script:SizeFile) {
         $j0 = [IO.File]::ReadAllText($script:SizeFile) | ConvertFrom-Json
-        foreach ($pr in $j0.PSObject.Properties) { $script:SizeCache[$pr.Name] = [long]$pr.Value }
+        foreach ($pr in $j0.PSObject.Properties) {
+            $v = $pr.Value
+            if ($v -is [System.Management.Automation.PSCustomObject]) { $script:SizeCache[$pr.Name] = [long]$v.b; $script:SizeInfo[$pr.Name] = @{ B = [long]$v.b; How = [string]$v.h; Dir = [string]$v.d } }
+            else { $script:SizeCache[$pr.Name] = [long]$v }
+        }
     }
-} catch { $script:SizeCache = @{} }
+} catch { $script:SizeCache = @{}; $script:SizeInfo = @{} }
 function Get-SizeTargets {
     $out = New-Object System.Collections.Generic.List[object]; $seen = @{}
     foreach ($id in @($script:InstalledIds.Keys)) {
@@ -14934,6 +15151,7 @@ $script:SizeTimer.Add_Tick({
             $n++
             $pt = $line.Split('|'); $id = $pt[0]; $b = [long]$pt[1]
             $script:SizeCache[$id] = $b; $j.Count++
+            $script:SizeInfo[$id] = @{ B = $b; How = [string]$pt[2]; Dir = [string]$pt[3] }
             if ($b -ge 2GB) { $j.Big++ }
             if ($script:ById.ContainsKey($id)) { Set-CardSize $script:ById[$id] $b }
             foreach ($dc in @($script:DiscCards)) { if ($dc.Id -eq $id) { Set-CardSize $dc $b } }
@@ -14943,11 +15161,22 @@ $script:SizeTimer.Add_Tick({
             try { $j.Ps.EndInvoke($j.Handle) } catch { }
             try { $j.Ps.Dispose(); $j.Rs.Dispose() } catch { }
             if ($j.Sync.Err) { Write-DebugLog ('Sizes: ' + [string]$j.Sync.Err) }
+            # a program folder inside another measured one (a launcher holding its games): counted once, in the inner one
+            try {
+                $withDir = @($script:SizeInfo.Keys | Where-Object { $script:SizeInfo[$_].Dir -and ($script:SizeInfo[$_].How -eq 'folder') })
+                foreach ($o in $withDir) {
+                    $od = [string]$script:SizeInfo[$o].Dir + '\'; $sub = 0L
+                    foreach ($x in $withDir) { if (($x -ne $o) -and ([string]$script:SizeInfo[$x].Dir + '\').StartsWith($od, [StringComparison]::OrdinalIgnoreCase) -and ($script:SizeInfo[$x].Dir.Length -gt $od.Length - 1)) { $sub += [long]$script:SizeInfo[$x].B } }
+                    if ($sub -gt 0) { $nb = [Math]::Max(0L, [long]$script:SizeInfo[$o].B - $sub); $script:SizeInfo[$o].B = $nb; $script:SizeCache[$o] = $nb; if ($script:ById.ContainsKey($o)) { Set-CardSize $script:ById[$o] $nb } }
+                }
+            } catch { }
             Write-DebugLog ('Sizes: {0} programs measured in {1:N1} s ({2} of 2 GB or more)' -f $j.Count, $j.Sw.Elapsed.TotalSeconds, $j.Big)
             try {
                 $d0 = Split-Path -Parent $script:SizeFile; if (-not (Test-Path -LiteralPath $d0)) { [void](New-Item -ItemType Directory -Path $d0 -Force) }
-                [IO.File]::WriteAllText($script:SizeFile, ($script:SizeCache | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
+                $out0 = @{}; foreach ($k0 in $script:SizeCache.Keys) { $i0 = $script:SizeInfo[$k0]; if ($i0) { $out0[$k0] = @{ b = [long]$script:SizeCache[$k0]; h = [string]$i0.How; d = [string]$i0.Dir } } else { $out0[$k0] = @{ b = [long]$script:SizeCache[$k0]; h = ''; d = '' } } }
+                [IO.File]::WriteAllText($script:SizeFile, ($out0 | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
             } catch { Write-DebugLog ('Sizes: could not save sizes.json: ' + $_.Exception.Message) }
+            if ($script:StOn) { try { Build-Storage $false } catch { Write-DebugLog ('Storage: ' + $_.Exception.Message) } }
             if ($script:SizeAgain) { $script:SizeAgain = $false; Start-SizeScan }
         }
     })
@@ -14964,6 +15193,782 @@ function Start-SizeScan {
     $script:SizeTimer.Start()
     Write-DebugLog ('Sizes: measuring {0} installed programs in the background' -f $targets.Count)
 }
+
+# =====================================================================================================================
+# Storage (Installed): a dashboard of what takes the space on the system disk. Reads only: the programs' sizes (measured
+# by the size scan), the person's own folders (Desktop, Documents, Downloads, Pictures, Videos, Music) and known caches.
+# Windows' folders are never listed. Nothing is deleted without a question first; files go to the Recycle Bin.
+# =====================================================================================================================
+$script:StoreWorker = {
+    param($sync)
+    try { [System.Threading.Thread]::CurrentThread.Priority = [System.Threading.ThreadPriority]::BelowNormal } catch { }
+    try {
+        $until = [datetime]::UtcNow.AddSeconds(120)
+        $cloud = [int]0x400000 -bor [int]0x1000 -bor [int]0x40000      # recall-on-access, offline, recall-on-open: files kept in the cloud
+        $files = New-Object System.Collections.Generic.List[object]
+        function Walk([IO.DirectoryInfo]$d, [int]$depth) {
+            $node = @{ N = $d.Name; P = $d.FullName; S = 0L; K = (New-Object System.Collections.Generic.List[object]); F = $false; T = [datetime]::MinValue }
+            if ([datetime]::UtcNow -gt $until) { return $node }
+            try {
+                foreach ($fi in $d.EnumerateFiles()) {
+                    try {
+                        if ((([int]$fi.Attributes) -band $cloud) -ne 0) { continue }
+                        $len = $fi.Length; $node.S += $len
+                        if (($len -ge 1GB) -and ($depth -lt 90)) {
+                            $t = $fi.LastAccessTimeUtc; if ($fi.LastWriteTimeUtc -gt $t) { $t = $fi.LastWriteTimeUtc }
+                            $f = @{ N = $fi.Name; P = $fi.FullName; S = $len; K = $null; F = $true; T = $t }
+                            $files.Add($f); if ($depth -lt 5) { $node.K.Add($f) }
+                        }
+                    } catch { }
+                }
+            } catch { }
+            try {
+                foreach ($sd in $d.EnumerateDirectories()) {
+                    try {
+                        $at = [int]$sd.Attributes
+                        if (($at -band [int][IO.FileAttributes]::ReparsePoint) -ne 0) { continue }
+                        if ((($at -band [int][IO.FileAttributes]::Hidden) -ne 0) -and (($at -band [int][IO.FileAttributes]::System) -ne 0)) { continue }
+                        $c = Walk $sd ($depth + 1)
+                        $node.S += $c.S
+                        if (($depth -lt 5) -and ($c.S -ge 1GB)) { $node.K.Add($c) }
+                    } catch { }
+                }
+            } catch { }
+            return $node
+        }
+        function Get-Size([string]$p) {
+            if (-not [IO.Directory]::Exists($p)) { return 0L }
+            return (Walk (New-Object IO.DirectoryInfo($p)) 99).S
+        }
+        # the person's own folders
+        $roots = New-Object System.Collections.Generic.List[object]; $seen = @{}
+        $dl = Join-Path $env:USERPROFILE 'Downloads'
+        try { $k = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction Stop; $v = [string]$k.'{374DE290-123F-4565-9164-39C4925E467B}'; if ($v) { $dl = [Environment]::ExpandEnvironmentVariables($v) } } catch { }
+        $list = @(@('Desktop', [Environment]::GetFolderPath('Desktop')), @('Documents', [Environment]::GetFolderPath('MyDocuments')), @('Downloads', $dl),
+            @('Pictures', [Environment]::GetFolderPath('MyPictures')), @('Videos', [Environment]::GetFolderPath('MyVideos')), @('Music', [Environment]::GetFolderPath('MyMusic')))
+        foreach ($r in $list) {
+            $p = [string]$r[1]; if ((-not $p) -or (-not [IO.Directory]::Exists($p))) { continue }
+            $fp = [IO.Path]::GetFullPath($p).TrimEnd('\'); if ($seen.ContainsKey($fp.ToLowerInvariant())) { continue }; $seen[$fp.ToLowerInvariant()] = $true
+            $n = Walk (New-Object IO.DirectoryInfo($fp)) 0
+            $n.N = [string]$r[0]; $n.Key = [string]$r[0]
+            $roots.Add($n)
+        }
+        # setup files left in Downloads (two weeks or older)
+        $inst = New-Object System.Collections.Generic.List[object]
+        try {
+            if ([IO.Directory]::Exists($dl)) {
+                foreach ($fi in (New-Object IO.DirectoryInfo($dl)).EnumerateFiles()) {
+                    if (($fi.Extension -match '(?i)^\.(exe|msi|msix|msixbundle)$') -and ($fi.LastWriteTimeUtc -lt [datetime]::UtcNow.AddDays(-14)) -and ($fi.Length -ge 1MB)) {
+                        $inst.Add(@{ N = $fi.Name; P = $fi.FullName; S = $fi.Length; K = $null; F = $true; T = $fi.LastWriteTimeUtc })
+                    }
+                }
+            }
+        } catch { }
+        # caches that programs rebuild by themselves
+        $cache = New-Object System.Collections.Generic.List[object]
+        $L = $env:LOCALAPPDATA; $R = $env:APPDATA
+        $cands = New-Object System.Collections.Generic.List[object]
+        foreach ($x in @(@('NVIDIA shader cache', "$L\NVIDIA\DXCache"), @('NVIDIA OpenGL cache', "$L\NVIDIA\GLCache"), @('DirectX shader cache', "$L\D3DSCache"),
+                @('AMD shader cache', "$L\AMD\DxCache"), @('AMD shader cache (DXC)', "$L\AMD\DxcCache"), @('Discord cache', "$R\discord\Cache"), @('Discord code cache', "$R\discord\Code Cache"),
+                @('Temporary files', $env:TEMP))) { $cands.Add($x) }
+        foreach ($b in @(@('Chrome', "$L\Google\Chrome\User Data"), @('Edge', "$L\Microsoft\Edge\User Data"), @('Brave', "$L\BraveSoftware\Brave-Browser\User Data"))) {
+            try { if ([IO.Directory]::Exists($b[1])) { foreach ($pd in [IO.Directory]::GetDirectories($b[1])) { $nm = [IO.Path]::GetFileName($pd); if (($nm -eq 'Default') -or ($nm -like 'Profile *')) { foreach ($cn in @('Cache', 'Code Cache', 'GPUCache')) { $cands.Add(@(($b[0] + ' cache'), (Join-Path $pd $cn))) } } } } } catch { }
+        }
+        try {
+            $sp = [string](Get-ItemProperty -Path 'HKCU:\Software\Valve\Steam' -Name 'SteamPath' -ErrorAction Stop).SteamPath
+            if ($sp) {
+                $sp = ($sp -replace '/', '\').TrimEnd('\'); $libs = @($sp)
+                $vdf = Join-Path $sp 'steamapps\libraryfolders.vdf'
+                if (Test-Path -LiteralPath $vdf) { foreach ($m in [regex]::Matches([IO.File]::ReadAllText($vdf), '"path"\s+"([^"]+)"')) { $libs += (($m.Groups[1].Value -replace '\\\\', '\').TrimEnd('\')) } }
+                foreach ($lb in ($libs | Select-Object -Unique)) { $cands.Add(@('Steam shader cache', (Join-Path $lb 'steamapps\shadercache'))) }
+            }
+        } catch { }
+        $byName = @{}
+        foreach ($c in $cands) {
+            $sz = 0L; try { $sz = Get-Size ([string]$c[1]) } catch { }
+            if ($sz -lt 20MB) { continue }
+            $nm = [string]$c[0]
+            if ($byName.ContainsKey($nm)) { $byName[$nm].S += $sz; $byName[$nm].Paths += [string]$c[1] }
+            else { $n = @{ N = $nm; P = [string]$c[1]; S = $sz; K = $null; F = $false; T = [datetime]::MinValue; Paths = @([string]$c[1]) }; $byName[$nm] = $n; $cache.Add($n) }
+        }
+        $top = @($files | Sort-Object { $_.S } -Descending | Select-Object -First 40)
+        $sync.Result = @{ Roots = $roots.ToArray(); Files = $top; Installers = $inst.ToArray(); Caches = $cache.ToArray(); TimedOut = ([datetime]::UtcNow -gt $until) }
+    } catch { $sync.Err = $_.Exception.Message }
+    finally { $sync.Done = $true }
+}
+
+$script:StKindHex = @{ game = '#FFFF4D6D'; app = '#FF9B7BFF'; file = '#FF5FD08A'; cache = '#FFF0B24A'; group = '#FF8C8C99'; small = '#FF6E6E78'; other = '#FF5A4F55' }
+$script:StIco = @{
+    folder = 'M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2'
+    cache  = 'M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0 M4 6v6a8 3 0 0 0 16 0v-6 M4 12v6a8 3 0 0 0 16 0v-6'
+    file   = 'M14 3v4a1 1 0 0 0 1 1h4 M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z'
+    video  = 'M15 10l4.55 -2.28a1 1 0 0 1 1.45 .9v6.76a1 1 0 0 1 -1.45 .9l-4.55 -2.28z M3 6m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z'
+    zip    = 'M6 20.73a2 2 0 0 1 -1 -1.73v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2h-3 M11 5l-1 0 M13 7l-1 0 M11 9l-1 0 M13 11l-1 0 M11 13l-1 0 M13 15l-1 0 M11 17a2 2 0 0 1 2 2v1a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-1a2 2 0 0 1 2 -2z'
+    disc   = 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M7 12a5 5 0 0 1 5 -5 M12 17a5 5 0 0 0 5 -5'
+    group  = 'M5 12h.01 M12 12h.01 M19 12h.01'
+    map    = 'M4 4h7v9h-7z M14 4h6v5h-6z M14 12h6v8h-6z M4 16h7v4h-7z'
+    list   = 'M9 6l11 0 M9 12l11 0 M9 18l11 0 M5 6l0 .01 M5 12l0 .01 M5 18l0 .01'
+}
+function New-StBrush([string]$hex, [double]$op = 1.0) { $b = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString($hex)); $b.Opacity = $op; return $b }
+function Format-Size([long]$b) {
+    if ($b -ge 1TB) { return ('{0:N1} TB' -f ($b / 1TB)) }
+    if ($b -ge 10GB) { return ('{0:N0} GB' -f [Math]::Round($b / 1GB)) }
+    if ($b -ge 1GB) { return ('{0:N1} GB' -f ($b / 1GB)) }
+    return ('{0:N0} MB' -f [Math]::Max(1.0, [Math]::Round($b / 1MB)))
+}
+function New-StNode([string]$Name, [string]$Kind, [long]$Size, $Kids = $null, $App = $null, [string]$Path = '', [bool]$IsFile = $false, $Time = $null) {
+    return [pscustomobject]@{ Name = $Name; Kind = $Kind; Size = $Size; Kids = $Kids; App = $App; Path = $Path; IsFile = $IsFile; Time = $Time; Paths = @() }
+}
+function Test-StGame($a, $info) {
+    if ($info -and ($info.How -eq 'steam')) { return $true }
+    $d = ''; if ($info) { $d = [string]$info.Dir }
+    if ($d -match '(?i)\\steamapps\\|\\Epic Games\\(?!Launcher)|\\XboxGames\\|\\Riot Games\\|\\EA Games\\|\\Ubisoft Game Launcher\\games\\|\\GOG Galaxy\\Games\\|\\Rockstar Games\\(?!Launcher)') { return $true }
+    if ($a.Category -eq 'Gaming') { return $true }
+    return $false
+}
+function Convert-StDir($n, [string]$kind) {
+    if ($n.F) { return (New-StNode ([string]$n.N) $kind ([long]$n.S) $null $null ([string]$n.P) $true $n.T) }
+    $kids = $null
+    if (($null -ne $n.K) -and ($n.K.Count -gt 0)) { $kl = New-Object System.Collections.Generic.List[object]; foreach ($c in $n.K) { $kl.Add((Convert-StDir $c $kind)) }; $kids = $kl.ToArray() }
+    return (New-StNode ([string]$n.N) $kind ([long]$n.S) $kids $null ([string]$n.P))
+}
+function Build-StModel {
+    $t = $script:T
+    $progs = New-Object System.Collections.Generic.List[object]; $seen = @{}
+    $ids = @($script:InstalledIds.Keys) + @($script:DiscCards | Where-Object { $_ } | ForEach-Object { $_.Id })
+    foreach ($id in $ids) {
+        if ((-not $id) -or $seen.ContainsKey($id) -or (-not $script:ById.ContainsKey($id))) { continue }
+        $seen[$id] = $true
+        $a = $script:ById[$id]; if ($a.IsDevice) { continue }
+        $b = [long]$a.SizeBytes; if ($b -le 0) { continue }
+        $info = $null; if ($script:SizeInfo.ContainsKey($id)) { $info = $script:SizeInfo[$id] }
+        $k = 'app'; if (Test-StGame $a $info) { $k = 'game' }
+        $p = ''; if ($info) { $p = [string]$info.Dir }
+        $progs.Add((New-StNode ([string]$a.DisplayName) $k $b $null $a $p))
+    }
+    $folders = @(); $cacheN = $null; $inst = @()
+    $r = $script:StoreRes
+    if ($r) {
+        foreach ($x in @($r.Roots)) {
+            if ([long]$x.S -lt 100MB) { continue }
+            $n = Convert-StDir $x 'file'
+            $nm = [string]$t[('stF_' + [string]$x.Key)]; if ($nm) { $n.Name = $nm }
+            $folders += $n
+        }
+        $ck = @(@($r.Caches) | ForEach-Object { $cn = New-StNode ([string]$_.N) 'cache' ([long]$_.S) $null $null ([string]$_.P); $cn.Paths = @($_.Paths); $cn })
+        if ($ck.Count -gt 0) { $cacheN = New-StNode ([string]$t.stCaches) 'cache' ([long](($ck | Measure-Object Size -Sum).Sum)) $ck; $cacheN.Path = '' }
+        $inst = @(@($r.Installers) | ForEach-Object { New-StNode ([string]$_.N) 'cache' ([long]$_.S) $null $null ([string]$_.P) $true $_.T })
+    }
+    $top = @($progs) + @($folders); if ($cacheN) { $top += $cacheN }
+    $top = @($top | Sort-Object Size -Descending)
+    $script:StProgs = @($progs); $script:StFolders = $folders; $script:StCache = $cacheN; $script:StInst = $inst
+    $script:StRoot = New-StNode ([string]$t.stMapT) 'group' ([long](($top | Measure-Object Size -Sum).Sum)) $top
+}
+# the blocks of a node: the big ones as they are; the many small ones together in one "+N more" block
+function Get-StKids($node) {
+    $kids = @(@($node.Kids) | Where-Object { $_ -and ($_.Size -gt 0) } | Sort-Object Size -Descending)
+    $sum = [long](($kids | Measure-Object Size -Sum).Sum)
+    $out = New-Object System.Collections.Generic.List[object]; $rest = New-Object System.Collections.Generic.List[object]
+    foreach ($k in $kids) {
+        if (($out.Count -lt 11) -and (($sum -le 0) -or (($k.Size / [Math]::Max(1.0, [double]$node.Size)) -ge 0.012))) { $out.Add($k) } else { $rest.Add($k) }
+    }
+    if ($rest.Count -eq 1) { $out.Add($rest[0]) }
+    elseif ($rest.Count -gt 1) {
+        $g = New-StNode ([string]$script:T.stMore -f $rest.Count) 'group' ([long](($rest | Measure-Object Size -Sum).Sum)) $rest.ToArray()
+        $out.Add($g)
+    }
+    # what a folder holds besides its big items (many small files) - shown, never opened
+    $left = [long]$node.Size - [long](($out | Measure-Object Size -Sum).Sum)
+    if (($node.Kind -ne 'group') -and ($left -ge 50MB)) { $out.Add((New-StNode ([string]$script:T.stSmall) 'small' $left)) }
+    return $out.ToArray()
+}
+function Get-StSquarify($vals, [double]$W, [double]$H) {
+    $rects = New-Object System.Collections.Generic.List[object]
+    $total = 0.0; foreach ($v in $vals) { $total += [double]$v }
+    if (($total -le 0) -or ($W -le 0) -or ($H -le 0)) { return ,$rects }
+    $sc = ($W * $H) / $total; $areas = @($vals | ForEach-Object { [double]$_ * $sc })
+    $x = 0.0; $y = 0.0; $w = $W; $h = $H; $i = 0; $n = $areas.Count
+    $worst = { param($row, $side) $s = 0.0; $mx = 0.0; $mn = [double]::MaxValue; foreach ($a in $row) { $s += $a; if ($a -gt $mx) { $mx = $a }; if ($a -lt $mn) { $mn = $a } }; if ($s -le 0 -or $mn -le 0) { return [double]::MaxValue }; [Math]::Max(($side * $side * $mx) / ($s * $s), ($s * $s) / ($side * $side * $mn)) }
+    while ($i -lt $n) {
+        $side = [Math]::Max(1.0, [Math]::Min($w, $h))
+        $row = New-Object System.Collections.Generic.List[double]; $row.Add($areas[$i]); $j = $i + 1
+        while ($j -lt $n) {
+            $try = New-Object 'System.Collections.Generic.List[double]'; $try.AddRange($row); $try.Add($areas[$j])
+            if ((& $worst $try $side) -le (& $worst $row $side)) { $row = $try; $j++ } else { break }
+        }
+        $s = 0.0; foreach ($a in $row) { $s += $a }
+        if ($j -ge $n) {
+            # the last row fills what is left
+            if ($w -ge $h) { $cw = $w; $yy = $y; foreach ($a in $row) { $rh = $h * ($a / $s); $rects.Add(@($x, $yy, $cw, $rh)); $yy += $rh } }
+            else { $rh = $h; $xx = $x; foreach ($a in $row) { $rw = $w * ($a / $s); $rects.Add(@($xx, $y, $rw, $rh)); $xx += $rw } }
+            break
+        }
+        if ($w -ge $h) { $cw = $s / $h; $yy = $y; foreach ($a in $row) { $rh = $a / $cw; $rects.Add(@($x, $yy, $cw, $rh)); $yy += $rh }; $x += $cw; $w -= $cw }
+        else { $rh = $s / $w; $xx = $x; foreach ($a in $row) { $rw = $a / $rh; $rects.Add(@($xx, $y, $rw, $rh)); $xx += $rw }; $y += $rh; $h -= $rh }
+        $i = $j
+    }
+    return ,$rects
+}
+function New-StLogo($node, [double]$sz) {
+    $bd = New-Object System.Windows.Controls.Border; $bd.Width = $sz; $bd.Height = $sz; $bd.CornerRadius = New-Object System.Windows.CornerRadius([Math]::Round($sz * 0.28))
+    $bd.VerticalAlignment = 'Center'
+    $a = $node.App
+    if ($a) {
+        if ($a.HasIcon -and $a.Icon) {
+            $bd.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'LogoBg')
+            $im = New-Object System.Windows.Controls.Image; $im.Source = $a.Icon; $im.Margin = New-Object System.Windows.Thickness([Math]::Round($sz * 0.14))
+            [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($im, 'HighQuality'); $bd.Child = $im
+        } else {
+            try { if ($a.Color -is [System.Windows.Media.Brush]) { $bd.Background = $a.Color } else { $bd.Background = (New-Object System.Windows.Media.BrushConverter).ConvertFromString([string]$a.Color) } } catch { $bd.Background = New-StBrush '#FF444455' }
+            $tx = New-Object System.Windows.Controls.TextBlock; $tx.Text = [string]$a.Initial; $tx.Foreground = [System.Windows.Media.Brushes]::White; $tx.FontWeight = 'Bold'; $tx.FontSize = [Math]::Round($sz * 0.46)
+            $tx.HorizontalAlignment = 'Center'; $tx.VerticalAlignment = 'Center'; $bd.Child = $tx
+        }
+        return $bd
+    }
+    $bd.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BtnBg')
+    $bd.BorderThickness = New-Object System.Windows.Thickness(1); $bd.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge')
+    $ic = 'folder'
+    if ($node.Kind -eq 'cache') { $ic = 'cache' } elseif (($node.Kind -eq 'group') -or ($node.Kind -eq 'small')) { $ic = 'group' }
+    elseif ($node.IsFile) { $ic = 'file'; $ext = [IO.Path]::GetExtension([string]$node.Path).ToLowerInvariant()
+        if ($ext -match '^\.(mp4|mkv|mov|avi|wmv|webm|m4v|ts)$') { $ic = 'video' } elseif ($ext -match '^\.(zip|rar|7z|tar|gz|xz|bz2)$') { $ic = 'zip' } elseif ($ext -match '^\.(iso|img|vhd|vhdx|wim)$') { $ic = 'disc' } }
+    $pth = New-Object System.Windows.Shapes.Path; $pth.Data = [System.Windows.Media.Geometry]::Parse($script:StIco[$ic]); $pth.StrokeThickness = 2; if ($ic -eq 'group') { $pth.StrokeThickness = 3.2 }
+    $pth.StrokeStartLineCap = 'Round'; $pth.StrokeEndLineCap = 'Round'; $pth.StrokeLineJoin = 'Round'
+    $hx = $script:StKindHex[[string]$node.Kind]; if (-not $hx) { $hx = $script:StKindHex.file }; $pth.Stroke = New-StBrush $hx
+    $cv = New-Object System.Windows.Controls.Canvas; $cv.Width = 24; $cv.Height = 24; [void]$cv.Children.Add($pth)
+    $vb = New-Object System.Windows.Controls.Viewbox; $vb.Width = [Math]::Round($sz * 0.52); $vb.Height = $vb.Width; $vb.Child = $cv
+    $bd.Child = $vb
+    return $bd
+}
+function Get-StKindText($node) {
+    $t = $script:T
+    switch ([string]$node.Kind) {
+        'game' { return [string]$t.stKindGame }
+        'app' { return [string]$t.stKindApp }
+        'cache' { if ($node.Kids) { return [string]$t.stCaches } else { return [string]$t.stKindCache } }
+        'group' { return [string]$t.stKindGroup }
+        'small' { return [string]$t.stKindSmall }
+        default { if ($node.IsFile) { return [string]$t.stKindFile } else { return [string]$t.stKindFolder } }
+    }
+}
+
+function Show-StCrumbs {
+    $w = $script:stCrumbs; $w.Children.Clear()
+    for ($i = 0; $i -lt $script:StPath.Count; $i++) {
+        if ($i -gt 0) { $sp = New-Object System.Windows.Controls.TextBlock; $sp.Text = '  ›  '; $sp.FontSize = 13; $sp.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted'); $sp.VerticalAlignment = 'Center'; [void]$w.Children.Add($sp) }
+        $tb = New-Object System.Windows.Controls.TextBlock; $tb.Text = [string]$script:StPath[$i].Name; $tb.FontSize = 14; $tb.VerticalAlignment = 'Center'
+        if ($i -eq ($script:StPath.Count - 1)) { $tb.FontWeight = 'SemiBold'; $tb.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary') }
+        else {
+            $tb.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2'); $tb.Cursor = 'Hand'; $tb.Tag = $i
+            $tb.Add_MouseLeftButtonUp({ param($s0, $e0) $k = [int]$s0.Tag; $script:StPath = @($script:StPath[0..$k]); Show-StView; Show-StDetail $script:StPath[-1] })
+        }
+        [void]$w.Children.Add($tb)
+    }
+}
+function Invoke-StTile($node) {
+    if ((-not $node) -or ($node.Kind -eq 'small')) { return }
+    $script:StSel = $node
+    if ($node.Kids -and (@($node.Kids).Count -gt 0)) { $script:StPath = @($script:StPath) + @($node); Show-StView }
+    else { foreach ($c in $script:stMap.Children) { Set-StTileLook $c $false } }
+    Show-StDetail $node
+}
+function Set-StTileLook($tile, [bool]$hover) {
+    if (-not $tile) { return }
+    if ($tile.Tag -eq $script:StSel) { $tile.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Accent') }
+    elseif ($hover) { $tile.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'HoverBorder') }
+    else { $tile.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge') }
+}
+function Show-StMap([bool]$Animate = $true) {
+    $cv = $script:stMap; $cv.Children.Clear()
+    $node = $script:StPath[-1]
+    $kids = @(Get-StKids $node)
+    $W = $script:stMapHost.ActualWidth; if ($W -lt 100) { $W = 760 }
+    $H = $script:stMapHost.ActualHeight; if ($H -lt 100) { $H = 300 }
+    $cv.Width = $W; $cv.Height = $H
+    if ($kids.Count -eq 0) { $script:stFoot.Text = [string]$script:T.stNothing; return }
+    $rects = Get-StSquarify @($kids | ForEach-Object { [double]$_.Size }) $W $H
+    $ease = New-Object System.Windows.Media.Animation.BackEase; $ease.EasingMode = 'EaseOut'; $ease.Amplitude = 0.3
+    for ($i = 0; $i -lt $rects.Count; $i++) {
+        $k = $kids[$i]; $r = $rects[$i]
+        $tw = [Math]::Max(0.0, [double]$r[2] - 6); $th = [Math]::Max(0.0, [double]$r[3] - 6)
+        $bd = New-Object System.Windows.Controls.Border; $bd.Width = $tw; $bd.Height = $th; $bd.CornerRadius = New-Object System.Windows.CornerRadius(12)
+        $bd.BorderThickness = New-Object System.Windows.Thickness(1.5); $bd.Tag = $k; $bd.ClipToBounds = $true
+        $bd.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BtnBg')
+        [System.Windows.Controls.Canvas]::SetLeft($bd, $r[0] + 3); [System.Windows.Controls.Canvas]::SetTop($bd, $r[1] + 3)
+        $g = New-Object System.Windows.Controls.Grid
+        $hx = $script:StKindHex[[string]$k.Kind]; if (-not $hx) { $hx = $script:StKindHex.file }
+        $tint = New-Object System.Windows.Controls.Border; $tint.Background = New-StBrush $hx 0.2; $tint.IsHitTestVisible = $false; [void]$g.Children.Add($tint)
+        if (($tw -ge 104) -and ($th -ge 62)) {
+            $dp = New-Object System.Windows.Controls.DockPanel; $dp.Margin = New-Object System.Windows.Thickness(10, 9, 10, 8); $dp.LastChildFill = $false
+            $top = New-Object System.Windows.Controls.StackPanel; $top.Orientation = 'Horizontal'; [System.Windows.Controls.DockPanel]::SetDock($top, 'Top')
+            $ls = 24; if (($tw -ge 220) -and ($th -ge 140)) { $ls = 34 }
+            [void]$top.Children.Add((New-StLogo $k $ls))
+            $nm = New-Object System.Windows.Controls.TextBlock; $nm.Text = [string]$k.Name; $nm.FontSize = 12.5; $nm.FontWeight = 'SemiBold'; $nm.Margin = New-Object System.Windows.Thickness(8, 0, 0, 0)
+            $nm.VerticalAlignment = 'Center'; $nm.TextTrimming = 'CharacterEllipsis'; $nm.MaxWidth = [Math]::Max(20.0, [double]$tw - $ls - 32); $nm.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary')
+            [void]$top.Children.Add($nm); [void]$dp.Children.Add($top)
+            $bot = New-Object System.Windows.Controls.StackPanel; [System.Windows.Controls.DockPanel]::SetDock($bot, 'Bottom')
+            $sz = New-Object System.Windows.Controls.TextBlock; $sz.Text = Format-Size $k.Size; $sz.FontSize = 15; $sz.FontWeight = 'Bold'; $sz.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary')
+            $kt = New-Object System.Windows.Controls.TextBlock; $kt.FontSize = 10.5; $kt.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted')
+            $kt.Text = Get-StKindText $k; if ($k.Kids -and (@($k.Kids).Count -gt 0)) { $kt.Text += '  ·  ' + [string]$script:T.stOpenIn }
+            [void]$bot.Children.Add($sz); [void]$bot.Children.Add($kt); [void]$dp.Children.Add($bot)
+            [void]$g.Children.Add($dp)
+        } elseif (($tw -ge 54) -and ($th -ge 34)) {
+            $sp = New-Object System.Windows.Controls.StackPanel; $sp.Margin = New-Object System.Windows.Thickness(7, 5, 6, 4)
+            $nm = New-Object System.Windows.Controls.TextBlock; $nm.Text = [string]$k.Name; $nm.FontSize = 11; $nm.FontWeight = 'SemiBold'; $nm.TextTrimming = 'CharacterEllipsis'; $nm.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary')
+            $sz = New-Object System.Windows.Controls.TextBlock; $sz.Text = Format-Size $k.Size; $sz.FontSize = 11.5; $sz.FontWeight = 'Bold'; $sz.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2')
+            [void]$sp.Children.Add($nm); [void]$sp.Children.Add($sz); [void]$g.Children.Add($sp)
+        }
+        $bd.Child = $g
+        $bd.ToolTip = ([string]$k.Name + '  ·  ' + (Format-Size $k.Size))
+        Set-StTileLook $bd $false
+        if ($k.Kind -ne 'small') { $bd.Cursor = 'Hand' }
+        $tg = New-Object System.Windows.Media.TransformGroup
+        $st = New-Object System.Windows.Media.ScaleTransform(1, 1); $tt = New-Object System.Windows.Media.TranslateTransform
+        [void]$tg.Children.Add($st); [void]$tg.Children.Add($tt); $bd.RenderTransform = $tg; $bd.RenderTransformOrigin = New-Object System.Windows.Point(0.5, 0.5)
+        $bd.Add_MouseEnter({ param($s0, $e0) if ($s0.Tag.Kind -eq 'small') { return }; Set-StTileLook $s0 $true
+                $a0 = New-Object System.Windows.Media.Animation.DoubleAnimation(-3, [System.Windows.Duration][TimeSpan]::FromMilliseconds(150)); $s0.RenderTransform.Children[1].BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $a0) })
+        $bd.Add_MouseLeave({ param($s0, $e0) Set-StTileLook $s0 $false
+                $a0 = New-Object System.Windows.Media.Animation.DoubleAnimation(0, [System.Windows.Duration][TimeSpan]::FromMilliseconds(180)); $s0.RenderTransform.Children[1].BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $a0) })
+        $bd.Add_MouseLeftButtonUp({ param($s0, $e0) Invoke-StTile $s0.Tag })
+        [void]$cv.Children.Add($bd)
+        if ($Animate) {
+            $bd.Opacity = 0
+            $bt = [TimeSpan]::FromMilliseconds(30 * $i)
+            $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(260)); $fa.BeginTime = $bt
+            $sa = New-Object System.Windows.Media.Animation.DoubleAnimation(0.92, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(380)); $sa.BeginTime = $bt; $sa.EasingFunction = $ease
+            $bd.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
+            $st.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $sa); $st.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $sa)
+        }
+    }
+    $script:stFoot.Text = [string]$script:T.stHint
+}
+function Get-StFlat($node, $out) {
+    foreach ($k in @($node.Kids)) {
+        if (-not $k) { continue }
+        if ($k.Kids -and (@($k.Kids).Count -gt 0) -and ($k.Kind -ne 'group')) { $out.Add($k) }
+        if ($k.Kids -and (@($k.Kids).Count -gt 0)) { Get-StFlat $k $out } else { $out.Add($k) }
+    }
+}
+function Show-StList {
+    $lst = $script:stList; $lst.Children.Clear()
+    $q = ([string]$script:stSearch.Text).Trim()
+    $all = New-Object System.Collections.Generic.List[object]
+    if ($q) { Get-StFlat $script:StRoot $all } else { Get-StFlat $script:StPath[-1] $all }
+    $f = $script:StFilter
+    $items = @($all | Where-Object {
+            $_ -and ($_.Kind -ne 'group') -and ((-not $q) -or (([string]$_.Name).IndexOf($q, [StringComparison]::OrdinalIgnoreCase) -ge 0)) -and
+            (($f -eq 'all') -or ($_.Kind -eq $f)) } | Sort-Object Size -Descending | Select-Object -First 150)
+    $mx = 1.0; if ($items.Count -gt 0) { $mx = [Math]::Max(1.0, [double]$items[0].Size) }
+    $i = 0
+    foreach ($k in $items) {
+        $row = New-Object System.Windows.Controls.Border; $row.CornerRadius = New-Object System.Windows.CornerRadius(10); $row.Padding = New-Object System.Windows.Thickness(8, 6, 10, 6); $row.Background = [System.Windows.Media.Brushes]::Transparent; $row.Cursor = 'Hand'; $row.Tag = $k
+        $g = New-Object System.Windows.Controls.Grid
+        foreach ($cw in @('Auto', '*', 'Auto')) { $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = (New-Object System.Windows.GridLengthConverter).ConvertFromString($cw); $g.ColumnDefinitions.Add($cd) }
+        $lg = New-StLogo $k 30; [void]$g.Children.Add($lg)
+        $mid = New-Object System.Windows.Controls.StackPanel; $mid.Margin = New-Object System.Windows.Thickness(10, 0, 12, 0); $mid.VerticalAlignment = 'Center'; [System.Windows.Controls.Grid]::SetColumn($mid, 1)
+        $nm = New-Object System.Windows.Controls.TextBlock; $nm.FontSize = 12.5; $nm.TextTrimming = 'CharacterEllipsis'; $nm.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary')
+        $r1 = New-Object System.Windows.Documents.Run([string]$k.Name); $r2 = New-Object System.Windows.Documents.Run('   ' + (Get-StKindText $k)); $r2.SetResourceReference([System.Windows.Documents.TextElement]::ForegroundProperty, 'TextMuted'); $r2.FontSize = 11
+        $nm.Inlines.Add($r1); $nm.Inlines.Add($r2)
+        $tr = New-Object System.Windows.Controls.Border; $tr.Height = 5; $tr.CornerRadius = New-Object System.Windows.CornerRadius(3); $tr.Margin = New-Object System.Windows.Thickness(0, 5, 0, 0); $tr.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BadgeBg2')
+        $fill = New-Object System.Windows.Controls.Border; $fill.CornerRadius = New-Object System.Windows.CornerRadius(3); $fill.HorizontalAlignment = 'Left'; $hx = $script:StKindHex[[string]$k.Kind]; if (-not $hx) { $hx = $script:StKindHex.file }; $fill.Background = New-StBrush $hx
+        $fill.Tag = [double]$k.Size / $mx; $tr.Child = $fill
+        $tr.Add_SizeChanged({ param($s0, $e0) $f0 = $s0.Child; $to = [Math]::Max(3.0, $s0.ActualWidth * [double]$f0.Tag); $an = New-Object System.Windows.Media.Animation.DoubleAnimation(0, $to, [System.Windows.Duration][TimeSpan]::FromMilliseconds(420)); $ce = New-Object System.Windows.Media.Animation.CubicEase; $ce.EasingMode = 'EaseOut'; $an.EasingFunction = $ce; $f0.BeginAnimation([System.Windows.FrameworkElement]::WidthProperty, $an) })
+        [void]$mid.Children.Add($nm); [void]$mid.Children.Add($tr); [void]$g.Children.Add($mid)
+        $sz = New-Object System.Windows.Controls.TextBlock; $sz.Text = Format-Size $k.Size; $sz.FontWeight = 'Bold'; $sz.FontSize = 13; $sz.VerticalAlignment = 'Center'; $sz.MinWidth = 64; $sz.TextAlignment = 'Right'
+        $sz.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary'); [System.Windows.Controls.Grid]::SetColumn($sz, 2); [void]$g.Children.Add($sz)
+        $row.Child = $g
+        $row.Add_MouseEnter({ param($s0, $e0) $s0.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BtnBg') })
+        $row.Add_MouseLeave({ param($s0, $e0) $s0.Background = [System.Windows.Media.Brushes]::Transparent })
+        $row.Add_MouseLeftButtonUp({ param($s0, $e0) $script:StSel = $s0.Tag; Show-StDetail $s0.Tag })
+        $row.Opacity = 0
+        $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(220)); $fa.BeginTime = [TimeSpan]::FromMilliseconds([Math]::Min(20, $i) * 18)
+        $row.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
+        [void]$lst.Children.Add($row); $i++
+    }
+    if ($items.Count -eq 0) { $script:stFoot.Text = [string]$script:T.stNothing } else { $script:stFoot.Text = ([string]$script:T.stItems -f $items.Count) }
+}
+function Show-StFilters {
+    $w = $script:stFilters; $w.Children.Clear()
+    if (-not $script:StListMode) { $w.Visibility = 'Collapsed'; return }
+    $w.Visibility = 'Visible'
+    foreach ($f in @('all', 'game', 'app', 'file', 'cache')) {
+        $b = New-Object System.Windows.Controls.Button; $b.Style = $window.FindResource('GlassBtn'); $b.Margin = New-Object System.Windows.Thickness(0, 0, 6, 0); $b.Padding = New-Object System.Windows.Thickness(11, 5, 11, 5); $b.Tag = $f
+        $b.Content = [string]$script:T[('stFl_' + $f)]
+        if ($script:StFilter -eq $f) { $b.Opacity = 1 } else { $b.Opacity = 0.6 }
+        $b.Add_Click({ param($s0, $e0) $script:StFilter = [string]$s0.Tag; Show-StFilters; Show-StList })
+        [void]$w.Children.Add($b)
+    }
+}
+function Show-StView {
+    Show-StCrumbs
+    $q = ([string]$script:stSearch.Text).Trim()
+    $listMode = $script:StListMode -or [bool]$q
+    if ($listMode) { $script:stMapHost.Visibility = 'Collapsed'; $script:stList.Visibility = 'Visible'; Show-StList }
+    else { $script:stList.Visibility = 'Collapsed'; $script:stMapHost.Visibility = 'Visible'; Show-StMap $true }
+    Show-StFilters
+    if ($script:StListMode) { $script:stListBtn.Opacity = 1; $script:stMapBtn.Opacity = 0.55 } else { $script:stMapBtn.Opacity = 1; $script:stListBtn.Opacity = 0.55 }
+}
+
+function Get-StAgeText($time) {
+    if ((-not $time) -or ($time -eq [datetime]::MinValue)) { return '' }
+    $days = ([datetime]::UtcNow - [datetime]$time).TotalDays
+    if ($days -lt 365) { return '' }
+    $y = [int][Math]::Floor($days / 365)
+    if ($y -le 1) { return [string]$script:T.stAge1 }
+    return ([string]$script:T.stAgeN -f $y)
+}
+function New-StButton([string]$Text, $Tag, [bool]$Danger = $false) {
+    $b = New-Object System.Windows.Controls.Button; $b.Style = $window.FindResource('GlassBtn'); $b.Content = $Text; $b.Tag = $Tag
+    $b.Margin = New-Object System.Windows.Thickness(0, 0, 6, 6); $b.Padding = New-Object System.Windows.Thickness(12, 6, 12, 6)
+    if ($Danger) { $b.SetResourceReference([System.Windows.Controls.Control]::ForegroundProperty, 'Accent') }
+    $b.Add_Click({ param($s0, $e0) Invoke-StAction $s0.Tag })
+    return $b
+}
+function Show-StDetail($node) {
+    $p = $script:stDet; $p.Children.Clear()
+    if (-not $node) { return }
+    $t = $script:T
+    $hd = New-Object System.Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'
+    [void]$hd.Children.Add((New-StLogo $node 44))
+    $tx = New-Object System.Windows.Controls.StackPanel; $tx.Margin = New-Object System.Windows.Thickness(12, 0, 0, 0); $tx.VerticalAlignment = 'Center'
+    $nm = New-Object System.Windows.Controls.TextBlock; $nm.Text = [string]$node.Name; $nm.FontSize = 14.5; $nm.FontWeight = 'SemiBold'; $nm.TextTrimming = 'CharacterEllipsis'; $nm.MaxWidth = 170; $nm.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary')
+    $kd = New-Object System.Windows.Controls.TextBlock; $kd.FontSize = 11.5; $kd.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted')
+    $kd.Text = Get-StKindText $node
+    if ($node.Kids -and (@($node.Kids).Count -gt 0)) { $kd.Text += '  ·  ' + ([string]$t.stInside -f @($node.Kids).Count) }
+    $age = Get-StAgeText $node.Time; if ($age) { $kd.Text += '  ·  ' + $age }
+    [void]$tx.Children.Add($nm); [void]$tx.Children.Add($kd); [void]$hd.Children.Add($tx); [void]$p.Children.Add($hd)
+    $sz = New-Object System.Windows.Controls.TextBlock; $sz.Text = Format-Size $node.Size; $sz.FontSize = 30; $sz.FontWeight = 'Bold'; $sz.Margin = New-Object System.Windows.Thickness(0, 14, 0, 10); $sz.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary')
+    [void]$p.Children.Add($sz)
+    # what it is made of: its biggest parts in one bar, then the same as lines
+    $parts = @()
+    if ($node.Kids -and (@($node.Kids).Count -gt 0)) { $parts = @(Get-StKids $node | Select-Object -First 5) }
+    if ($parts.Count -gt 0) {
+        $bar = New-Object System.Windows.Controls.Grid; $bar.Height = 8; $bar.ClipToBounds = $true
+        $bg = New-Object System.Windows.Controls.Border; $bg.CornerRadius = New-Object System.Windows.CornerRadius(4); $bg.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BadgeBg2'); [void]$bar.Children.Add($bg)
+        $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
+        $bar.Tag = $parts
+        [void]$bar.Children.Add($sp)
+        $bar.Add_SizeChanged({ param($s0, $e0) $sp0 = $s0.Children[1]; $sp0.Children.Clear(); $tot = [double](($s0.Tag | Measure-Object Size -Sum).Sum); $own = [double]$script:StDetNode.Size; if ($own -lt $tot) { $own = $tot }
+                foreach ($x in $s0.Tag) { $hx = $script:StKindHex[[string]$x.Kind]; if (-not $hx) { $hx = $script:StKindHex.file }; $b0 = New-Object System.Windows.Controls.Border; $b0.Width = [Math]::Max(2.0, $s0.ActualWidth * ([double]$x.Size / [Math]::Max(1.0, $own)) - 2); $b0.Margin = New-Object System.Windows.Thickness(0, 0, 2, 0); $b0.Background = New-StBrush $hx; [void]$sp0.Children.Add($b0) } })
+        [void]$p.Children.Add($bar)
+        $lines = New-Object System.Windows.Controls.StackPanel; $lines.Margin = New-Object System.Windows.Thickness(0, 10, 0, 0)
+        foreach ($x in $parts) {
+            $g = New-Object System.Windows.Controls.DockPanel; $g.Margin = New-Object System.Windows.Thickness(0, 3, 0, 3)
+            $v = New-Object System.Windows.Controls.TextBlock; $v.Text = Format-Size $x.Size; $v.FontSize = 12; $v.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2'); [System.Windows.Controls.DockPanel]::SetDock($v, 'Right'); [void]$g.Children.Add($v)
+            $hx = $script:StKindHex[[string]$x.Kind]; if (-not $hx) { $hx = $script:StKindHex.file }
+            $dot = New-Object System.Windows.Shapes.Rectangle; $dot.Width = 8; $dot.Height = 8; $dot.RadiusX = 2; $dot.RadiusY = 2; $dot.Fill = New-StBrush $hx; $dot.Margin = New-Object System.Windows.Thickness(0, 0, 8, 0); $dot.VerticalAlignment = 'Center'; [void]$g.Children.Add($dot)
+            $n = New-Object System.Windows.Controls.TextBlock; $n.Text = [string]$x.Name; $n.FontSize = 12; $n.TextTrimming = 'CharacterEllipsis'; $n.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2'); [void]$g.Children.Add($n)
+            [void]$lines.Children.Add($g)
+        }
+        [void]$p.Children.Add($lines)
+    }
+    $script:StDetNode = $node
+    $acts = New-Object System.Windows.Controls.WrapPanel; $acts.Margin = New-Object System.Windows.Thickness(0, 14, 0, 0)
+    $path = [string]$node.Path
+    if ($node.IsFile) {
+        [void]$acts.Children.Add((New-StButton ([string]$t.stShow) @{ A = 'show'; N = $node }))
+        if ($node.Kind -ne 'cache') { [void]$acts.Children.Add((New-StButton ([string]$t.stRecycle) @{ A = 'recycle'; N = $node } $true)) }
+    } else {
+        if ($path -and [IO.Directory]::Exists($path)) { [void]$acts.Children.Add((New-StButton ([string]$t.stOpenFolder) @{ A = 'open'; N = $node })) }
+        if ($node.App -and ($node.App.Source -ne 'vendor')) { [void]$acts.Children.Add((New-StButton ([string]$t.stUninstall) @{ A = 'uninstall'; N = $node } $true)) }
+    }
+    if ($acts.Children.Count -gt 0) { [void]$p.Children.Add($acts) }
+    # the panel slides in a little with each new pick
+    $p.Opacity = 0
+    $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(220)); $p.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
+    $ma = New-Object System.Windows.Media.Animation.DoubleAnimation(10, 0, [System.Windows.Duration][TimeSpan]::FromMilliseconds(260)); $ce = New-Object System.Windows.Media.Animation.CubicEase; $ce.EasingMode = 'EaseOut'; $ma.EasingFunction = $ce
+    $script:stDetT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $ma)
+}
+function Show-StFiles {
+    $p = $script:stFiles; $p.Children.Clear()
+    $t = $script:T
+    $script:stFilesT.Text = [string]$t.stFilesT; $script:stFilesSub.Text = [string]$t.stFilesSub
+    $files = @()
+    if ($script:StoreRes) { $files = @(@($script:StoreRes.Files) | Where-Object { $_ -and [IO.File]::Exists([string]$_.P) } | Select-Object -First 8) }
+    if ($files.Count -eq 0) {
+        $e = New-Object System.Windows.Controls.TextBlock; $e.FontSize = 12; $e.Margin = New-Object System.Windows.Thickness(0, 6, 0, 8); $e.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted')
+        if ($script:StoreJob) { $e.Text = [string]$t.stScanning } else { $e.Text = [string]$t.stNoBig }
+        [void]$p.Children.Add($e); return
+    }
+    $home0 = [string]$env:USERPROFILE
+    foreach ($f in $files) {
+        $node = New-StNode ([string]$f.N) 'file' ([long]$f.S) $null $null ([string]$f.P) $true $f.T
+        $row = New-Object System.Windows.Controls.Border; $row.BorderThickness = New-Object System.Windows.Thickness(0, 1, 0, 0); $row.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge'); $row.Padding = New-Object System.Windows.Thickness(0, 8, 0, 8)
+        $g = New-Object System.Windows.Controls.Grid
+        foreach ($cw in @('Auto', '*', 'Auto', 'Auto')) { $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = (New-Object System.Windows.GridLengthConverter).ConvertFromString($cw); $g.ColumnDefinitions.Add($cd) }
+        [void]$g.Children.Add((New-StLogo $node 32))
+        $mid = New-Object System.Windows.Controls.StackPanel; $mid.Margin = New-Object System.Windows.Thickness(12, 0, 12, 0); $mid.VerticalAlignment = 'Center'; [System.Windows.Controls.Grid]::SetColumn($mid, 1)
+        $l1 = New-Object System.Windows.Controls.StackPanel; $l1.Orientation = 'Horizontal'
+        $nm = New-Object System.Windows.Controls.TextBlock; $nm.Text = [string]$f.N; $nm.FontSize = 12.5; $nm.TextTrimming = 'CharacterEllipsis'; $nm.MaxWidth = 420; $nm.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary'); [void]$l1.Children.Add($nm)
+        $age = Get-StAgeText $f.T
+        if ($age) {
+            $bg = New-Object System.Windows.Controls.Border; $bg.CornerRadius = New-Object System.Windows.CornerRadius(7); $bg.Padding = New-Object System.Windows.Thickness(7, 1, 7, 1); $bg.Margin = New-Object System.Windows.Thickness(8, 0, 0, 0); $bg.Background = New-StBrush '#FFF0B24A' 0.16
+            $bt = New-Object System.Windows.Controls.TextBlock; $bt.Text = $age; $bt.FontSize = 10.5; $bt.Foreground = New-StBrush '#FFF0B24A'; $bg.Child = $bt; [void]$l1.Children.Add($bg)
+        }
+        $loc = [IO.Path]::GetDirectoryName([string]$f.P); if ($home0 -and $loc.StartsWith($home0, [StringComparison]::OrdinalIgnoreCase)) { $loc = $loc.Substring($home0.Length).TrimStart('\') -replace '\\', ' › ' }
+        $l2 = New-Object System.Windows.Controls.TextBlock; $l2.Text = $loc; $l2.FontSize = 11; $l2.TextTrimming = 'CharacterEllipsis'; $l2.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted')
+        [void]$mid.Children.Add($l1); [void]$mid.Children.Add($l2); [void]$g.Children.Add($mid)
+        $sz = New-Object System.Windows.Controls.TextBlock; $sz.Text = Format-Size $f.S; $sz.FontWeight = 'Bold'; $sz.FontSize = 13; $sz.VerticalAlignment = 'Center'; $sz.Margin = New-Object System.Windows.Thickness(0, 0, 12, 0); $sz.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary'); [System.Windows.Controls.Grid]::SetColumn($sz, 2); [void]$g.Children.Add($sz)
+        $bp = New-Object System.Windows.Controls.StackPanel; $bp.Orientation = 'Horizontal'; $bp.VerticalAlignment = 'Center'; [System.Windows.Controls.Grid]::SetColumn($bp, 3)
+        $b1 = New-StButton ([string]$t.stShow) @{ A = 'show'; N = $node }; $b1.Margin = New-Object System.Windows.Thickness(0, 0, 6, 0); [void]$bp.Children.Add($b1)
+        $b2 = New-StButton ([string]$t.stRecycle) @{ A = 'recycle'; N = $node; Row = $row } $true; $b2.Margin = New-Object System.Windows.Thickness(0); [void]$bp.Children.Add($b2)
+        [void]$g.Children.Add($bp)
+        $row.Child = $g; [void]$p.Children.Add($row)
+    }
+}
+function Invoke-StAction($tag) {
+    if (-not $tag) { return }
+    $n = $tag.N; $t = $script:T
+    try {
+        switch ([string]$tag.A) {
+            'open' { if ($n.Path -and [IO.Directory]::Exists([string]$n.Path)) { Start-Process -FilePath 'explorer.exe' -ArgumentList ('"' + [string]$n.Path + '"') } }
+            'show' { if ([IO.File]::Exists([string]$n.Path)) { Start-Process -FilePath 'explorer.exe' -ArgumentList ('/select,"' + [string]$n.Path + '"') } }
+            'recycle' {
+                $p0 = [string]$n.Path; if (-not [IO.File]::Exists($p0)) { return }
+                $r = Show-Dialog -Title ([string]$t.stRecycleTitle -f [string]$n.Name) -Message ([string]$t.stRecycleBody -f (Format-Size $n.Size)) -Buttons @(
+                    @{ Id = 'cancel'; Text = $t.btnCancel2; Cancel = $true; Focus = $true },
+                    @{ Id = 'go'; Text = [string]$t.stRecycle; Kind = 'uninstall' })
+                if ($r -ne 'go') { return }
+                Add-Type -AssemblyName Microsoft.VisualBasic
+                [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($p0, [Microsoft.VisualBasic.FileIO.UIOption]::OnlyErrorDialogs, [Microsoft.VisualBasic.FileIO.RecycleOption]::SendToRecycleBin)
+                Write-DebugLog ('Storage: moved to the Recycle Bin: ' + $p0)
+                if ($script:StoreRes) { $script:StoreRes.Files = @(@($script:StoreRes.Files) | Where-Object { [string]$_.P -ne $p0 }) }
+                Start-StoreScan -Force
+                if ($tag.Row) {
+                    $row = $tag.Row
+                    $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, [System.Windows.Duration][TimeSpan]::FromMilliseconds(260))
+                    $fa.Add_Completed({ try { Show-StFiles } catch { } })
+                    $row.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
+                } else { Show-StFiles }
+            }
+            'uninstall' {
+                $a = $n.App; if (-not $a) { return }
+                foreach ($x in @($script:Apps)) { if ($x.IsSelected) { $x.IsSelected = $false } }
+                if ($script:LocalCards) { foreach ($x in @($script:LocalCards.Values)) { if ($x.IsSelected) { $x.IsSelected = $false } } }
+                $a.IsSelected = $true
+                try { Update-Selection } catch { }
+                Start-Uninstall
+                if (-not $script:Busy) { $a.IsSelected = $false; try { Update-Selection } catch { } }
+            }
+        }
+    } catch { Write-DebugLog ('Storage action: ' + $_.Exception.Message) }
+}
+
+function Draw-StGauge([double]$prog) {
+    $cv = $script:stGauge; $cv.Children.Clear()
+    $cx = 85.0; $cy = 85.0; $r = 70.0; $th = 15.0
+    $ring = New-Object System.Windows.Shapes.Ellipse; $ring.Width = 2 * $r; $ring.Height = 2 * $r; $ring.StrokeThickness = $th; $ring.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'BadgeBg2')
+    [System.Windows.Controls.Canvas]::SetLeft($ring, $cx - $r); [System.Windows.Controls.Canvas]::SetTop($ring, $cy - $r); [void]$cv.Children.Add($ring)
+    $a0 = -90.0
+    foreach ($sg in $script:StSegs) {
+        $sw = 360.0 * [double]$sg[0] * $prog
+        if ($sw -lt 0.6) { $a0 += 360.0 * [double]$sg[0] * $prog; continue }
+        $sw2 = [Math]::Min($sw - 1.2, 359.0); if ($sw2 -le 0) { $a0 += $sw; continue }
+        $p1 = New-Object System.Windows.Point(($cx + $r * [Math]::Cos($a0 * [Math]::PI / 180)), ($cy + $r * [Math]::Sin($a0 * [Math]::PI / 180)))
+        $a1 = $a0 + $sw2
+        $p2 = New-Object System.Windows.Point(($cx + $r * [Math]::Cos($a1 * [Math]::PI / 180)), ($cy + $r * [Math]::Sin($a1 * [Math]::PI / 180)))
+        $fig = New-Object System.Windows.Media.PathFigure; $fig.StartPoint = $p1; $fig.IsClosed = $false
+        $arc = New-Object System.Windows.Media.ArcSegment($p2, (New-Object System.Windows.Size($r, $r)), 0, ($sw2 -gt 180), [System.Windows.Media.SweepDirection]::Clockwise, $true)
+        [void]$fig.Segments.Add($arc)
+        $geo = New-Object System.Windows.Media.PathGeometry; [void]$geo.Figures.Add($fig)
+        $pth = New-Object System.Windows.Shapes.Path; $pth.Data = $geo; $pth.StrokeThickness = $th; $pth.Stroke = New-StBrush ([string]$sg[1])
+        [void]$cv.Children.Add($pth)
+        $a0 += $sw
+    }
+}
+# one timer for the opening animation: the ring fills and the numbers count up together
+$script:StAnimTimer = New-Object System.Windows.Threading.DispatcherTimer([System.Windows.Threading.DispatcherPriority]::Render)
+$script:StAnimTimer.Interval = [TimeSpan]::FromMilliseconds(16)
+$script:StAnimTimer.Add_Tick({
+        try {
+            $k = [Math]::Min(1.0, $script:StAnimSw.Elapsed.TotalMilliseconds / 900.0); $e = 1 - [Math]::Pow(1 - $k, 3)
+            Draw-StGauge $e
+            foreach ($c in $script:StCount) { $c[0].Text = Format-Size ([long]([double]$c[1] * $e)) }
+            if ($k -ge 1) { $script:StAnimTimer.Stop() }
+        } catch { $script:StAnimTimer.Stop() }
+    })
+# the light that crosses the "free this" card
+$script:StSweepSw = [System.Diagnostics.Stopwatch]::StartNew()
+$script:StSweepTimer = New-Object System.Windows.Threading.DispatcherTimer([System.Windows.Threading.DispatcherPriority]::Render)
+$script:StSweepTimer.Interval = [TimeSpan]::FromMilliseconds(16)
+$script:StSweepTimer.Add_Tick({
+        try {
+            if ((-not $script:svStorage.IsVisible) -or (-not $script:stReclaim.IsVisible)) { $script:StSweepTimer.Stop(); return }
+            $w = $script:stReclaim.ActualWidth
+            $t0 = ($script:StSweepSw.Elapsed.TotalSeconds % 5.0) / 3.0
+            if ($t0 -ge 1) { $script:stReclaimSweepT.X = -220; return }
+            $e = 0.5 - 0.5 * [Math]::Cos([Math]::PI * $t0)
+            $script:stReclaimSweepT.X = -220 + ($w + 230) * $e
+        } catch { $script:StSweepTimer.Stop() }
+    })
+function New-StTile([string]$label, [string]$hex, [long]$bytes, [string]$sub, [bool]$last) {
+    $bd = New-Object System.Windows.Controls.Border; $bd.CornerRadius = New-Object System.Windows.CornerRadius(16); $bd.Padding = New-Object System.Windows.Thickness(14, 11, 14, 11)
+    $bd.BorderThickness = New-Object System.Windows.Thickness(1); $bd.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'CardBg'); $bd.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge')
+    if (-not $last) { $bd.Margin = New-Object System.Windows.Thickness(0, 0, 10, 0) }
+    $sp = New-Object System.Windows.Controls.StackPanel
+    $l = New-Object System.Windows.Controls.StackPanel; $l.Orientation = 'Horizontal'
+    $dot = New-Object System.Windows.Shapes.Rectangle; $dot.Width = 8; $dot.Height = 8; $dot.RadiusX = 2; $dot.RadiusY = 2; $dot.Fill = New-StBrush $hex; $dot.VerticalAlignment = 'Center'; $dot.Margin = New-Object System.Windows.Thickness(0, 0, 7, 0)
+    $lt = New-Object System.Windows.Controls.TextBlock; $lt.Text = $label; $lt.FontSize = 11.5; $lt.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2')
+    [void]$l.Children.Add($dot); [void]$l.Children.Add($lt)
+    $v = New-Object System.Windows.Controls.TextBlock; $v.Text = Format-Size 0; $v.FontSize = 20; $v.FontWeight = 'Bold'; $v.Margin = New-Object System.Windows.Thickness(0, 4, 0, 2); $v.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary')
+    $s = New-Object System.Windows.Controls.TextBlock; $s.Text = $sub; $s.FontSize = 11; $s.Foreground = New-StBrush $hex
+    [void]$sp.Children.Add($l); [void]$sp.Children.Add($v); [void]$sp.Children.Add($s); $bd.Child = $sp
+    $script:StCount += , @($v, $bytes)
+    return $bd
+}
+function Build-Storage([bool]$Animate = $true) {
+    if (-not $script:svStorage.IsVisible) { $script:StDirty = $true; return }
+    $script:StDirty = $false
+    $t = $script:T
+    try { Build-StModel } catch { Write-DebugLog ('Storage model: ' + $_.Exception.Message); return }
+    # the disk
+    $total = 0L; $free = 0L
+    try { $dv = New-Object System.IO.DriveInfo($env:SystemDrive); $total = $dv.TotalSize; $free = $dv.AvailableFreeSpace } catch { }
+    $games = [long](($script:StProgs | Where-Object { $_.Kind -eq 'game' } | Measure-Object Size -Sum).Sum)
+    $apps = [long](($script:StProgs | Where-Object { $_.Kind -eq 'app' } | Measure-Object Size -Sum).Sum)
+    $mine = [long](($script:StFolders | Measure-Object Size -Sum).Sum)
+    $cache = 0L; if ($script:StCache) { $cache = [long]$script:StCache.Size }
+    $used = [Math]::Max(0L, $total - $free); $other = [Math]::Max(0L, $used - $games - $apps - $mine - $cache)
+    $script:StSegs = @()
+    if ($total -gt 0) { foreach ($x in @(@($games, $script:StKindHex.game), @($apps, $script:StKindHex.app), @($mine, $script:StKindHex.file), @($cache, $script:StKindHex.cache), @($other, $script:StKindHex.other))) { $script:StSegs += , @(([double]$x[0] / $total), [string]$x[1]) } }
+    $script:stFree.Text = Format-Size $free; $script:stFreeSub.Text = ([string]$t.stFreeOf -f (Format-Size $total))
+    $script:stDrive.Text = ([string]$t.stDrive -f ($env:SystemDrive.TrimEnd(':')))
+    # the four totals
+    $script:StCount = @()
+    $script:stTiles.Children.Clear()
+    $ng = @($script:StProgs | Where-Object { $_.Kind -eq 'game' }).Count; $na = @($script:StProgs | Where-Object { $_.Kind -eq 'app' }).Count
+    $big = ''; $bigF = @($script:StFolders | Sort-Object Size -Descending | Select-Object -First 1); if ($bigF.Count -gt 0) { $big = ([string]$bigF[0].Name + ' ' + (Format-Size $bigF[0].Size)) }
+    [void]$script:stTiles.Children.Add((New-StTile ([string]$t.stGames) $script:StKindHex.game $games ([string]$t.stCountGames -f $ng) $false))
+    [void]$script:stTiles.Children.Add((New-StTile ([string]$t.stApps) $script:StKindHex.app $apps ([string]$t.stCountApps -f $na) $false))
+    [void]$script:stTiles.Children.Add((New-StTile ([string]$t.stFiles) $script:StKindHex.file $mine $big $false))
+    [void]$script:stTiles.Children.Add((New-StTile ([string]$t.stCaches) $script:StKindHex.cache $cache ([string]$t.stSafe) $true))
+    # what can go safely
+    $inst = [long](($script:StInst | Measure-Object Size -Sum).Sum)
+    $rec = $cache + $inst
+    if ($rec -ge 100MB) {
+        $script:stReclaim.Visibility = 'Visible'
+        $script:stReclaimN.Text = Format-Size $rec; $script:stReclaimT.Text = [string]$t.stReclaimT
+        $script:stReclaimS.Text = ([string]$t.stReclaimS -f (Format-Size $cache), (Format-Size $inst))
+        $script:stReclaimBtn.Content = [string]$t.stReclaimBtn
+        $script:StSweepTimer.Start()
+    } else { $script:stReclaim.Visibility = 'Hidden' }
+    # the map: back to the top unless the place is still there
+    $script:StPath = @($script:StRoot); $script:StSel = $null
+    $script:stSearchPh.Text = [string]$t.stSearchPh
+    Show-StView
+    $first = @($script:StRoot.Kids | Select-Object -First 1)
+    if ($first.Count -gt 0) { $script:StSel = $first[0]; Show-StDetail $first[0]; foreach ($c in $script:stMap.Children) { Set-StTileLook $c $false } }
+    Show-StFiles
+    Update-StStatus
+    if ($Animate) { $script:StAnimSw = [System.Diagnostics.Stopwatch]::StartNew(); $script:StAnimTimer.Start() }
+    else { Draw-StGauge 1.0; foreach ($c in $script:StCount) { $c[0].Text = Format-Size ([long]$c[1]) } }
+}
+function Update-StStatus {
+    $t = $script:T
+    if ($script:StoreJob -or $script:SizeJob) { $script:stStatus.Text = [string]$t.stScanning }
+    elseif ($script:StoreAt) { $script:stStatus.Text = ([string]$t.stScanned -f $script:StoreAt.ToString('HH:mm')) }
+    else { $script:stStatus.Text = '' }
+}
+$script:StoreTimer = New-Object System.Windows.Threading.DispatcherTimer([System.Windows.Threading.DispatcherPriority]::Background)
+$script:StoreTimer.Interval = [TimeSpan]::FromMilliseconds(300)
+$script:StoreTimer.Add_Tick({
+        $j = $script:StoreJob; if ((-not $j) -or (-not $j.Sync.Done)) { return }
+        $script:StoreTimer.Stop(); $script:StoreJob = $null
+        try { $j.Ps.EndInvoke($j.Handle) } catch { }
+        try { $j.Ps.Dispose(); $j.Rs.Dispose() } catch { }
+        if ($j.Sync.Err) { Write-DebugLog ('Storage scan: ' + [string]$j.Sync.Err) }
+        if ($j.Sync.Result) {
+            $script:StoreRes = $j.Sync.Result; $script:StoreAt = Get-Date
+            $r = $script:StoreRes
+            Write-DebugLog ('Storage scan: {0} folders, {1} big files, {2} caches, {3} old installers in {4:N1} s{5}' -f @($r.Roots).Count, @($r.Files).Count, @($r.Caches).Count, @($r.Installers).Count, $j.Sw.Elapsed.TotalSeconds, $(if ($r.TimedOut) { ' (stopped at the time limit)' } else { '' }))
+        }
+        try { Build-Storage $true } catch { Write-DebugLog ('Storage: ' + $_.Exception.Message) }
+    })
+function Start-StoreScan([switch]$Force) {
+    if ($script:StoreJob) { return }
+    if ((-not $Force) -and $script:StoreRes -and $script:StoreAt -and (((Get-Date) - $script:StoreAt).TotalMinutes -lt 10)) { return }
+    $sync = [hashtable]::Synchronized(@{ Done = $false; Err = ''; Result = $null })
+    $rs = Get-WarmRunspace; $ps = [powershell]::Create(); $ps.Runspace = $rs
+    [void]$ps.AddScript($script:StoreWorker).AddArgument($sync)
+    $script:StoreJob = @{ Sync = $sync; Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke(); Sw = [Diagnostics.Stopwatch]::StartNew() }
+    $script:StoreTimer.Start()
+    Write-DebugLog 'Storage scan: reading your folders and caches in the background'
+    try { Update-StStatus } catch { }
+}
+# Programs | Storage
+$script:StOn = $false
+function Move-StSwitch([bool]$Animate = $true) {
+    $tg = $script:stSwProg; if ($script:StOn) { $tg = $script:stSwStor }
+    $script:stSwInd.Width = $tg.ActualWidth; $script:stSwInd.Height = $tg.ActualHeight
+    $x = 0.0; try { $x = $tg.TranslatePoint((New-Object System.Windows.Point(0, 0)), $tg.Parent).X } catch { }
+    if ($Animate) {
+        $an = New-Object System.Windows.Media.Animation.DoubleAnimation($x, [System.Windows.Duration][TimeSpan]::FromMilliseconds(240)); $ce = New-Object System.Windows.Media.Animation.CubicEase; $ce.EasingMode = 'EaseOut'; $an.EasingFunction = $ce
+        $script:stSwIndT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $an)
+    } else { $script:stSwIndT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $null); $script:stSwIndT.X = $x }
+    foreach ($pr in @(@($script:stSwProgTx, $script:stSwProgIc, (-not $script:StOn)), @($script:stSwStorTx, $script:stSwStorIc, $script:StOn))) {
+        if ($pr[2]) { $pr[0].SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary'); $pr[1].SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'Accent') }
+        else { $pr[0].SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2'); $pr[1].SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'TextSec2') }
+    }
+}
+function Set-StorageView([bool]$On) {
+    if ($script:StOn -eq $On) { return }
+    $script:StOn = $On
+    Move-StSwitch $true
+    $tools = $window.FindName('toolsStrip')
+    $ce = New-Object System.Windows.Media.Animation.CubicEase; $ce.EasingMode = 'EaseOut'
+    if ($On) {
+        $script:svApps.Visibility = 'Collapsed'; $script:emptyPanel.Visibility = 'Collapsed'
+        if ($tools) { $tools.Visibility = 'Collapsed' }
+        $script:svStorage.Visibility = 'Visible'
+        $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(280)); $script:svStorage.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
+        $ma = New-Object System.Windows.Media.Animation.DoubleAnimation(14, 0, [System.Windows.Duration][TimeSpan]::FromMilliseconds(340)); $ma.EasingFunction = $ce; $script:svStorageT.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $ma)
+        $script:svStorage.UpdateLayout()
+        Build-Storage $true
+        Start-StoreScan
+    } else {
+        $script:svStorage.Visibility = 'Collapsed'
+        if ($tools) { $tools.Visibility = 'Visible' }
+        $script:svApps.Visibility = 'Visible'
+        $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(240)); $script:svApps.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
+        Refresh-Grid
+    }
+}
+function Update-StorageSwitch {
+    $t = $script:T
+    $script:stSwProgTx.Text = [string]$t.stProg; $script:stSwStorTx.Text = [string]$t.stStorage
+    $rp = $window.FindName('repairPanel')
+    $show = ($script:Cat -eq 'Installed') -and (-not ($rp -and ($rp.Visibility -eq 'Visible')))
+    if ($show) { $script:stSwitch.Visibility = 'Visible' } else { $script:stSwitch.Visibility = 'Collapsed' }
+    if ((-not $show) -and $script:StOn) {
+        $script:StOn = $false; $script:svStorage.Visibility = 'Collapsed'
+        $tools = $window.FindName('toolsStrip'); if ($tools -and (-not ($rp -and ($rp.Visibility -eq 'Visible')))) { $tools.Visibility = 'Visible' }
+        Move-StSwitch $false
+    }
+    if ($show -and $script:StOn) { $script:svApps.Visibility = 'Collapsed'; $script:emptyPanel.Visibility = 'Collapsed' }
+}
+$stSwProg.Add_MouseLeftButtonUp({ try { Set-StorageView $false } catch { Write-DebugLog ('Storage switch: ' + $_.Exception.Message) } })
+$stSwStor.Add_MouseLeftButtonUp({ try { Set-StorageView $true } catch { Write-DebugLog ('Storage switch: ' + $_.Exception.Message) } })
+$stSwitch.Add_Loaded({ try { Move-StSwitch $false } catch { } })
+$stSwitch.Add_SizeChanged({ try { Move-StSwitch $false } catch { } })
+$stMapBtn.Add_Click({ $script:StListMode = $false; Show-StView })
+$stListBtn.Add_Click({ $script:StListMode = $true; Show-StView })
+$stReclaimBtn.Add_Click({
+        if ($script:StCache) { $script:StListMode = $false; $script:StPath = @($script:StRoot, $script:StCache); $script:StSel = $script:StCache; Show-StView; Show-StDetail $script:StCache
+            try { $script:stMapHost.BringIntoView() } catch { } }
+    })
+$stSearch.Add_TextChanged({
+        if ($script:stSearch.Text) { $script:stSearchPh.Visibility = 'Hidden' } else { $script:stSearchPh.Visibility = 'Visible' }
+        if ($script:StRoot) { Show-StView }
+    })
+$stMapHost.Add_SizeChanged({ param($s0, $e0) try { if ($script:StRoot -and $script:stMapHost.IsVisible -and ([Math]::Abs($e0.PreviousSize.Width - $e0.NewSize.Width) -gt 2)) { Show-StMap $false } } catch { } })
+$script:StFilter = 'all'; $script:StListMode = $false; $script:StPath = @()
+function New-StIcon([string]$key) {
+    $pth = New-Object System.Windows.Shapes.Path; $pth.Data = [System.Windows.Media.Geometry]::Parse($script:StIco[$key]); $pth.StrokeThickness = 2
+    $pth.StrokeStartLineCap = 'Round'; $pth.StrokeEndLineCap = 'Round'; $pth.StrokeLineJoin = 'Round'; $pth.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'TextPrimary')
+    $cv = New-Object System.Windows.Controls.Canvas; $cv.Width = 24; $cv.Height = 24; [void]$cv.Children.Add($pth)
+    $vb = New-Object System.Windows.Controls.Viewbox; $vb.Width = 15; $vb.Height = 15; $vb.Child = $cv
+    return $vb
+}
+$stMapBtn.Content = New-StIcon 'map'; $stListBtn.Content = New-StIcon 'list'
 
 function Remove-DiscCard($a) {
     if (-not $a) { return }
@@ -17200,6 +18205,7 @@ function Set-RepairMode([bool]$On) {
         $tools = $window.FindName('toolsStrip'); if (-not $tools) { $tools = $script:btnSelectVisible.Parent }
         if ($On) {
             $rp.Visibility = 'Visible'; $script:svApps.Visibility = 'Collapsed'; $script:emptyPanel.Visibility = 'Collapsed'
+            try { $script:StOn = $false; $script:svStorage.Visibility = 'Collapsed'; $script:stSwitch.Visibility = 'Collapsed' } catch { }
             $script:moreWgRow.Visibility = 'Collapsed'; $script:wgLens.Visibility = 'Collapsed'; $script:bdCatCount.Visibility = 'Collapsed'
             if ($tools) { $tools.Visibility = 'Collapsed' }
             Set-RepairTexts
