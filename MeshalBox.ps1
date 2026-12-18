@@ -3975,6 +3975,64 @@ Add-BootMark 'settings + paths'
 
     <!-- Rounded button -->
     <!-- top bar: "Desktop shortcuts" icon switch (monitor icon; on = theme-coloured dot, off = icon crossed out) -->
+    <!-- items of the glass strips (top bar / toolbar): the sidebar's tile exactly (26 px engraved recess, 15 px theme-colour line icon
+         from Tag, halo + small grow/turn under the mouse), the text next to it like a sidebar row. Background = selected (view buttons) -->
+    <Style x:Key="StripBtn" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="Padding" Value="5,0"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border CornerRadius="10" Background="{TemplateBinding Background}"/>
+              <Border x:Name="hov" CornerRadius="10" Background="Transparent"/>
+              <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+                <Grid x:Name="tileG" Width="26" Height="26" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="tS"/><RotateTransform x:Name="tR"/></TransformGroup></Grid.RenderTransform><Border x:Name="halo" Margin="-6" CornerRadius="13" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="10"/></Border.Effect></Border><Border x:Name="well" CornerRadius="8" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
+                <ContentPresenter x:Name="cp" Margin="9,0,4,0" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+              </StackPanel>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="tileG" Property="Visibility" Value="Collapsed"/><Setter TargetName="cp" Property="Margin" Value="7,0"/></Trigger>
+              <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="cp" Property="Visibility" Value="Collapsed"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hov" Property="Background" Value="{DynamicResource CatHover}"/><Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="halo" Storyboard.TargetProperty="Opacity" To="0.4" Duration="0:0:0.2"/><DoubleAnimation Storyboard.TargetName="tS" Storyboard.TargetProperty="ScaleX" To="1.1" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="tS" Storyboard.TargetProperty="ScaleY" To="1.1" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="tR" Storyboard.TargetProperty="Angle" To="-6" Duration="0:0:0.22"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="halo" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/><DoubleAnimation Storyboard.TargetName="tS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.2"/><DoubleAnimation Storyboard.TargetName="tS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.2"/><DoubleAnimation Storyboard.TargetName="tR" Storyboard.TargetProperty="Angle" To="0" Duration="0:0:0.2"/></Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="well" Property="Background" Value="{DynamicResource CatEngraveSel}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- the desktop-shortcuts switch in the strip: off = quiet icon with a slash, on = theme colour and a dot -->
+    <Style x:Key="StripCheck" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Grid>
+              <Border x:Name="hov" CornerRadius="10" Background="Transparent"/>
+              <Grid Margin="5,0" VerticalAlignment="Center">
+                <Grid x:Name="tileG" Width="26" Height="26" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="tS"/><RotateTransform x:Name="tR"/></TransformGroup></Grid.RenderTransform><Border x:Name="halo" Margin="-6" CornerRadius="13" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="10"/></Border.Effect></Border><Border x:Name="well" CornerRadius="8" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path x:Name="ico" Data="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10 M7 20h10 M9 16v4 M15 16v4" Stroke="{DynamicResource TextMuted}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/><Path x:Name="slash" Data="M3 3l18 18" Stroke="{DynamicResource TextMuted}" StrokeThickness="2" StrokeStartLineCap="Round"/></Canvas></Viewbox></Grid>
+                <Ellipse x:Name="dot" Width="8" Height="8" Fill="{DynamicResource Accent}" Stroke="{DynamicResource BgPanel}" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-3,0" Visibility="Collapsed"/>
+              </Grid>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="ico" Property="Stroke" Value="{DynamicResource CatIcon}"/><Setter TargetName="slash" Property="Visibility" Value="Collapsed"/><Setter TargetName="dot" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hov" Property="Background" Value="{DynamicResource CatHover}"/><Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="halo" Storyboard.TargetProperty="Opacity" To="0.4" Duration="0:0:0.2"/><DoubleAnimation Storyboard.TargetName="tS" Storyboard.TargetProperty="ScaleX" To="1.1" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="tS" Storyboard.TargetProperty="ScaleY" To="1.1" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="tR" Storyboard.TargetProperty="Angle" To="-6" Duration="0:0:0.22"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="halo" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/><DoubleAnimation Storyboard.TargetName="tS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.2"/><DoubleAnimation Storyboard.TargetName="tS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.2"/><DoubleAnimation Storyboard.TargetName="tR" Storyboard.TargetProperty="Angle" To="0" Duration="0:0:0.2"/></Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="DeskCheck" TargetType="CheckBox">
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
@@ -5335,12 +5393,19 @@ Add-BootMark 'settings + paths'
           </Grid>
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
             <Button x:Name="btnUpdate" Style="{StaticResource BtnPrimary}" Padding="14,9" FontSize="13" Visibility="Collapsed"/>
-            <!-- interface size: a magnifier button (like the theme button); a small menu with - 100% + and reset opens under it.
-                 Ctrl + / Ctrl - / Ctrl 0 work too -->
-            <Button x:Name="btnZoom" Style="{StaticResource GlassBtn}" Padding="0" Width="44" Height="42" Margin="4,0,0,0"
-                    Foreground="{DynamicResource TextPrimary}">
-              <Grid Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Margin="-5" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="9"/></Border.Effect><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.3" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Border.Style></Border><Border CornerRadius="8" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Data="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M7 10l6 0 M10 7l0 6 M21 21l-6 -6" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
-            </Button>
+            <!-- one glass strip like the sidebar panel: zoom, desktop shortcuts, theme | language | more (the sidebar's icon tiles) -->
+            <Grid Margin="4,0,0,0" VerticalAlignment="Center">
+              <Border CornerRadius="15" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Background="{DynamicResource CardBg}"/><Border Margin="1" CornerRadius="14" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/><Border Margin="1" CornerRadius="14" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <StackPanel Orientation="Horizontal" Margin="4">
+                <Button x:Name="btnZoom" Style="{StaticResource StripBtn}" Tag="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M7 10l6 0 M10 7l0 6 M21 21l-6 -6"/>
+                <CheckBox x:Name="chkDesk" Style="{StaticResource StripCheck}" Margin="2,0" IsChecked="True"/>
+                <Button x:Name="btnTheme" Style="{StaticResource StripBtn}" Tag="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 3v18 M12 9l4.65 -4.65 M12 14.3l7.37 -7.37 M12 19.6l8.85 -8.85"/>
+                <Border Width="1" Height="20" Margin="3,0" VerticalAlignment="Center" Background="{DynamicResource Edge}"/>
+                <Button x:Name="btnLang" Style="{StaticResource StripBtn}"/>
+                <Border Width="1" Height="20" Margin="3,0" VerticalAlignment="Center" Background="{DynamicResource Edge}"/>
+                <Button x:Name="btnMore" Style="{StaticResource StripBtn}" Tag="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>
+              </StackPanel>
+            </Grid>
             <Popup x:Name="popZoom" PlacementTarget="{Binding ElementName=btnZoom}" Placement="Bottom" VerticalOffset="6" HorizontalOffset="-60"
                    StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
               <Border x:Name="zoomPanel" CornerRadius="11" Padding="5" Margin="0,0,14,14" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"
@@ -5383,15 +5448,6 @@ Add-BootMark 'settings + paths'
                 </StackPanel>
               </Border>
             </Popup>
-            <CheckBox x:Name="chkDesk" Style="{StaticResource DeskCheck}" Margin="4,0" VerticalAlignment="Center" IsChecked="True"/>
-            <Button x:Name="btnTheme" Style="{StaticResource GlassBtn}" Padding="0" Width="44" Height="42"
-                    Foreground="{DynamicResource TextPrimary}">
-              <Grid Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Margin="-5" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="9"/></Border.Effect><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.3" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Border.Style></Border><Border CornerRadius="8" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Data="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 3v18 M12 9l4.65 -4.65 M12 14.3l7.37 -7.37 M12 19.6l8.85 -8.85" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
-            </Button>
-            <Button x:Name="btnLang" Style="{StaticResource GlassLangBtn}"/>
-            <Button x:Name="btnMore" Style="{StaticResource GlassBtn}" Padding="0" Width="46" Height="42">
-              <Grid Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Margin="-5" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="9"/></Border.Effect><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.3" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Border.Style></Border><Border CornerRadius="8" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Data="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
-            </Button>
           </StackPanel>
         </Grid>
       </Border>
@@ -5568,19 +5624,19 @@ Add-BootMark 'settings + paths'
             </Grid>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-            <Grid Margin="0,0,8,0">
-              <Border CornerRadius="10" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Background="{DynamicResource CardBg}"/>
-              <Border Margin="1" CornerRadius="9" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
-              <Border Margin="1" CornerRadius="9" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
-              <StackPanel Orientation="Horizontal" Margin="2">
-                <Button x:Name="btnViewGrid" Style="{StaticResource ViewBtn}" Tag="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/>
-                <Button x:Name="btnViewList" Style="{StaticResource ViewBtn}" Tag="M9 6l11 0 M9 12l11 0 M9 18l11 0 M5 6l0 .01 M5 12l0 .01 M5 18l0 .01"/>
+            <!-- the toolbar in one glass strip too: cards | list, profiles, select shown / clear selection -->
+            <Grid x:Name="toolsStrip" VerticalAlignment="Center">
+              <Border CornerRadius="15" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Background="{DynamicResource CardBg}"/><Border Margin="1" CornerRadius="14" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/><Border Margin="1" CornerRadius="14" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <StackPanel Orientation="Horizontal" Margin="4">
+                <Button x:Name="btnViewGrid" Style="{StaticResource StripBtn}" Tag="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/>
+                <Button x:Name="btnViewList" Style="{StaticResource StripBtn}" Tag="M9 6l11 0 M9 12l11 0 M9 18l11 0 M5 6l0 .01 M5 12l0 .01 M5 18l0 .01" Margin="2,0,0,0"/>
+                <Border Width="1" Height="20" Margin="3,0" VerticalAlignment="Center" Background="{DynamicResource Edge}"/>
+                <Button x:Name="btnProfiles" Style="{StaticResource StripBtn}" Visibility="Collapsed" Tag="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h.5 M17.8 20.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138z"/>
+                <Border x:Name="sepProfiles" Width="1" Height="20" Margin="3,0" VerticalAlignment="Center" Background="{DynamicResource Edge}" Visibility="{Binding Visibility, ElementName=btnProfiles}"/>
+                <Button x:Name="btnSelectVisible" Style="{StaticResource StripBtn}"/>
+                <Button x:Name="btnClear" Style="{StaticResource StripBtn}"/>
               </StackPanel>
             </Grid>
-            <Button x:Name="btnProfiles" Style="{StaticResource GlassBtn}" Margin="0,0,6,0" Visibility="Collapsed"
-                    Padding="0" MinWidth="46" Height="{Binding ActualHeight, ElementName=btnSelectVisible}">
-              <Grid Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Margin="-5" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="9"/></Border.Effect><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.3" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Border.Style></Border><Border CornerRadius="8" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Data="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h.5 M17.8 20.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138z" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
-            </Button>
             <Popup x:Name="popProfiles" PlacementTarget="{Binding ElementName=btnProfiles}" Placement="Bottom" VerticalOffset="6"
                    StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
               <Border x:Name="profPanel" CornerRadius="12" Padding="6" Margin="0,0,14,14" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"
@@ -5605,8 +5661,6 @@ Add-BootMark 'settings + paths'
                 </StackPanel>
               </Border>
             </Popup>
-            <Button x:Name="btnSelectVisible" Style="{StaticResource GlassBtn}" Margin="0,0,6,0"/>
-            <Button x:Name="btnClear" Style="{StaticResource GlassBtn}" Margin="0"/>
           </StackPanel>
         </Grid>
         <StackPanel x:Name="scanPanel" Grid.Row="2" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Width="360" IsHitTestVisible="False">
@@ -16275,7 +16329,7 @@ function Start-LagProbe([string]$What) {
 function Set-RepairMode([bool]$On) {
     try {
         $rp = $window.FindName('repairPanel'); if (-not $rp) { return }
-        $tools = $script:btnSelectVisible.Parent
+        $tools = $window.FindName('toolsStrip'); if (-not $tools) { $tools = $script:btnSelectVisible.Parent }
         if ($On) {
             $rp.Visibility = 'Visible'; $script:svApps.Visibility = 'Collapsed'; $script:emptyPanel.Visibility = 'Collapsed'
             $script:moreWgRow.Visibility = 'Collapsed'; $script:bdCatCount.Visibility = 'Collapsed'
