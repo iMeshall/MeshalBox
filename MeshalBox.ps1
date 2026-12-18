@@ -1200,7 +1200,10 @@ public class MeshalCat : INotifyPropertyChanged
     public int Count { get { return _count; } set { _count = value; Raise("Count"); Raise("CountText"); } }
     // false = no number is written beside the category (Device Detection, until its scan has finished)
     public bool ShowCount { get { return _showCount; } set { _showCount = value; Raise("ShowCount"); Raise("CountText"); } }
-    public string CountText { get { return _showCount ? _count.ToString() : ""; } }
+    // a label written instead of the number (All apps: "+17,000" once the WinGet list is known)
+    private string _countLabel;
+    public string CountLabel { get { return _countLabel; } set { _countLabel = value; Raise("CountText"); } }
+    public string CountText { get { if (!_showCount) return ""; if (!string.IsNullOrEmpty(_countLabel)) return _countLabel; return _count.ToString(); } }
 }
 
 public class MeshalRow
@@ -2572,7 +2575,9 @@ $Strings = @{
         aiClose       = 'Close'
         discHeadCat   = 'Catalog apps'
         discTitle     = 'Other programs on this PC'
-        discSub       = 'Installed programs that are not in the MeshalBox catalog. Read from this PC only: nothing is sent anywhere.'
+        discSub       = ' programs outside the MeshalBox catalog'
+        discLocal     = 'Local'
+        discLocalTip  = 'Read from this PC only: nothing is sent anywhere.'
         discUnknown   = 'Unknown'
         discFixTip    = 'Repair'
         discDelTip    = 'Uninstall'
@@ -3061,7 +3066,9 @@ $Strings = @{
         aiClose       = 'إغلاق'
         discHeadCat   = 'برامج الكتالوج'
         discTitle     = 'برامج أخرى على جهازك'
-        discSub       = 'برامج مثبّتة ليست في كتالوج MeshalBox. تُقرأ من جهازك فقط ولا يُرسل منها شيء.'
+        discSub       = ' برنامج خارج كتالوج MeshalBox'
+        discLocal     = 'محلي'
+        discLocalTip  = 'تُقرأ من جهازك فقط ولا يُرسل منها شيء.'
         discUnknown   = 'غير معروف'
         discFixTip    = 'إصلاح'
         discDelTip    = 'حذف'
@@ -5862,13 +5869,40 @@ Add-BootMark 'settings + paths'
             <!-- Software Discovery (Installed only): programs on this PC that are not in the catalog - WinGet knows some of them
                  (they install / update / uninstall like any WinGet card), the rest are listed as found with Repair and Uninstall -->
             <StackPanel x:Name="discPanel" Margin="0,18,0,26" Visibility="Collapsed">
-              <StackPanel Orientation="Horizontal" Margin="8,0,0,4">
-                <TextBlock x:Name="txtDiscTitle" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-                <Border CornerRadius="10" Padding="8,1" Margin="10,0,0,0" Background="{DynamicResource BadgeBg2}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" VerticalAlignment="Center">
-                  <TextBlock x:Name="txtDiscN" FontSize="11.5" Foreground="{DynamicResource TextSec2}"/>
+              <!-- the banner of the second list: glass, a scan light passing slowly, the found programs' logos stacked -->
+              <Grid x:Name="discBanner" Margin="0,0,0,14" Height="86" ClipToBounds="True">
+                <Border x:Name="discBannerBg" CornerRadius="18" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
+                <Border x:Name="discSweep" Width="190" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Opacity="0.09" IsHitTestVisible="False">
+                  <Border.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.5"/><GradientStop Color="#00000000" Offset="1"/></LinearGradientBrush></Border.OpacityMask>
+                  <Border.RenderTransform><TranslateTransform x:Name="discSweepT" X="-200"/></Border.RenderTransform>
                 </Border>
-              </StackPanel>
-              <TextBlock x:Name="txtDiscSub" Margin="8,0,0,12" FontSize="12.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                <Grid Margin="18,0,18,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Grid Width="50" Height="50" VerticalAlignment="Center">
+                    <Border CornerRadius="15" Background="{DynamicResource CatEngrave}"/>
+                    <Border CornerRadius="15" BorderThickness="0,1.6,0,0" BorderBrush="#8C000000"/>
+                    <Border CornerRadius="15" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/>
+                    <Viewbox Width="26" Height="26"><Canvas Width="24" Height="24">
+                      <Path Data="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" Stroke="{DynamicResource TextPrimary}" StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                      <Path Data="M7 11l5 5l5 -5 M12 4l0 12" Stroke="{DynamicResource CatIcon}" StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    </Canvas></Viewbox>
+                  </Grid>
+                  <StackPanel Grid.Column="1" Margin="15,0,12,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="txtDiscTitle" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                      <TextBlock x:Name="txtDiscN" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource Accent}"/>
+                      <TextBlock x:Name="txtDiscSub" FontSize="12.5" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                  </StackPanel>
+                  <StackPanel x:Name="discStack" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"/>
+                  <Border x:Name="discLocal" Grid.Column="3" Margin="12,0,0,0" VerticalAlignment="Center" CornerRadius="12" Padding="9,4,11,4" Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
+                    <StackPanel Orientation="Horizontal">
+                      <Path Data="M12 3l7 3v5c0 4.5 -3 8 -7 10c-4 -2 -7 -5.5 -7 -10v-5z M9.5 12l1.8 1.8l3.5 -3.5" Width="12" Height="13" Stretch="Uniform" Stroke="#FF5FD08A" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="txtDiscLocal" Margin="6,0,0,0" FontSize="11.5" Foreground="{DynamicResource TextSec2}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+              </Grid>
               <ItemsControl x:Name="icDisc" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
@@ -6248,7 +6282,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
 }
 # header logo: the app icon as a small 3D model with two lights circling it (follows the theme colour by itself)
 try { if ($imgLogo -and ('MeshalHeaderLogo' -as [type])) { [MeshalHeaderLogo]::Attach($imgLogo) } } catch { }
-foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtWgAll', 'wgLens', 'lensFrostCv', 'lensClear', 'lensClearCv', 'lensRing', 'lensTitle', 'lensSub', 'lensBtn', 'lensBtnTx', 'lensBtnCh', 'lensBtnS', 'lensBtnGlow', 'lensBtnChT', 'lensEdge', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtWgAll', 'wgLens', 'lensFrostCv', 'lensClear', 'lensClearCv', 'lensRing', 'lensTitle', 'lensSub', 'lensBtn', 'lensBtnTx', 'lensBtnCh', 'lensBtnS', 'lensBtnGlow', 'lensBtnChT', 'lensEdge', 'discBanner', 'discSweep', 'discSweepT', 'discStack', 'discLocal', 'txtDiscLocal', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -8485,8 +8519,8 @@ function Start-WgFeed($Cards) {
 function Set-WgAllRow {
     # closed: the lens card ("17,384 apps on WinGet"); open: the usual "Hide" button right above the WinGet apps
     if ($script:WgAllOpen) {
-        Show-LensCard ('{0:N0}' -f $script:WgIds.Count) ([string]$script:T.lensTitle) ([string]$script:T.lensSubOpen) $true
-    } else { Show-LensCard ('{0:N0}' -f $script:WgIds.Count) ([string]$script:T.lensTitle) ([string]$script:T.lensSub) }
+        Show-LensCard ('+{0:N0}' -f ([Math]::Floor($script:WgIds.Count / 1000) * 1000)) ([string]$script:T.lensTitle) ([string]$script:T.lensSubOpen) $true
+    } else { Show-LensCard ('+{0:N0}' -f ([Math]::Floor($script:WgIds.Count / 1000) * 1000)) ([string]$script:T.lensTitle) ([string]$script:T.lensSub) }
 }
 
 # ---- the lens card: two copies of a few catalog logos (blurred + dim / sharp + a little larger), the sharp one only inside a
@@ -8552,15 +8586,39 @@ function Update-Lens {
     $script:lensRing.Width = 2 * $R; $script:lensRing.Height = 2 * $R
     [System.Windows.Controls.Canvas]::SetLeft($script:lensRing, $script:LensX - $R); [System.Windows.Controls.Canvas]::SetTop($script:lensRing, $script:LensY - $R)
 }
+# smooth scroll so the lens card sits near the top and the WinGet apps arriving under it are in view
+$script:WgScrollTimer = New-Object System.Windows.Threading.DispatcherTimer([System.Windows.Threading.DispatcherPriority]::Render)
+$script:WgScrollTimer.Interval = [TimeSpan]::FromMilliseconds(15)
+$script:WgScrollTimer.Add_Tick({
+        $k = [Math]::Min(1.0, $script:WgScrollSw.Elapsed.TotalMilliseconds / 520.0)
+        $e = 1 - [Math]::Pow(1 - $k, 3)
+        $script:svApps.ScrollToVerticalOffset($script:WgScrollFrom + ($script:WgScrollTo - $script:WgScrollFrom) * $e)
+        if ($k -ge 1) { $script:WgScrollTimer.Stop() }
+    })
+function Start-WgScrollToLens {
+    [void]$script:svApps.Dispatcher.BeginInvoke([Action]{
+            try {
+                $sv = $script:svApps
+                $el = $script:wgLens; if ($el.Visibility -ne 'Visible') { $el = $script:moreWgRow }
+                $y = $el.TranslatePoint((New-Object System.Windows.Point(0, 0)), $sv).Y
+                $to = [Math]::Max(0, [Math]::Min($sv.ScrollableHeight + 400, $sv.VerticalOffset + $y - 18))
+                if ([Math]::Abs($to - $sv.VerticalOffset) -lt 4) { return }
+                $script:WgScrollFrom = $sv.VerticalOffset; $script:WgScrollTo = $to
+                $script:WgScrollSw = [System.Diagnostics.Stopwatch]::StartNew(); $script:WgScrollTimer.Start()
+            } catch { }
+        }, [System.Windows.Threading.DispatcherPriority]::Loaded)
+}
 function Switch-WgAll {
     # the button above the WinGet apps and the lens card do the same: open / close the WinGet apps of All apps
     $script:WgAllOpen = -not $script:WgAllOpen
     if (-not $script:WgAllOpen) { $script:WgItems.Clear(); Reset-WgAll }
     Set-WgAllRow
-    if ($script:WgAllOpen) { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { Test-WgAllNeed } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background) }
+    if ($script:WgAllOpen) { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { Test-WgAllNeed } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background); Start-WgScrollToLens }
 }
 
 function Enable-WgAll {
+    # the side list's All apps number counts the WinGet apps too
+    try { if ($script:WgIds -and ($script:WgIds.Count -gt 0) -and $script:CatMap.ContainsKey('All')) { $c0 = $script:CatMap['All']; $c0.CountLabel = ('+{0:N0}' -f ([Math]::Floor(($c0.Count + $script:WgIds.Count) / 1000) * 1000)) } } catch { }
     # All apps is on screen without a search, but its WinGet part is not on yet (the index was not loaded when it was listed)
     if ($script:WgAllActive -or (-not $script:WgIds) -or ($script:WgIds.Count -eq 0)) { return }
     if (($script:Cat -ne 'All') -or (-not [string]::IsNullOrWhiteSpace($script:txtSearch.Text))) { return }
@@ -14616,6 +14674,7 @@ function Remove-DiscCard($a) {
     if ($script:DiscIds) { [void]$script:DiscIds.Remove($a.Id) }
     if ($a.Source -eq 'local') { [void]$script:LocalCards.Remove($a.Id); [void]$script:ById.Remove($a.Id) }
     try { Update-InstalledCount } catch { }
+    try { Set-DiscStack } catch { }
     try { $script:txtDiscN.Text = [string]$script:DiscItems.Count; if ($script:DiscItems.Count -eq 0) { $script:discPanel.Visibility = 'Collapsed'; $script:discHeadCat.Visibility = 'Collapsed' } } catch { }
 }
 function Set-LocalCardText {
@@ -14629,6 +14688,44 @@ function Set-LocalCardText {
 }
 
 # the second list of "Installed" (filled on every refresh of the list; only shown in Installed)
+# the stacked logos on the banner: three programs that have a logo, then "+N"
+function Set-DiscStack {
+    $st = $script:discStack; $st.Children.Clear()
+    $all = @($script:DiscItems); $withIcon = @($all | Where-Object { $_.HasIcon -and $_.Icon } | Select-Object -First 3)
+    $i = 0
+    foreach ($a in $withIcon) {
+        $bd = New-Object System.Windows.Controls.Border; $bd.Width = 34; $bd.Height = 34; $bd.CornerRadius = New-Object System.Windows.CornerRadius(10)
+        $bd.BorderThickness = New-Object System.Windows.Thickness(2); $bd.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'CardBg')
+        $bd.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'LogoBg')
+        if ($i -gt 0) { $bd.Margin = New-Object System.Windows.Thickness(-10, 0, 0, 0) }
+        $im = New-Object System.Windows.Controls.Image; $im.Source = $a.Icon; $im.Margin = New-Object System.Windows.Thickness(4)
+        [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($im, 'HighQuality'); $bd.Child = $im
+        [System.Windows.Controls.Panel]::SetZIndex($bd, 10 - $i); [void]$st.Children.Add($bd); $i++
+    }
+    $rest = $all.Count - $i
+    if ($rest -gt 0) {
+        $bd = New-Object System.Windows.Controls.Border; $bd.Height = 34; $bd.MinWidth = 34; $bd.Padding = New-Object System.Windows.Thickness(6, 0, 6, 0); $bd.CornerRadius = New-Object System.Windows.CornerRadius(10)
+        $bd.BorderThickness = New-Object System.Windows.Thickness(2); $bd.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'CardBg')
+        $bd.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BtnBg')
+        if ($i -gt 0) { $bd.Margin = New-Object System.Windows.Thickness(-10, 0, 0, 0) }
+        $tx = New-Object System.Windows.Controls.TextBlock; $tx.Text = '+' + $rest; $tx.FontSize = 11.5; $tx.FontWeight = 'Bold'
+        $tx.HorizontalAlignment = 'Center'; $tx.VerticalAlignment = 'Center'; $tx.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'Accent')
+        $bd.Child = $tx; [void]$st.Children.Add($bd)
+    }
+}
+# the scan light crosses the banner every few seconds, only while the banner is on screen
+function Start-DiscSweep {
+    $w = $script:discBanner.ActualWidth; if ($w -lt 50) { $w = 900 }
+    $an = New-Object System.Windows.Media.Animation.DoubleAnimation(-200, $w + 10, [System.Windows.Duration][TimeSpan]::FromSeconds(3.2))
+    $an.BeginTime = [TimeSpan]::Zero
+    $sb = New-Object System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames
+    $sb.Duration = [System.Windows.Duration][TimeSpan]::FromSeconds(5.5); $sb.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+    $k0 = New-Object System.Windows.Media.Animation.DiscreteDoubleKeyFrame(-200, [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::Zero))
+    $k1 = New-Object System.Windows.Media.Animation.EasingDoubleKeyFrame(($w + 10), [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromSeconds(3.2)))
+    $e = New-Object System.Windows.Media.Animation.SineEase; $e.EasingMode = 'EaseInOut'; $k1.EasingFunction = $e
+    [void]$sb.KeyFrames.Add($k0); [void]$sb.KeyFrames.Add($k1)
+    $script:discSweepT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $sb)
+}
 function Update-DiscPanel {
     param([string]$Q, [int]$MainCount)
     $t = $script:T
@@ -14643,6 +14740,8 @@ function Update-DiscPanel {
         $script:txtDiscTitle.Text = [string]$t.discTitle
         $script:txtDiscN.Text = [string]$script:DiscItems.Count
         $script:txtDiscSub.Text = [string]$t.discSub
+        $script:txtDiscLocal.Text = [string]$t.discLocal; $script:discLocal.ToolTip = [string]$t.discLocalTip
+        try { Set-DiscStack } catch { }
         $script:txtDiscHeadCat.Text = [string]$t.discHeadCat
         $script:txtDiscHeadCatN.Text = [string]$MainCount
         if ($script:DiscItems.Count -gt 0) {
@@ -21206,6 +21305,8 @@ $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
         Update-Selection
     })
 # the lens card (All apps): click opens the WinGet apps; the lens follows the mouse; drawn each frame only while on screen
+$discBanner.Add_IsVisibleChanged({ try { if ($script:discBanner.IsVisible) { Start-DiscSweep } else { $script:discSweepT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $null) } } catch { } })
+$discBanner.Add_SizeChanged({ try { $script:discBanner.Clip = New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, $script:discBanner.ActualWidth, $script:discBanner.ActualHeight)), 18, 18); if ($script:discBanner.IsVisible) { Start-DiscSweep } } catch { } })
 $wgLens.Add_MouseLeftButtonUp({ Invoke-WgMore })
 $wgLens.Add_MouseEnter({ $script:LensHov = $true; $lensEdge.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'HoverBorder'); $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'HoverBorder') })
 $wgLens.Add_MouseLeave({ $script:LensHov = $false; $lensEdge.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge'); $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge') })
@@ -21704,6 +21805,7 @@ function Invoke-WgMore {
         Refresh-Grid
         # stay where the user was: the new cards appear below the catalog results
         try { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { $script:svApps.ScrollToVerticalOffset($off) } catch { } }, [System.Windows.Threading.DispatcherPriority]::Loaded) } catch { }
+        if ($script:WgExpandedQ) { Start-WgScrollToLens }
 }
 $btnMoreWg.Add_Click({ Invoke-WgMore })
 $btnEmpty.Add_Click({
