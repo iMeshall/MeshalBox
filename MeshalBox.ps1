@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     MeshalBox - a bilingual (English / العربية) bulk software installer built on winget.
 
@@ -16381,7 +16381,7 @@ function New-StGlassCard([double]$radius = 22) {
     $bd.Child = $g
     return $bd
 }
-function New-StCover($n, [double]$w = 42, [double]$h = 56) {
+function New-StCover($n, [double]$w = 46, [double]$h = 62) {
     # a game as a small cover card: its logo on a dark gradient
     $c = New-Object System.Windows.Controls.Border; $c.Width = $w; $c.Height = $h; $c.CornerRadius = New-Object System.Windows.CornerRadius(9)
     $c.BorderThickness = New-Object System.Windows.Thickness(1); $c.BorderBrush = New-StBrush '#FFFFFFFF' 0.17
@@ -16402,7 +16402,7 @@ function New-StTileGames([long]$bytes, $list, [string]$sub) {
     [void]$g.Children.Add($sp)
     $ic = New-StLitIcon 'game' $hex; $ic.HorizontalAlignment = 'Right'; $ic.VerticalAlignment = 'Top'; $ic.Margin = New-Object System.Windows.Thickness(0, 16, 16, 0); [void]$g.Children.Add($ic)
     # the open fan: four covers spread in the bottom corner, wider on hover
-    $fan = New-Object System.Windows.Controls.Canvas; $fan.Width = 150; $fan.Height = 100; $fan.HorizontalAlignment = 'Right'; $fan.VerticalAlignment = 'Bottom'; $fan.Margin = New-Object System.Windows.Thickness(0, 0, 10, -22); $fan.IsHitTestVisible = $false
+    $fan = New-Object System.Windows.Controls.Canvas; $fan.Width = 150; $fan.Height = 100; $fan.HorizontalAlignment = 'Right'; $fan.VerticalAlignment = 'Bottom'; $fan.Margin = New-Object System.Windows.Thickness(0, 0, 14, -8); $fan.IsHitTestVisible = $false
     $covers = @(); $angles = @(-24, -8, 8, 24)
     $top = @($list | Select-Object -First 4); [array]::Reverse($top)
     $i = 0
@@ -16441,7 +16441,7 @@ function New-StTileApps([long]$bytes, $list, [string]$sub) {
     $box = New-Object System.Windows.Controls.Grid; $box.Width = 96; $box.Height = 96; $box.HorizontalAlignment = 'Right'; $box.VerticalAlignment = 'Bottom'; $box.Margin = New-Object System.Windows.Thickness(0, 0, 22, 10); $box.IsHitTestVisible = $false
     $core = New-Object System.Windows.Controls.Border; $core.Width = 30; $core.Height = 30; $core.CornerRadius = New-Object System.Windows.CornerRadius(10); $core.Background = New-StBrush $hex; $core.Effect = (New-StGlow $hex 22 0.9)
     [void]$box.Children.Add($core)
-    $ring = New-Object System.Windows.Shapes.Ellipse; $ring.Width = 84; $ring.Height = 84; $ring.Stroke = New-StBrush '#FFFFFFFF' 0.13; $ring.StrokeThickness = 1; $ring.StrokeDashArray = New-Object System.Windows.Media.DoubleCollection(@(3.0, 3.0)); [void]$box.Children.Add($ring)
+    $ring = New-Object System.Windows.Shapes.Ellipse; $ring.Width = 84; $ring.Height = 84; $ring.Stroke = New-StBrush '#FFFFFFFF' 0.13; $ring.StrokeThickness = 1; $ring.StrokeDashArray = [System.Windows.Media.DoubleCollection]::Parse('3 3'); [void]$box.Children.Add($ring)
     $orb = New-Object System.Windows.Controls.Canvas; $orb.Width = 84; $orb.Height = 84; $orb.RenderTransformOrigin = New-Object System.Windows.Point(0.5, 0.5); $orbRt = New-Object System.Windows.Media.RotateTransform(0); $orb.RenderTransform = $orbRt
     $clocks = New-Object System.Collections.ArrayList
     $spin = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 360, [System.Windows.Duration][TimeSpan]::FromSeconds(16)); $spin.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
