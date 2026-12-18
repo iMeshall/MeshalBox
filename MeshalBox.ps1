@@ -8083,6 +8083,8 @@ function Load-WgIndex {
         $script:WgIds = [string[]]$r[0]; $script:WgNames = [string[]]$r[1]; $script:WgVers = [string[]]$r[2]
         $script:WgState = 'ready'
         Write-DebugLog ('WinGet index loaded: {0} packages' -f $script:WgIds.Count)
+        # the index usually arrives after All apps was first listed: its WinGet part is switched on now (once the window runs)
+        try { [void][System.Windows.Threading.Dispatcher]::CurrentDispatcher.BeginInvoke([Action]{ try { Enable-WgAll } catch { } }, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle) } catch { }
         return $true
     }
     catch { Write-DebugLog ('Load-WgIndex: ' + $_.Exception.Message); return $false }
@@ -8385,6 +8387,16 @@ function Set-WgAllRow {
     $script:btnMoreWg.IsHitTestVisible = $false; $script:btnMoreWg.Focusable = $false      # a heading here, not a button
     [System.Windows.Automation.AutomationProperties]::SetName($script:btnMoreWg, $tx.Text)
 }
+function Enable-WgAll {
+    # All apps is on screen without a search, but its WinGet part is not on yet (the index was not loaded when it was listed)
+    if ($script:WgAllActive -or (-not $script:WgIds) -or ($script:WgIds.Count -eq 0)) { return }
+    if (($script:Cat -ne 'All') -or (-not [string]::IsNullOrWhiteSpace($script:txtSearch.Text))) { return }
+    $script:WgItems.Clear(); Reset-WgAll
+    $script:WgAllActive = $true
+    Set-WgAllRow; $script:moreWgRow.Visibility = 'Visible'
+    Write-DebugLog ('All apps: WinGet part on ({0:N0} packages)' -f $script:WgIds.Count)
+    Test-WgAllNeed
+}
 function Test-WgAllNeed {
     if ((-not $script:WgAllActive) -or ($script:WgAllWant -gt 0)) { return }
     if ($script:GridPos -lt $script:CurrentList.Count) { return }          # the catalog is still being listed
@@ -8430,6 +8442,7 @@ $script:WgAllTimer.Add_Tick({
             }
             if ($done) {
                 $script:WgAllWant = 0; $script:WgAllTimer.Stop()
+                if (-not $script:WgAllLogged) { $script:WgAllLogged = $true; Write-DebugLog ('All apps: first WinGet cards listed ({0})' -f $script:WgItems.Count) }
                 # still close to the end (a tall window, or the user scrolled on)? the next cards follow once these are laid out
                 [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { Test-WgAllNeed } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background)
             }
