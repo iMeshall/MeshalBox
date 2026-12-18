@@ -2987,6 +2987,9 @@ $Strings = @{
         emptyNoMatch  = 'No apps match "{0}"'
         wgMore        = 'More from WinGet'
         wgAllRow      = 'More from WinGet  ·  {0:N0} apps'
+        lensTitle     = ' apps on WinGet'
+        lensSub       = 'Every WinGet app, A to Z'
+        lensBtn       = 'Show'
         wgHide        = 'Hide WinGet results'
         vdDescDl      = 'Official driver for {0} ({1} file, direct from the maker). Downloaded, installed automatically and placed on your desktop ready to use.'
         vdDescWeb     = 'Official web tool ({1}) for {0}: Install puts a shortcut on your desktop that opens it in your browser.'
@@ -3468,6 +3471,9 @@ $Strings = @{
         emptyNoMatch  = 'لا توجد برامج تطابق "{0}"'
         wgMore        = 'المزيد من WinGet'
         wgAllRow      = 'المزيد من WinGet  ·  {0:N0} برنامج'
+        lensTitle     = ' برنامج من WinGet'
+        lensSub       = 'كل برامج WinGet من A إلى Z'
+        lensBtn       = 'عرضها'
         wgHide        = 'إخفاء نتائج WinGet'
         vdDescDl      = 'التعريف الرسمي لـ {0} (ملف {1}، مباشرة من الشركة). يُنزَّل ويُثبَّت تلقائيًا ويوضع على سطح المكتب جاهزًا للاستخدام.'
         vdDescWeb     = 'الأداة الرسمية على الويب ({1}) لـ {0}: التثبيت يضع اختصارًا على سطح المكتب يفتحها في المتصفح.'
@@ -5778,6 +5784,45 @@ Add-BootMark 'settings + paths'
                 </Border>
               </Grid>
             </Grid>
+            <!-- All apps: "17,384 apps on WinGet" card - logos under frosted glass, a clear lens wanders over them (follows the mouse) -->
+            <Grid x:Name="wgLens" Visibility="Collapsed" Height="140" MaxWidth="760" Margin="0,16,0,26" Cursor="Hand" Background="{DynamicResource CardBg}">
+              <Grid x:Name="lensFrost" Opacity="0.4" IsHitTestVisible="False">
+                <Grid.Effect><BlurEffect Radius="5"/></Grid.Effect>
+                <Canvas x:Name="lensFrostCv"/>
+              </Grid>
+              <Border Background="{DynamicResource CardBg}" Opacity="0.35" IsHitTestVisible="False"/>
+              <Grid x:Name="lensClear" IsHitTestVisible="False"><Canvas x:Name="lensClearCv"/></Grid>
+              <Canvas IsHitTestVisible="False">
+                <Ellipse x:Name="lensRing" Width="124" Height="124" Stroke="#8CFFFFFF" StrokeThickness="1.5">
+                  <Ellipse.Fill><RadialGradientBrush GradientOrigin="0.3,0.25"><GradientStop Color="#29FFFFFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset="0.55"/></RadialGradientBrush></Ellipse.Fill>
+                </Ellipse>
+              </Canvas>
+              <Border Background="{DynamicResource CardBg}" IsHitTestVisible="False">
+                <Border.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#F0000000" Offset="0"/><GradientStop Color="#CC000000" Offset="0.38"/><GradientStop Color="#00000000" Offset="0.62"/></LinearGradientBrush></Border.OpacityMask>
+              </Border>
+              <StackPanel Orientation="Horizontal" Margin="22,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                <Grid Width="52" Height="52" VerticalAlignment="Center">
+                  <Border CornerRadius="16" Background="{DynamicResource CatEngrave}"/>
+                  <Border CornerRadius="16" BorderThickness="0,1.6,0,0" BorderBrush="#8C000000"/>
+                  <Border CornerRadius="16" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/>
+                  <Viewbox Width="29" Height="29"><Canvas Width="24" Height="24">
+                    <Path Data="M12 3l8 4.5v9l-8 4.5l-8 -4.5v-9z" Stroke="{DynamicResource CatIcon}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <Path Data="M12 12l8 -4.5 M12 12v9 M12 12l-8 -4.5" Stroke="{DynamicResource TextPrimary}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  </Canvas></Viewbox>
+                </Grid>
+                <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                  <TextBlock x:Name="lensTitle" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                  <TextBlock x:Name="lensSub" FontSize="12" Margin="0,3,0,0" Foreground="{DynamicResource TextSec2}"/>
+                </StackPanel>
+              </StackPanel>
+              <Border x:Name="lensBtn" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,14" CornerRadius="11" Padding="13,7" Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" IsHitTestVisible="False">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock x:Name="lensBtnTx" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}"/>
+                  <Path x:Name="lensBtnCh" Data="M0,0 L4,4 L8,0" Width="8" Height="5" Margin="8,1,0,0" Stretch="Fill" VerticalAlignment="Center" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Stroke="{DynamicResource TextPrimary}"/>
+                </StackPanel>
+              </Border>
+              <Border x:Name="lensEdge" CornerRadius="22" BorderThickness="1" BorderBrush="{DynamicResource Edge}" IsHitTestVisible="False"/>
+            </Grid>
             <!-- WinGet results opened with the button: listed under it, so the button (now "Hide") stays right above them -->
             <ItemsControl x:Name="icWg" Margin="0,0,0,26" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
               <ItemsControl.ItemsPanel>
@@ -6173,7 +6218,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
 }
 # header logo: the app icon as a small 3D model with two lights circling it (follows the theme colour by itself)
 try { if ($imgLogo -and ('MeshalHeaderLogo' -as [type])) { [MeshalHeaderLogo]::Attach($imgLogo) } } catch { }
-foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtWgAll', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtWgAll', 'wgLens', 'lensFrostCv', 'lensClear', 'lensClearCv', 'lensRing', 'lensTitle', 'lensSub', 'lensBtn', 'lensBtnTx', 'lensBtnCh', 'lensEdge', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -8383,16 +8428,98 @@ function Reset-WgAll {
     if ($script:WgAllTimer) { $script:WgAllTimer.Stop() }
 }
 function Set-WgAllRow {
-    # the same button as in a search: "More from WinGet" opens the WinGet apps under the catalog, "Hide" closes them
-    Set-WgMoreButton ([bool]$script:WgAllOpen) ([int]$script:WgIds.Count)
+    # closed: the lens card ("17,384 apps on WinGet"); open: the usual "Hide" button right above the WinGet apps
+    if ($script:WgAllOpen) {
+        Set-WgMoreButton $true ([int]$script:WgIds.Count); $script:moreWgRow.Visibility = 'Visible'; $script:wgLens.Visibility = 'Collapsed'
+    } else {
+        $script:moreWgRow.Visibility = 'Collapsed'
+        $script:lensTitle.Inlines.Clear()
+        $r1 = New-Object System.Windows.Documents.Run(('{0:N0}' -f $script:WgIds.Count)); $r1.SetResourceReference([System.Windows.Documents.TextElement]::ForegroundProperty, 'Accent')
+        $script:lensTitle.Inlines.Add($r1); $script:lensTitle.Inlines.Add((New-Object System.Windows.Documents.Run([string]$script:T.lensTitle)))
+        $script:lensSub.Text = [string]$script:T.lensSub; $script:lensBtnTx.Text = [string]$script:T.lensBtn
+        $script:wgLens.Visibility = 'Visible'
+        try { Build-LensTiles } catch { Write-DebugLog (Lens tiles:  + $_.Exception.Message) }
+    }
 }
+
+# ---- the lens card: two copies of a few catalog logos (blurred + dim / sharp + a little larger), the sharp one only inside a
+#      round lens that wanders slowly by itself and follows the mouse; drawn only while the card is on screen ----
+$script:LensBuiltW = -1
+$script:LensX = -1.0; $script:LensY = -1.0; $script:LensHov = $false; $script:LensMx = 0.0; $script:LensMy = 0.0
+$script:LensSw = [System.Diagnostics.Stopwatch]::StartNew()
+$script:LensClip = $null; $script:LensScale = $null
+function Build-LensTiles {
+    $w = [double]$script:wgLens.ActualWidth
+    if ($w -lt 50) { $w = 760 }
+    if ([Math]::Abs($w - $script:LensBuiltW) -lt 1) { return }
+    $script:LensBuiltW = $w
+    $pool = New-Object System.Collections.Generic.List[object]
+    foreach ($a in $script:Apps) { if ($a.HasIcon -and (-not $a.IsWinget) -and (-not $a.IsDevice) -and (-not $a.IconMono)) { $pool.Add($a) } }
+    if ($pool.Count -eq 0) { return }
+    $rnd = New-Object System.Random
+    $s = 34.0; $g = 10.0; $cols = [int][Math]::Ceiling($w / ($s + $g)) + 1; $rows = 4
+    foreach ($cv in @($script:lensFrostCv, $script:lensClearCv)) { $cv.Children.Clear() }
+    for ($r = 0; $r -lt $rows; $r++) {
+        for ($c = 0; $c -lt $cols; $c++) {
+            $a = $pool[$rnd.Next($pool.Count)]
+            $x = $c * ($s + $g) - 10; if ($r % 2) { $x += ($s + $g) / 2 }
+            $y = $r * ($s + $g) - 6
+            foreach ($cv in @($script:lensFrostCv, $script:lensClearCv)) {
+                $bd = New-Object System.Windows.Controls.Border
+                $bd.Width = $s; $bd.Height = $s; $bd.CornerRadius = New-Object System.Windows.CornerRadius(10)
+                $bd.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'LogoBg')
+                $im = New-Object System.Windows.Controls.Image; $im.Source = $a.Icon; $im.Margin = New-Object System.Windows.Thickness(5)
+                [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($im, [System.Windows.Media.BitmapScalingMode]::HighQuality)
+                $bd.Child = $im
+                [System.Windows.Controls.Canvas]::SetLeft($bd, $x); [System.Windows.Controls.Canvas]::SetTop($bd, $y)
+                [void]$cv.Children.Add($bd)
+            }
+        }
+    }
+    if (-not $script:LensClip) {
+        $script:LensClip = New-Object System.Windows.Media.EllipseGeometry((New-Object System.Windows.Point(0, 0)), 62, 62)
+        $script:lensClear.Clip = $script:LensClip
+        $script:LensScale = New-Object System.Windows.Media.ScaleTransform(1.18, 1.18)
+        $script:lensClearCv.RenderTransform = $script:LensScale
+    }
+}
+function Update-Lens {
+    $L = $script:wgLens
+    if ((-not $L) -or ($L.Visibility -ne 'Visible') -or (-not $script:LensClip)) { return }
+    $w = [double]$L.ActualWidth; $h = [double]$L.ActualHeight
+    if (($w -lt 10) -or ($h -lt 10)) { return }
+    # only while it is on screen
+    try { $pt = $L.TranslatePoint((New-Object System.Windows.Point(0, 0)), $script:svApps); if (($pt.Y -gt $script:svApps.ViewportHeight) -or (($pt.Y + $h) -lt 0)) { return } } catch { return }
+    if ($script:LensHov) { $tx = $script:LensMx; $ty = $script:LensMy; $k = 0.22; $R = 62.0 }
+    else {
+        $t = $script:LensSw.Elapsed.TotalSeconds
+        $tx = $w * (0.62 + 0.28 * [Math]::Sin($t * 0.31)) + $w * 0.06 * [Math]::Sin($t * 0.9)
+        $ty = $h * (0.5 + 0.3 * [Math]::Sin($t * 0.47 + 1))
+        $k = 0.05; $R = 54.0
+    }
+    if ($script:LensX -lt 0) { $script:LensX = $tx; $script:LensY = $ty }
+    $script:LensX += ($tx - $script:LensX) * $k; $script:LensY += ($ty - $script:LensY) * $k
+    $c = New-Object System.Windows.Point($script:LensX, $script:LensY)
+    $script:LensClip.Center = $c; $script:LensClip.RadiusX = $R; $script:LensClip.RadiusY = $R
+    $script:LensScale.CenterX = $script:LensX; $script:LensScale.CenterY = $script:LensY
+    $script:lensRing.Width = 2 * $R; $script:lensRing.Height = 2 * $R
+    [System.Windows.Controls.Canvas]::SetLeft($script:lensRing, $script:LensX - $R); [System.Windows.Controls.Canvas]::SetTop($script:lensRing, $script:LensY - $R)
+}
+function Switch-WgAll {
+    # the button above the WinGet apps and the lens card do the same: open / close the WinGet apps of All apps
+    $script:WgAllOpen = -not $script:WgAllOpen
+    if (-not $script:WgAllOpen) { $script:WgItems.Clear(); Reset-WgAll }
+    Set-WgAllRow
+    if ($script:WgAllOpen) { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { Test-WgAllNeed } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background) }
+}
+
 function Enable-WgAll {
     # All apps is on screen without a search, but its WinGet part is not on yet (the index was not loaded when it was listed)
     if ($script:WgAllActive -or (-not $script:WgIds) -or ($script:WgIds.Count -eq 0)) { return }
     if (($script:Cat -ne 'All') -or (-not [string]::IsNullOrWhiteSpace($script:txtSearch.Text))) { return }
     $script:WgItems.Clear(); Reset-WgAll; $script:WgAllOpen = $false
     $script:WgAllActive = $true
-    Set-WgAllRow; $script:moreWgRow.Visibility = 'Visible'
+    Set-WgAllRow
     Write-DebugLog ('All apps: WinGet part on ({0:N0} packages)' -f $script:WgIds.Count)
     Test-WgAllNeed
 }
@@ -8825,8 +8952,9 @@ function Refresh-Grid {
     Update-DevScanUi
     Set-WgMoreButton $wgOpen $wgN
     if ($offerMore -or $wgOpen) { $script:moreWgRow.Visibility = 'Visible' } else { $script:moreWgRow.Visibility = 'Collapsed' }
+    $script:wgLens.Visibility = 'Collapsed'
     if ($allWg) {
-        Set-WgAllRow; $script:moreWgRow.Visibility = 'Visible'
+        Set-WgAllRow
         [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { Test-WgAllNeed } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background)
     }
     if ($script:DiscReady) { Update-DiscPanel $q $list.Count }
@@ -16553,7 +16681,7 @@ function Set-RepairMode([bool]$On) {
         $tools = $window.FindName('toolsStrip'); if (-not $tools) { $tools = $script:btnSelectVisible.Parent }
         if ($On) {
             $rp.Visibility = 'Visible'; $script:svApps.Visibility = 'Collapsed'; $script:emptyPanel.Visibility = 'Collapsed'
-            $script:moreWgRow.Visibility = 'Collapsed'; $script:bdCatCount.Visibility = 'Collapsed'
+            $script:moreWgRow.Visibility = 'Collapsed'; $script:wgLens.Visibility = 'Collapsed'; $script:bdCatCount.Visibility = 'Collapsed'
             if ($tools) { $tools.Visibility = 'Collapsed' }
             Set-RepairTexts
             Set-RepairLoop $true
@@ -20964,6 +21092,32 @@ $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
         }
         Update-Selection
     })
+# the lens card (All apps): click opens the WinGet apps; the lens follows the mouse; drawn each frame only while on screen
+$wgLens.Add_MouseLeftButtonUp({ if ($script:WgAllActive) { Switch-WgAll } })
+$wgLens.Add_MouseEnter({
+        $script:LensHov = $true
+        $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'Accent'); $lensBtn.BorderBrush = [System.Windows.Media.Brushes]::Transparent
+        $lensBtnTx.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'OnAccent'); $lensBtnCh.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'OnAccent')
+        $lensEdge.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'HoverBorder')
+    })
+$wgLens.Add_MouseLeave({
+        $script:LensHov = $false
+        $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BtnBg'); $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge')
+        $lensBtnTx.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary'); $lensBtnCh.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'TextPrimary')
+        $lensEdge.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge')
+    })
+$wgLens.Add_MouseMove({ param($s0, $e0) $p0 = $e0.GetPosition($script:wgLens); $script:LensMx = $p0.X; $script:LensMy = $p0.Y })
+$wgLens.Add_SizeChanged({
+        try {
+            $script:wgLens.Clip = New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, $script:wgLens.ActualWidth, $script:wgLens.ActualHeight)), 22, 22)
+            if ($script:wgLens.Visibility -eq 'Visible') { Build-LensTiles }
+        } catch { }
+    })
+# a timer (not CompositionTarget.Rendering, which keeps WPF drawing every frame for the whole window) - runs only while the card is shown
+$script:LensTimer = New-Object System.Windows.Threading.DispatcherTimer([System.Windows.Threading.DispatcherPriority]::Render)
+$script:LensTimer.Interval = [TimeSpan]::FromMilliseconds(16)
+$script:LensTimer.Add_Tick({ if ($script:wgLens.Visibility -ne 'Visible') { $script:LensTimer.Stop(); return }; try { Update-Lens } catch { } })
+$wgLens.Add_IsVisibleChanged({ if ($script:wgLens.IsVisible) { $script:LensTimer.Start() } else { $script:LensTimer.Stop() } })
 $icWg.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{
         param($s, $e)
         # the Details button of a card: its details window (the card is not selected)
@@ -21413,13 +21567,7 @@ $chkDesk.Add_Click({
 Update-DeskTip
 $btnMoreWg.Add_Click({
         $q = $script:txtSearch.Text.Trim()
-        if ((-not $q) -and $script:WgAllActive) {
-            $script:WgAllOpen = -not $script:WgAllOpen
-            if (-not $script:WgAllOpen) { $script:WgItems.Clear(); Reset-WgAll }
-            Set-WgAllRow
-            if ($script:WgAllOpen) { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { Test-WgAllNeed } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background) }
-            return
-        }
+        if ((-not $q) -and $script:WgAllActive) { Switch-WgAll; return }
         if (-not $q) { return }
         if ($script:WgExpandedQ -eq $q) { $script:WgExpandedQ = $null } else { $script:WgExpandedQ = $q }   # the same button opens and closes them
         $off = $script:svApps.VerticalOffset
