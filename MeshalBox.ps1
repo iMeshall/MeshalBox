@@ -5872,7 +5872,7 @@ Add-BootMark 'settings + paths'
               <!-- the banner of the second list: glass, a scan light passing slowly, the found programs' logos stacked -->
               <Grid x:Name="discBanner" Margin="0,0,0,14" Height="86" ClipToBounds="True">
                 <Border x:Name="discBannerBg" CornerRadius="18" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
-                <Border x:Name="discSweep" Width="190" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Opacity="0.09" IsHitTestVisible="False">
+                <Border x:Name="discSweep" Width="240" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Opacity="0.16" IsHitTestVisible="False">
                   <Border.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.5"/><GradientStop Color="#00000000" Offset="1"/></LinearGradientBrush></Border.OpacityMask>
                   <Border.RenderTransform><TranslateTransform x:Name="discSweepT" X="-200"/></Border.RenderTransform>
                 </Border>
@@ -8608,10 +8608,41 @@ function Start-WgScrollToLens {
             } catch { }
         }, [System.Windows.Threading.DispatcherPriority]::Loaded)
 }
+# closing is the reverse of opening: the WinGet apps fade and sink while the page glides back to the lens card;
+# only then are they removed, so nothing jumps
+function Start-WgHide([scriptblock]$Done) {
+    if ($script:WgHiding) { return }
+    $script:WgHiding = $true; $script:WgHideDone = $Done
+    try { $script:WgFeedTimer.Stop() } catch { }
+    try {
+        $sv = $script:svApps; $el = $script:wgLens; if ($el.Visibility -ne 'Visible') { $el = $script:moreWgRow }
+        $y = $el.TranslatePoint((New-Object System.Windows.Point(0, 0)), $sv).Y
+        # the lens card ends near the bottom of the view: after the apps are gone the page cannot scroll past it, so it does not jump
+        $to = [Math]::Max(0, $sv.VerticalOffset + $y + $el.ActualHeight + 40 - $sv.ViewportHeight)
+        $to = [Math]::Min($to, $sv.VerticalOffset)
+        if ([Math]::Abs($to - $sv.VerticalOffset) -ge 4) { $script:WgScrollFrom = $sv.VerticalOffset; $script:WgScrollTo = $to; $script:WgScrollSw = [System.Diagnostics.Stopwatch]::StartNew(); $script:WgScrollTimer.Start() }
+    } catch { }
+    $d = [System.Windows.Duration][TimeSpan]::FromMilliseconds(420)
+    $ez = New-Object System.Windows.Media.Animation.CubicEase; $ez.EasingMode = 'EaseInOut'
+    $tt = New-Object System.Windows.Media.TranslateTransform; $script:icWg.RenderTransform = $tt
+    $mv = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 22, $d); $mv.EasingFunction = $ez
+    $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(1, 0, $d); $fa.EasingFunction = $ez
+    $fa.Add_Completed({
+            try {
+                & $script:WgHideDone
+            } catch { Write-DebugLog ('WinGet hide: ' + $_.Exception.Message) }
+            $script:icWg.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null); $script:icWg.Opacity = 1
+            $script:icWg.RenderTransform = $null
+            $script:WgHiding = $false
+        })
+    $tt.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $mv)
+    $script:icWg.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
+}
 function Switch-WgAll {
     # the button above the WinGet apps and the lens card do the same: open / close the WinGet apps of All apps
-    $script:WgAllOpen = -not $script:WgAllOpen
-    if (-not $script:WgAllOpen) { $script:WgItems.Clear(); Reset-WgAll }
+    if ($script:WgHiding) { return }
+    if ($script:WgAllOpen) { Start-WgHide { $script:WgAllOpen = $false; $script:WgItems.Clear(); Reset-WgAll; Set-WgAllRow }; return }
+    $script:WgAllOpen = $true
     Set-WgAllRow
     if ($script:WgAllOpen) { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { Test-WgAllNeed } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background); Start-WgScrollToLens }
 }
@@ -8619,6 +8650,8 @@ function Switch-WgAll {
 function Enable-WgAll {
     # the side list's All apps number counts the WinGet apps too
     try { if ($script:WgIds -and ($script:WgIds.Count -gt 0) -and $script:CatMap.ContainsKey('All')) { $c0 = $script:CatMap['All']; $c0.CountLabel = ('+{0:N0}' -f ([Math]::Floor(($c0.Count + $script:WgIds.Count) / 1000) * 1000)) } } catch { }
+    # the title's number too, when All apps is already on screen (it was written before WinGet was known)
+    try { if (($script:Cat -eq 'All') -and [string]::IsNullOrWhiteSpace($script:txtSearch.Text) -and $script:WgIds -and ($script:WgIds.Count -gt 0)) { Set-CatCount ([string]$script:T.allPlus -f ([Math]::Floor(($script:CurrentList.Count + $script:WgIds.Count) / 1000) * 1000)); Update-CatCountBadge } } catch { }
     # All apps is on screen without a search, but its WinGet part is not on yet (the index was not loaded when it was listed)
     if ($script:WgAllActive -or (-not $script:WgIds) -or ($script:WgIds.Count -eq 0)) { return }
     if (($script:Cat -ne 'All') -or (-not [string]::IsNullOrWhiteSpace($script:txtSearch.Text))) { return }
@@ -14715,16 +14748,19 @@ function Set-DiscStack {
 }
 # the scan light crosses the banner every few seconds, only while the banner is on screen
 function Start-DiscSweep {
-    $w = $script:discBanner.ActualWidth; if ($w -lt 50) { $w = 900 }
+    $w = $script:discBanner.ActualWidth; if ($w -lt 50) { return }
+    if ($script:DiscSweepW -eq [int]$w) { return }   # already running across this width
+    $script:DiscSweepW = [int]$w
     $an = New-Object System.Windows.Media.Animation.DoubleAnimation(-200, $w + 10, [System.Windows.Duration][TimeSpan]::FromSeconds(3.2))
     $an.BeginTime = [TimeSpan]::Zero
     $sb = New-Object System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames
     $sb.Duration = [System.Windows.Duration][TimeSpan]::FromSeconds(5.5); $sb.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
-    $k0 = New-Object System.Windows.Media.Animation.DiscreteDoubleKeyFrame(-200, [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::Zero))
+    $k0 = New-Object System.Windows.Media.Animation.DiscreteDoubleKeyFrame(-260, [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::Zero))
     $k1 = New-Object System.Windows.Media.Animation.EasingDoubleKeyFrame(($w + 10), [System.Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromSeconds(3.2)))
     $e = New-Object System.Windows.Media.Animation.SineEase; $e.EasingMode = 'EaseInOut'; $k1.EasingFunction = $e
     [void]$sb.KeyFrames.Add($k0); [void]$sb.KeyFrames.Add($k1)
     $script:discSweepT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $sb)
+    Write-DebugLog ('Disc banner: scan light on ({0} px)' -f [int]$w)
 }
 function Update-DiscPanel {
     param([string]$Q, [int]$MainCount)
@@ -14742,6 +14778,7 @@ function Update-DiscPanel {
         $script:txtDiscSub.Text = [string]$t.discSub
         $script:txtDiscLocal.Text = [string]$t.discLocal; $script:discLocal.ToolTip = [string]$t.discLocalTip
         try { Set-DiscStack } catch { }
+        try { [void]$script:discBanner.Dispatcher.BeginInvoke([Action]{ try { Start-DiscSweep } catch { Write-DebugLog ('Disc sweep: ' + $_.Exception.Message) } }, [System.Windows.Threading.DispatcherPriority]::Loaded) } catch { }
         $script:txtDiscHeadCat.Text = [string]$t.discHeadCat
         $script:txtDiscHeadCatN.Text = [string]$MainCount
         if ($script:DiscItems.Count -gt 0) {
@@ -21305,8 +21342,8 @@ $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
         Update-Selection
     })
 # the lens card (All apps): click opens the WinGet apps; the lens follows the mouse; drawn each frame only while on screen
-$discBanner.Add_IsVisibleChanged({ try { if ($script:discBanner.IsVisible) { Start-DiscSweep } else { $script:discSweepT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $null) } } catch { } })
-$discBanner.Add_SizeChanged({ try { $script:discBanner.Clip = New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, $script:discBanner.ActualWidth, $script:discBanner.ActualHeight)), 18, 18); if ($script:discBanner.IsVisible) { Start-DiscSweep } } catch { } })
+$discBanner.Add_IsVisibleChanged({ try { if ($script:discBanner.IsVisible) { [void]$script:discBanner.Dispatcher.BeginInvoke([Action]{ try { Start-DiscSweep } catch { Write-DebugLog ('Disc sweep: ' + $_.Exception.Message) } }, [System.Windows.Threading.DispatcherPriority]::Loaded) } else { $script:discSweepT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $null); $script:DiscSweepW = 0 } } catch { } })
+$discBanner.Add_SizeChanged({ try { $script:discBanner.Clip = New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, $script:discBanner.ActualWidth, $script:discBanner.ActualHeight)), 18, 18); if ($script:discBanner.IsVisible) { Start-DiscSweep } } catch { Write-DebugLog ('Disc sweep: ' + $_.Exception.Message) } })
 $wgLens.Add_MouseLeftButtonUp({ Invoke-WgMore })
 $wgLens.Add_MouseEnter({ $script:LensHov = $true; $lensEdge.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'HoverBorder'); $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'HoverBorder') })
 $wgLens.Add_MouseLeave({ $script:LensHov = $false; $lensEdge.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge'); $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge') })
@@ -21800,7 +21837,13 @@ function Invoke-WgMore {
         $q = $script:txtSearch.Text.Trim()
         if ((-not $q) -and $script:WgAllActive) { Switch-WgAll; return }
         if (-not $q) { return }
-        if ($script:WgExpandedQ -eq $q) { $script:WgExpandedQ = $null } else { $script:WgExpandedQ = $q }   # the same button opens and closes them
+        if ($script:WgHiding) { return }
+        if ($script:WgExpandedQ -eq $q) {
+            # closing: fade them out first, then list without them
+            Start-WgHide { $script:WgExpandedQ = $null; $o0 = $script:svApps.VerticalOffset; Refresh-Grid; try { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { $script:svApps.ScrollToVerticalOffset($o0) } catch { } }, [System.Windows.Threading.DispatcherPriority]::Loaded) } catch { } }
+            return
+        }
+        $script:WgExpandedQ = $q   # the same button opens and closes them
         $off = $script:svApps.VerticalOffset
         Refresh-Grid
         # stay where the user was: the new cards appear below the catalog results
