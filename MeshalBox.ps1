@@ -2990,6 +2990,11 @@ $Strings = @{
         lensTitle     = ' apps on WinGet'
         lensSub       = 'Every WinGet app, A to Z'
         lensBtn       = 'Show'
+        lensHide      = 'Hide'
+        lensSubOpen   = 'Every WinGet app, A to Z  ·  listed below'
+        lensSearch    = ' more on WinGet'
+        lensSearchSub = 'for "{0}", beyond the catalog'
+        allPlus       = '+{0:N0} apps'
         wgHide        = 'Hide WinGet results'
         vdDescDl      = 'Official driver for {0} ({1} file, direct from the maker). Downloaded, installed automatically and placed on your desktop ready to use.'
         vdDescWeb     = 'Official web tool ({1}) for {0}: Install puts a shortcut on your desktop that opens it in your browser.'
@@ -3474,6 +3479,11 @@ $Strings = @{
         lensTitle     = ' برنامج من WinGet'
         lensSub       = 'كل برامج WinGet من A إلى Z'
         lensBtn       = 'عرضها'
+        lensHide      = 'إخفاء'
+        lensSubOpen   = 'كل برامج WinGet من A إلى Z  ·  معروضة بالأسفل'
+        lensSearch    = ' نتيجة إضافية في WinGet'
+        lensSearchSub = 'لـ "{0}"، من خارج الكتالوج'
+        allPlus       = '+{0:N0} برنامج'
         wgHide        = 'إخفاء نتائج WinGet'
         vdDescDl      = 'التعريف الرسمي لـ {0} (ملف {1}، مباشرة من الشركة). يُنزَّل ويُثبَّت تلقائيًا ويوضع على سطح المكتب جاهزًا للاستخدام.'
         vdDescWeb     = 'الأداة الرسمية على الويب ({1}) لـ {0}: التثبيت يضع اختصارًا على سطح المكتب يفتحها في المتصفح.'
@@ -5815,16 +5825,36 @@ Add-BootMark 'settings + paths'
                   <TextBlock x:Name="lensSub" FontSize="12" Margin="0,3,0,0" Foreground="{DynamicResource TextSec2}"/>
                 </StackPanel>
               </StackPanel>
-              <Border x:Name="lensBtn" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,14" CornerRadius="11" Padding="13,7" Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" IsHitTestVisible="False">
+              <Border x:Name="lensBtn" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,14" CornerRadius="11" Padding="13,7" Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Cursor="Hand" RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform><ScaleTransform x:Name="lensBtnS" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
+                <Border.Effect><DropShadowEffect x:Name="lensBtnGlow" ShadowDepth="0" BlurRadius="18" Opacity="0" Color="#FFFFFFFF"/></Border.Effect>
                 <StackPanel Orientation="Horizontal">
                   <TextBlock x:Name="lensBtnTx" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}"/>
-                  <Path x:Name="lensBtnCh" Data="M0,0 L4,4 L8,0" Width="8" Height="5" Margin="8,1,0,0" Stretch="Fill" VerticalAlignment="Center" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Stroke="{DynamicResource TextPrimary}"/>
+                  <Path x:Name="lensBtnCh" Data="M0,0 L4,4 L8,0" Width="8" Height="5" Margin="8,1,0,0" Stretch="Fill" VerticalAlignment="Center" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Stroke="{DynamicResource TextPrimary}">
+                    <Path.RenderTransform><TranslateTransform x:Name="lensBtnChT"/></Path.RenderTransform>
+                  </Path>
                 </StackPanel>
               </Border>
               <Border x:Name="lensEdge" CornerRadius="22" BorderThickness="1" BorderBrush="{DynamicResource Edge}" IsHitTestVisible="False"/>
             </Grid>
             <!-- WinGet results opened with the button: listed under it, so the button (now "Hide") stays right above them -->
             <ItemsControl x:Name="icWg" Margin="0,0,0,26" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
+              <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ContentPresenter">
+                  <Setter Property="Opacity" Value="0"/>
+                  <Setter Property="RenderTransform"><Setter.Value><TranslateTransform Y="18"/></Setter.Value></Setter>
+                  <Style.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                      <BeginStoryboard>
+                        <Storyboard>
+                          <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.38"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                          <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="18" To="0" Duration="0:0:0.45"><DoubleAnimation.EasingFunction><QuinticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                        </Storyboard>
+                      </BeginStoryboard>
+                    </EventTrigger>
+                  </Style.Triggers>
+                </Style>
+              </ItemsControl.ItemContainerStyle>
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
@@ -6218,7 +6248,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
 }
 # header logo: the app icon as a small 3D model with two lights circling it (follows the theme colour by itself)
 try { if ($imgLogo -and ('MeshalHeaderLogo' -as [type])) { [MeshalHeaderLogo]::Attach($imgLogo) } } catch { }
-foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtWgAll', 'wgLens', 'lensFrostCv', 'lensClear', 'lensClearCv', 'lensRing', 'lensTitle', 'lensSub', 'lensBtn', 'lensBtnTx', 'lensBtnCh', 'lensEdge', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtWgAll', 'wgLens', 'lensFrostCv', 'lensClear', 'lensClearCv', 'lensRing', 'lensTitle', 'lensSub', 'lensBtn', 'lensBtnTx', 'lensBtnCh', 'lensBtnS', 'lensBtnGlow', 'lensBtnChT', 'lensEdge', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -8427,19 +8457,36 @@ function Reset-WgAll {
     $script:WgAllPos = 0; $script:WgAllWant = 0; $script:WgAllSeen = @{}; $script:WgAllMeta.Clear()
     if ($script:WgAllTimer) { $script:WgAllTimer.Stop() }
 }
+function Show-LensCard([string]$Count, [string]$Rest, [string]$Sub, [bool]$Open = $false) {
+    $script:moreWgRow.Visibility = 'Collapsed'
+    $script:lensTitle.Inlines.Clear()
+    $r1 = New-Object System.Windows.Documents.Run($Count); $r1.SetResourceReference([System.Windows.Documents.TextElement]::ForegroundProperty, 'Accent')
+    $script:lensTitle.Inlines.Add($r1); $script:lensTitle.Inlines.Add((New-Object System.Windows.Documents.Run($Rest)))
+    $script:lensSub.Text = $Sub
+    if ($Open) { $script:lensBtnTx.Text = [string]$script:T.lensHide; $script:lensBtnCh.Data = [System.Windows.Media.Geometry]::Parse('M0,4 L4,0 L8,4') }
+    else { $script:lensBtnTx.Text = [string]$script:T.lensBtn; $script:lensBtnCh.Data = [System.Windows.Media.Geometry]::Parse('M0,0 L4,4 L8,0') }
+    [System.Windows.Automation.AutomationProperties]::SetName($script:wgLens, ($Count + $Rest + ' - ' + $script:lensBtnTx.Text))
+    $script:wgLens.Visibility = 'Visible'
+    try { Build-LensTiles } catch { Write-DebugLog ('Lens tiles: ' + $_.Exception.Message) }
+}
+$script:WgFeedQ = New-Object System.Collections.Queue
+$script:WgFeedTimer = New-Object System.Windows.Threading.DispatcherTimer([System.Windows.Threading.DispatcherPriority]::Background)
+$script:WgFeedTimer.Interval = [TimeSpan]::FromMilliseconds(28)
+$script:WgFeedTimer.Add_Tick({
+        $i = 0
+        while (($i -lt 3) -and ($script:WgFeedQ.Count -gt 0)) { [void]$script:WgItems.Add($script:WgFeedQ.Dequeue()); $i++ }
+        if ($script:WgFeedQ.Count -eq 0) { $script:WgFeedTimer.Stop() }
+    })
+function Start-WgFeed($Cards) {
+    $script:WgFeedQ.Clear()
+    foreach ($c in $Cards) { $script:WgFeedQ.Enqueue($c) }
+    if ($script:WgFeedQ.Count -gt 0) { $script:WgFeedTimer.Start() }
+}
 function Set-WgAllRow {
     # closed: the lens card ("17,384 apps on WinGet"); open: the usual "Hide" button right above the WinGet apps
     if ($script:WgAllOpen) {
-        Set-WgMoreButton $true ([int]$script:WgIds.Count); $script:moreWgRow.Visibility = 'Visible'; $script:wgLens.Visibility = 'Collapsed'
-    } else {
-        $script:moreWgRow.Visibility = 'Collapsed'
-        $script:lensTitle.Inlines.Clear()
-        $r1 = New-Object System.Windows.Documents.Run(('{0:N0}' -f $script:WgIds.Count)); $r1.SetResourceReference([System.Windows.Documents.TextElement]::ForegroundProperty, 'Accent')
-        $script:lensTitle.Inlines.Add($r1); $script:lensTitle.Inlines.Add((New-Object System.Windows.Documents.Run([string]$script:T.lensTitle)))
-        $script:lensSub.Text = [string]$script:T.lensSub; $script:lensBtnTx.Text = [string]$script:T.lensBtn
-        $script:wgLens.Visibility = 'Visible'
-        try { Build-LensTiles } catch { Write-DebugLog (Lens tiles:  + $_.Exception.Message) }
-    }
+        Show-LensCard ('{0:N0}' -f $script:WgIds.Count) ([string]$script:T.lensTitle) ([string]$script:T.lensSubOpen) $true
+    } else { Show-LensCard ('{0:N0}' -f $script:WgIds.Count) ([string]$script:T.lensTitle) ([string]$script:T.lensSub) }
 }
 
 # ---- the lens card: two copies of a few catalog logos (blurred + dim / sharp + a little larger), the sharp one only inside a
@@ -8490,8 +8537,8 @@ function Update-Lens {
     if (($w -lt 10) -or ($h -lt 10)) { return }
     # only while it is on screen
     try { $pt = $L.TranslatePoint((New-Object System.Windows.Point(0, 0)), $script:svApps); if (($pt.Y -gt $script:svApps.ViewportHeight) -or (($pt.Y + $h) -lt 0)) { return } } catch { return }
-    if ($script:LensHov) { $tx = $script:LensMx; $ty = $script:LensMy; $k = 0.22; $R = 62.0 }
-    else {
+    # the lens always wanders on its own (it does not follow the mouse)
+    if ($true) {
         $t = $script:LensSw.Elapsed.TotalSeconds
         $tx = $w * (0.62 + 0.28 * [Math]::Sin($t * 0.31)) + $w * 0.06 * [Math]::Sin($t * 0.9)
         $ty = $h * (0.5 + 0.3 * [Math]::Sin($t * 0.47 + 1))
@@ -8922,7 +8969,7 @@ function Refresh-Grid {
     if ($wantWg -and (-not $offerMore)) {
         try {
             $wgRes = Get-WgResults $q; $wgN = $wgRes.Count
-            if ($wgOpen) { foreach ($c in $wgRes) { $script:WgItems.Add($c) } } else { foreach ($c in $wgRes) { $list.Add($c) } }
+            if ($wgOpen) { Start-WgFeed $wgRes } else { foreach ($c in $wgRes) { $list.Add($c) } }
         }
         catch { Write-DebugLog ('Get-WgResults: ' + $_.Exception.Message) }
     }
@@ -8943,6 +8990,8 @@ function Refresh-Grid {
         else { Set-CatCount ('{0} of {1} apps' -f $shownN, $catTotal) }
     }
     elseif ($cat -eq 'MyPeripherals') { $nPk = 0; foreach ($x0 in $list) { if ($x0.Source -ne 'findany') { $nPk++ } }; Set-CatCount ($script:T.devSummary -f $script:DevFound, $nPk) }
+    elseif (($cat -eq 'All') -and $script:WgIds -and ($script:WgIds.Count -gt 0)) { Set-CatCount ([string]$script:T.allPlus -f ([Math]::Floor(($list.Count + $script:WgIds.Count) / 1000) * 1000)) }
+    elseif ($cat -eq 'Installed') { Set-CatCount (Format-Apps ($list.Count + @($script:DiscCards).Count)) }
     else { Set-CatCount (Format-Apps $list.Count) }
     Update-SearchCount ([bool]$hasQ) ([int]$shownN)
     Update-CatCountBadge
@@ -8953,6 +9002,11 @@ function Refresh-Grid {
     Set-WgMoreButton $wgOpen $wgN
     if ($offerMore -or $wgOpen) { $script:moreWgRow.Visibility = 'Visible' } else { $script:moreWgRow.Visibility = 'Collapsed' }
     $script:wgLens.Visibility = 'Collapsed'
+    if ($script:WgFeedTimer -and (-not $wgOpen)) { $script:WgFeedTimer.Stop(); $script:WgFeedQ.Clear() }
+    if (($offerMore -or $wgOpen) -and $script:WgIds) {
+        $lensN = 0; try { $lensN = @([MeshalWgSearch]::Find($script:WgNames, $script:WgIds, $q, 80)).Count } catch { }
+        if ($lensN -gt 0) { $lc = [string]$lensN; if ($lensN -ge 80) { $lc = '80+' }; Show-LensCard $lc ([string]$script:T.lensSearch) ([string]$script:T.lensSearchSub -f $q) $wgOpen }
+    }
     if ($allWg) {
         Set-WgAllRow
         [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { Test-WgAllNeed } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background)
@@ -8962,7 +9016,7 @@ function Refresh-Grid {
 }
 
 function Update-InstalledCount {
-    if ($script:CatMap.ContainsKey('Installed')) { $n0 = 0; foreach ($k0 in @($script:InstalledIds.Keys)) { if (-not ($script:DiscIds -and $script:DiscIds.ContainsKey($k0))) { $n0++ } }; $script:CatMap['Installed'].Count = $n0 }
+    if ($script:CatMap.ContainsKey('Installed')) { $n0 = 0; foreach ($k0 in @($script:InstalledIds.Keys)) { if (-not ($script:DiscIds -and $script:DiscIds.ContainsKey($k0))) { $n0++ } }; $script:CatMap['Installed'].Count = $n0 + @($script:DiscCards).Count }
 }
 
 # WinGet packages (not in the catalog) installed through MeshalBox: their ids, one per line
@@ -12952,8 +13006,66 @@ $worker = {
             return 0
         }
 
+        # a Steam game: its uninstaller is "steam.exe steam://uninstall/<id>", which only opens Steam's own dialog.
+        # Removed silently the way Steam itself does it: the game folder, its appmanifest, and its Programs and Features entry.
+        function Remove-SteamGame([string]$id, [string]$appId, [string]$name) {
+            $roots = New-Object System.Collections.Generic.List[string]
+            foreach ($rp in @(@('HKCU:\Software\Valve\Steam', 'SteamPath'), @('HKLM:\SOFTWARE\WOW6432Node\Valve\Steam', 'InstallPath'), @('HKLM:\SOFTWARE\Valve\Steam', 'InstallPath'))) {
+                try { $v = [string](Get-ItemProperty -Path $rp[0] -Name $rp[1] -ErrorAction Stop).($rp[1]); if ($v) { $roots.Add(($v -replace '/', '\').TrimEnd('\')) } } catch { }
+            }
+            $libs = New-Object System.Collections.Generic.List[string]
+            foreach ($r in $roots) {
+                if (-not $libs.Contains($r)) { $libs.Add($r) }
+                $vdf = Join-Path $r 'steamapps\libraryfolders.vdf'
+                if (Test-Path -LiteralPath $vdf) {
+                    foreach ($m in [regex]::Matches([IO.File]::ReadAllText($vdf), '"path"\s+"([^"]+)"')) {
+                        $lp = ($m.Groups[1].Value -replace '\\\\', '\').TrimEnd('\')
+                        if ($lp -and (-not $libs.Contains($lp))) { $libs.Add($lp) }
+                    }
+                }
+            }
+            $acf = $null; $lib = $null
+            foreach ($l in $libs) { $f = Join-Path $l ('steamapps\appmanifest_' + $appId + '.acf'); if (Test-Path -LiteralPath $f) { $acf = $f; $lib = $l; break } }
+            if (-not $acf) { $sync.Queue.Enqueue("log|$id|Steam game $appId : its Steam library entry was not found."); return $null }
+            $dir = $null
+            $mi = [regex]::Match([IO.File]::ReadAllText($acf), '"installdir"\s+"([^"]+)"')
+            if ($mi.Success) { $dir = $mi.Groups[1].Value }
+            $common = [IO.Path]::GetFullPath((Join-Path $lib 'steamapps\common')).TrimEnd('\') + '\'
+            $game = $null
+            if ($dir -and ($dir -notmatch '[\\/:]|^\.+$')) { $game = [IO.Path]::GetFullPath((Join-Path $common $dir)) }
+            if ($game -and (-not $game.StartsWith($common, [StringComparison]::OrdinalIgnoreCase))) { $game = $null }   # only inside steamapps\common
+            if ($game -and (Test-Path -LiteralPath $game)) {
+                $run = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -and $_.Path.StartsWith($game + '\', [StringComparison]::OrdinalIgnoreCase) } catch { $false } })
+                if ($run.Count -gt 0) { $sync.Queue.Enqueue("log|$id|The game is running ($($run[0].ProcessName)) - close it and try again."); return -1 }
+            }
+            $sync.Queue.Enqueue("log|$id|Steam game - removing it silently (without opening Steam): $game")
+            try {
+                if ($game -and (Test-Path -LiteralPath $game)) { Remove-Item -LiteralPath $game -Recurse -Force -ErrorAction Stop }
+            } catch { $sync.Queue.Enqueue("log|$id|Could not delete the game folder: $($_.Exception.Message)"); return -1 }
+            foreach ($x in @($acf, (Join-Path $lib ('steamapps\workshop\appworkshop_' + $appId + '.acf')), (Join-Path $lib ('steamapps\workshop\content\' + $appId)), (Join-Path $lib ('steamapps\shadercache\' + $appId)), (Join-Path $lib ('steamapps\downloading\' + $appId)))) {
+                try { if (Test-Path -LiteralPath $x) { Remove-Item -LiteralPath $x -Recurse -Force -ErrorAction Stop } } catch { $sync.Queue.Enqueue("log|$id|Left behind: $x ($($_.Exception.Message))") }
+            }
+            foreach ($hk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App ', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Steam App ', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App ')) {
+                try { if (Test-Path -LiteralPath ($hk + $appId)) { Remove-Item -LiteralPath ($hk + $appId) -Recurse -Force -ErrorAction Stop } } catch { }
+            }
+            $sync.Queue.Enqueue("log|$id|Removed $name from Steam's library (Steam shows it as not installed).")
+            return 0
+        }
+
         function Remove-ByFallback($app, [bool]$tryName) {
             $id = [string]$app.Id
+
+            # 0) games of a launcher: their "uninstaller" only opens the launcher, so they are handled here first
+            try {
+                foreach ($e0 in @(Get-ArpEntries $app)) {
+                    $u0 = [string]$e0.UninstallString
+                    if ($u0 -match '(?i)steam://uninstall/(\d+)') { return (Remove-SteamGame $id $Matches[1] ([string]$e0.DisplayName)) }
+                    if ($u0 -match '(?i)^\s*"?[^"]*\.exe"?\s+[a-z0-9.+-]+://') {
+                        $sync.Queue.Enqueue("log|$id|$([string]$e0.DisplayName) is removed through its launcher ($(([regex]::Match($u0, '[a-z0-9.+-]+://', 'IgnoreCase')).Value)), which has no silent way - uninstall it from the launcher.")
+                        return -1
+                    }
+                }
+            } catch { $sync.Queue.Enqueue("log|$id|Launcher check: $($_.Exception.Message)") }
 
             # 1) winget, by exact name
             if ($tryName) {
@@ -14503,6 +14615,7 @@ function Remove-DiscCard($a) {
     [void]$script:DiscItems.Remove($a)
     if ($script:DiscIds) { [void]$script:DiscIds.Remove($a.Id) }
     if ($a.Source -eq 'local') { [void]$script:LocalCards.Remove($a.Id); [void]$script:ById.Remove($a.Id) }
+    try { Update-InstalledCount } catch { }
     try { $script:txtDiscN.Text = [string]$script:DiscItems.Count; if ($script:DiscItems.Count -eq 0) { $script:discPanel.Visibility = 'Collapsed'; $script:discHeadCat.Visibility = 'Collapsed' } } catch { }
 }
 function Set-LocalCardText {
@@ -21093,19 +21206,36 @@ $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
         Update-Selection
     })
 # the lens card (All apps): click opens the WinGet apps; the lens follows the mouse; drawn each frame only while on screen
-$wgLens.Add_MouseLeftButtonUp({ if ($script:WgAllActive) { Switch-WgAll } })
-$wgLens.Add_MouseEnter({
-        $script:LensHov = $true
-        $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'Accent'); $lensBtn.BorderBrush = [System.Windows.Media.Brushes]::Transparent
-        $lensBtnTx.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'OnAccent'); $lensBtnCh.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'OnAccent')
-        $lensEdge.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'HoverBorder')
-    })
-$wgLens.Add_MouseLeave({
-        $script:LensHov = $false
-        $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BtnBg'); $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge')
-        $lensBtnTx.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary'); $lensBtnCh.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'TextPrimary')
-        $lensEdge.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge')
-    })
+$wgLens.Add_MouseLeftButtonUp({ Invoke-WgMore })
+$wgLens.Add_MouseEnter({ $script:LensHov = $true; $lensEdge.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'HoverBorder'); $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'HoverBorder') })
+$wgLens.Add_MouseLeave({ $script:LensHov = $false; $lensEdge.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge'); $lensBtn.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge') })
+# the "Show" button: fills with the theme colour, grows a little, glows, and its arrow bobs down
+function Set-LensBtnHover([bool]$On) {
+    $ease = New-Object System.Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseOut'
+    $d = [System.Windows.Duration][TimeSpan]::FromMilliseconds(180)
+    $to = 1.0; $gl = 0.0; if ($On) { $to = 1.07; $gl = 0.75 }
+    foreach ($pp in [System.Windows.Media.ScaleTransform]::ScaleXProperty, [System.Windows.Media.ScaleTransform]::ScaleYProperty) {
+        $a0 = New-Object System.Windows.Media.Animation.DoubleAnimation($to, $d); $a0.EasingFunction = $ease
+        $script:lensBtnS.BeginAnimation($pp, $a0)
+    }
+    $a1 = New-Object System.Windows.Media.Animation.DoubleAnimation($gl, $d); $script:lensBtnGlow.BeginAnimation([System.Windows.Media.Effects.DropShadowEffect]::OpacityProperty, $a1)
+    if ($On) {
+        try { $script:lensBtnGlow.Color = $script:window.FindResource('Accent').Color } catch { }
+        $script:lensBtn.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'Accent'); $script:lensBtn.BorderBrush = [System.Windows.Media.Brushes]::Transparent
+        $script:lensBtnTx.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'OnAccent'); $script:lensBtnCh.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'OnAccent')
+        $b0 = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 3, [System.Windows.Duration][TimeSpan]::FromMilliseconds(420))
+        $b0.AutoReverse = $true; $b0.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+        $e1 = New-Object System.Windows.Media.Animation.SineEase; $e1.EasingMode = 'EaseInOut'; $b0.EasingFunction = $e1
+        $script:lensBtnChT.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $b0)
+    } else {
+        $script:lensBtn.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BtnBg')
+        if ($script:LensHov) { $script:lensBtn.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'HoverBorder') } else { $script:lensBtn.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Edge') }
+        $script:lensBtnTx.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary'); $script:lensBtnCh.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'TextPrimary')
+        $script:lensBtnChT.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, (New-Object System.Windows.Media.Animation.DoubleAnimation(0, $d)))
+    }
+}
+$lensBtn.Add_MouseEnter({ try { Set-LensBtnHover $true } catch { } })
+$lensBtn.Add_MouseLeave({ try { Set-LensBtnHover $false } catch { } })
 $wgLens.Add_MouseMove({ param($s0, $e0) $p0 = $e0.GetPosition($script:wgLens); $script:LensMx = $p0.X; $script:LensMy = $p0.Y })
 $wgLens.Add_SizeChanged({
         try {
@@ -21565,7 +21695,7 @@ $chkDesk.Add_Click({
         Write-DebugLog ('Desktop shortcuts: ' + $script:DeskShortcuts)
     })
 Update-DeskTip
-$btnMoreWg.Add_Click({
+function Invoke-WgMore {
         $q = $script:txtSearch.Text.Trim()
         if ((-not $q) -and $script:WgAllActive) { Switch-WgAll; return }
         if (-not $q) { return }
@@ -21574,7 +21704,8 @@ $btnMoreWg.Add_Click({
         Refresh-Grid
         # stay where the user was: the new cards appear below the catalog results
         try { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { $script:svApps.ScrollToVerticalOffset($off) } catch { } }, [System.Windows.Threading.DispatcherPriority]::Loaded) } catch { }
-    })
+}
+$btnMoreWg.Add_Click({ Invoke-WgMore })
 $btnEmpty.Add_Click({
         switch ([string]$script:btnEmpty.Tag) {
             'clearsearch' { $script:txtSearch.Clear(); [void]$script:txtSearch.Focus() }
