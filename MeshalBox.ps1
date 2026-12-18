@@ -3748,7 +3748,7 @@ try {
     if ((Test-Path $oldLocal) -and -not (Test-Path $newLocal)) { Move-Item $oldLocal $newLocal -Force }
     if ((Test-Path $oldRoam)  -and -not (Test-Path $newRoam))  { Move-Item $oldRoam  $newRoam  -Force }
 } catch { }
-try { Remove-Item (Join-Path $env:LOCALAPPDATA 'MeshalBox\icons') -Recurse -Force -ErrorAction SilentlyContinue } catch { }
+try { $oldIcons = Join-Path $env:LOCALAPPDATA 'MeshalBox\icons'; if (Test-Path -LiteralPath $oldIcons) { Remove-Item -LiteralPath $oldIcons -Recurse -Force -ErrorAction SilentlyContinue } } catch { }
 foreach ($d in @($SettingsDir, $IconCache)) {
     if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
 }
@@ -9182,6 +9182,23 @@ function Import-LogoPack {
     $script:LogoBytes = $map
 }
 
+# Colourfulness of a picture WPF already opened (for the few logos GDI+ cannot read - same rule as [MeshalImg]::Colorfulness).
+function Get-ColorfulnessWpf($Bi) {
+    $sx = 64.0 / [double]$Bi.PixelWidth; $sy = 64.0 / [double]$Bi.PixelHeight
+    $tb = New-Object System.Windows.Media.Imaging.TransformedBitmap($Bi, (New-Object System.Windows.Media.ScaleTransform($sx, $sy)))
+    $fc = New-Object System.Windows.Media.Imaging.FormatConvertedBitmap($tb, [System.Windows.Media.PixelFormats]::Bgra32, $null, 0)
+    $w = $fc.PixelWidth; $h = $fc.PixelHeight; $st = $w * 4
+    $px = New-Object byte[] ($st * $h); $fc.CopyPixels($px, $st, 0)
+    $n = 0; $c = 0
+    for ($i = 0; $i -lt $px.Length; $i += 4) {
+        if ($px[$i + 3] -lt 128) { continue }
+        $col = [System.Drawing.Color]::FromArgb($px[$i + 3], $px[$i + 2], $px[$i + 1], $px[$i])
+        $b = $col.GetBrightness(); if (($b -lt 0.12) -or ($b -gt 0.93)) { continue }
+        $n++; if ($col.GetSaturation() -gt 0.35) { $c++ }
+    }
+    if ($n -lt 20) { return 0.0 } else { return [double]$c / $n }
+}
+
 # "Is this bundled logo black/white?" (Colorfulness) costs a second decode of every logo at start-up. The answer never changes
 # for the same picture, so it is kept in icons_v3\bundled_color.tsv: logo name <TAB> fingerprint of its bytes <TAB> value.
 $script:ColorCacheFile = Join-Path $IconCache 'bundled_color.tsv'
@@ -9248,7 +9265,11 @@ function Apply-BundledLogos {
                     $col = $null
                     $hit = $cache[$ln0]
                     if ($hit -and ($hit[0] -eq $fp)) { $col = [double]::Parse($hit[1], $inv) }
-                    else { $col = [MeshalImg]::Colorfulness($bytes); $cacheNew = $true }
+                    else {
+                        try { $col = [MeshalImg]::Colorfulness($bytes) }
+                        catch { $col = Get-ColorfulnessWpf $bi }      # a format GDI+ cannot open: measured on the picture WPF already opened
+                        $cacheNew = $true
+                    }
                     $keep.Add($ln0 + "`t" + $fp + "`t" + ([double]$col).ToString('R', $inv))
                     if ($col -lt 0.10) { $a.IconMono = $true }
                 } catch { }
