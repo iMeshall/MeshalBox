@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     MeshalBox - a bilingual (English / العربية) bulk software installer built on winget.
 
@@ -6590,7 +6590,7 @@ function Set-ThemeCore {
             $gl.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $gp[1]), 0)))
             $gl.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $gp[2]), 1)))
             $gl.Freeze(); [System.Windows.Media.Brush]$glb = $gl
-            $window.Resources[$gp[0]] = $glb
+            $script:ThemeBatch[$gp[0]] = $glb      # into the new theme dictionary (written straight to the window, each cost ~0.2 s)
         }
         Set-ThemeColor 'CardShine' $sh $anim
         # "Device not listed?" card: tile, corner glow and button hover in the theme colour
