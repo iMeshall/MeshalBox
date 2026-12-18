@@ -5766,6 +5766,7 @@ Add-BootMark 'settings + paths'
                 </Border>
               </Grid>
               <Button x:Name="btnMoreWg" Grid.Column="1" Style="{StaticResource BtnWgMore}"/>
+              <TextBlock x:Name="txtWgAll" Grid.Column="1" Visibility="Collapsed" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSec2}"/>
               <Grid x:Name="wgLinesR" Grid.Column="2" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False">
                 <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
                 <StackPanel>
@@ -6172,7 +6173,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
 }
 # header logo: the app icon as a small 3D model with two lights circling it (follows the theme colour by itself)
 try { if ($imgLogo -and ('MeshalHeaderLogo' -as [type])) { [MeshalHeaderLogo]::Attach($imgLogo) } } catch { }
-foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtWgAll', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -8314,7 +8315,7 @@ $script:WgLiveTimer.Add_Tick({
 
 # Cards of new results get their logos in the background (cached ones appear immediately)
 $script:WgIconTimer = New-Object System.Windows.Threading.DispatcherTimer
-$script:WgIconTimer.Interval = [TimeSpan]::FromMilliseconds(1200)
+$script:WgIconTimer.Interval = [TimeSpan]::FromMilliseconds(400)
 $script:WgIconTimer.Add_Tick({
         if (-not $script:WgIconDirty) { $script:WgIconTimer.Stop(); return }      # nothing queued: sleep until Set-WgIconDirty wakes the timer
         if ($script:IconTimer -and $script:IconTimer.IsEnabled) { return }    # the downloader is busy: try again next tick
@@ -8359,6 +8360,7 @@ function Get-WgResults {
 # priority, so scrolling stays smooth while they are added. Logos come in the background, as for search results.
 # ----------------------------------------------------------------------------
 $script:WgAllActive  = $false
+$script:WgAllOpen    = $false        # All apps: the WinGet apps were opened with the button
 $script:WgAllPos     = 0            # next place in the sorted index
 $script:WgAllWant    = 0            # cards still to add for the current request
 $script:WgAllSeen    = @{}          # ids / names already listed (the index has a few duplicates)
@@ -8381,24 +8383,21 @@ function Reset-WgAll {
     if ($script:WgAllTimer) { $script:WgAllTimer.Stop() }
 }
 function Set-WgAllRow {
-    $tx = New-Object System.Windows.Controls.TextBlock; $tx.VerticalAlignment = 'Center'
-    $tx.Text = ([string]$script:T.wgAllRow -f $script:WgIds.Count)
-    $script:btnMoreWg.Content = $tx
-    $script:btnMoreWg.IsHitTestVisible = $false; $script:btnMoreWg.Focusable = $false      # a heading here, not a button
-    [System.Windows.Automation.AutomationProperties]::SetName($script:btnMoreWg, $tx.Text)
+    # the same button as in a search: "More from WinGet" opens the WinGet apps under the catalog, "Hide" closes them
+    Set-WgMoreButton ([bool]$script:WgAllOpen) ([int]$script:WgIds.Count)
 }
 function Enable-WgAll {
     # All apps is on screen without a search, but its WinGet part is not on yet (the index was not loaded when it was listed)
     if ($script:WgAllActive -or (-not $script:WgIds) -or ($script:WgIds.Count -eq 0)) { return }
     if (($script:Cat -ne 'All') -or (-not [string]::IsNullOrWhiteSpace($script:txtSearch.Text))) { return }
-    $script:WgItems.Clear(); Reset-WgAll
+    $script:WgItems.Clear(); Reset-WgAll; $script:WgAllOpen = $false
     $script:WgAllActive = $true
     Set-WgAllRow; $script:moreWgRow.Visibility = 'Visible'
     Write-DebugLog ('All apps: WinGet part on ({0:N0} packages)' -f $script:WgIds.Count)
     Test-WgAllNeed
 }
 function Test-WgAllNeed {
-    if ((-not $script:WgAllActive) -or ($script:WgAllWant -gt 0)) { return }
+    if ((-not $script:WgAllActive) -or (-not $script:WgAllOpen) -or ($script:WgAllWant -gt 0)) { return }
     if ($script:GridPos -lt $script:CurrentList.Count) { return }          # the catalog is still being listed
     $sv = $script:svApps
     $vh = [double]$sv.ViewportHeight; if ($vh -lt 50) { return }
@@ -8689,6 +8688,7 @@ function Update-SearchCount([bool]$On, [int]$N) {
 # "More from WinGet" / "Hide WinGet results" (with how many there are): one button that opens and closes the WinGet results
 function Set-WgMoreButton([bool]$Open, [int]$N) {
     $script:btnMoreWg.IsHitTestVisible = $true; $script:btnMoreWg.Focusable = $true
+    $script:btnMoreWg.Visibility = 'Visible'; $script:txtWgAll.Visibility = 'Collapsed'
     $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
     $tx = New-Object System.Windows.Controls.TextBlock; $tx.VerticalAlignment = 'Center'
     if ($Open) { $tx.Text = [string]$script:T.wgHide } else { $tx.Text = [string]$script:T.wgMore }
@@ -8790,7 +8790,7 @@ function Refresh-Grid {
     $wgOpen = $wantWg -and ($list.Count -gt 0) -and ($script:WgExpandedQ -eq $q)     # opened with the button: listed under it
     # All apps without a search: the whole WinGet index follows the catalog (added while scrolling, kept across refreshes)
     $allWg = ($cat -eq 'All') -and (-not $hasQ) -and ($null -ne $script:WgIds) -and ($script:WgIds.Count -gt 0)
-    if (-not ($allWg -and $script:WgAllActive)) { $script:WgItems.Clear(); Reset-WgAll }
+    if (-not ($allWg -and $script:WgAllActive)) { $script:WgItems.Clear(); Reset-WgAll; $script:WgAllOpen = $false }
     $script:WgAllActive = $allWg
     if ($wantWg -and (-not $offerMore)) {
         try {
@@ -20964,7 +20964,12 @@ $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
         }
         Update-Selection
     })
-$icWg.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{ Update-Selection })
+$icWg.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{
+        param($s, $e)
+        # the Details button of a card: its details window (the card is not selected)
+        try { if (($e.OriginalSource -is [System.Windows.Controls.Button]) -and ([string]$e.OriginalSource.Tag -eq 'mbinfo')) { $e.Handled = $true; Show-AppInfo $e.OriginalSource.DataContext; return } } catch { Write-DebugLog ('WinGet card details: ' + $_.Exception.Message) }
+        Update-Selection
+    })
 
 # ----------------------------------------------------------------------------------------------------------------
 # Profiles ("profiles" in applications.json): one click SELECTS the programs a kind of user needs - nothing is installed
@@ -21408,6 +21413,13 @@ $chkDesk.Add_Click({
 Update-DeskTip
 $btnMoreWg.Add_Click({
         $q = $script:txtSearch.Text.Trim()
+        if ((-not $q) -and $script:WgAllActive) {
+            $script:WgAllOpen = -not $script:WgAllOpen
+            if (-not $script:WgAllOpen) { $script:WgItems.Clear(); Reset-WgAll }
+            Set-WgAllRow
+            if ($script:WgAllOpen) { [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { Test-WgAllNeed } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background) }
+            return
+        }
         if (-not $q) { return }
         if ($script:WgExpandedQ -eq $q) { $script:WgExpandedQ = $null } else { $script:WgExpandedQ = $q }   # the same button opens and closes them
         $off = $script:svApps.VerticalOffset
