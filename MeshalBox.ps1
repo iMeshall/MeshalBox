@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     MeshalBox - a bilingual (English / العربية) bulk software installer built on winget.
 
@@ -2620,6 +2620,7 @@ $Strings = @{
         stItems       = '{0} items  ·  biggest first'
         stHintList    = 'click a folder to see what is inside'
         stHintTree    = 'Arrow: open it in place  ·  click a row to pick it (Ctrl for several)'
+        stUsedPct     = '{0}% used'
         stPickNone    = 'Nothing picked'
         stPickHint    = 'Click a row to pick it and see it here. Ctrl + click picks several.'
         stPickN       = '{0} items picked'
@@ -3176,6 +3177,7 @@ $Strings = @{
         stItems       = '{0} عنصر  ·  الأكبر أولاً'
         stHintList    = 'اضغط أي مجلد تشوف وش داخله'
         stHintTree    = 'السهم: يفتح المحتوى في مكانه  ·  اضغط السطر تحدده (Ctrl لأكثر من واحد)'
+        stUsedPct     = 'مستخدم {0}%'
         stPickNone    = 'ما فيه شي محدد'
         stPickHint    = 'اضغط أي سطر تحدده ويطلع هنا. Ctrl + ضغط يحدد أكثر من واحد.'
         stPickN       = '{0} عناصر محددة'
@@ -6140,23 +6142,39 @@ Add-BootMark 'settings + paths'
             <LinearGradientBrush x:Key="StGlassEdge" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#44FFFFFF" Offset="0"/><GradientStop Color="#0DFFFFFF" Offset="0.35"/><GradientStop Color="#08FFFFFF" Offset="0.7"/><GradientStop Color="#2AFFFFFF" Offset="1"/></LinearGradientBrush>
           </ScrollViewer.Resources>
           <StackPanel x:Name="stPad" Margin="8,64,8,30" MaxWidth="1400">
+            <!-- Bento: the disk in one big glass card, the totals as glass tiles around it -->
             <Grid Margin="0,0,0,12">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-              <Border x:Name="stCardGauge" CornerRadius="18" Background="{DynamicResource CardGlass}" BorderBrush="{StaticResource StGlassEdge}" BorderThickness="1" Padding="14" Margin="0,0,12,0">
-                <StackPanel>
-                  <Grid Width="170" Height="170" HorizontalAlignment="Center">
-                    <Canvas x:Name="stGauge" Width="170" Height="170"/>
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
-                      <TextBlock x:Name="stFree" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
-                      <TextBlock x:Name="stFreeSub" FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <Border x:Name="stCardGauge" Grid.RowSpan="2" CornerRadius="20" Background="{DynamicResource CardGlass}" BorderBrush="{StaticResource StGlassEdge}" BorderThickness="1" Margin="0,0,12,0" ClipToBounds="True">
+                <Grid>
+                  <Ellipse Width="260" Height="260" Fill="{DynamicResource Accent}" Opacity="0.16" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-110,-120,0,0" IsHitTestVisible="False"><Ellipse.Effect><BlurEffect Radius="80"/></Ellipse.Effect></Ellipse>
+                  <Border Height="60" VerticalAlignment="Top" CornerRadius="20,20,0,0" IsHitTestVisible="False">
+                    <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#18FFFFFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset="1"/></LinearGradientBrush></Border.Background>
+                  </Border>
+                  <Grid Margin="18,16,20,16" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Grid Width="170" Height="170">
+                      <Canvas x:Name="stGauge" Width="170" Height="170"/>
+                      <Ellipse Width="104" Height="104" Fill="#08FFFFFF" Stroke="#18FFFFFF" StrokeThickness="1" IsHitTestVisible="False"/>
+                      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock x:Name="stFree" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="stFreeSub" FontSize="11" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
+                      </StackPanel>
+                    </Grid>
+                    <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
+                      <TextBlock x:Name="stDrive" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                      <TextBlock x:Name="stUsed" FontSize="11.5" Margin="0,2,0,12" Foreground="{DynamicResource TextMuted}"/>
+                      <StackPanel x:Name="stLegend"/>
                     </StackPanel>
                   </Grid>
-                  <TextBlock x:Name="stDrive" Margin="0,8,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSec2}" HorizontalAlignment="Center"/>
-                </StackPanel>
+                </Grid>
               </Border>
-              <Grid Grid.Column="1">
-                <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <UniformGrid x:Name="stTiles" Columns="3" Margin="0,0,0,0"/>
+              <Border x:Name="stTileG" Grid.Column="1" Margin="0,0,12,12"/>
+              <Border x:Name="stTileA" Grid.Column="2" Margin="0,0,0,12"/>
+              <Border x:Name="stTileF" Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="1"/>
+              <Grid Visibility="Collapsed">
+                <UniformGrid x:Name="stTiles"/>
                 <Border x:Name="stReclaim" Grid.Row="1" Visibility="Collapsed" CornerRadius="18" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" ClipToBounds="True">
                   <Grid>
                     <Border x:Name="stReclaimTint" Background="#FFF0B24A" Opacity="0.07" CornerRadius="18" IsHitTestVisible="False"/>
@@ -6222,6 +6240,12 @@ Add-BootMark 'settings + paths'
             <TextBlock x:Name="stStatus" Margin="4,12,0,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
           </StackPanel>
         </ScrollViewer>
+        <Grid x:Name="stLight" Grid.Row="0" Grid.RowSpan="3" IsHitTestVisible="False" Visibility="Collapsed" ClipToBounds="True">
+          <Border Width="380" HorizontalAlignment="Left">
+            <Border.RenderTransform><TransformGroup><SkewTransform AngleX="-14"/><TranslateTransform x:Name="stLightT" X="-420"/></TransformGroup></Border.RenderTransform>
+            <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00FFFFFF" Offset="0"/><GradientStop Color="#16FFFFFF" Offset="0.42"/><GradientStop Color="#26FFFFFF" Offset="0.5"/><GradientStop Color="#16FFFFFF" Offset="0.58"/><GradientStop Color="#00FFFFFF" Offset="1"/></LinearGradientBrush></Border.Background>
+          </Border>
+        </Grid>
         <!-- App Repair: one place to add a program (shortcut, program file or setup file); MeshalBox analyses it and lists
              what it found with a fix for each. Shown instead of the cards while the App Repair section is open. -->
         <ScrollViewer x:Name="repairPanel" Grid.Row="1" Grid.RowSpan="2" Margin="6,0,8,0" Visibility="Collapsed"
@@ -6593,7 +6617,7 @@ foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholde
 }
 # header logo: the app icon as a small 3D model with two lights circling it (follows the theme colour by itself)
 try { if ($imgLogo -and ('MeshalHeaderLogo' -as [type])) { [MeshalHeaderLogo]::Attach($imgLogo) } } catch { }
-foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtWgAll', 'wgLens', 'lensFrostCv', 'lensClear', 'lensClearCv', 'lensRing', 'lensTitle', 'lensSub', 'lensBtn', 'lensBtnTx', 'lensBtnCh', 'lensBtnS', 'lensBtnGlow', 'lensBtnChT', 'lensEdge', 'stSwitch', 'stSwInd', 'stSwIndT', 'stSwProg', 'stSwStor', 'stSwProgTx', 'stSwStorTx', 'stSwProgIc', 'stSwStorIc', 'svStorage', 'svStorageT', 'stCardGauge', 'stCardList', 'stCardDet', 'stGauge', 'stFree', 'stFreeSub', 'stDrive', 'stTiles', 'stReclaim', 'stReclaimN', 'stReclaimT', 'stReclaimS', 'stReclaimBtn', 'stReclaimSweepT', 'stCrumbs', 'stSearch', 'stSearchPh', 'stMapBtn', 'stListBtn', 'stFilters', 'stMapHost', 'stMap', 'stList', 'stFoot', 'stDet', 'stDetT', 'stFilesT', 'stFilesSub', 'stFiles', 'stStatus', 'discBanner', 'discSweep', 'discSweepT', 'discStack', 'discLocal', 'txtDiscLocal', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
+foreach ($n in 'btnSelfLnk', 'chkDesk', 'moreWgRow', 'txtWgAll', 'wgLens', 'lensFrostCv', 'lensClear', 'lensClearCv', 'lensRing', 'lensTitle', 'lensSub', 'lensBtn', 'lensBtnTx', 'lensBtnCh', 'lensBtnS', 'lensBtnGlow', 'lensBtnChT', 'lensEdge', 'stSwitch', 'stSwInd', 'stSwIndT', 'stSwProg', 'stSwStor', 'stSwProgTx', 'stSwStorTx', 'stSwProgIc', 'stSwStorIc', 'svStorage', 'svStorageT', 'stCardGauge', 'stCardList', 'stCardDet', 'stTileG', 'stTileA', 'stTileF', 'stUsed', 'stLegend', 'stLight', 'stLightT', 'stGauge', 'stFree', 'stFreeSub', 'stDrive', 'stTiles', 'stReclaim', 'stReclaimN', 'stReclaimT', 'stReclaimS', 'stReclaimBtn', 'stReclaimSweepT', 'stCrumbs', 'stSearch', 'stSearchPh', 'stMapBtn', 'stListBtn', 'stFilters', 'stMapHost', 'stMap', 'stList', 'stFoot', 'stDet', 'stDetT', 'stFilesT', 'stFilesSub', 'stFiles', 'stStatus', 'discBanner', 'discSweep', 'discSweepT', 'discStack', 'discLocal', 'txtDiscLocal', 'icWg', 'discPanel', 'icDisc', 'txtDiscTitle', 'txtDiscN', 'txtDiscSub', 'discHeadCat', 'txtDiscHeadCat', 'txtDiscHeadCatN', 'txtTitleShine', 'bdPreview', 'emptyPanel', 'scanPanel', 'scanTrack', 'scanIcon', 'scanTitle', 'scanSub', 'scanBar', 'scanStatus', 'scanRing1', 'scanRing1S', 'scanRing2', 'scanRing2S', 'scanSweepRot', 'scanBlipA', 'scanBlipB', 'scanBlipC', 'bdCatCount', 'txtEmptyIcon', 'txtEmptyHint', 'btnEmpty', 'btnMoreWg', 'bdNotice', 'icoNotice', 'txtNotice', 'btnNoticeAction', 'btnNoticeClose', 'imgThemeFade') {
     Set-Variable -Name $n -Value $window.FindName($n) -Scope Script
 }
 
@@ -15679,6 +15703,11 @@ function New-StRow($k, [int]$depth, [double]$parentSize, [int]$index = 0) {
     $tint = New-Object System.Windows.Controls.Border; $tint.CornerRadius = New-Object System.Windows.CornerRadius(10); $tint.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'Accent'); $tint.Opacity = 0; $tint.IsHitTestVisible = $false
     $tint.Margin = New-Object System.Windows.Thickness((-4 - 22 * $depth), -4, -10, -4)
     [void]$host0.Children.Add($tint)
+    # hover: a lit line on the row's start edge grows from its middle
+    $hb = New-Object System.Windows.Controls.Border; $hb.Width = 3; $hb.CornerRadius = New-Object System.Windows.CornerRadius(2); $hb.HorizontalAlignment = 'Left'; $hb.IsHitTestVisible = $false
+    $hb.Margin = New-Object System.Windows.Thickness((-4 - 22 * $depth), 4, 0, 4); $hb.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'Accent')
+    $hb.RenderTransformOrigin = New-Object System.Windows.Point(0.5, 0.5); $hb.RenderTransform = New-Object System.Windows.Media.ScaleTransform(1, 0)
+    [void]$host0.Children.Add($hb)
     $g = New-Object System.Windows.Controls.Grid
     foreach ($cw in @('Auto', 'Auto', '*', 'Auto', 'Auto')) { $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = (New-Object System.Windows.GridLengthConverter).ConvertFromString($cw); $g.ColumnDefinitions.Add($cd) }
     $open = Test-StOpenable $k
@@ -15691,7 +15720,7 @@ function New-StRow($k, [int]$depth, [double]$parentSize, [int]$index = 0) {
     [void]$g.Children.Add($ah)
     # the logo, with a tick that pops in when the row is picked
     $lw = New-Object System.Windows.Controls.Grid; $lw.Margin = New-Object System.Windows.Thickness(4, 0, 0, 0); $lw.VerticalAlignment = 'Center'; [System.Windows.Controls.Grid]::SetColumn($lw, 1)
-    [void]$lw.Children.Add((New-StLogo $k 28))
+    $lgo = New-StLogo $k 28; [void]$lw.Children.Add($lgo)
     $tick = New-Object System.Windows.Controls.Border; $tick.Width = 15; $tick.Height = 15; $tick.CornerRadius = New-Object System.Windows.CornerRadius(8); $tick.HorizontalAlignment = 'Right'; $tick.VerticalAlignment = 'Bottom'; $tick.Margin = New-Object System.Windows.Thickness(0, 0, -5, -5)
     $tick.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'TextPrimary'); $tick.BorderThickness = New-Object System.Windows.Thickness(1.5); $tick.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'CardBg')
     $tk = New-Object System.Windows.Controls.TextBlock; $tk.Text = [string][char]0xE73E; $tk.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe Fluent Icons, Segoe MDL2 Assets'); $tk.FontSize = 8; $tk.FontWeight = 'Bold'; $tk.HorizontalAlignment = 'Center'; $tk.VerticalAlignment = 'Center'
@@ -15717,13 +15746,14 @@ function New-StRow($k, [int]$depth, [double]$parentSize, [int]$index = 0) {
     [void]$host0.Children.Add($g); $row.Child = $host0; [void]$wrap.Children.Add($row)
     $kids = New-Object System.Windows.Controls.StackPanel; $kids.Visibility = 'Collapsed'; $kids.RenderTransform = New-Object System.Windows.Media.TranslateTransform
     [void]$wrap.Children.Add($kids)
-    $u = @{ N = $k; Arrow = $ar; Kids = $kids; Depth = $depth; Open = $false; Built = $false; Row = $row; Tick = $tick; Tint = $tint; Wrap = $wrap }
+    $u = @{ N = $k; Arrow = $ar; Kids = $kids; Depth = $depth; Open = $false; Built = $false; Row = $row; Tick = $tick; Tint = $tint; Wrap = $wrap; Bar = $hb; Logo = $lgo }
+    $row.RenderTransform = New-Object System.Windows.Media.TranslateTransform
     $k.Ui = $u; $row.Tag = $u; $ah.Tag = $u
     if ($script:StPick.Contains($k)) { Set-StRowPicked $k $true }
     if ($k.Kind -ne 'small') { $row.Cursor = 'Hand' }
-    $row.Add_MouseEnter({ param($s0, $e0) if (($s0.Tag.N.Kind -ne 'small') -and (-not $script:StPick.Contains($s0.Tag.N))) { $s0.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BtnBg') } })
-    $row.Add_MouseLeave({ param($s0, $e0) $s0.Background = [System.Windows.Media.Brushes]::Transparent })
-    $row.Add_MouseLeftButtonUp({ param($s0, $e0) $t0 = $s0.Tag; if ($t0.N.Kind -eq 'small') { return }; $s0.Background = [System.Windows.Media.Brushes]::Transparent; Invoke-StPick $t0.N })
+    $row.Add_MouseEnter({ param($s0, $e0) try { Set-StRowHover $s0.Tag $true } catch { } })
+    $row.Add_MouseLeave({ param($s0, $e0) try { Set-StRowHover $s0.Tag $false } catch { } })
+    $row.Add_MouseLeftButtonUp({ param($s0, $e0) $t0 = $s0.Tag; if ($t0.N.Kind -eq 'small') { return }; Invoke-StPick $t0.N })
     $ah.Add_MouseEnter({ param($s0, $e0) $s0.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'HoverBorder'); $s0.Child.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary') })
     $ah.Add_MouseLeave({ param($s0, $e0) $s0.Background = [System.Windows.Media.Brushes]::Transparent; if ($s0.Tag.Open) { $s0.Child.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'Accent') } else { $s0.Child.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted') } })
     $ah.Add_MouseLeftButtonUp({ param($s0, $e0) $e0.Handled = $true; Switch-StRow $s0.Tag })
@@ -15749,12 +15779,30 @@ function Test-StRecyclable($n) {
 function Set-StRowPicked($n, [bool]$on) {
     $u = $n.Ui; if (-not $u) { return }
     $row = $u.Row; $tick = $u.Tick
-    if ($on) { $row.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Accent'); $u.Tint.Opacity = 0.10 }
+    $u.Tint.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+    if ($on) { $row.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Accent'); $u.Tint.Opacity = 0.12 }
     else { $row.BorderBrush = [System.Windows.Media.Brushes]::Transparent; $u.Tint.Opacity = 0 }
     $to = 0.0; if ($on) { $to = 1.0 }
     $an = New-Object System.Windows.Media.Animation.DoubleAnimation($to, [System.Windows.Duration][TimeSpan]::FromMilliseconds(240))
     if ($on) { $be = New-Object System.Windows.Media.Animation.BackEase; $be.EasingMode = 'EaseOut'; $be.Amplitude = 0.6; $an.EasingFunction = $be }
     $tick.RenderTransform.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $an); $tick.RenderTransform.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $an)
+}
+function Set-StRowHover($u, [bool]$on) {
+    if ($u.N.Kind -eq 'small') { return }
+    $ce = New-Object System.Windows.Media.Animation.CubicEase; $ce.EasingMode = 'EaseOut'
+    $d = [System.Windows.Duration][TimeSpan]::FromMilliseconds(180)
+    $picked = $script:StPick.Contains($u.N)
+    $to = 0.0; if ($on) { $to = 0.07 }; if ($picked) { $to = 0.10 + $to / 2 }
+    $u.Tint.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-Object System.Windows.Media.Animation.DoubleAnimation($to, $d)))
+    $sy = 0.0; if ($on) { $sy = 1.0 }
+    $a1 = New-Object System.Windows.Media.Animation.DoubleAnimation($sy, $d); $a1.EasingFunction = $ce; $u.Bar.RenderTransform.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $a1)
+    $x = 0.0; if ($on) { $x = 3.0 }
+    $a2 = New-Object System.Windows.Media.Animation.DoubleAnimation($x, $d); $a2.EasingFunction = $ce; $u.Row.RenderTransform.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $a2)
+    # the logo lights up in its colour
+    if ($on) { $hx = $script:StKindHex[[string]$u.N.Kind]; if (-not $hx) { $hx = $script:StKindHex.file }
+        $ef = New-Object System.Windows.Media.Effects.DropShadowEffect; $ef.ShadowDepth = 0; $ef.BlurRadius = 16; $ef.Opacity = 0; $ef.Color = [System.Windows.Media.ColorConverter]::ConvertFromString($hx); $u.Logo.Effect = $ef
+        $ef.BeginAnimation([System.Windows.Media.Effects.DropShadowEffect]::OpacityProperty, (New-Object System.Windows.Media.Animation.DoubleAnimation(0.9, $d))) }
+    else { $u.Logo.Effect = $null }
 }
 function Clear-StPick {
     foreach ($x in @($script:StPick)) { Set-StRowPicked $x $false }
@@ -15837,19 +15885,27 @@ function Remove-StPrograms($list) {
 }
 # ---- the entrance: the cards come up one after another (rise, grow, from blur to sharp) ----
 function Start-StEntrance {
-    $els = @(@($script:stCardGauge) + @($script:stTiles.Children) + @($script:stCardList, $script:stCardDet) | Where-Object { $_ })
-    $last = $els.Count - 1
-    $i = 0
+    # a light passes across the page; the cards appear right behind it, out of a bright blur
+    $els = @(@($script:stCardGauge, $script:stTileG, $script:stTileA, $script:stTileF, $script:stCardList, $script:stCardDet) | Where-Object { $_ })
+    $last = $els.Count - 1; $i = 0
+    $W = [Math]::Max(600.0, $script:svStorage.ActualWidth)
+    $lt = $script:stLightT; $script:stLight.Visibility = 'Visible'
+    $la = New-Object System.Windows.Media.Animation.DoubleAnimation(-420, ($W + 60), [System.Windows.Duration][TimeSpan]::FromMilliseconds(1150))
+    $ce = New-Object System.Windows.Media.Animation.CubicEase; $ce.EasingMode = 'EaseInOut'; $la.EasingFunction = $ce; $la.BeginTime = [TimeSpan]::FromMilliseconds(120)
+    $la.Add_Completed({ try { $script:stLight.Visibility = 'Collapsed' } catch { } })
+    $lt.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $la)
     foreach ($el in $els) {
-        $tg = New-Object System.Windows.Media.TransformGroup; $sc = New-Object System.Windows.Media.ScaleTransform(0.97, 0.97); $tt = New-Object System.Windows.Media.TranslateTransform(0, 18)
+        $tg = New-Object System.Windows.Media.TransformGroup; $sc = New-Object System.Windows.Media.ScaleTransform(1.02, 1.02); $tt = New-Object System.Windows.Media.TranslateTransform(0, 16)
         [void]$tg.Children.Add($sc); [void]$tg.Children.Add($tt); $el.RenderTransform = $tg; $el.RenderTransformOrigin = New-Object System.Windows.Point(0.5, 0.5)
-        $bl = New-Object System.Windows.Media.Effects.BlurEffect; $bl.Radius = 8; $el.Effect = $bl; $el.Opacity = 0
-        $bt = [TimeSpan]::FromMilliseconds(90 * $i)
+        $bl = New-Object System.Windows.Media.Effects.BlurEffect; $bl.Radius = 12; $el.Effect = $bl; $el.Opacity = 0
+        # each card shows when the light reaches it (left to right, top to bottom)
+        $x0 = 0.0; try { $x0 = $el.TranslatePoint((New-Object System.Windows.Point(0, 0)), $script:svStorage).X } catch { }
+        $bt = [TimeSpan]::FromMilliseconds(200 + [Math]::Max(0.0, $x0) / $W * 700 + 60 * $i)
         $qe = New-Object System.Windows.Media.Animation.QuinticEase; $qe.EasingMode = 'EaseOut'
-        $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(460)); $fa.BeginTime = $bt
-        $ya = New-Object System.Windows.Media.Animation.DoubleAnimation(18, 0, [System.Windows.Duration][TimeSpan]::FromMilliseconds(650)); $ya.BeginTime = $bt; $ya.EasingFunction = $qe
-        $sa = New-Object System.Windows.Media.Animation.DoubleAnimation(0.97, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(650)); $sa.BeginTime = $bt; $sa.EasingFunction = $qe
-        $ba = New-Object System.Windows.Media.Animation.DoubleAnimation(8, 0, [System.Windows.Duration][TimeSpan]::FromMilliseconds(420)); $ba.BeginTime = $bt
+        $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(520)); $fa.BeginTime = $bt
+        $ya = New-Object System.Windows.Media.Animation.DoubleAnimation(16, 0, [System.Windows.Duration][TimeSpan]::FromMilliseconds(700)); $ya.BeginTime = $bt; $ya.EasingFunction = $qe
+        $sa = New-Object System.Windows.Media.Animation.DoubleAnimation(1.02, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(700)); $sa.BeginTime = $bt; $sa.EasingFunction = $qe
+        $ba = New-Object System.Windows.Media.Animation.DoubleAnimation(12, 0, [System.Windows.Duration][TimeSpan]::FromMilliseconds(560)); $ba.BeginTime = $bt
         if ($i -eq $last) { $ba.Add_Completed({ try { foreach ($e1 in $script:StEntEls) { $e1.Effect = $null } } catch { } }) }
         $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
         $tt.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $ya)
@@ -16057,6 +16113,7 @@ function Invoke-StAction($tag) {
 
 function Draw-StGauge([double]$prog) {
     $cv = $script:stGauge; $cv.Children.Clear()
+    if (-not $cv.Effect) { try { $ge = New-Object System.Windows.Media.Effects.DropShadowEffect; $ge.ShadowDepth = 0; $ge.BlurRadius = 16; $ge.Opacity = 0.55; $ge.Color = $window.FindResource('Accent').Color; $cv.Effect = $ge } catch { } }
     $cx = 85.0; $cy = 85.0; $r = 70.0; $th = 15.0
     $ring = New-Object System.Windows.Shapes.Ellipse; $ring.Width = 2 * $r; $ring.Height = 2 * $r; $ring.StrokeThickness = $th; $ring.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'BadgeBg2')
     [System.Windows.Controls.Canvas]::SetLeft($ring, $cx - $r); [System.Windows.Controls.Canvas]::SetTop($ring, $cy - $r); [void]$cv.Children.Add($ring)
@@ -16135,17 +16192,29 @@ function New-StTile([string]$label, [string]$hex, [long]$bytes, [string]$sub, [b
         $rest = @($logos).Count - $i
         if ($rest -gt 0) { $mb = New-Object System.Windows.Controls.TextBlock; $mb.Text = ('+' + $rest); $mb.FontSize = 11; $mb.Margin = New-Object System.Windows.Thickness(8, 0, 0, 0); $mb.VerticalAlignment = 'Center'; $mb.Foreground = New-StBrush $hex; [void]$st.Children.Add($mb) }
         [void]$sp.Children.Add($st)
-    } elseif ($parts -and (@($parts).Count -gt 0)) {
-        $bar = New-Object System.Windows.Controls.Grid; $bar.Height = 8; $bar.Margin = New-Object System.Windows.Thickness(0, 16, 0, 0); $bar.ClipToBounds = $true
-        $tot = [double](($parts | Measure-Object -Sum).Sum); $j = 0
-        foreach ($pp in @($parts | Select-Object -First 4)) {
-            $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = New-Object System.Windows.GridLength([Math]::Max(0.02, [double]$pp / [Math]::Max(1.0, $tot)), 'Star'); $bar.ColumnDefinitions.Add($cd)
-            $b0 = New-Object System.Windows.Controls.Border; $b0.Background = New-StBrush $hex (1.0 - 0.25 * $j); $b0.Margin = New-Object System.Windows.Thickness(0, 0, 2, 0); $b0.CornerRadius = New-Object System.Windows.CornerRadius(3)
-            [System.Windows.Controls.Grid]::SetColumn($b0, $j); [void]$bar.Children.Add($b0); $j++
-        }
-        [void]$sp.Children.Add($bar)
     }
-    [void]$g.Children.Add($sp); $bd.Child = $g
+    if ($parts -and (@($parts).Count -gt 0)) {
+        # beside the number: the biggest folders, each with its own lit bar
+        $two = New-Object System.Windows.Controls.Grid
+        $c1 = New-Object System.Windows.Controls.ColumnDefinition; $c1.Width = (New-Object System.Windows.GridLengthConverter).ConvertFromString('Auto'); $two.ColumnDefinitions.Add($c1)
+        $c2 = New-Object System.Windows.Controls.ColumnDefinition; $two.ColumnDefinitions.Add($c2)
+        [void]$two.Children.Add($sp)
+        $rows = New-Object System.Windows.Controls.StackPanel; $rows.Margin = New-Object System.Windows.Thickness(28, 14, 18, 12); $rows.VerticalAlignment = 'Center'; [System.Windows.Controls.Grid]::SetColumn($rows, 1)
+        $top = @($parts | Select-Object -First 3); $mx = [Math]::Max(1.0, [double]$top[0].Size); $j = 0
+        foreach ($pp in $top) {
+            $rg = New-Object System.Windows.Controls.Grid; $rg.Margin = New-Object System.Windows.Thickness(0, 3, 0, 3)
+            foreach ($cw in @('90', '*', '60')) { $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = (New-Object System.Windows.GridLengthConverter).ConvertFromString($cw); $rg.ColumnDefinitions.Add($cd) }
+            $n1 = New-Object System.Windows.Controls.TextBlock; $n1.Text = [string]$pp.Name; $n1.FontSize = 11.5; $n1.TextTrimming = 'CharacterEllipsis'; $n1.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2'); [void]$rg.Children.Add($n1)
+            $tr = New-Object System.Windows.Controls.Border; $tr.Height = 5; $tr.CornerRadius = New-Object System.Windows.CornerRadius(3); $tr.VerticalAlignment = 'Center'; $tr.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BadgeBg2'); [System.Windows.Controls.Grid]::SetColumn($tr, 1)
+            $fl = New-Object System.Windows.Controls.Border; $fl.CornerRadius = New-Object System.Windows.CornerRadius(3); $fl.HorizontalAlignment = 'Left'; $fl.Background = New-StBrush $hex (1.0 - 0.2 * $j); $fl.Tag = ([double]$pp.Size / $mx)
+            $fe = New-Object System.Windows.Media.Effects.DropShadowEffect; $fe.ShadowDepth = 0; $fe.BlurRadius = 8; $fe.Opacity = 0.6; $fe.Color = [System.Windows.Media.ColorConverter]::ConvertFromString($hex); $fl.Effect = $fe
+            $tr.Child = $fl; $tr.Add_SizeChanged({ param($s0, $e0) $s0.Child.Width = [Math]::Max(3.0, $s0.ActualWidth * [double]$s0.Child.Tag) }); [void]$rg.Children.Add($tr)
+            $v1 = New-Object System.Windows.Controls.TextBlock; $v1.Text = Format-Size $pp.Size; $v1.FontSize = 11.5; $v1.TextAlignment = 'Right'; $v1.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary'); [System.Windows.Controls.Grid]::SetColumn($v1, 2); [void]$rg.Children.Add($v1)
+            [void]$rows.Children.Add($rg); $j++
+        }
+        [void]$two.Children.Add($rows); [void]$g.Children.Add($two)
+    } else { [void]$g.Children.Add($sp) }
+    $bd.Child = $g
     $script:StCount += , @($v, $bytes)
     return $bd
 }
@@ -16153,6 +16222,7 @@ function Build-Storage([bool]$Animate = $true) {
     if ($script:svStorage.Visibility -ne 'Visible') { $script:StDirty = $true; return }
     $swB = [Diagnostics.Stopwatch]::StartNew()
     $script:StDirty = $false; $script:StLang = $script:Lang
+    $script:stGauge.Effect = $null      # glow colour taken again (the theme may have changed)
     $t = $script:T
     try { Build-StModel } catch { Write-DebugLog ('Storage model: ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber); return }
     try {
@@ -16173,13 +16243,24 @@ function Build-Storage([bool]$Animate = $true) {
     # the four totals
     $script:StCount = @()
     $script:stTiles.Children.Clear()
+    $script:stUsed.Text = ''; if ($total -gt 0) { $script:stUsed.Text = ([string]$t.stUsedPct -f [Math]::Round(100.0 * $used / $total)) }
+    $script:stLegend.Children.Clear()
+    foreach ($lg0 in @(@([string]$t.stGames, $script:StKindHex.game, $games), @([string]$t.stApps, $script:StKindHex.app, $apps), @([string]$t.stFiles, $script:StKindHex.file, $mine))) {
+        $dp = New-Object System.Windows.Controls.DockPanel; $dp.Margin = New-Object System.Windows.Thickness(0, 3, 0, 3)
+        $vv = New-Object System.Windows.Controls.TextBlock; $vv.FontSize = 12.5; $vv.FontWeight = 'SemiBold'; $vv.Margin = New-Object System.Windows.Thickness(18, 0, 0, 0); $vv.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary'); [System.Windows.Controls.DockPanel]::SetDock($vv, 'Right')
+        $script:StCount += , @($vv, [long]$lg0[2])
+        $dt = New-Object System.Windows.Shapes.Ellipse; $dt.Width = 8; $dt.Height = 8; $dt.Fill = New-StBrush ([string]$lg0[1]); $dt.Margin = New-Object System.Windows.Thickness(0, 0, 8, 0); $dt.VerticalAlignment = 'Center'
+        $de = New-Object System.Windows.Media.Effects.DropShadowEffect; $de.ShadowDepth = 0; $de.BlurRadius = 8; $de.Color = [System.Windows.Media.ColorConverter]::ConvertFromString([string]$lg0[1]); $dt.Effect = $de
+        $nn = New-Object System.Windows.Controls.TextBlock; $nn.Text = [string]$lg0[0]; $nn.FontSize = 12; $nn.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2')
+        [void]$dp.Children.Add($vv); [void]$dp.Children.Add($dt); [void]$dp.Children.Add($nn); [void]$script:stLegend.Children.Add($dp)
+    }
     $ng = @($script:StProgs | Where-Object { $_.Kind -eq 'game' }).Count; $na = @($script:StProgs | Where-Object { $_.Kind -eq 'app' }).Count
     $big = ''; $bigF = @($script:StFolders | Sort-Object Size -Descending | Select-Object -First 1); if ($bigF.Count -gt 0) { $big = ([string]$bigF[0].Name + ' ' + (Format-Size $bigF[0].Size)) }
     $gl = @($script:StProgs | Where-Object { $_.Kind -eq 'game' } | Sort-Object Size -Descending); $al = @($script:StProgs | Where-Object { $_.Kind -eq 'app' } | Sort-Object Size -Descending)
     $fp = @($script:StFolders | Sort-Object Size -Descending | ForEach-Object { [double]$_.Size })
-    [void]$script:stTiles.Children.Add((New-StTile ([string]$t.stGames) $script:StKindHex.game $games ([string]$t.stCountGames -f $ng) $false $gl))
-    [void]$script:stTiles.Children.Add((New-StTile ([string]$t.stApps) $script:StKindHex.app $apps ([string]$t.stCountApps -f $na) $false $al))
-    [void]$script:stTiles.Children.Add((New-StTile ([string]$t.stFiles) $script:StKindHex.file $mine $big $true $null $fp))
+    $script:stTileG.Child = (New-StTile ([string]$t.stGames) $script:StKindHex.game $games ([string]$t.stCountGames -f $ng) $true $gl)
+    $script:stTileA.Child = (New-StTile ([string]$t.stApps) $script:StKindHex.app $apps ([string]$t.stCountApps -f $na) $true $al)
+    $script:stTileF.Child = (New-StTile ([string]$t.stFiles) $script:StKindHex.file $mine $big $true $null @($script:StFolders | Sort-Object Size -Descending))
     } catch { Write-DebugLog ('Storage (totals): ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber) }
     try {
     # what can go safely
@@ -16247,7 +16328,7 @@ function Move-StSwitch([bool]$Animate = $true) {
     $script:stSwInd.Width = $tg.ActualWidth; $script:stSwInd.Height = $tg.ActualHeight
     $x = 0.0; try { $x = $tg.TranslatePoint((New-Object System.Windows.Point(0, 0)), $tg.Parent).X } catch { }
     if ($Animate) {
-        $an = New-Object System.Windows.Media.Animation.DoubleAnimation($x, [System.Windows.Duration][TimeSpan]::FromMilliseconds(240)); $ce = New-Object System.Windows.Media.Animation.CubicEase; $ce.EasingMode = 'EaseOut'; $an.EasingFunction = $ce
+        $an = New-Object System.Windows.Media.Animation.DoubleAnimation($x, [System.Windows.Duration][TimeSpan]::FromMilliseconds(380)); $ce = New-Object System.Windows.Media.Animation.BackEase; $ce.EasingMode = 'EaseOut'; $ce.Amplitude = 0.35; $an.EasingFunction = $ce
         $script:stSwIndT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $an)
     } else { $script:stSwIndT.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $null); $script:stSwIndT.X = $x }
     foreach ($pr in @(@($script:stSwProgTx, $script:stSwProgIc, (-not $script:StOn)), @($script:stSwStorTx, $script:stSwStorIc, $script:StOn))) {
@@ -16258,7 +16339,7 @@ function Move-StSwitch([bool]$Animate = $true) {
 function Set-StorageView([bool]$On) {
     if ($script:StOn -eq $On) { return }
     $script:StOn = $On
-    $script:stSwProg.Background = [System.Windows.Media.Brushes]::Transparent; $script:stSwStor.Background = [System.Windows.Media.Brushes]::Transparent
+    foreach ($b0 in @($script:stSwProg, $script:stSwStor)) { try { Set-StSwHover $b0 $false } catch { } }
     Move-StSwitch $true
     $tools = $window.FindName('toolsStrip')
     $ce = New-Object System.Windows.Media.Animation.CubicEase; $ce.EasingMode = 'EaseOut'
@@ -16301,11 +16382,33 @@ function Update-StorageSwitch {
 $stSwProg.Add_MouseLeftButtonUp({ try { Set-StorageView $false } catch { Write-DebugLog ('Storage switch: ' + $_.Exception.Message) } })
 $stSwStor.Add_MouseLeftButtonUp({ try { Set-StorageView $true } catch { Write-DebugLog ('Storage switch: ' + $_.Exception.Message) } })
 foreach ($sb0 in @($stSwProg, $stSwStor)) {
-    $sb0.Add_MouseEnter({ param($s0, $e0) $mine = (($s0 -eq $script:stSwStor) -eq $script:StOn); if ($mine) { return }
-            $s0.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BtnBg')
-            $tx0 = $script:stSwProgTx; $ic0 = $script:stSwProgIc; if ($s0 -eq $script:stSwStor) { $tx0 = $script:stSwStorTx; $ic0 = $script:stSwStorIc }
-            $tx0.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary'); $ic0.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'Accent') })
-    $sb0.Add_MouseLeave({ param($s0, $e0) $s0.Background = [System.Windows.Media.Brushes]::Transparent; try { Move-StSwitch $false } catch { } })
+    $sb0.RenderTransform = New-Object System.Windows.Media.TranslateTransform
+    $sb0.Add_MouseEnter({ param($s0, $e0) try { Set-StSwHover $s0 $true } catch { } })
+    $sb0.Add_MouseLeave({ param($s0, $e0) try { Set-StSwHover $s0 $false } catch { } })
+}
+foreach ($ic0 in @($stSwProgIc, $stSwStorIc)) { $vb0 = $ic0.Parent.Parent; $vb0.RenderTransformOrigin = New-Object System.Windows.Point(0.5, 0.5); $tg0 = New-Object System.Windows.Media.TransformGroup; [void]$tg0.Children.Add((New-Object System.Windows.Media.ScaleTransform(1, 1))); [void]$tg0.Children.Add((New-Object System.Windows.Media.RotateTransform(0))); $vb0.RenderTransform = $tg0 }
+function Set-StSwHover($b, [bool]$on) {
+    $mine = (($b -eq $script:stSwStor) -eq $script:StOn)
+    $ic = $script:stSwProgIc; $tx = $script:stSwProgTx; if ($b -eq $script:stSwStor) { $ic = $script:stSwStorIc; $tx = $script:stSwStorTx }
+    $vb = $ic.Parent.Parent; $sc = $vb.RenderTransform.Children[0]; $rt = $vb.RenderTransform.Children[1]
+    $d = [System.Windows.Duration][TimeSpan]::FromMilliseconds(220)
+    $be = New-Object System.Windows.Media.Animation.BackEase; $be.EasingMode = 'EaseOut'; $be.Amplitude = 0.7
+    $s1 = 1.0; $r1 = 0.0; $y1 = 0.0
+    if ($on -and (-not $mine)) {
+        $s1 = 1.25; $r1 = -14; $y1 = -1.5
+        $g0 = New-Object System.Windows.Media.LinearGradientBrush; $g0.StartPoint = New-Object System.Windows.Point(0, 0); $g0.EndPoint = New-Object System.Windows.Point(0, 1)
+        [void]$g0.GradientStops.Add((New-Object System.Windows.Media.GradientStop ([System.Windows.Media.Color]::FromArgb(34, 255, 255, 255)), 0)); [void]$g0.GradientStops.Add((New-Object System.Windows.Media.GradientStop ([System.Windows.Media.Color]::FromArgb(8, 255, 255, 255)), 1))
+        $b.Background = $g0
+        $sh = New-Object System.Windows.Media.Effects.DropShadowEffect; $sh.ShadowDepth = 3; $sh.Direction = 270; $sh.BlurRadius = 12; $sh.Opacity = 0.45; $sh.Color = [System.Windows.Media.Colors]::Black; $b.Effect = $sh
+        $tx.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary'); $ic.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'Accent')
+    } else {
+        $b.Background = [System.Windows.Media.Brushes]::Transparent; $b.Effect = $null
+        try { Move-StSwitch $false } catch { }
+    }
+    $a1 = New-Object System.Windows.Media.Animation.DoubleAnimation($s1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(380)); $a1.EasingFunction = $be
+    $sc.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $a1); $sc.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $a1)
+    $a2 = New-Object System.Windows.Media.Animation.DoubleAnimation($r1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(380)); $a2.EasingFunction = $be; $rt.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $a2)
+    $a3 = New-Object System.Windows.Media.Animation.DoubleAnimation($y1, $d); $b.RenderTransform.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $a3)
 }
 $stSwitch.Add_Loaded({ try { Move-StSwitch $false } catch { } })
 $stSwitch.Add_SizeChanged({ try { Move-StSwitch $false } catch { } })
