@@ -2986,6 +2986,7 @@ $Strings = @{
         shortcutRows  = @('Ctrl+K / Ctrl+F|Search apps', 'Esc|Clear the search, or close a menu', 'F5|Rescan this PC', 'Ctrl+S|Export selection', 'Ctrl+O|Import selection', 'Tab|Jump between sidebar, apps and actions', 'Arrow keys|Move between apps', 'Space|Select or unselect the focused app')
         emptyNoMatch  = 'No apps match "{0}"'
         wgMore        = 'More from WinGet'
+        wgAllRow      = 'More from WinGet  ·  {0:N0} apps'
         wgHide        = 'Hide WinGet results'
         vdDescDl      = 'Official driver for {0} ({1} file, direct from the maker). Downloaded, installed automatically and placed on your desktop ready to use.'
         vdDescWeb     = 'Official web tool ({1}) for {0}: Install puts a shortcut on your desktop that opens it in your browser.'
@@ -3466,6 +3467,7 @@ $Strings = @{
         shortcutRows  = @('Ctrl+K / Ctrl+F|بحث عن برنامج', 'Esc|مسح البحث أو إغلاق قائمة', 'F5|إعادة فحص الجهاز', 'Ctrl+S|تصدير التحديد', 'Ctrl+O|استيراد التحديد', 'Tab|الانتقال بين القائمة الجانبية والبرامج والأزرار', 'مفاتيح الأسهم|التنقل بين البرامج', 'Space|تحديد البرنامج المُركَّز عليه أو إلغاء تحديده')
         emptyNoMatch  = 'لا توجد برامج تطابق "{0}"'
         wgMore        = 'المزيد من WinGet'
+        wgAllRow      = 'المزيد من WinGet  ·  {0:N0} برنامج'
         wgHide        = 'إخفاء نتائج WinGet'
         vdDescDl      = 'التعريف الرسمي لـ {0} (ملف {1}، مباشرة من الشركة). يُنزَّل ويُثبَّت تلقائيًا ويوضع على سطح المكتب جاهزًا للاستخدام.'
         vdDescWeb     = 'الأداة الرسمية على الويب ({1}) لـ {0}: التثبيت يضع اختصارًا على سطح المكتب يفتحها في المتصفح.'
@@ -7867,9 +7869,10 @@ function Apply-WgMeta {
 }
 
 function Request-WgMeta {
-    param($Cards)
+    param($Cards, [switch]$Add)
     Ensure-WgMeta
     $wanted = @{}
+    if ($Add -and $script:WgMetaSync.Wanted) { foreach ($k0 in @($script:WgMetaSync.Wanted.Keys)) { $wanted[$k0] = $true } }
     foreach ($a in $Cards) { $wanted[$a.Id] = $true }
     $script:WgMetaSync.Wanted = $wanted
     $path = Get-WingetPath
@@ -8347,6 +8350,92 @@ function Get-WgResults {
     return ,$res
 }
 
+# ----------------------------------------------------------------------------
+# All apps: every WinGet package (~17,000) is listed under the catalog, "More from WinGet" between them. They are not
+# all made at once: a few cards are added whenever fewer than 1.5 screens are left below what is shown, so they are
+# ready before the user gets there (nothing to wait for, no spinner). Cards are made a few per frame at background
+# priority, so scrolling stays smooth while they are added. Logos come in the background, as for search results.
+# ----------------------------------------------------------------------------
+$script:WgAllActive  = $false
+$script:WgAllPos     = 0            # next place in the sorted index
+$script:WgAllWant    = 0            # cards still to add for the current request
+$script:WgAllSeen    = @{}          # ids / names already listed (the index has a few duplicates)
+$script:WgAllOrder   = $null
+$script:WgAllOrderN  = -1
+$script:WgAllMeta    = New-Object 'System.Collections.Generic.List[MeshalApp]'
+function Get-WgAllOrder {
+    # index positions sorted by name (A-Z), worked out once per index
+    if ($script:WgAllOrder -and ($script:WgAllOrderN -eq $script:WgIds.Count)) { return ,$script:WgAllOrder }
+    $n = $script:WgIds.Count
+    $keys = [string[]]$script:WgNames.Clone()
+    for ($i = 0; $i -lt $n; $i++) { if ($null -eq $keys[$i]) { $keys[$i] = '' } }
+    $idx = [int[]][System.Linq.Enumerable]::ToArray([System.Linq.Enumerable]::Range(0, $n))
+    [Array]::Sort($keys, $idx, [StringComparer]::OrdinalIgnoreCase)
+    $script:WgAllOrder = $idx; $script:WgAllOrderN = $n
+    return ,$idx
+}
+function Reset-WgAll {
+    $script:WgAllPos = 0; $script:WgAllWant = 0; $script:WgAllSeen = @{}; $script:WgAllMeta.Clear()
+    if ($script:WgAllTimer) { $script:WgAllTimer.Stop() }
+}
+function Set-WgAllRow {
+    $tx = New-Object System.Windows.Controls.TextBlock; $tx.VerticalAlignment = 'Center'
+    $tx.Text = ([string]$script:T.wgAllRow -f $script:WgIds.Count)
+    $script:btnMoreWg.Content = $tx
+    $script:btnMoreWg.IsHitTestVisible = $false; $script:btnMoreWg.Focusable = $false      # a heading here, not a button
+    [System.Windows.Automation.AutomationProperties]::SetName($script:btnMoreWg, $tx.Text)
+}
+function Test-WgAllNeed {
+    if ((-not $script:WgAllActive) -or ($script:WgAllWant -gt 0)) { return }
+    if ($script:GridPos -lt $script:CurrentList.Count) { return }          # the catalog is still being listed
+    $sv = $script:svApps
+    $vh = [double]$sv.ViewportHeight; if ($vh -lt 50) { return }
+    $left = [double]$sv.ExtentHeight - ([double]$sv.VerticalOffset + $vh)
+    if ($left -gt ($vh * 1.5)) { return }
+    $order = Get-WgAllOrder
+    if ($script:WgAllPos -ge $order.Length) { return }
+    # about two screens of cards
+    $per = 24
+    try {
+        if ($script:ViewMode -eq 'list') { $per = [int][Math]::Max(16, [Math]::Ceiling($vh / 56.0) * 2) }
+        else { $cols = [Math]::Max(1, [int][Math]::Floor([double]$sv.ViewportWidth / 304.0)); $per = [int][Math]::Max(12, $cols * [Math]::Ceiling($vh / 194.0) * 2) }
+    } catch { }
+    $script:WgAllWant = $per
+    $script:WgAllTimer.Start()
+}
+$script:WgAllTimer = New-Object System.Windows.Threading.DispatcherTimer([System.Windows.Threading.DispatcherPriority]::Background)
+$script:WgAllTimer.Interval = [TimeSpan]::FromMilliseconds(15)
+$script:WgAllTimer.Add_Tick({
+        try {
+            if (-not $script:WgAllActive) { $script:WgAllTimer.Stop(); return }
+            $order = Get-WgAllOrder
+            $dd = Get-WgDedupe
+            $made = 0
+            while (($made -lt 6) -and ($script:WgAllWant -gt 0) -and ($script:WgAllPos -lt $order.Length)) {
+                $i = $order[$script:WgAllPos]; $script:WgAllPos++
+                $id = $script:WgIds[$i]; $nm = $script:WgNames[$i]
+                if ((-not $id) -or (-not $nm)) { continue }
+                $ki = 'i:' + (Normalize-WgId $id); $kn = 'n:' + (Normalize-WgKey $nm)
+                if ($dd.ContainsKey($ki) -or $dd.ContainsKey($kn) -or $script:WgAllSeen.ContainsKey($ki) -or $script:WgAllSeen.ContainsKey($kn)) { continue }
+                $script:WgAllSeen[$ki] = $true; if ($kn -ne 'n:') { $script:WgAllSeen[$kn] = $true }
+                $c = Get-WgCard $id $nm $script:WgVers[$i]
+                if (-not $c) { continue }
+                $script:WgItems.Add($c); $script:WgAllMeta.Add($c)
+                $made++; $script:WgAllWant--
+            }
+            $done = ($script:WgAllWant -le 0) -or ($script:WgAllPos -ge $order.Length)
+            if (($script:WgAllMeta.Count -ge 24) -or ($done -and $script:WgAllMeta.Count -gt 0)) {
+                try { Request-WgMeta $script:WgAllMeta.ToArray() -Add } catch { Write-DebugLog ('Request-WgMeta (all apps): ' + $_.Exception.Message) }
+                $script:WgAllMeta.Clear()
+            }
+            if ($done) {
+                $script:WgAllWant = 0; $script:WgAllTimer.Stop()
+                # still close to the end (a tall window, or the user scrolled on)? the next cards follow once these are laid out
+                [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { Test-WgAllNeed } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background)
+            }
+        } catch { Write-DebugLog ('All apps (WinGet): ' + $_.Exception.Message); $script:WgAllWant = 0; $script:WgAllTimer.Stop() }
+    })
+
 function Test-WgBusy { return [bool](($script:WgState -eq 'building' -and -not $script:WgIds) -or ($script:WgLive -and (-not $script:WgLive.Done))) }
 
 # ----------------------------------------------------------------------------
@@ -8586,6 +8675,7 @@ function Update-SearchCount([bool]$On, [int]$N) {
 
 # "More from WinGet" / "Hide WinGet results" (with how many there are): one button that opens and closes the WinGet results
 function Set-WgMoreButton([bool]$Open, [int]$N) {
+    $script:btnMoreWg.IsHitTestVisible = $true; $script:btnMoreWg.Focusable = $true
     $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
     $tx = New-Object System.Windows.Controls.TextBlock; $tx.VerticalAlignment = 'Center'
     if ($Open) { $tx.Text = [string]$script:T.wgHide } else { $tx.Text = [string]$script:T.wgMore }
@@ -8685,7 +8775,10 @@ function Refresh-Grid {
     $wantWg = $hasQ -and ($q.Length -ge 2) -and ($cat -eq 'All')       # WinGet results exist only in "All apps"
     $offerMore = $wantWg -and ($list.Count -gt 0) -and ($script:WgExpandedQ -ne $q)
     $wgOpen = $wantWg -and ($list.Count -gt 0) -and ($script:WgExpandedQ -eq $q)     # opened with the button: listed under it
-    $script:WgItems.Clear()
+    # All apps without a search: the whole WinGet index follows the catalog (added while scrolling, kept across refreshes)
+    $allWg = ($cat -eq 'All') -and (-not $hasQ) -and ($null -ne $script:WgIds) -and ($script:WgIds.Count -gt 0)
+    if (-not ($allWg -and $script:WgAllActive)) { $script:WgItems.Clear(); Reset-WgAll }
+    $script:WgAllActive = $allWg
     if ($wantWg -and (-not $offerMore)) {
         try {
             $wgRes = Get-WgResults $q; $wgN = $wgRes.Count
@@ -8719,6 +8812,10 @@ function Refresh-Grid {
     Update-DevScanUi
     Set-WgMoreButton $wgOpen $wgN
     if ($offerMore -or $wgOpen) { $script:moreWgRow.Visibility = 'Visible' } else { $script:moreWgRow.Visibility = 'Collapsed' }
+    if ($allWg) {
+        Set-WgAllRow; $script:moreWgRow.Visibility = 'Visible'
+        [void]$script:svApps.Dispatcher.BeginInvoke([Action]{ try { Test-WgAllNeed } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background)
+    }
     if ($script:DiscReady) { Update-DiscPanel $q $list.Count }
     Set-RepairMode ($cat -eq 'AppRepair')
 }
@@ -20469,6 +20566,7 @@ function Request-CardWidth {
 }
 $svApps.Add_SizeChanged({ param($sender, $e) if ($e.WidthChanged) { Request-CardWidth } })
 $svApps.Add_ScrollChanged({ param($sender, $e) if ($e.ViewportWidthChange -ne 0) { Request-CardWidth } })
+$svApps.Add_ScrollChanged({ param($sender, $e) if ($script:WgAllActive -and (($e.VerticalChange -ne 0) -or ($e.ExtentHeightChange -ne 0) -or ($e.ViewportHeightChange -ne 0))) { try { Test-WgAllNeed } catch { } } })
 # the nebula clouds: drift up at 25 % of the scroll speed and fade to about a third over the first 600 px (soft, so they never
 # look "on top" of the cards); back at the top they are full again. The stars stay still. Two plain property sets: no redraw cost.
 $script:BgGlow = $window.FindName('bgGlow'); $script:BgGlowT = $window.FindName('bgGlowT')
@@ -20504,7 +20602,7 @@ $script:GridTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:GridTimer.Interval = [TimeSpan]::FromMilliseconds(16)
 $script:GridTimer.Add_Tick({
         Add-GridBatch 30
-        if ($script:GridPos -ge $script:CurrentList.Count) { $script:GridTimer.Stop(); Restore-PendingScroll }
+        if ($script:GridPos -ge $script:CurrentList.Count) { $script:GridTimer.Stop(); Restore-PendingScroll; try { Test-WgAllNeed } catch { } }
     })
 $script:SearchTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:SearchTimer.Interval = [TimeSpan]::FromMilliseconds(180)
