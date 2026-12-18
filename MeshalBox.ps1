@@ -6440,14 +6440,26 @@ function Get-ThemeColorObj {
 # no layout work, so it stays smooth); the base value is set first, so when the animation ends nothing is left holding it.
 function Set-BrushColor {
     param($Target, $Prop, [System.Windows.Media.Color]$To, [bool]$Animate)
+    # Each step is timed: when one colour is slow, the log names the step (to find the cause of the theme-change freeze).
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
     $from = [System.Windows.Media.Color]$Target.GetValue($Prop)
-    $Target.BeginAnimation($Prop, $null)
-    $Target.SetValue($Prop, $To)
+    $t1 = $sw.ElapsedMilliseconds
+    # only clear an animation when there is one: clearing re-applies the property and tells every user of the brush
+    if ($Target.HasAnimatedProperties) { $Target.BeginAnimation($Prop, $null) }
+    $t2 = $sw.ElapsedMilliseconds
+    # same colour: nothing to do (no change notice to the hundreds of cards that use this brush)
+    if (-not $from.Equals($To)) { $Target.SetValue($Prop, $To) }
+    $t3 = $sw.ElapsedMilliseconds
     if ($Animate -and (-not $from.Equals($To))) {
         $a = [System.Windows.Media.Animation.ColorAnimation]::new($from, $To, $script:ThemeDuration)
         $a.EasingFunction = $script:ThemeEase
         $a.FillBehavior = [System.Windows.Media.Animation.FillBehavior]::Stop
         $Target.BeginAnimation($Prop, $a)
+    }
+    $t4 = $sw.ElapsedMilliseconds
+    if (($t4 -ge 40) -and ($script:ThemeProbeN -lt 3)) {
+        $script:ThemeProbeN++
+        try { Write-DebugLog ('Theme colour steps: read {0} | stop old animation {1} | set {2} | new animation {3} ms (same colour: {4})' -f $t1, ($t2 - $t1), ($t3 - $t2), ($t4 - $t3), $from.Equals($To)) } catch { }
     }
 }
 
@@ -6504,13 +6516,16 @@ function Set-ThemeColor {
         Set-BrushColor $cur ([System.Windows.Media.SolidColorBrush]::ColorProperty) $to $Animate
     }
     else {
+        $swR = [System.Diagnostics.Stopwatch]::StartNew()
         [System.Windows.Media.Brush]$nb = New-Object System.Windows.Media.SolidColorBrush($to)
         $window.Resources[$Key] = $nb
+        if (($swR.ElapsedMilliseconds -ge 40) -and ($script:ThemeProbeN -lt 6)) { $script:ThemeProbeN++; try { Write-DebugLog ('Theme colour {0}: brush replaced ({1}) in {2} ms' -f $Key, $(if ($null -eq $cur) { 'missing' } elseif ($cur.IsFrozen) { 'frozen' } else { $cur.GetType().Name }), $swR.ElapsedMilliseconds) } catch { } }
     }
 }
 
 function Set-Theme {
     param([ValidateSet('dark', 'light')][string]$Name, [switch]$Animate, [switch]$Reveal)
+    $script:ThemeProbeN = 0
     Start-Detail
     $script:Theme = $Name
     $pal = Get-ThemeTableCached $Name $script:Palette
