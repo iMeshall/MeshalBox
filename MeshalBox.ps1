@@ -2783,7 +2783,7 @@ $Strings = @{
         selUpdating   = 'Updating apps...'
         selectedNone  = 'No apps selected. Click a card to select it.'
         mixedShort    = 'Install is off: your selection includes installed apps'
-        mixedSel      = 'Install is off because your selection mixes apps that are already installed with new ones. Select only new apps to install them, or only installed apps to uninstall them.'
+        mixedSel      = 'Install is off: your selection mixes new apps with apps that are already installed. Uninstall still works - it removes only the installed ones. To install, select only new apps.'
         reqVpnMb      = 'Malwarebytes: its maker blocks downloads in Saudi Arabia and some other countries. Turn on a VPN before you press Install.'
         reqVpn        = '{0}: its maker blocks downloads in some countries. Turn on a VPN before you press Install.'
         reqEdge       = '{0} runs on Microsoft Edge, which is not on this PC. Select Microsoft Edge too, or install it first.'
@@ -3263,7 +3263,7 @@ $Strings = @{
         selUpdating   = 'جارٍ تحديث البرامج...'
         selectedNone  = 'لم تحدد أي برنامج. اضغط على بطاقة لتحديدها.'
         mixedShort    = 'التثبيت متوقف: تحديدك يضم برامج مثبّتة'
-        mixedSel      = 'التثبيت متوقف لأن تحديدك يجمع برامج مثبّتة بالفعل مع برامج جديدة. حدّد برامج جديدة فقط لتثبيتها، أو برامج مثبّتة فقط لإزالتها.'
+        mixedSel      = 'التثبيت متوقف: تحديدك يجمع برامج جديدة مع برامج مثبّتة. زر الإزالة يعمل ويزيل المثبّتة منها فقط. للتثبيت حدّد برامج جديدة فقط.'
         reqVpnMb      = 'Malwarebytes: الشركة تمنع تحميله في السعودية وبعض الدول. شغّل VPN قبل الضغط على تثبيت.'
         reqVpn        = '{0}: الشركة تمنع تحميله في بعض الدول. شغّل VPN قبل الضغط على تثبيت.'
         reqEdge       = '{0} يعمل فوق متصفح Microsoft Edge، وهو غير موجود في جهازك. حدّد Microsoft Edge معه، أو ثبّته أولًا.'
@@ -3975,65 +3975,6 @@ Add-BootMark 'settings + paths'
 
     <!-- Rounded button -->
     <!-- top bar: "Desktop shortcuts" icon switch (monitor icon; on = theme-coloured dot, off = icon crossed out) -->
-    <!-- top bar / toolbar buttons: the sidebar's engraved tile with a line icon in the theme colour (its path is in Tag), and the text
-         next to it like a sidebar row; no glass. Mouse over: a faint row background, a halo in the theme colour, the icon grows a little -->
-    <Style x:Key="EngBtn" TargetType="Button">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-      <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="FontSize" Value="13.5"/>
-      <Setter Property="Padding" Value="5"/>
-      <Setter Property="VerticalAlignment" Value="Center"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Grid>
-              <Border x:Name="bg" CornerRadius="12" Background="{TemplateBinding Background}"/>
-              <Border x:Name="hov" CornerRadius="12" BorderThickness="1" BorderBrush="Transparent" Background="Transparent"/>
-              <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}">
-                <Grid Width="32" Height="32" VerticalAlignment="Center"><Border x:Name="halo" Margin="-6" CornerRadius="14" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="10"/></Border.Effect></Border><Border x:Name="tile" CornerRadius="10" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="10" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="17" Height="17" RenderTransformOrigin="0.5,0.5"><Viewbox.RenderTransform><ScaleTransform x:Name="icS"/></Viewbox.RenderTransform><Canvas Width="24" Height="24"><Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
-                <ContentPresenter x:Name="cp" Margin="9,0,7,0" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
-              </StackPanel>
-            </Grid>
-            <ControlTemplate.Triggers>
-              <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="cp" Property="Visibility" Value="Collapsed"/></Trigger>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hov" Property="Background" Value="{DynamicResource CatHover}"/><Setter TargetName="hov" Property="BorderBrush" Value="{DynamicResource Edge}"/><Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="halo" Storyboard.TargetProperty="Opacity" To="0.35" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="icS" Storyboard.TargetProperty="ScaleX" To="1.08" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="icS" Storyboard.TargetProperty="ScaleY" To="1.08" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="halo" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="icS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="icS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="tile" Property="Background" Value="{DynamicResource CatEngraveSel}"/></Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-    <!-- the same for the desktop-shortcuts switch: off = the icon in a quieter colour with a slash, on = a dot in the theme colour -->
-    <Style x:Key="EngCheck" TargetType="CheckBox">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
-      <Setter Property="VerticalAlignment" Value="Center"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="CheckBox">
-            <Grid>
-              <Border x:Name="hov" CornerRadius="12" BorderThickness="1" BorderBrush="Transparent" Background="Transparent"/>
-              <Grid Margin="5">
-                <Grid Width="32" Height="32" VerticalAlignment="Center"><Border x:Name="halo" Margin="-6" CornerRadius="14" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="10"/></Border.Effect></Border><Border x:Name="tile" CornerRadius="10" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="10" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="17" Height="17" RenderTransformOrigin="0.5,0.5"><Viewbox.RenderTransform><ScaleTransform x:Name="icS"/></Viewbox.RenderTransform><Canvas Width="24" Height="24"><Path x:Name="ico" Data="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10 M7 20h10 M9 16v4 M15 16v4" Stroke="{DynamicResource TextMuted}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/><Path x:Name="slash" Data="M3 3l18 18" Stroke="{DynamicResource TextMuted}" StrokeThickness="2" StrokeStartLineCap="Round"/></Canvas></Viewbox></Grid>
-                <Ellipse x:Name="dot" Width="7" Height="7" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,3,0" Visibility="Collapsed"/>
-              </Grid>
-            </Grid>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="ico" Property="Stroke" Value="{DynamicResource CatIcon}"/>
-                <Setter TargetName="slash" Property="Visibility" Value="Collapsed"/>
-                <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
-              </Trigger>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hov" Property="Background" Value="{DynamicResource CatHover}"/><Setter TargetName="hov" Property="BorderBrush" Value="{DynamicResource Edge}"/><Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="halo" Storyboard.TargetProperty="Opacity" To="0.35" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="icS" Storyboard.TargetProperty="ScaleX" To="1.08" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="icS" Storyboard.TargetProperty="ScaleY" To="1.08" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="halo" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="icS" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="icS" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
     <Style x:Key="DeskCheck" TargetType="CheckBox">
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBtn}"/>
@@ -4046,14 +3987,13 @@ Add-BootMark 'settings + paths'
               <Border x:Name="shine" Margin="1" CornerRadius="9" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
               <Border x:Name="tint" CornerRadius="10" Background="{DynamicResource CardGlassHover}" BorderThickness="1" BorderBrush="{DynamicResource HoverBorder}" Opacity="0" IsHitTestVisible="False"/>
               <Grid>
-                <TextBlock x:Name="ico" Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}"/>
-                <Path x:Name="slash" Data="M13,12 L31,30" Stroke="{DynamicResource TextMuted}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False"/>
-                <Ellipse x:Name="dot" Width="7" Height="7" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,8,0" Visibility="Collapsed"/>
+                <Grid Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Margin="-5" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="9"/></Border.Effect><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True"><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.3" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Border.Style></Border><Border CornerRadius="8" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path x:Name="ico" Data="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10 M7 20h10 M9 16v4 M15 16v4" Stroke="{DynamicResource TextMuted}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/><Path x:Name="slash" Data="M3 3l18 18" Stroke="{DynamicResource TextMuted}" StrokeThickness="2" StrokeStartLineCap="Round"/></Canvas></Viewbox></Grid>
+                <Ellipse x:Name="dot" Width="7" Height="7" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,7,0" Visibility="Collapsed"/>
               </Grid>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="ico" Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                <Setter TargetName="ico" Property="Stroke" Value="{DynamicResource CatIcon}"/>
                 <Setter TargetName="slash" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
               </Trigger>
@@ -5093,7 +5033,7 @@ Add-BootMark 'settings + paths'
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="b" Width="36" Height="34" CornerRadius="8" Background="{TemplateBinding Background}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Grid Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Margin="-5" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="9"/></Border.Effect><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.3" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Border.Style></Border><Border CornerRadius="8" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="14" Height="14"><Canvas Width="24" Height="24"><Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.8"/></Trigger>
@@ -5397,7 +5337,10 @@ Add-BootMark 'settings + paths'
             <Button x:Name="btnUpdate" Style="{StaticResource BtnPrimary}" Padding="14,9" FontSize="13" Visibility="Collapsed"/>
             <!-- interface size: a magnifier button (like the theme button); a small menu with - 100% + and reset opens under it.
                  Ctrl + / Ctrl - / Ctrl 0 work too -->
-            <Button x:Name="btnZoom" Style="{StaticResource EngBtn}" Margin="4,0,0,0" Tag="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M7 10l6 0 M10 7l0 6 M21 21l-6 -6"/>
+            <Button x:Name="btnZoom" Style="{StaticResource GlassBtn}" Padding="0" Width="44" Height="42" Margin="4,0,0,0"
+                    Foreground="{DynamicResource TextPrimary}">
+              <Grid Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Margin="-5" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="9"/></Border.Effect><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.3" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Border.Style></Border><Border CornerRadius="8" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Data="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M7 10l6 0 M10 7l0 6 M21 21l-6 -6" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
+            </Button>
             <Popup x:Name="popZoom" PlacementTarget="{Binding ElementName=btnZoom}" Placement="Bottom" VerticalOffset="6" HorizontalOffset="-60"
                    StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
               <Border x:Name="zoomPanel" CornerRadius="11" Padding="5" Margin="0,0,14,14" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"
@@ -5440,10 +5383,15 @@ Add-BootMark 'settings + paths'
                 </StackPanel>
               </Border>
             </Popup>
-            <CheckBox x:Name="chkDesk" Style="{StaticResource EngCheck}" Margin="2,0" VerticalAlignment="Center" IsChecked="True"/>
-            <Button x:Name="btnTheme" Style="{StaticResource EngBtn}" Tag="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 3v18 M12 9l4.65 -4.65 M12 14.3l7.37 -7.37 M12 19.6l8.85 -8.85"/>
-            <Button x:Name="btnLang" Style="{StaticResource EngBtn}" Tag="M4 5h7 M9 3v2c0 4.418 -2.239 8 -5 8 M5 9c0 2.144 2.952 3.908 6.7 4 M12 20l4 -9l4 9 M19.1 18h-6.2"/>
-            <Button x:Name="btnMore" Style="{StaticResource EngBtn}" Tag="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>
+            <CheckBox x:Name="chkDesk" Style="{StaticResource DeskCheck}" Margin="4,0" VerticalAlignment="Center" IsChecked="True"/>
+            <Button x:Name="btnTheme" Style="{StaticResource GlassBtn}" Padding="0" Width="44" Height="42"
+                    Foreground="{DynamicResource TextPrimary}">
+              <Grid Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Margin="-5" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="9"/></Border.Effect><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.3" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Border.Style></Border><Border CornerRadius="8" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Data="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 3v18 M12 9l4.65 -4.65 M12 14.3l7.37 -7.37 M12 19.6l8.85 -8.85" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
+            </Button>
+            <Button x:Name="btnLang" Style="{StaticResource GlassLangBtn}"/>
+            <Button x:Name="btnMore" Style="{StaticResource GlassBtn}" Padding="0" Width="46" Height="42">
+              <Grid Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Margin="-5" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="9"/></Border.Effect><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.3" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Border.Style></Border><Border CornerRadius="8" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Data="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
+            </Button>
           </StackPanel>
         </Grid>
       </Border>
@@ -5620,11 +5568,19 @@ Add-BootMark 'settings + paths'
             </Grid>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <Button x:Name="btnViewGrid" Style="{StaticResource EngBtn}" Tag="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/>
-              <Button x:Name="btnViewList" Style="{StaticResource EngBtn}" Tag="M9 6l11 0 M9 12l11 0 M9 18l11 0 M5 6l0 .01 M5 12l0 .01 M5 18l0 .01" Margin="2,0,0,0"/>
-            </StackPanel>
-            <Button x:Name="btnProfiles" Style="{StaticResource EngBtn}" Margin="0,0,6,0" Visibility="Collapsed" Tag="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h.5 M17.8 20.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138z"/>
+            <Grid Margin="0,0,8,0">
+              <Border CornerRadius="10" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Background="{DynamicResource CardBg}"/>
+              <Border Margin="1" CornerRadius="9" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
+              <Border Margin="1" CornerRadius="9" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <StackPanel Orientation="Horizontal" Margin="2">
+                <Button x:Name="btnViewGrid" Style="{StaticResource ViewBtn}" Tag="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/>
+                <Button x:Name="btnViewList" Style="{StaticResource ViewBtn}" Tag="M9 6l11 0 M9 12l11 0 M9 18l11 0 M5 6l0 .01 M5 12l0 .01 M5 18l0 .01"/>
+              </StackPanel>
+            </Grid>
+            <Button x:Name="btnProfiles" Style="{StaticResource GlassBtn}" Margin="0,0,6,0" Visibility="Collapsed"
+                    Padding="0" MinWidth="46" Height="{Binding ActualHeight, ElementName=btnSelectVisible}">
+              <Grid Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Margin="-5" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="9"/></Border.Effect><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.3" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Border.Style></Border><Border CornerRadius="8" Background="{DynamicResource CatEngrave}"/><Border CornerRadius="8" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Data="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h.5 M17.8 20.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138z" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
+            </Button>
             <Popup x:Name="popProfiles" PlacementTarget="{Binding ElementName=btnProfiles}" Placement="Bottom" VerticalOffset="6"
                    StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
               <Border x:Name="profPanel" CornerRadius="12" Padding="6" Margin="0,0,14,14" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"
@@ -5649,8 +5605,8 @@ Add-BootMark 'settings + paths'
                 </StackPanel>
               </Border>
             </Popup>
-            <Button x:Name="btnSelectVisible" Style="{StaticResource EngBtn}" Margin="0,0,6,0" Tag="M7 12l5 5l10 -10 M2 12l5 5m5 -5l5 -5"/>
-            <Button x:Name="btnClear" Style="{StaticResource EngBtn}" Margin="0" Tag="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14 M9 9l6 6m0 -6l-6 6"/>
+            <Button x:Name="btnSelectVisible" Style="{StaticResource GlassBtn}" Margin="0,0,6,0"/>
+            <Button x:Name="btnClear" Style="{StaticResource GlassBtn}" Margin="0"/>
           </StackPanel>
         </Grid>
         <StackPanel x:Name="scanPanel" Grid.Row="2" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Width="360" IsHitTestVisible="False">
@@ -7189,13 +7145,31 @@ function Show-Dialog {
     $d.FindName('dTitle').Text = $Title
     if ($Message) { $m = $d.FindName('dMsg'); $m.Text = $Message; $m.Visibility = 'Visible' }
     $showScroll = $false
-    if ($Items -and @($Items).Count -gt 0) { $c = $d.FindName('dItems'); $c.ItemsSource = @($Items); $c.Visibility = 'Visible'; $showScroll = $true }
+    if ($Items -and @($Items).Count -gt 0) {
+        # apps: shown with their category under the name and where they come from on the right (like the uninstall window)
+        $Items = @(@($Items) | ForEach-Object {
+                if ($_ -is [MeshalApp]) {
+                    $a0 = $_; $tag0 = 'MeshalBox'
+                    if ($a0.IsWinget) { $tag0 = 'WinGet' } elseif ($a0.Source -eq 'msstore') { $tag0 = 'Microsoft Store' } elseif (($a0.Source -eq 'webtool') -or ($a0.Source -eq 'web')) { $tag0 = 'Web' } elseif ($a0.Source -eq 'local') { $tag0 = [string]$script:T.dlgTagThisPc }
+                    [pscustomobject]@{ DisplayName = $a0.DisplayName; Initial = $a0.Initial; Color = $a0.Color; Icon = $a0.Icon; HasIcon = $a0.HasIcon; TileBg = $a0.TileBg; Sub = [string]$a0.CategoryName; Tag = $tag0 }
+                } else { $_ }
+            })
+        $c = $d.FindName('dItems'); $c.ItemsSource = @($Items); $c.Visibility = 'Visible'; $showScroll = $true
+    }
     if ($Rows -and @($Rows).Count -gt 0)   { $c = $d.FindName('dRows');  $c.ItemsSource = @($Rows);  $c.Visibility = 'Visible'; $showScroll = $true }
     if ($Checks -and @($Checks).Count -gt 0) { $c = $d.FindName('dChecks'); $c.ItemsSource = @($Checks); $c.Visibility = 'Visible'; $showScroll = $true; $d.FindName('dScroll').MaxHeight = 330 }
     if ($Wide) { $d.Width = 720 }
     if ($Notes) { $n = $d.FindName('dNotes'); $n.Text = $Notes; $n.Visibility = 'Visible'; $showScroll = $true }
     if ($showScroll) { $d.FindName('dScroll').Visibility = 'Visible' }
     if ($HeadIcon) {
+        try { $gm = [System.Windows.Media.Geometry]::Parse($HeadIcon); $d.FindName('dHeadPath').Data = $gm; $d.FindName('dHeadIco').Visibility = 'Visible'; $d.FindName('dGlow').Visibility = 'Visible' } catch { }
+    }
+    if (-not $HeadIcon) {
+        # no icon given: one that says what the window does (install / uninstall / anything else)
+        $kinds = @(@($Buttons) | ForEach-Object { [string]$_.Kind })
+        if ($kinds -contains 'install') { $HeadIcon = 'M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2 M7 11l5 5l5 -5 M12 4l0 12' }
+        elseif (($kinds -contains 'uninstall') -or ($kinds -contains 'danger')) { $HeadIcon = 'M4 7l16 0 M10 11l0 6 M14 11l0 6 M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12 M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3' }
+        else { $HeadIcon = 'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0 M12 9h.01 M11 12h1v4h1' }
         try { $gm = [System.Windows.Media.Geometry]::Parse($HeadIcon); $d.FindName('dHeadPath').Data = $gm; $d.FindName('dHeadIco').Visibility = 'Visible'; $d.FindName('dGlow').Visibility = 'Visible' } catch { }
     }
     $script:DlgOption = $false
@@ -16908,6 +16882,7 @@ $script:InfoDlgXaml = @'
    <Grid>
     <Border CornerRadius="13" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
     <Border CornerRadius="13" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+    <Border CornerRadius="13" Background="{DynamicResource FindGlow}" IsHitTestVisible="False"/>
     <StackPanel Margin="24,22,24,18">
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -17219,9 +17194,20 @@ $script:PickDlgXaml = @'
    <Grid>
     <Border CornerRadius="13" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
     <Border CornerRadius="13" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+    <Border CornerRadius="13" Background="{DynamicResource FindGlow}" IsHitTestVisible="False"/>
     <StackPanel Margin="24,22,24,18">
-      <TextBlock x:Name="pkTitle" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
-      <TextBlock x:Name="pkSub" Margin="0,6,0,0" FontSize="13" Foreground="{DynamicResource TextSec2}" TextWrapping="Wrap"/>
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Grid Width="40" Height="40" Margin="0,0,14,0" VerticalAlignment="Center">
+          <Border CornerRadius="11" Background="{DynamicResource CatEngrave}"/>
+          <Border CornerRadius="11" BorderThickness="1.2" BorderBrush="{DynamicResource CatEngraveEdge}"/>
+          <Viewbox Width="21" Height="21"><Canvas Width="24" Height="24"><Path Data="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M21 21l-6 -6" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox>
+        </Grid>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock x:Name="pkTitle" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+          <TextBlock x:Name="pkSub" Margin="0,4,0,0" FontSize="13" Foreground="{DynamicResource TextSec2}" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Grid>
       <StackPanel x:Name="pkSugBox" Visibility="Collapsed">
         <TextBlock x:Name="pkSugTitle" Margin="0,14,0,6" FontSize="12" Foreground="{DynamicResource TextMuted}"/>
         <WrapPanel x:Name="pkSugPanel"/>
