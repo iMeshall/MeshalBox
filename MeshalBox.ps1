@@ -4819,21 +4819,8 @@ Add-BootMark 'settings + paths'
                     </Border>
                   <Border x:Name="selRingGlow" Margin="-5" CornerRadius="16" BorderThickness="3" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="8"/></Border.Effect></Border><Border x:Name="selLogoRing" Margin="-5" CornerRadius="16" BorderThickness="2" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform x:Name="ringS" ScaleX="1.3" ScaleY="1.3"/></Border.RenderTransform></Border><Grid x:Name="selBadge" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-9,-9" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="badgeS" ScaleX="0" ScaleY="0"/><RotateTransform x:Name="badgeR" Angle="-120"/></TransformGroup></Grid.RenderTransform><Ellipse x:Name="badgeFill" StrokeThickness="3"/><Viewbox Width="12" Height="12"><Canvas Width="24" Height="24"><Path Data="M5 12.5l4.5 4.5l9.5 -10" x:Name="badgeTick" StrokeThickness="3.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid></Grid>
                   <!-- size on disk (Installed) -->
-                  <Border CornerRadius="9" Padding="7,2,8,2" Margin="0,2,0,0" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
-  <Border.RenderTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6"/></Border.RenderTransform>
-  <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Setter Property="Opacity" Value="0"/><Style.Triggers>
-    <DataTrigger Binding="{Binding HasSize}" Value="True">
-      <Setter Property="Visibility" Value="Visible"/>
-      <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
-        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.28"/>
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.6" To="1" Duration="0:0:0.42"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.45"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.6" To="1" Duration="0:0:0.42"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.45"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-      </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
-      <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
-        <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
-      </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
-    </DataTrigger>
-  </Style.Triggers></Style></Border.Style>
+                  <Border x:Name="sizeChip" Visibility="Collapsed" Opacity="0" CornerRadius="9" Padding="7,2,8,2" Margin="0,2,0,0" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+  <Border.RenderTransform><ScaleTransform x:Name="sizeS" ScaleX="0.6" ScaleY="0.6"/></Border.RenderTransform>
   <StackPanel Orientation="Horizontal">
     <Viewbox Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,5,0"><Canvas Width="24" Height="24"><Path Data="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0 M4 6v6a8 3 0 0 0 16 0v-6 M4 12v6a8 3 0 0 0 16 0v-6" StrokeThickness="2.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
       <Path.Style><Style TargetType="Path"><Setter Property="Stroke" Value="{DynamicResource TextMuted}"/><Style.Triggers><DataTrigger Binding="{Binding SizeBig}" Value="True"><Setter Property="Stroke" Value="{DynamicResource Accent}"/></DataTrigger></Style.Triggers></Style></Path.Style>
@@ -4969,6 +4956,17 @@ Add-BootMark 'settings + paths'
               </Grid>
             </Grid>
             <ControlTemplate.Triggers>
+                          <DataTrigger Binding="{Binding HasSize}" Value="True">
+  <Setter TargetName="sizeChip" Property="Visibility" Value="Visible"/>
+  <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
+    <DoubleAnimation Storyboard.TargetName="sizeChip" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.28"/>
+    <DoubleAnimation Storyboard.TargetName="sizeS" Storyboard.TargetProperty="ScaleX" From="0.6" To="1" Duration="0:0:0.42"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.45"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+    <DoubleAnimation Storyboard.TargetName="sizeS" Storyboard.TargetProperty="ScaleY" From="0.6" To="1" Duration="0:0:0.42"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.45"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+  </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+  <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
+    <DoubleAnimation Storyboard.TargetName="sizeChip" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+  </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+</DataTrigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="liftShadow" Property="Visibility" Value="Visible"/><Setter TargetName="logoShadow" Property="Visibility" Value="Visible"/><Setter TargetName="logoHalo" Property="Visibility" Value="Visible"/>
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
@@ -5319,21 +5317,8 @@ Add-BootMark 'settings + paths'
                   </Button.Template>
                 </Button>
                 <DockPanel Grid.Column="3" VerticalAlignment="Center" LastChildFill="True">
-                  <Grid DockPanel.Dock="Right" Margin="6,0,8,0"><Border CornerRadius="9" Padding="7,2,8,2" Margin="0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
-  <Border.RenderTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6"/></Border.RenderTransform>
-  <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Setter Property="Opacity" Value="0"/><Style.Triggers>
-    <DataTrigger Binding="{Binding HasSize}" Value="True">
-      <Setter Property="Visibility" Value="Visible"/>
-      <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
-        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.28"/>
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.6" To="1" Duration="0:0:0.42"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.45"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.6" To="1" Duration="0:0:0.42"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.45"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-      </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
-      <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
-        <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
-      </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
-    </DataTrigger>
-  </Style.Triggers></Style></Border.Style>
+                  <Grid DockPanel.Dock="Right" Margin="6,0,8,0"><Border x:Name="sizeChip" Visibility="Collapsed" Opacity="0" CornerRadius="9" Padding="7,2,8,2" Margin="0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+  <Border.RenderTransform><ScaleTransform x:Name="sizeS" ScaleX="0.6" ScaleY="0.6"/></Border.RenderTransform>
   <StackPanel Orientation="Horizontal">
     <Viewbox Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,5,0"><Canvas Width="24" Height="24"><Path Data="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0 M4 6v6a8 3 0 0 0 16 0v-6 M4 12v6a8 3 0 0 0 16 0v-6" StrokeThickness="2.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
       <Path.Style><Style TargetType="Path"><Setter Property="Stroke" Value="{DynamicResource TextMuted}"/><Style.Triggers><DataTrigger Binding="{Binding SizeBig}" Value="True"><Setter Property="Stroke" Value="{DynamicResource Accent}"/></DataTrigger></Style.Triggers></Style></Path.Style>
@@ -5358,6 +5343,17 @@ Add-BootMark 'settings + paths'
               </Grid>
             </Grid>
             <ControlTemplate.Triggers>
+                          <DataTrigger Binding="{Binding HasSize}" Value="True">
+  <Setter TargetName="sizeChip" Property="Visibility" Value="Visible"/>
+  <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
+    <DoubleAnimation Storyboard.TargetName="sizeChip" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.28"/>
+    <DoubleAnimation Storyboard.TargetName="sizeS" Storyboard.TargetProperty="ScaleX" From="0.6" To="1" Duration="0:0:0.42"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.45"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+    <DoubleAnimation Storyboard.TargetName="sizeS" Storyboard.TargetProperty="ScaleY" From="0.6" To="1" Duration="0:0:0.42"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.45"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+  </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+  <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
+    <DoubleAnimation Storyboard.TargetName="sizeChip" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+  </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+</DataTrigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="liftShadow" Property="Visibility" Value="Visible"/><Setter TargetName="logoShadow" Property="Visibility" Value="Visible"/><Setter TargetName="logoHalo" Property="Visibility" Value="Visible"/>
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
