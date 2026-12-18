@@ -2618,6 +2618,7 @@ $Strings = @{
         stHint        = 'Click a block for its details  ·  blocks with items inside open into their own map'
         stNothing     = 'Nothing matches'
         stItems       = '{0} items  ·  biggest first'
+        stHintList    = 'click a folder to see what is inside'
         stInside      = '{0} items inside'
         stKindGame    = 'Game'
         stKindApp     = 'Program'
@@ -3163,6 +3164,7 @@ $Strings = @{
         stHint        = 'اضغط أي مربع لتفاصيله  ·  المربعات اللي فيها أشياء تنفتح لخريطتها'
         stNothing     = 'ما فيه نتائج'
         stItems       = '{0} عنصر  ·  الأكبر أولاً'
+        stHintList    = 'اضغط أي مجلد تشوف وش داخله'
         stInside      = 'فيه {0} عنصر'
         stKindGame    = 'لعبة'
         stKindApp     = 'برنامج'
@@ -15176,7 +15178,10 @@ $script:SizeTimer.Add_Tick({
                 $out0 = @{}; foreach ($k0 in $script:SizeCache.Keys) { $i0 = $script:SizeInfo[$k0]; if ($i0) { $out0[$k0] = @{ b = [long]$script:SizeCache[$k0]; h = [string]$i0.How; d = [string]$i0.Dir } } else { $out0[$k0] = @{ b = [long]$script:SizeCache[$k0]; h = ''; d = '' } } }
                 [IO.File]::WriteAllText($script:SizeFile, ($out0 | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
             } catch { Write-DebugLog ('Sizes: could not save sizes.json: ' + $_.Exception.Message) }
-            if ($script:StOn) { try { Build-Storage $false } catch { Write-DebugLog ('Storage: ' + $_.Exception.Message) } }
+            # the page is drawn again only when the sizes really changed (each return to the window measures again)
+            $sig0 = 0L; foreach ($v0 in $script:SizeCache.Values) { $sig0 += [long]$v0 }
+            $chg = ([Math]::Abs([double]($sig0 - [long]$script:StSizeSig)) -gt ([double]$sig0 * 0.005)); $script:StSizeSig = $sig0
+            if ($script:StOn -and $chg) { try { Build-Storage $false } catch { Write-DebugLog ('Storage: ' + $_.Exception.Message) } }
             if ($script:SizeAgain) { $script:SizeAgain = $false; Start-SizeScan }
         }
     })
@@ -15419,7 +15424,7 @@ function New-StLogo($node, [double]$sz) {
             $im = New-Object System.Windows.Controls.Image; $im.Source = $a.Icon; $im.Margin = New-Object System.Windows.Thickness([Math]::Round($sz * 0.14))
             [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($im, 'HighQuality'); $bd.Child = $im
         } else {
-            try { if ($a.Color -is [System.Windows.Media.Brush]) { $bd.Background = $a.Color } else { $bd.Background = (New-Object System.Windows.Media.BrushConverter).ConvertFromString([string]$a.Color) } } catch { $bd.Background = New-StBrush '#FF444455' }
+            try { if ($a.Color -is [System.Windows.Media.Brush]) { $bd.Background = $a.Color } elseif (([string]$a.Color) -notmatch '^#[0-9A-Fa-f]{6,8}$') { $bd.Background = New-StBrush '#FF444455' } else { $bd.Background = (New-Object System.Windows.Media.BrushConverter).ConvertFromString([string]$a.Color) } } catch { $bd.Background = New-StBrush '#FF444455' }
             $tx = New-Object System.Windows.Controls.TextBlock; $tx.Text = [string]$a.Initial; $tx.Foreground = [System.Windows.Media.Brushes]::White; $tx.FontWeight = 'Bold'; $tx.FontSize = [Math]::Round($sz * 0.46)
             $tx.HorizontalAlignment = 'Center'; $tx.VerticalAlignment = 'Center'; $bd.Child = $tx
         }
@@ -15551,12 +15556,19 @@ function Get-StFlat($node, $out) {
 function Show-StList {
     $lst = $script:stList; $lst.Children.Clear()
     $q = ([string]$script:stSearch.Text).Trim()
-    $all = New-Object System.Collections.Generic.List[object]
-    if ($q) { Get-StFlat $script:StRoot $all } else { Get-StFlat $script:StPath[-1] $all }
     $f = $script:StFilter
+    $all = New-Object System.Collections.Generic.List[object]
+    if ($q -or ($f -ne 'all')) { Get-StFlat $script:StRoot $all }
+    else {
+        # this place's own contents; what a folder holds besides its big items is one line at the end
+        $cur = $script:StPath[-1]
+        foreach ($k in @($cur.Kids)) { if ($k) { $all.Add($k) } }
+        $left = [long]$cur.Size - [long](($all | Measure-Object Size -Sum).Sum)
+        if (($cur.Kind -ne 'group') -and ($left -ge 50MB)) { $all.Add((New-StNode ([string]$script:T.stSmall) 'small' $left)) }
+    }
     $items = @($all | Where-Object {
             $_ -and ($_.Kind -ne 'group') -and ((-not $q) -or (([string]$_.Name).IndexOf($q, [StringComparison]::OrdinalIgnoreCase) -ge 0)) -and
-            (($f -eq 'all') -or ($_.Kind -eq $f)) } | Sort-Object Size -Descending | Select-Object -First 150)
+            (($f -eq 'all') -or ($_.Kind -eq $f)) } | Sort-Object Size -Descending | Select-Object -First 120)
     $mx = 1.0; if ($items.Count -gt 0) { $mx = [Math]::Max(1.0, [double]$items[0].Size) }
     $i = 0
     foreach ($k in $items) {
@@ -15578,17 +15590,27 @@ function Show-StList {
         $row.Child = $g
         $row.Add_MouseEnter({ param($s0, $e0) $s0.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BtnBg') })
         $row.Add_MouseLeave({ param($s0, $e0) $s0.Background = [System.Windows.Media.Brushes]::Transparent })
-        $row.Add_MouseLeftButtonUp({ param($s0, $e0) $script:StSel = $s0.Tag; Show-StDetail $s0.Tag })
+        if ($k.Kind -eq 'small') { $row.Cursor = 'Arrow' }
+        if ($k.Kids -and (@($k.Kids).Count -gt 0)) {
+            # a folder: a small arrow says it opens
+            $ar = New-Object System.Windows.Controls.TextBlock; $ar.Text = [string][char]0xE76C; $ar.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe Fluent Icons, Segoe MDL2 Assets'); $ar.FontSize = 10
+            $ar.VerticalAlignment = 'Center'; $ar.Margin = New-Object System.Windows.Thickness(10, 0, 0, 0); $ar.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted')
+            $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = (New-Object System.Windows.GridLengthConverter).ConvertFromString('Auto'); $g.ColumnDefinitions.Add($cd)
+            [System.Windows.Controls.Grid]::SetColumn($ar, 3); [void]$g.Children.Add($ar)
+        }
+        $row.Add_MouseLeftButtonUp({ param($s0, $e0) $n0 = $s0.Tag; if ($n0.Kind -eq 'small') { return }
+                $script:StSel = $n0
+                if ($n0.Kids -and (@($n0.Kids).Count -gt 0)) { $script:stSearch.Text = ''; $script:StFilter = 'all'; $script:StPath = @($script:StPath) + @($n0); Show-StView }
+                Show-StDetail $n0 })
         $row.Opacity = 0
         $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(220)); $fa.BeginTime = [TimeSpan]::FromMilliseconds([Math]::Min(20, $i) * 18)
         $row.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
         [void]$lst.Children.Add($row); $i++
     }
-    if ($items.Count -eq 0) { $script:stFoot.Text = [string]$script:T.stNothing } else { $script:stFoot.Text = ([string]$script:T.stItems -f $items.Count) }
+    if ($items.Count -eq 0) { $script:stFoot.Text = [string]$script:T.stNothing } else { $script:stFoot.Text = ([string]$script:T.stItems -f $items.Count) + '  ·  ' + [string]$script:T.stHintList }
 }
 function Show-StFilters {
     $w = $script:stFilters; $w.Children.Clear()
-    if (-not $script:StListMode) { $w.Visibility = 'Collapsed'; return }
     $w.Visibility = 'Visible'
     foreach ($f in @('all', 'game', 'app', 'file', 'cache')) {
         $b = New-Object System.Windows.Controls.Button; $b.Style = $window.FindResource('GlassBtn'); $b.Margin = New-Object System.Windows.Thickness(0, 0, 6, 0); $b.Padding = New-Object System.Windows.Thickness(11, 5, 11, 5); $b.Tag = $f
@@ -15600,12 +15622,11 @@ function Show-StFilters {
 }
 function Show-StView {
     Show-StCrumbs
-    $q = ([string]$script:stSearch.Text).Trim()
-    $listMode = $script:StListMode -or [bool]$q
-    if ($listMode) { $script:stMapHost.Visibility = 'Collapsed'; $script:stList.Visibility = 'Visible'; Show-StList }
-    else { $script:stList.Visibility = 'Collapsed'; $script:stMapHost.Visibility = 'Visible'; Show-StMap $true }
+    # one view: the list (the block map is not used)
+    $script:stMapHost.Visibility = 'Collapsed'; $script:stList.Visibility = 'Visible'
+    $script:stMapBtn.Visibility = 'Collapsed'; $script:stListBtn.Visibility = 'Collapsed'
+    Show-StList
     Show-StFilters
-    if ($script:StListMode) { $script:stListBtn.Opacity = 1; $script:stMapBtn.Opacity = 0.55 } else { $script:stMapBtn.Opacity = 1; $script:stListBtn.Opacity = 0.55 }
 }
 
 function Get-StAgeText($time) {
@@ -15733,7 +15754,7 @@ function Invoke-StAction($tag) {
                 Write-DebugLog ('Storage: moved to the Recycle Bin: ' + $p0)
                 if ($script:StoreRes) { $script:StoreRes.Files = @(@($script:StoreRes.Files) | Where-Object { [string]$_.P -ne $p0 }) }
                 Start-StoreScan -Force
-                if ($tag.Row) {
+                if ($false) {
                     $row = $tag.Row
                     $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, [System.Windows.Duration][TimeSpan]::FromMilliseconds(260))
                     $fa.Add_Completed({ try { Show-StFiles } catch { } })
@@ -15865,7 +15886,7 @@ function Build-Storage([bool]$Animate = $true) {
     Show-StView
     $first = @($script:StRoot.Kids | Select-Object -First 1)
     if ($first.Count -gt 0) { $script:StSel = $first[0]; Show-StDetail $first[0]; foreach ($c in $script:stMap.Children) { Set-StTileLook $c $false } }
-    Show-StFiles
+    try { $script:stFiles.Parent.Parent.Visibility = 'Collapsed' } catch { }
     Update-StStatus
     } catch { Write-DebugLog ('Storage (map): ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber) }
     if ($Animate) { $script:StAnimSw = [System.Diagnostics.Stopwatch]::StartNew(); $script:StAnimTimer.Start() }
@@ -15934,12 +15955,14 @@ function Set-StorageView([bool]$On) {
         $script:svStorage.UpdateLayout()
         Build-Storage $true
         Start-StoreScan
+        try { Set-HdrGlass ([double]$script:svStorage.VerticalOffset -gt 2) } catch { }
     } else {
         $script:svStorage.Visibility = 'Collapsed'
         if ($tools) { $tools.Visibility = 'Visible' }
         $script:svApps.Visibility = 'Visible'
         $fa = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [System.Windows.Duration][TimeSpan]::FromMilliseconds(240)); $script:svApps.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
         Refresh-Grid
+        try { Set-HdrGlass ([double]$script:svApps.VerticalOffset -gt 2) } catch { }
     }
 }
 function Update-StorageSwitch {
@@ -15959,18 +15982,19 @@ $stSwProg.Add_MouseLeftButtonUp({ try { Set-StorageView $false } catch { Write-D
 $stSwStor.Add_MouseLeftButtonUp({ try { Set-StorageView $true } catch { Write-DebugLog ('Storage switch: ' + $_.Exception.Message) } })
 $stSwitch.Add_Loaded({ try { Move-StSwitch $false } catch { } })
 $stSwitch.Add_SizeChanged({ try { Move-StSwitch $false } catch { } })
+$svStorage.Add_ScrollChanged({ param($s0, $e0) if ($e0.VerticalChange -eq 0) { return }; try { Set-HdrGlass ([double]$s0.VerticalOffset -gt 2) } catch { } })
 $stMapBtn.Add_Click({ $script:StListMode = $false; Show-StView })
 $stListBtn.Add_Click({ $script:StListMode = $true; Show-StView })
 $stReclaimBtn.Add_Click({
-        if ($script:StCache) { $script:StListMode = $false; $script:StPath = @($script:StRoot, $script:StCache); $script:StSel = $script:StCache; Show-StView; Show-StDetail $script:StCache
+        if ($script:StCache) { $script:stSearch.Text = ''; $script:StFilter = 'all'; $script:StPath = @($script:StRoot, $script:StCache); $script:StSel = $script:StCache; Show-StView; Show-StDetail $script:StCache
             try { $script:stMapHost.BringIntoView() } catch { } }
     })
 $stSearch.Add_TextChanged({
         if ($script:stSearch.Text) { $script:stSearchPh.Visibility = 'Hidden' } else { $script:stSearchPh.Visibility = 'Visible' }
         if ($script:StRoot) { Show-StView }
     })
-$stMapHost.Add_SizeChanged({ param($s0, $e0) try { if ($script:StRoot -and $script:stMapHost.IsVisible -and ([Math]::Abs($e0.PreviousSize.Width - $e0.NewSize.Width) -gt 2)) { Show-StMap $false } } catch { } })
-$script:StFilter = 'all'; $script:StListMode = $false; $script:StPath = @()
+
+$script:StFilter = 'all'; $script:StListMode = $true; $script:StPath = @()
 function New-StIcon([string]$key) {
     $pth = New-Object System.Windows.Shapes.Path; $pth.Data = [System.Windows.Media.Geometry]::Parse($script:StIco[$key]); $pth.StrokeThickness = 2
     $pth.StrokeStartLineCap = 'Round'; $pth.StrokeEndLineCap = 'Round'; $pth.StrokeLineJoin = 'Round'; $pth.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'TextPrimary')
@@ -18223,7 +18247,7 @@ function Set-RepairMode([bool]$On) {
         } else {
             if ($rp.Visibility -eq 'Visible') { Start-LagProbe 'leaving App Repair' }
             Set-RepairLoop $false
-            $rp.Visibility = 'Collapsed'; $script:svApps.Visibility = 'Visible'
+            $rp.Visibility = 'Collapsed'; if (-not $script:StOn) { $script:svApps.Visibility = 'Visible' }
             if ($tools) { $tools.Visibility = 'Visible' }
         }
     } catch { Write-DebugLog ('Set-RepairMode: ' + $_.Exception.Message) }
