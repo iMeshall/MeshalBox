@@ -15792,7 +15792,7 @@ $script:StSweepTimer = New-Object System.Windows.Threading.DispatcherTimer([Syst
 $script:StSweepTimer.Interval = [TimeSpan]::FromMilliseconds(16)
 $script:StSweepTimer.Add_Tick({
         try {
-            if ((-not $script:svStorage.IsVisible) -or (-not $script:stReclaim.IsVisible)) { $script:StSweepTimer.Stop(); return }
+            if (($script:svStorage.Visibility -ne 'Visible') -or ($script:stReclaim.Visibility -ne 'Visible')) { $script:StSweepTimer.Stop(); return }
             $w = $script:stReclaim.ActualWidth
             $t0 = ($script:StSweepSw.Elapsed.TotalSeconds % 5.0) / 3.0
             if ($t0 -ge 1) { $script:stReclaimSweepT.X = -220; return }
@@ -15816,10 +15816,12 @@ function New-StTile([string]$label, [string]$hex, [long]$bytes, [string]$sub, [b
     return $bd
 }
 function Build-Storage([bool]$Animate = $true) {
-    if (-not $script:svStorage.IsVisible) { $script:StDirty = $true; return }
+    if ($script:svStorage.Visibility -ne 'Visible') { $script:StDirty = $true; return }
+    $swB = [Diagnostics.Stopwatch]::StartNew()
     $script:StDirty = $false
     $t = $script:T
-    try { Build-StModel } catch { Write-DebugLog ('Storage model: ' + $_.Exception.Message); return }
+    try { Build-StModel } catch { Write-DebugLog ('Storage model: ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber); return }
+    try {
     # the disk
     $total = 0L; $free = 0L
     try { $dv = New-Object System.IO.DriveInfo($env:SystemDrive); $total = $dv.TotalSize; $free = $dv.AvailableFreeSpace } catch { }
@@ -15832,6 +15834,8 @@ function Build-Storage([bool]$Animate = $true) {
     if ($total -gt 0) { foreach ($x in @(@($games, $script:StKindHex.game), @($apps, $script:StKindHex.app), @($mine, $script:StKindHex.file), @($cache, $script:StKindHex.cache), @($other, $script:StKindHex.other))) { $script:StSegs += , @(([double]$x[0] / $total), [string]$x[1]) } }
     $script:stFree.Text = Format-Size $free; $script:stFreeSub.Text = ([string]$t.stFreeOf -f (Format-Size $total))
     $script:stDrive.Text = ([string]$t.stDrive -f ($env:SystemDrive.TrimEnd(':')))
+    } catch { Write-DebugLog ('Storage (disk): ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber) }
+    try {
     # the four totals
     $script:StCount = @()
     $script:stTiles.Children.Clear()
@@ -15841,6 +15845,8 @@ function Build-Storage([bool]$Animate = $true) {
     [void]$script:stTiles.Children.Add((New-StTile ([string]$t.stApps) $script:StKindHex.app $apps ([string]$t.stCountApps -f $na) $false))
     [void]$script:stTiles.Children.Add((New-StTile ([string]$t.stFiles) $script:StKindHex.file $mine $big $false))
     [void]$script:stTiles.Children.Add((New-StTile ([string]$t.stCaches) $script:StKindHex.cache $cache ([string]$t.stSafe) $true))
+    } catch { Write-DebugLog ('Storage (totals): ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber) }
+    try {
     # what can go safely
     $inst = [long](($script:StInst | Measure-Object Size -Sum).Sum)
     $rec = $cache + $inst
@@ -15851,6 +15857,8 @@ function Build-Storage([bool]$Animate = $true) {
         $script:stReclaimBtn.Content = [string]$t.stReclaimBtn
         $script:StSweepTimer.Start()
     } else { $script:stReclaim.Visibility = 'Hidden' }
+    } catch { Write-DebugLog ('Storage (free card): ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber) }
+    try {
     # the map: back to the top unless the place is still there
     $script:StPath = @($script:StRoot); $script:StSel = $null
     $script:stSearchPh.Text = [string]$t.stSearchPh
@@ -15859,8 +15867,10 @@ function Build-Storage([bool]$Animate = $true) {
     if ($first.Count -gt 0) { $script:StSel = $first[0]; Show-StDetail $first[0]; foreach ($c in $script:stMap.Children) { Set-StTileLook $c $false } }
     Show-StFiles
     Update-StStatus
+    } catch { Write-DebugLog ('Storage (map): ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber) }
     if ($Animate) { $script:StAnimSw = [System.Diagnostics.Stopwatch]::StartNew(); $script:StAnimTimer.Start() }
     else { Draw-StGauge 1.0; foreach ($c in $script:StCount) { $c[0].Text = Format-Size ([long]$c[1]) } }
+    Write-DebugLog ('Storage: page drawn in {0} ms ({1} programs, {2} folders)' -f $swB.ElapsedMilliseconds, @($script:StProgs).Count, @($script:StFolders).Count)
 }
 function Update-StStatus {
     $t = $script:T
@@ -15881,7 +15891,7 @@ $script:StoreTimer.Add_Tick({
             $r = $script:StoreRes
             Write-DebugLog ('Storage scan: {0} folders, {1} big files, {2} caches, {3} old installers in {4:N1} s{5}' -f @($r.Roots).Count, @($r.Files).Count, @($r.Caches).Count, @($r.Installers).Count, $j.Sw.Elapsed.TotalSeconds, $(if ($r.TimedOut) { ' (stopped at the time limit)' } else { '' }))
         }
-        try { Build-Storage $true } catch { Write-DebugLog ('Storage: ' + $_.Exception.Message) }
+        try { Build-Storage $true } catch { Write-DebugLog ('Storage: ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber) }
     })
 function Start-StoreScan([switch]$Force) {
     if ($script:StoreJob) { return }
