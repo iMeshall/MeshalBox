@@ -54,6 +54,8 @@ $script:DetailSw = [System.Diagnostics.Stopwatch]::new()
 # Step-Detail 'part': the time since the previous Step-Detail (or Start-Detail) of the same step, collected into one line
 function Start-Detail { if (-not $script:BootDone) { $script:DetailParts = New-Object System.Collections.Generic.List[string]; $script:DetailSw.Restart() } }
 function Step-Detail([string]$Part) {
+    # a theme change after start-up: its parts are timed too (written to the log by Set-Theme)
+    if ($null -ne $script:ThemeParts) { $script:ThemeParts.Add(('{0} {1:N0}' -f $Part, $script:ThemeSw.Elapsed.TotalMilliseconds)); $script:ThemeSw.Restart() }
     if ($script:BootDone -or ($null -eq $script:DetailParts)) { return }      # (an empty list is "false" in PowerShell: test for $null)
     $script:DetailParts.Add(('{0} {1:N0}' -f $Part, $script:DetailSw.Elapsed.TotalMilliseconds)); $script:DetailSw.Restart()
 }
@@ -6746,8 +6748,10 @@ function Set-Theme {
     $nd = New-Object System.Windows.ResourceDictionary
     if ($script:ThemeDict) { foreach ($k in @($script:ThemeDict.Keys)) { $nd[$k] = $script:ThemeDict[$k] } }
     $script:ThemeBatch = $nd
+    if ($script:BootDone) { $script:ThemeParts = New-Object System.Collections.Generic.List[string]; $script:ThemeSw = [System.Diagnostics.Stopwatch]::StartNew() }
     try { Set-ThemeCore -Name $Name -Animate:$Animate -Reveal:$Reveal }
     finally { $script:ThemeBatch = $null }
+    if ($null -ne $script:ThemeParts) { $script:ThemeParts.Add(('rest of the theme work {0:N0}' -f $script:ThemeSw.Elapsed.TotalMilliseconds)); $script:ThemeSw.Restart() }
     $md = $window.Resources.MergedDictionaries
     $at = -1; if ($script:ThemeDict) { $at = $md.IndexOf($script:ThemeDict) }
     if ($at -ge 0) { $md[$at] = $nd } else { $md.Add($nd) }
@@ -6757,6 +6761,11 @@ function Set-Theme {
         foreach ($k in @($nd.Keys)) { try { if (@($window.Resources.Keys) -contains $k) { $window.Resources.Remove($k) } } catch { } }
     }
     $script:ThemeDict = $nd
+    if ($null -ne $script:ThemeParts) {
+        $script:ThemeParts.Add(('swap into the window {0:N0}' -f $script:ThemeSw.Elapsed.TotalMilliseconds))
+        try { Write-DebugLog ('Theme change detail: ' + ($script:ThemeParts -join ' | ') + ' (ms)') } catch { }
+        $script:ThemeParts = $null
+    }
 }
 
 # ---- Circular reveal (like the page theme switch in the video) -------------------------
