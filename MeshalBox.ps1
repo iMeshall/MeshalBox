@@ -4714,7 +4714,7 @@ Add-BootMark 'settings + paths'
               <Border x:Name="logoShadow" Margin="20,34,20,-8" CornerRadius="14" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"><Border.Background><SolidColorBrush Color="{Binding Glow, FallbackValue=#00000000, TargetNullValue=#00000000}"/></Border.Background><Border.Effect><BlurEffect Radius="20"/></Border.Effect></Border>
               <Grid>
                 <Grid.RenderTransform><TranslateTransform x:Name="liftT"/></Grid.RenderTransform>
-            <Border x:Name="selGlow" Margin="12,18,12,0" CornerRadius="14" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="22"/></Border.Effect></Border><Border x:Name="selHalo" Margin="2" CornerRadius="18" BorderThickness="4" BorderBrush="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"/>
+            <Border x:Name="selGlow" Margin="12,18,12,0" CornerRadius="14" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="22"/></Border.Effect></Border><Border x:Name="selHalo" Margin="2" CornerRadius="18" BorderThickness="4" Opacity="0" IsHitTestVisible="False"/>
             <Border x:Name="card" Background="{DynamicResource CardBg}" Width="{DynamicResource CardW}" MinHeight="170" Margin="6" CornerRadius="14"
                     BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="16,14,14,12">
               <Grid>
@@ -4772,9 +4772,8 @@ Add-BootMark 'settings + paths'
                       <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Border.Style>
                       <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
-                  <Border x:Name="selRingGlow" Margin="-5" CornerRadius="16" BorderThickness="3" BorderBrush="{DynamicResource Accent}" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="8"/></Border.Effect></Border><Border x:Name="selLogoRing" Margin="-5" CornerRadius="16" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform x:Name="ringS" ScaleX="1.3" ScaleY="1.3"/></Border.RenderTransform></Border><Grid x:Name="selBadge" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-9,-9" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="badgeS" ScaleX="0" ScaleY="0"/><RotateTransform x:Name="badgeR" Angle="-120"/></TransformGroup></Grid.RenderTransform><Ellipse Fill="{DynamicResource Accent}" Stroke="{DynamicResource CardBg}" StrokeThickness="3"/><Viewbox Width="12" Height="12"><Canvas Width="24" Height="24"><Path Data="M5 12.5l4.5 4.5l9.5 -10" Stroke="{DynamicResource OnAccent}" StrokeThickness="3.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid></Grid>
-                  <Border x:Name="tick" Visibility="Collapsed" Width="26" Height="26" CornerRadius="8" Background="{DynamicResource CatEngrave}"
-                          BorderBrush="{DynamicResource CatEngraveEdge}" BorderThickness="1.2" HorizontalAlignment="Right" VerticalAlignment="Top">
+                  <Border x:Name="selRingGlow" Margin="-5" CornerRadius="16" BorderThickness="3" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="8"/></Border.Effect></Border><Border x:Name="selLogoRing" Margin="-5" CornerRadius="16" BorderThickness="2" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform x:Name="ringS" ScaleX="1.3" ScaleY="1.3"/></Border.RenderTransform></Border><Grid x:Name="selBadge" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-9,-9" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="badgeS" ScaleX="0" ScaleY="0"/><RotateTransform x:Name="badgeR" Angle="-120"/></TransformGroup></Grid.RenderTransform><Ellipse x:Name="badgeFill" StrokeThickness="3"/><Viewbox Width="12" Height="12"><Canvas Width="24" Height="24"><Path Data="M5 12.5l4.5 4.5l9.5 -10" x:Name="badgeTick" StrokeThickness="3.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid></Grid>
+                  <Border x:Name="tick" Visibility="Collapsed" Width="26" Height="26" CornerRadius="8" BorderThickness="1.2" HorizontalAlignment="Right" VerticalAlignment="Top">
                     <!-- the search cards are not picked for install: no tick circle -->
                     <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
                     <Grid><Border CornerRadius="7" BorderThickness="0,1.6,0,0" BorderBrush="#8C000000" IsHitTestVisible="False"/><Viewbox x:Name="mark" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Viewbox.RenderTransform><ScaleTransform x:Name="markS"/></Viewbox.RenderTransform><Canvas Width="24" Height="24"><Path Data="M5 12l5 5l9 -10" Stroke="{DynamicResource CatIcon}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
@@ -4895,7 +4894,7 @@ Add-BootMark 'settings + paths'
               </Grid>
               </Grid>
             </Border>
-                <Border x:Name="selRing" Margin="6" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"/>
+                <Border x:Name="selRing" Margin="6" CornerRadius="14" BorderThickness="2" Opacity="0" IsHitTestVisible="False"/>
                 <Border x:Name="hring" Margin="6" CornerRadius="14" BorderThickness="1.5" BorderBrush="{DynamicResource HoverRing}" Opacity="0" IsHitTestVisible="False"/>
               </Grid>
             </Grid>
@@ -4914,14 +4913,14 @@ Add-BootMark 'settings + paths'
                 </Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource TickHover}"/>
+                
                 <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.35" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="card" Property="Background" Value="{DynamicResource CardChecked}"/>
-                <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="mark" Property="Visibility" Value="Visible"/><Setter TargetName="selRingGlow" Property="Visibility" Value="Visible"/><Setter TargetName="selRing" Property="Opacity" Value="1"/><Setter TargetName="selHalo" Property="Opacity" Value="0.2"/><Setter TargetName="selGlow" Property="Opacity" Value="0.4"/>
+                <Setter TargetName="card" Property="Background" Value="{DynamicResource CardBg}"/>
+                <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/>
+                
+                <Setter TargetName="mark" Property="Visibility" Value="Visible"/><Setter TargetName="selRingGlow" Property="Visibility" Value="Visible"/><Setter TargetName="selRing" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/><Setter TargetName="selHalo" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/><Setter TargetName="selGlow" Property="Background" Value="{DynamicResource TextPrimary}"/><Setter TargetName="selRingGlow" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/><Setter TargetName="selLogoRing" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/><Setter TargetName="badgeFill" Property="Fill" Value="{DynamicResource TextPrimary}"/><Setter TargetName="badgeFill" Property="Stroke" Value="{DynamicResource CardBg}"/><Setter TargetName="badgeTick" Property="Stroke" Value="{DynamicResource CardBg}"/><Setter TargetName="selRing" Property="Opacity" Value="1"/><Setter TargetName="selHalo" Property="Opacity" Value="0.2"/><Setter TargetName="selGlow" Property="Opacity" Value="0.2"/>
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
                   <DoubleAnimation Storyboard.TargetName="markS" Storyboard.TargetProperty="ScaleX" From="0.2" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation>
                   <DoubleAnimation Storyboard.TargetName="markS" Storyboard.TargetProperty="ScaleY" From="0.2" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation>
@@ -5167,7 +5166,7 @@ Add-BootMark 'settings + paths'
               <Border x:Name="logoShadow" Margin="20,20,20,-6" CornerRadius="14" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"><Border.Background><SolidColorBrush Color="{Binding Glow, FallbackValue=#00000000, TargetNullValue=#00000000}"/></Border.Background><Border.Effect><BlurEffect Radius="20"/></Border.Effect></Border>
               <Grid>
                 <Grid.RenderTransform><TranslateTransform x:Name="liftT"/></Grid.RenderTransform>
-            <Border x:Name="selGlow" Margin="12,9,12,0" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="22"/></Border.Effect></Border><Border x:Name="selHalo" Margin="2,-1" CornerRadius="16" BorderThickness="4" BorderBrush="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"/>
+            <Border x:Name="selGlow" Margin="12,9,12,0" CornerRadius="12" Opacity="0" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="22"/></Border.Effect></Border><Border x:Name="selHalo" Margin="2,-1" CornerRadius="16" BorderThickness="4" Opacity="0" IsHitTestVisible="False"/>
             <Border x:Name="card" Background="{DynamicResource CardBg}" Width="{DynamicResource CardW}" MinHeight="68" Margin="6,3" CornerRadius="12"
                     BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="14,8,16,8">
               <Grid>
@@ -5210,7 +5209,7 @@ Add-BootMark 'settings + paths'
                     <Image Source="{Binding Icon}" Width="{Binding IconSize}" Height="{Binding IconSize}" Stretch="Uniform"
                            HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                   </Border>
-                <Border x:Name="selRingGlow" Margin="-5" CornerRadius="14" BorderThickness="3" BorderBrush="{DynamicResource Accent}" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="8"/></Border.Effect></Border><Border x:Name="selLogoRing" Margin="-5" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform x:Name="ringS" ScaleX="1.3" ScaleY="1.3"/></Border.RenderTransform></Border><Grid x:Name="selBadge" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-9,-9" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="badgeS" ScaleX="0" ScaleY="0"/><RotateTransform x:Name="badgeR" Angle="-120"/></TransformGroup></Grid.RenderTransform><Ellipse Fill="{DynamicResource Accent}" Stroke="{DynamicResource CardBg}" StrokeThickness="3"/><Viewbox Width="12" Height="12"><Canvas Width="24" Height="24"><Path Data="M5 12.5l4.5 4.5l9.5 -10" Stroke="{DynamicResource OnAccent}" StrokeThickness="3.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid></Grid>
+                <Border x:Name="selRingGlow" Margin="-5" CornerRadius="14" BorderThickness="3" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="8"/></Border.Effect></Border><Border x:Name="selLogoRing" Margin="-5" CornerRadius="14" BorderThickness="2" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform x:Name="ringS" ScaleX="1.3" ScaleY="1.3"/></Border.RenderTransform></Border><Grid x:Name="selBadge" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-9,-9" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="badgeS" ScaleX="0" ScaleY="0"/><RotateTransform x:Name="badgeR" Angle="-120"/></TransformGroup></Grid.RenderTransform><Ellipse x:Name="badgeFill" StrokeThickness="3"/><Viewbox Width="12" Height="12"><Canvas Width="24" Height="24"><Path Data="M5 12.5l4.5 4.5l9.5 -10" x:Name="badgeTick" StrokeThickness="3.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid></Grid>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
                   <TextBlock Text="{Binding DisplayName}" Foreground="{DynamicResource TextPrimary}" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                   <TextBlock Text="{Binding Tip}" Foreground="{DynamicResource TextSec2}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
@@ -5251,15 +5250,14 @@ Add-BootMark 'settings + paths'
                 </Button>
                 <TextBlock Grid.Column="3" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 <TextBlock Grid.Column="4" Tag="mbpick" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center"/>
-                <Border x:Name="tick" Visibility="Collapsed" Grid.Column="5" Width="26" Height="26" CornerRadius="8" Background="{DynamicResource CatEngrave}"
-                        BorderBrush="{DynamicResource CatEngraveEdge}" BorderThickness="1.2" VerticalAlignment="Center">
+                <Border x:Name="tick" Visibility="Collapsed" Grid.Column="5" Width="26" Height="26" CornerRadius="8" BorderThickness="1.2" VerticalAlignment="Center">
                   <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
                   <Grid><Border CornerRadius="7" BorderThickness="0,1.6,0,0" BorderBrush="#8C000000" IsHitTestVisible="False"/><Viewbox x:Name="mark" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Viewbox.RenderTransform><ScaleTransform x:Name="markS"/></Viewbox.RenderTransform><Canvas Width="24" Height="24"><Path Data="M5 12l5 5l9 -10" Stroke="{DynamicResource CatIcon}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
                 </Border>
               </Grid>
               </Grid>
             </Border>
-                <Border x:Name="selRing" Margin="6,3" CornerRadius="12" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"/>
+                <Border x:Name="selRing" Margin="6,3" CornerRadius="12" BorderThickness="2" Opacity="0" IsHitTestVisible="False"/>
                 <Border x:Name="hring" Margin="6,3" CornerRadius="12" BorderThickness="1.5" BorderBrush="{DynamicResource HoverRing}" Opacity="0" IsHitTestVisible="False"/>
               </Grid>
             </Grid>
@@ -5278,14 +5276,14 @@ Add-BootMark 'settings + paths'
                 </Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource TickHover}"/>
+                
                 <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.35" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="card" Property="Background" Value="{DynamicResource CardChecked}"/>
-                <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="tick" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="mark" Property="Visibility" Value="Visible"/><Setter TargetName="selRingGlow" Property="Visibility" Value="Visible"/><Setter TargetName="selRing" Property="Opacity" Value="1"/><Setter TargetName="selHalo" Property="Opacity" Value="0.2"/><Setter TargetName="selGlow" Property="Opacity" Value="0.4"/>
+                <Setter TargetName="card" Property="Background" Value="{DynamicResource CardBg}"/>
+                <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/>
+                
+                <Setter TargetName="mark" Property="Visibility" Value="Visible"/><Setter TargetName="selRingGlow" Property="Visibility" Value="Visible"/><Setter TargetName="selRing" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/><Setter TargetName="selHalo" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/><Setter TargetName="selGlow" Property="Background" Value="{DynamicResource TextPrimary}"/><Setter TargetName="selRingGlow" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/><Setter TargetName="selLogoRing" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/><Setter TargetName="badgeFill" Property="Fill" Value="{DynamicResource TextPrimary}"/><Setter TargetName="badgeFill" Property="Stroke" Value="{DynamicResource CardBg}"/><Setter TargetName="badgeTick" Property="Stroke" Value="{DynamicResource CardBg}"/><Setter TargetName="selRing" Property="Opacity" Value="1"/><Setter TargetName="selHalo" Property="Opacity" Value="0.2"/><Setter TargetName="selGlow" Property="Opacity" Value="0.2"/>
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
                   <DoubleAnimation Storyboard.TargetName="markS" Storyboard.TargetProperty="ScaleX" From="0.2" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation>
                   <DoubleAnimation Storyboard.TargetName="markS" Storyboard.TargetProperty="ScaleY" From="0.2" To="1" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation>
@@ -6519,7 +6517,9 @@ function Set-Theme {
     Step-Detail 'table'
     $anim = [bool]$Animate          # brushes glide to the new colours
     $dwmAnim = ([bool]$Animate) -or ([bool]$Reveal)   # title bar glides in both modes
+    $slowKeys = New-Object System.Collections.Generic.List[string]   # which colours took long (written to the log)
     foreach ($k in @($pal.Keys)) {
+        $swK = [System.Diagnostics.Stopwatch]::StartNew()
         $val = $pal[$k]
         $cur = $window.Resources[$k]
         if ($val -is [array]) {
@@ -6536,7 +6536,9 @@ function Set-Theme {
             }
         }
         else { Set-ThemeColor $k ([string]$val) $anim }
+        if ($swK.ElapsedMilliseconds -ge 40) { $slowKeys.Add(('{0} {1} ms' -f $k, $swK.ElapsedMilliseconds)) }
     }
+    if ($slowKeys.Count -gt 0) { try { Write-DebugLog ('Theme colours that were slow: ' + ($slowKeys -join ', ')) } catch { } }
     Step-Detail ('{0} colours' -f $pal.Count)
 
     # Search box border: a soft tone between the normal edge colour and the text colour (easy on the eyes).
