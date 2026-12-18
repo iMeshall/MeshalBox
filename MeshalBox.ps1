@@ -15359,9 +15359,9 @@ function Build-StModel {
         if ($ck.Count -gt 0) { $cacheN = New-StNode ([string]$t.stCaches) 'cache' ([long](($ck | Measure-Object Size -Sum).Sum)) $ck; $cacheN.Path = '' }
         $inst = @(@($r.Installers) | ForEach-Object { New-StNode ([string]$_.N) 'cache' ([long]$_.S) $null $null ([string]$_.P) $true $_.T })
     }
-    $top = @($progs) + @($folders); if ($cacheN) { $top += $cacheN }
+    $top = @($progs.ToArray()) + @($folders); if ($cacheN) { $top += $cacheN }
     $top = @($top | Sort-Object Size -Descending)
-    $script:StProgs = @($progs); $script:StFolders = $folders; $script:StCache = $cacheN; $script:StInst = $inst
+    $script:StProgs = $progs.ToArray(); $script:StFolders = $folders; $script:StCache = $cacheN; $script:StInst = $inst
     $script:StRoot = New-StNode ([string]$t.stMapT) 'group' ([long](($top | Measure-Object Size -Sum).Sum)) $top
 }
 # the blocks of a node: the big ones as they are; the many small ones together in one "+N more" block
