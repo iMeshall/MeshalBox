@@ -6511,6 +6511,7 @@ $script:DwmTimer.Add_Tick({ Step-DwmFade })
 function Set-ThemeColor {
     param([string]$Key, [string]$Hex, [bool]$Animate)
     $to = Get-ThemeColorObj $Hex
+    if ($script:ThemeBatch) { [System.Windows.Media.Brush]$bb = New-Object System.Windows.Media.SolidColorBrush($to); $script:ThemeBatch[$Key] = $bb; return }
     $cur = $window.Resources[$Key]
     if ($cur -is [System.Windows.Media.SolidColorBrush] -and (-not $cur.IsFrozen)) {
         Set-BrushColor $cur ([System.Windows.Media.SolidColorBrush]::ColorProperty) $to $Animate
@@ -6523,7 +6524,7 @@ function Set-ThemeColor {
     }
 }
 
-function Set-Theme {
+function Set-ThemeCore {
     param([ValidateSet('dark', 'light')][string]$Name, [switch]$Animate, [switch]$Reveal)
     $script:ThemeProbeN = 0
     Start-Detail
@@ -6538,7 +6539,7 @@ function Set-Theme {
         $val = $pal[$k]
         $cur = $window.Resources[$k]
         if ($val -is [array]) {
-            if (($cur -is [System.Windows.Media.LinearGradientBrush]) -and (-not $cur.IsFrozen) -and $cur.GradientStops.Count -eq 2) {
+            if ((-not $script:ThemeBatch) -and ($cur -is [System.Windows.Media.LinearGradientBrush]) -and (-not $cur.IsFrozen) -and $cur.GradientStops.Count -eq 2) {
                 for ($i = 0; $i -lt 2; $i++) {
                     $gc = Get-ThemeColorObj ([string]$val[$i])
                     Set-BrushColor $cur.GradientStops[$i] ([System.Windows.Media.GradientStop]::ColorProperty) $gc $anim
@@ -6547,7 +6548,7 @@ function Set-Theme {
             else {
                 # explicit [Brush] cast: unwraps the PowerShell PSObject wrapper (WPF rejects a wrapped value for Foreground/Background)
                 [System.Windows.Media.Brush]$brush = New-ThemeBrush $k $val
-                $window.Resources[$k] = $brush
+                $script:ThemeBatch[$k] = $brush
             }
         }
         else { Set-ThemeColor $k ([string]$val) $anim }
@@ -6591,16 +6592,16 @@ function Set-Theme {
         # "Device not listed?" card: tile, corner glow and button hover in the theme colour
         $fa = ([string]$pal.Accent).TrimStart('#'); if ($fa.Length -eq 8) { $fa = $fa.Substring(2) }
         if ($Name -eq 'dark') { $tA = '1F'; $eA2 = '55'; $gA2 = '40' } else { $tA = '1A'; $eA2 = '59'; $gA2 = '33' }
-        [System.Windows.Media.Brush]$fb1 = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj ('#' + $tA + $fa))); $fb1.Freeze(); $window.Resources['FindTileBg'] = $fb1
-        [System.Windows.Media.Brush]$fb2 = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj ('#' + $eA2 + $fa))); $fb2.Freeze(); $window.Resources['FindTileEdge'] = $fb2
+        [System.Windows.Media.Brush]$fb1 = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj ('#' + $tA + $fa))); $fb1.Freeze(); $script:ThemeBatch['FindTileBg'] = $fb1
+        [System.Windows.Media.Brush]$fb2 = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj ('#' + $eA2 + $fa))); $fb2.Freeze(); $script:ThemeBatch['FindTileEdge'] = $fb2
         $lum = 0.299 * [Convert]::ToInt32($fa.Substring(0, 2), 16) + 0.587 * [Convert]::ToInt32($fa.Substring(2, 2), 16) + 0.114 * [Convert]::ToInt32($fa.Substring(4, 2), 16)
         if ($lum -gt 190) { $fh = Get-Mix ('#' + $fa) '#000000' 0.14 } else { $fh = Get-Mix ('#' + $fa) '#FFFFFF' 0.2 }   # a very light theme colour gets a little darker instead
-        [System.Windows.Media.Brush]$fb3 = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj $fh)); $fb3.Freeze(); $window.Resources['FindPillHover'] = $fb3
+        [System.Windows.Media.Brush]$fb3 = New-Object System.Windows.Media.SolidColorBrush((Get-ThemeColorObj $fh)); $fb3.Freeze(); $script:ThemeBatch['FindPillHover'] = $fb3
         $rg = New-Object System.Windows.Media.RadialGradientBrush
         $rg.Center = New-Object System.Windows.Point(1, 0); $rg.GradientOrigin = $rg.Center; $rg.RadiusX = 1.2; $rg.RadiusY = 0.75
         $rg.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#' + $gA2 + $fa)), 0)))
         $rg.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $fa)), 1)))
-        $rg.Freeze(); [System.Windows.Media.Brush]$fb4 = $rg; $window.Resources['FindGlow'] = $fb4
+        $rg.Freeze(); [System.Windows.Media.Brush]$fb4 = $rg; $script:ThemeBatch['FindGlow'] = $fb4
     } catch { Write-DebugLog ('Card glass colours: ' + $_.Exception.Message) }
     # side list: icons in the theme colour, set in engraved tiles
     try {
@@ -6622,14 +6623,14 @@ function Set-Theme {
         $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $eA), 0)))
         $g.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $eB), 1)))
         $g.Freeze(); [System.Windows.Media.Brush]$gb = $g
-        $window.Resources['CatEngraveEdge'] = $gb
+        $script:ThemeBatch['CatEngraveEdge'] = $gb
         $accR = ([string]$pal.Accent).TrimStart('#'); if ($accR.Length -eq 8) { $accR = $accR.Substring(2) }
         $f = New-Object System.Windows.Media.LinearGradientBrush
         $f.StartPoint = New-Object System.Windows.Point(0, 0); $f.EndPoint = New-Object System.Windows.Point(1, 0)
         $f.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#1F' + $accR)), 0)))
         $f.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $accR)), 0.85)))
         $f.Freeze(); [System.Windows.Media.Brush]$fb = $f
-        $window.Resources['CatSelFill'] = $fb
+        $script:ThemeBatch['CatSelFill'] = $fb
         # "More from WinGet": the double lines fade in toward the button, the button edge is the theme colour
         $mkLine = {
             param([string]$aHex, [bool]$toRight)
@@ -6640,8 +6641,8 @@ function Set-Theme {
             else { $lb.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $c1), 0))); $lb.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $c0), 1))) }
             $lb.Freeze(); return [System.Windows.Media.Brush]$lb
         }
-        $window.Resources['WgLineL1'] = (& $mkLine '#99' $true);  $window.Resources['WgLineL2'] = (& $mkLine '#40' $true)
-        $window.Resources['WgLineR1'] = (& $mkLine '#99' $false); $window.Resources['WgLineR2'] = (& $mkLine '#40' $false)
+        $script:ThemeBatch['WgLineL1'] = (& $mkLine '#99' $true);  $script:ThemeBatch['WgLineL2'] = (& $mkLine '#40' $true)
+        $script:ThemeBatch['WgLineR1'] = (& $mkLine '#99' $false); $script:ThemeBatch['WgLineR2'] = (& $mkLine '#40' $false)
         Set-ThemeColor 'WgBtnEdge' ('#99' + $accR) $anim
         # buttons: a gradient edge - light at the top, fading out toward the bottom (the top takes the theme colour on hover)
         $hx = { param($v) $v = $v; if ($v -is [array]) { $v = $v[0] }; $v = ([string]$v).TrimStart('#'); if ($v.Length -eq 8) { $v = $v.Substring(2) }; return $v }
@@ -6655,8 +6656,8 @@ function Set-Theme {
             $eb.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj $c2), 1)))
             $eb.Freeze(); return [System.Windows.Media.Brush]$eb
         }
-        $window.Resources['BtnEdge'] = (& $mkEdge ('#FF' + $eTop) ('#FF' + $eMid) ('#FF' + $eEnd))
-        $window.Resources['BtnEdgeHover'] = (& $mkEdge ('#99' + $accR) ('#FF' + $eMid) ('#FF' + $eEnd))
+        $script:ThemeBatch['BtnEdge'] = (& $mkEdge ('#FF' + $eTop) ('#FF' + $eMid) ('#FF' + $eEnd))
+        $script:ThemeBatch['BtnEdgeHover'] = (& $mkEdge ('#99' + $accR) ('#FF' + $eMid) ('#FF' + $eEnd))
         # frosted header: the window colour, see-through (the background and the cards show faintly through it)
         $bgw = $pal.BgWindow; if ($bgw -is [array]) { $bgw = $bgw[0] }
         $bgR = ([string]$bgw).TrimStart('#'); if ($bgR.Length -eq 8) { $bgR = $bgR.Substring(2) }
@@ -6667,12 +6668,12 @@ function Set-Theme {
         $hl.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $lineHex)), 0)))
         $hl.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#26' + $lineHex)), 0.5)))
         $hl.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $lineHex)), 1)))
-        $hl.Freeze(); $window.Resources['HdrLine'] = [System.Windows.Media.Brush]$hl
+        $hl.Freeze(); $script:ThemeBatch['HdrLine'] = [System.Windows.Media.Brush]$hl
         $hf = New-Object System.Windows.Media.LinearGradientBrush
         $hf.StartPoint = New-Object System.Windows.Point(0, 0); $hf.EndPoint = New-Object System.Windows.Point(0, 1)
         $hf.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#C7' + $bgR)), 0)))
         $hf.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-ThemeColorObj ('#00' + $bgR)), 1)))
-        $hf.Freeze(); $window.Resources['HdrFade'] = [System.Windows.Media.Brush]$hf
+        $hf.Freeze(); $script:ThemeBatch['HdrFade'] = [System.Windows.Media.Brush]$hf
         # app area background "nebula + stars" (all static and frozen; Windows draws them once)
         $mkNeb = {
             param([double]$cx, [double]$cy, [double]$rx, [double]$ry, [string]$c1, [string]$c0)
@@ -6684,9 +6685,9 @@ function Set-Theme {
             $nb.Freeze(); return [System.Windows.Media.Brush]$nb
         }
         $nA = @('#26', '#1A', '#0F'); if ($Name -eq 'light') { $nA = @('#1C', '#12', '#0B') }
-        $window.Resources['MainNeb1'] = (& $mkNeb 0.72 0.22 0.35 0.30 ($nA[0] + $accR) ('#00' + $accR))
-        $window.Resources['MainNeb2'] = (& $mkNeb 0.60 0.32 0.28 0.26 ($nA[1] + '8B5CF6') '#008B5CF6')
-        $window.Resources['MainNeb3'] = (& $mkNeb 0.25 0.70 0.40 0.25 ($nA[2] + $accR) ('#00' + $accR))
+        $script:ThemeBatch['MainNeb1'] = (& $mkNeb 0.72 0.22 0.35 0.30 ($nA[0] + $accR) ('#00' + $accR))
+        $script:ThemeBatch['MainNeb2'] = (& $mkNeb 0.60 0.32 0.28 0.26 ($nA[1] + '8B5CF6') '#008B5CF6')
+        $script:ThemeBatch['MainNeb3'] = (& $mkNeb 0.25 0.70 0.40 0.25 ($nA[2] + $accR) ('#00' + $accR))
         # stars: one large tile (1400 x 900) of small dots in four brightness steps, repeated; same pattern every time.
         # They do not depend on the theme colour, only on dark / light: built once per mode and kept (a theme switch reuses it).
         if (-not $script:StarBrushCache) { $script:StarBrushCache = @{} }
@@ -6714,7 +6715,7 @@ function Set-Theme {
             [System.Windows.Media.RenderOptions]::SetCachingHint($db, [System.Windows.Media.CachingHint]::Cache)
             $db.Freeze(); $script:StarBrushCache[$Name] = [System.Windows.Media.Brush]$db
         }
-        $window.Resources['MainStars'] = $script:StarBrushCache[$Name]
+        $script:ThemeBatch['MainStars'] = $script:StarBrushCache[$Name]
         Set-ThemeColor 'WgBtnHover' ('#14' + $accR) $anim
     } catch { Write-DebugLog ('Side list colours: ' + $_.Exception.Message) }
     Step-Detail 'search + categories'
@@ -6734,6 +6735,28 @@ function Set-Theme {
     Update-ThemeButton
     Step-Detail 'theme button'
     End-Detail 'theme'
+}
+
+# The theme colours live in their own resource dictionary (merged into the window). A theme change fills a NEW dictionary and
+# swaps it in once: WPF then re-applies the colours to the window a single time. Changing the brushes one by one cost ~0.2 s
+# EACH (WPF freezes brushes used by trigger setters, so they cannot be edited in place and every one had to be replaced) -
+# about 10 s for a theme change (log).
+function Set-Theme {
+    param([ValidateSet('dark', 'light')][string]$Name, [switch]$Animate, [switch]$Reveal)
+    $nd = New-Object System.Windows.ResourceDictionary
+    if ($script:ThemeDict) { foreach ($k in @($script:ThemeDict.Keys)) { $nd[$k] = $script:ThemeDict[$k] } }
+    $script:ThemeBatch = $nd
+    try { Set-ThemeCore -Name $Name -Animate:$Animate -Reveal:$Reveal }
+    finally { $script:ThemeBatch = $null }
+    $md = $window.Resources.MergedDictionaries
+    $at = -1; if ($script:ThemeDict) { $at = $md.IndexOf($script:ThemeDict) }
+    if ($at -ge 0) { $md[$at] = $nd } else { $md.Add($nd) }
+    if (-not $script:ThemeDictMoved) {
+        # first time: a colour kept directly in the window's own resources would hide the theme dictionary
+        $script:ThemeDictMoved = $true
+        foreach ($k in @($nd.Keys)) { try { if (@($window.Resources.Keys) -contains $k) { $window.Resources.Remove($k) } } catch { } }
+    }
+    $script:ThemeDict = $nd
 }
 
 # ---- Circular reveal (like the page theme switch in the video) -------------------------
@@ -7242,7 +7265,7 @@ function Show-Dialog {
         $Buttons
     )
     $d = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$script:DlgXaml)))
-    foreach ($k in @($window.Resources.Keys)) { $d.Resources[$k] = $window.Resources[$k] }   # same colours / button styles as the main window
+    foreach ($k in @($window.Resources.Keys)) { $d.Resources[$k] = $window.Resources[$k] }; foreach ($mdx in @($window.Resources.MergedDictionaries)) { $d.Resources.MergedDictionaries.Add($mdx) }   # same colours / button styles as the main window
     $d.Owner = $window
     $d.FlowDirection = $window.FlowDirection
     $d.Title = $Title
@@ -17027,7 +17050,7 @@ function Show-AppInfo {
     if (-not ($a -is [MeshalApp])) { return }
     $t = $script:T
     $d = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$script:InfoDlgXaml)))
-    foreach ($k in @($window.Resources.Keys)) { $d.Resources[$k] = $window.Resources[$k] }
+    foreach ($k in @($window.Resources.Keys)) { $d.Resources[$k] = $window.Resources[$k] }; foreach ($mdx in @($window.Resources.MergedDictionaries)) { $d.Resources.MergedDictionaries.Add($mdx) }
     $d.Owner = $window; $d.FlowDirection = $window.FlowDirection
     $d.Title = [string]$a.DisplayName
     [System.Windows.Automation.AutomationProperties]::SetName($d, $d.Title)
@@ -17395,7 +17418,7 @@ function Show-ModelPickDialog {
     Ensure-DeferredData
     $t = $script:T
     $d = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$script:PickDlgXaml)))
-    foreach ($k in @($window.Resources.Keys)) { $d.Resources[$k] = $window.Resources[$k] }
+    foreach ($k in @($window.Resources.Keys)) { $d.Resources[$k] = $window.Resources[$k] }; foreach ($mdx in @($window.Resources.MergedDictionaries)) { $d.Resources.MergedDictionaries.Add($mdx) }
     $d.Owner = $window; $d.FlowDirection = $window.FlowDirection
     $script:PickState = @{ Dlg = $d; Chosen = $null }
     if ($Card.Source -eq 'identify') {
