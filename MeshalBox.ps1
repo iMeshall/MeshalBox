@@ -330,6 +330,24 @@ public class MeshalApp : INotifyPropertyChanged
     private string _status;
     public string Status { get { return _status; } set { _status = value; Raise("Status"); } }
 
+    // size on disk (Installed): filled in the background; HasSize turns on the chip (it pops in when it arrives)
+    private long _sizeBytes;
+    private string _sizeText;
+    private bool _hasSize;
+    private bool _sizeBig;
+    public long SizeBytes { get { return _sizeBytes; } }
+    public string SizeText { get { return _sizeText; } }
+    public bool HasSize { get { return _hasSize; } }
+    public bool SizeBig { get { return _sizeBig; } }
+    public void SetSize(long bytes, string text, bool show, bool big)
+    {
+        bool same = (bytes == _sizeBytes) && (show == _hasSize) && (text == _sizeText) && (big == _sizeBig);
+        _sizeBytes = bytes; _sizeText = text; _sizeBig = big;
+        if (same) return;
+        Raise("SizeBytes"); Raise("SizeText"); Raise("SizeBig");
+        if (show != _hasSize) { _hasSize = show; Raise("HasSize"); }
+    }
+
     private bool _isSelected;
     public bool IsSelected { get { return _isSelected; } set { _isSelected = value; Raise("IsSelected"); } }
 
@@ -4800,6 +4818,31 @@ Add-BootMark 'settings + paths'
                       <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                   <Border x:Name="selRingGlow" Margin="-5" CornerRadius="16" BorderThickness="3" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="8"/></Border.Effect></Border><Border x:Name="selLogoRing" Margin="-5" CornerRadius="16" BorderThickness="2" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform x:Name="ringS" ScaleX="1.3" ScaleY="1.3"/></Border.RenderTransform></Border><Grid x:Name="selBadge" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-9,-9" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="badgeS" ScaleX="0" ScaleY="0"/><RotateTransform x:Name="badgeR" Angle="-120"/></TransformGroup></Grid.RenderTransform><Ellipse x:Name="badgeFill" StrokeThickness="3"/><Viewbox Width="12" Height="12"><Canvas Width="24" Height="24"><Path Data="M5 12.5l4.5 4.5l9.5 -10" x:Name="badgeTick" StrokeThickness="3.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid></Grid>
+                  <!-- size on disk (Installed) -->
+                  <Border CornerRadius="9" Padding="7,2,8,2" Margin="0,2,0,0" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+  <Border.RenderTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6"/></Border.RenderTransform>
+  <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Setter Property="Opacity" Value="0"/><Style.Triggers>
+    <DataTrigger Binding="{Binding HasSize}" Value="True">
+      <Setter Property="Visibility" Value="Visible"/>
+      <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.28"/>
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.6" To="1" Duration="0:0:0.42"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.45"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.6" To="1" Duration="0:0:0.42"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.45"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+      </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+      <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+      </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+    </DataTrigger>
+  </Style.Triggers></Style></Border.Style>
+  <StackPanel Orientation="Horizontal">
+    <Viewbox Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,5,0"><Canvas Width="24" Height="24"><Path Data="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0 M4 6v6a8 3 0 0 0 16 0v-6 M4 12v6a8 3 0 0 0 16 0v-6" StrokeThickness="2.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+      <Path.Style><Style TargetType="Path"><Setter Property="Stroke" Value="{DynamicResource TextMuted}"/><Style.Triggers><DataTrigger Binding="{Binding SizeBig}" Value="True"><Setter Property="Stroke" Value="{DynamicResource Accent}"/></DataTrigger></Style.Triggers></Style></Path.Style>
+    </Path></Canvas></Viewbox>
+    <TextBlock Text="{Binding SizeText}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center">
+      <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource TextSec2}"/><Style.Triggers><DataTrigger Binding="{Binding SizeBig}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Accent}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+    </TextBlock>
+  </StackPanel>
+</Border>
                   <Border x:Name="tick" Visibility="Collapsed" Width="26" Height="26" CornerRadius="8" BorderThickness="1.2" HorizontalAlignment="Right" VerticalAlignment="Top">
                     <!-- the search cards are not picked for install: no tick circle -->
                     <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
@@ -5275,7 +5318,33 @@ Add-BootMark 'settings + paths'
                     </ControlTemplate>
                   </Button.Template>
                 </Button>
-                <TextBlock Grid.Column="3" Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <DockPanel Grid.Column="3" VerticalAlignment="Center" LastChildFill="True">
+                  <Grid DockPanel.Dock="Right" Margin="6,0,8,0"><Border CornerRadius="9" Padding="7,2,8,2" Margin="0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource BtnBg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+  <Border.RenderTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6"/></Border.RenderTransform>
+  <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Setter Property="Opacity" Value="0"/><Style.Triggers>
+    <DataTrigger Binding="{Binding HasSize}" Value="True">
+      <Setter Property="Visibility" Value="Visible"/>
+      <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.28"/>
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.6" To="1" Duration="0:0:0.42"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.45"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.6" To="1" Duration="0:0:0.42"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.45"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+      </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+      <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+      </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+    </DataTrigger>
+  </Style.Triggers></Style></Border.Style>
+  <StackPanel Orientation="Horizontal">
+    <Viewbox Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,5,0"><Canvas Width="24" Height="24"><Path Data="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0 M4 6v6a8 3 0 0 0 16 0v-6 M4 12v6a8 3 0 0 0 16 0v-6" StrokeThickness="2.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+      <Path.Style><Style TargetType="Path"><Setter Property="Stroke" Value="{DynamicResource TextMuted}"/><Style.Triggers><DataTrigger Binding="{Binding SizeBig}" Value="True"><Setter Property="Stroke" Value="{DynamicResource Accent}"/></DataTrigger></Style.Triggers></Style></Path.Style>
+    </Path></Canvas></Viewbox>
+    <TextBlock Text="{Binding SizeText}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center">
+      <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource TextSec2}"/><Style.Triggers><DataTrigger Binding="{Binding SizeBig}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Accent}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+    </TextBlock>
+  </StackPanel>
+</Border></Grid>
+                  <TextBlock Text="{Binding CategoryName}" Foreground="{DynamicResource TextMuted}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
                 <TextBlock Grid.Column="4" Tag="mbpick" Text="{Binding Status}" Style="{StaticResource StatusText}" VerticalAlignment="Center"/>
                 <Border x:Name="tick" Visibility="Collapsed" Grid.Column="5" Width="26" Height="26" CornerRadius="8" BorderThickness="1.2" VerticalAlignment="Center">
                   <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Hidden"/></DataTrigger><DataTrigger Binding="{Binding Source}" Value="identify"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Border.Style>
@@ -14701,7 +14770,203 @@ function Complete-SoftDiscovery {
     $script:DiscCards = @($wgPart) + @($lcPart)
     Update-InstalledCount
     Write-DebugLog ('Software discovery: {0} WinGet + {1} other program(s) not in the catalog, in {2} ms' -f $wgPart.Count, $lcPart.Count, $Ms)
+    try { Start-SizeScan } catch { Write-DebugLog ('Sizes: ' + $_.Exception.Message) }
     if ($script:Cat -eq 'Installed') { Refresh-Grid }
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Size on disk (Installed): how much each installed program takes, worked out in the background and shown on its card.
+# Only reads: the program's own folder (from Programs and Features), a Steam game's size from its Steam manifest, or the
+# size the installer registered. Windows' own folders are never measured. Results are kept in sizes.json so the next
+# start shows them at once, then they are refreshed.
+# ---------------------------------------------------------------------------------------------------------------------
+$script:SizeWorker = {
+    param($sync, $items)
+    try { [System.Threading.Thread]::CurrentThread.Priority = [System.Threading.ThreadPriority]::BelowNormal } catch { }
+    try {
+        function Norm([string]$s) { return ((($s.ToLowerInvariant()) -replace '\+', 'plus') -replace '[^\p{L}\p{Nd}]', '') }
+        function BaseName([string]$s) { $b = $s -replace '\s*[\(\[][^\)\]]*[\)\]]', ' '; $b = $b -replace '\s+[vV]?\d+(\.\d+)+.*$', ''; return $b.Trim() }
+        # Programs and Features
+        $byName = @{}
+        $hives = @(@([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64), @([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry32), @([Microsoft.Win32.RegistryHive]::CurrentUser, [Microsoft.Win32.RegistryView]::Registry64))
+        foreach ($h in $hives) {
+            $base = $null
+            try { $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey($h[0], $h[1]).OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall') } catch { }
+            if (-not $base) { continue }
+            foreach ($kn in $base.GetSubKeyNames()) {
+                $k = $null
+                try {
+                    $k = $base.OpenSubKey($kn); if (-not $k) { continue }
+                    $dn = [string]$k.GetValue('DisplayName'); if (-not $dn) { continue }
+                    $sz = 0L; try { $sz = [long]$k.GetValue('EstimatedSize', 0) } catch { }
+                    $e = [pscustomobject]@{ Name = $dn; Loc = ([string]$k.GetValue('InstallLocation')).Trim().Trim('"'); Unin = [string]$k.GetValue('UninstallString'); Icon = [string]$k.GetValue('DisplayIcon'); SizeKB = $sz }
+                    foreach ($nk in @((Norm $dn), (Norm (BaseName $dn)))) { if (($nk.Length -ge 3) -and (-not $byName.ContainsKey($nk))) { $byName[$nk] = $e } }
+                } catch { } finally { if ($k) { $k.Close() } }
+            }
+            $base.Close()
+        }
+        # folders that are never measured: Windows, and the shared roots themselves (only a program's own folder inside them)
+        $never = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+        foreach ($d in @($env:windir, $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData, $env:CommonProgramFiles, ${env:CommonProgramFiles(x86)}, $env:LOCALAPPDATA, $env:APPDATA, $env:USERPROFILE, (Join-Path $env:LOCALAPPDATA 'Programs'), (Join-Path $env:SystemDrive 'Users'), $env:TEMP)) {
+            if ($d) { try { [void]$never.Add([IO.Path]::GetFullPath($d).TrimEnd('\')) } catch { } }
+        }
+        $win = ''; try { $win = [IO.Path]::GetFullPath($env:windir).TrimEnd('\') + '\' } catch { }
+        function Test-OkDir([string]$d) {
+            if (-not $d) { return $false }
+            try { $f = [IO.Path]::GetFullPath($d).TrimEnd('\') } catch { return $false }
+            if ($f.Length -le 3) { return $false }                                  # a drive root
+            if ($never.Contains($f)) { return $false }
+            if ($win -and ($f + '\').StartsWith($win, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+            return [IO.Directory]::Exists($f)
+        }
+        function Get-ExeDir([string]$cmd) {
+            if (-not $cmd) { return $null }
+            $m = [regex]::Match($cmd, '^\s*"([^"]+\.exe)"', 'IgnoreCase'); if (-not $m.Success) { $m = [regex]::Match($cmd, '^\s*(.+?\.exe)', 'IgnoreCase') }
+            if (-not $m.Success) { return $null }
+            $x = $m.Groups[1].Value
+            if ($x -match '(?i)\\(msiexec|rundll32|cmd|powershell)\.exe$') { return $null }
+            try { if ([IO.File]::Exists($x)) { return [IO.Path]::GetDirectoryName($x) } } catch { }
+            return $null
+        }
+        function Get-DirSize([string]$d, [datetime]$until) {
+            $total = 0L; $st = New-Object System.Collections.Generic.Stack[System.IO.DirectoryInfo]
+            $st.Push((New-Object System.IO.DirectoryInfo($d)))
+            while ($st.Count -gt 0) {
+                if ([datetime]::UtcNow -gt $until) { break }
+                $di = $st.Pop()
+                try { foreach ($fi in $di.EnumerateFiles()) { $total += $fi.Length } } catch { }
+                try {
+                    foreach ($sd in $di.EnumerateDirectories()) {
+                        if (($sd.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { continue }      # links: counted where they really are
+                        $st.Push($sd)
+                    }
+                } catch { }
+            }
+            return $total
+        }
+        # Steam: the size Steam itself recorded for the game
+        $steamLibs = $null
+        function Get-SteamSize([string]$appId) {
+            if ($null -eq $script:steamLibsDone) {
+                $script:steamLibsDone = $true; $script:steamLibList = New-Object System.Collections.Generic.List[string]
+                foreach ($rp in @(@('HKCU:\Software\Valve\Steam', 'SteamPath'), @('HKLM:\SOFTWARE\WOW6432Node\Valve\Steam', 'InstallPath'))) {
+                    try { $v = [string](Get-ItemProperty -Path $rp[0] -Name $rp[1] -ErrorAction Stop).($rp[1]); if ($v) { $r = ($v -replace '/', '\').TrimEnd('\'); if (-not $script:steamLibList.Contains($r)) { $script:steamLibList.Add($r) }
+                            $vdf = Join-Path $r 'steamapps\libraryfolders.vdf'
+                            if (Test-Path -LiteralPath $vdf) { foreach ($m in [regex]::Matches([IO.File]::ReadAllText($vdf), '"path"\s+"([^"]+)"')) { $lp = ($m.Groups[1].Value -replace '\\\\', '\').TrimEnd('\'); if ($lp -and (-not $script:steamLibList.Contains($lp))) { $script:steamLibList.Add($lp) } } } } } catch { }
+                }
+            }
+            foreach ($l in $script:steamLibList) {
+                $f = Join-Path $l ('steamapps\appmanifest_' + $appId + '.acf')
+                if (Test-Path -LiteralPath $f) { $m = [regex]::Match([IO.File]::ReadAllText($f), '"SizeOnDisk"\s+"(\d+)"'); if ($m.Success) { return [long]$m.Groups[1].Value } }
+            }
+            return 0L
+        }
+        $seenDir = @{}
+        foreach ($it in $items) {
+            if ($sync.Stop) { break }
+            $bytes = 0L; $dir = ''; $how = ''
+            try {
+                $e = $null
+                if ($it.Loc -or $it.Unin -or $it.Icon -or $it.SizeKB) { $e = [pscustomobject]@{ Loc = [string]$it.Loc; Unin = [string]$it.Unin; Icon = [string]$it.Icon; SizeKB = [long]$it.SizeKB } }
+                else { foreach ($n in @($it.Names)) { foreach ($nk in @((Norm ([string]$n)), (Norm (BaseName ([string]$n))))) { if (($nk.Length -ge 3) -and $byName.ContainsKey($nk)) { $e = $byName[$nk]; break } }; if ($e) { break } } }
+                if ($e -and ([string]$e.Unin -match '(?i)steam://uninstall/(\d+)')) { $bytes = Get-SteamSize $Matches[1]; $how = 'steam' }
+                if ($bytes -le 0) {
+                    $cands = @()
+                    if ($e) { $cands += [string]$e.Loc; $cands += (Get-ExeDir (([string]$e.Icon) -replace ',\s*-?\d+\s*$', '')); $cands += (Get-ExeDir ([string]$e.Unin)) }
+                    foreach ($pp in @($it.Paths)) {
+                        try { $x = [Environment]::ExpandEnvironmentVariables(([string]$pp).Replace('%MYDOCUMENTS%', [Environment]::GetFolderPath('MyDocuments'))); if ([IO.Directory]::Exists($x)) { $cands += $x } elseif ([IO.File]::Exists($x)) { $cands += [IO.Path]::GetDirectoryName($x) } } catch { }
+                    }
+                    foreach ($c in $cands) { if (Test-OkDir $c) { $dir = [IO.Path]::GetFullPath($c).TrimEnd('\'); break } }
+                    if ($dir) {
+                        if ($seenDir.ContainsKey($dir)) { $bytes = $seenDir[$dir] }
+                        else { $bytes = Get-DirSize $dir ([datetime]::UtcNow.AddSeconds(25)); $seenDir[$dir] = $bytes }
+                        $how = 'folder'
+                    }
+                }
+                if (($bytes -le 0) -and $e -and ($e.SizeKB -gt 0)) { $bytes = [long]$e.SizeKB * 1024L; $how = 'registered' }
+            } catch { }
+            $sync.Out.Enqueue(([string]$it.Id) + '|' + $bytes + '|' + $how + '|' + $dir)
+        }
+    } catch { $sync.Err = $_.Exception.Message }
+    finally { $sync.Done = $true }
+}
+
+function Format-Size([long]$b) {
+    if ($b -ge 10GB) { return ('{0:N0} GB' -f [Math]::Round($b / 1GB)) }
+    if ($b -ge 1GB) { return ('{0:N1} GB' -f ($b / 1GB)) }
+    return ('{0:N0} MB' -f [Math]::Max(1, [Math]::Round($b / 1MB)))
+}
+function Set-CardSize($a, [long]$b) {
+    if (-not $a) { return }
+    # only programs of 500 MB or more get a chip: small ones are not what takes the space
+    $a.SetSize($b, (Format-Size $b), ($b -ge 500MB), ($b -ge 10GB))
+}
+$script:SizeFile = Join-Path (Join-Path $env:LOCALAPPDATA 'MeshalBox') 'sizes.json'
+$script:SizeCache = @{}
+try {
+    if (Test-Path -LiteralPath $script:SizeFile) {
+        $j0 = [IO.File]::ReadAllText($script:SizeFile) | ConvertFrom-Json
+        foreach ($pr in $j0.PSObject.Properties) { $script:SizeCache[$pr.Name] = [long]$pr.Value }
+    }
+} catch { $script:SizeCache = @{} }
+function Get-SizeTargets {
+    $out = New-Object System.Collections.Generic.List[object]; $seen = @{}
+    foreach ($id in @($script:InstalledIds.Keys)) {
+        if ($seen.ContainsKey($id) -or (-not $script:ById.ContainsKey($id))) { continue }
+        $a = $script:ById[$id]; if ($a.IsDevice) { continue }
+        $seen[$id] = $true
+        $names = @([string]$a.NameEn, [string]$a.DisplayName) + @($a.InstNames | Where-Object { $_ })
+        $paths = @($a.InstPaths | Where-Object { $_ })
+        if ($a.Dir -and $a.Exe) { $paths += (Join-Path (Join-Path $env:LOCALAPPDATA ([string]$a.Dir)) ([string]$a.Exe)) }
+        $out.Add([pscustomobject]@{ Id = $id; Names = $names; Paths = $paths; Loc = ''; Unin = ''; Icon = ''; SizeKB = 0 })
+    }
+    foreach ($a in @($script:DiscCards)) {
+        if ((-not $a) -or $seen.ContainsKey($a.Id)) { continue }
+        $seen[$a.Id] = $true; $r = $a.VendorRef
+        if (($a.Source -eq 'local') -and $r) { $out.Add([pscustomobject]@{ Id = $a.Id; Names = @([string]$a.NameEn); Paths = @(); Loc = [string]$r.Loc; Unin = [string]$r.Unin; Icon = [string]$r.Icon; SizeKB = [long]$r.SizeKB }) }
+        else { $out.Add([pscustomobject]@{ Id = $a.Id; Names = @([string]$a.NameEn, [string]$a.DisplayName); Paths = @(); Loc = ''; Unin = ''; Icon = ''; SizeKB = 0 }) }
+    }
+    return $out
+}
+$script:SizeTimer = New-Object System.Windows.Threading.DispatcherTimer([System.Windows.Threading.DispatcherPriority]::Background)
+$script:SizeTimer.Interval = [TimeSpan]::FromMilliseconds(350)
+$script:SizeTimer.Add_Tick({
+        $j = $script:SizeJob; if (-not $j) { $script:SizeTimer.Stop(); return }
+        $line = $null; $n = 0
+        # a few at a time, so the chips pop in one after another
+        while (($n -lt 4) -and $j.Sync.Out.TryDequeue([ref]$line)) {
+            $n++
+            $pt = $line.Split('|'); $id = $pt[0]; $b = [long]$pt[1]
+            $script:SizeCache[$id] = $b; $j.Count++
+            if ($b -ge 2GB) { $j.Big++ }
+            if ($script:ById.ContainsKey($id)) { Set-CardSize $script:ById[$id] $b }
+            foreach ($dc in @($script:DiscCards)) { if ($dc.Id -eq $id) { Set-CardSize $dc $b } }
+        }
+        if ($j.Sync.Done -and $j.Sync.Out.IsEmpty) {
+            $script:SizeTimer.Stop(); $script:SizeJob = $null
+            try { $j.Ps.EndInvoke($j.Handle) } catch { }
+            try { $j.Ps.Dispose(); $j.Rs.Dispose() } catch { }
+            if ($j.Sync.Err) { Write-DebugLog ('Sizes: ' + [string]$j.Sync.Err) }
+            Write-DebugLog ('Sizes: {0} programs measured in {1:N1} s ({2} of 2 GB or more)' -f $j.Count, $j.Sw.Elapsed.TotalSeconds, $j.Big)
+            try {
+                $d0 = Split-Path -Parent $script:SizeFile; if (-not (Test-Path -LiteralPath $d0)) { [void](New-Item -ItemType Directory -Path $d0 -Force) }
+                [IO.File]::WriteAllText($script:SizeFile, ($script:SizeCache | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
+            } catch { Write-DebugLog ('Sizes: could not save sizes.json: ' + $_.Exception.Message) }
+            if ($script:SizeAgain) { $script:SizeAgain = $false; Start-SizeScan }
+        }
+    })
+function Start-SizeScan {
+    if ($script:SizeJob) { $script:SizeAgain = $true; return }
+    $targets = @(Get-SizeTargets)
+    if ($targets.Count -eq 0) { return }
+    # what was measured last time shows at once; the fresh numbers replace it as they come
+    foreach ($t in $targets) { if ($script:SizeCache.ContainsKey($t.Id)) { $a = $script:ById[$t.Id]; if (-not $a) { $a = @($script:DiscCards | Where-Object { $_.Id -eq $t.Id })[0] }; Set-CardSize $a ([long]$script:SizeCache[$t.Id]) } }
+    $sync = [hashtable]::Synchronized(@{ Done = $false; Stop = $false; Err = ''; Out = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]') })
+    $rs = Get-WarmRunspace; $ps = [powershell]::Create(); $ps.Runspace = $rs
+    [void]$ps.AddScript($script:SizeWorker).AddArgument($sync).AddArgument($targets)
+    $script:SizeJob = @{ Sync = $sync; Ps = $ps; Rs = $rs; Handle = $ps.BeginInvoke(); Sw = [Diagnostics.Stopwatch]::StartNew(); Count = 0; Big = 0 }
+    $script:SizeTimer.Start()
+    Write-DebugLog ('Sizes: measuring {0} installed programs in the background' -f $targets.Count)
 }
 
 function Remove-DiscCard($a) {
