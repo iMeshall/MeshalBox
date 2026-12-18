@@ -16341,7 +16341,7 @@ function Add-StSpecular($grid, $hostTag) {
     $sp = New-Object System.Windows.Shapes.Ellipse; $sp.Width = 260; $sp.Height = 260; $sp.HorizontalAlignment = 'Left'; $sp.VerticalAlignment = 'Top'; $sp.IsHitTestVisible = $false; $sp.Opacity = 0
     $rb = New-Object System.Windows.Media.RadialGradientBrush; [void]$rb.GradientStops.Add((New-Object System.Windows.Media.GradientStop ([System.Windows.Media.Color]::FromArgb(30, 255, 255, 255)), 0)); [void]$rb.GradientStops.Add((New-Object System.Windows.Media.GradientStop ([System.Windows.Media.Color]::FromArgb(0, 255, 255, 255)), 0.62))
     $sp.Fill = $rb; $sp.RenderTransform = New-Object System.Windows.Media.TranslateTransform(-400, -400)
-    [System.Windows.Controls.Panel]::SetZIndex($sp, 50); [void]$grid.Children.Add($sp)
+    $spc = New-Object System.Windows.Controls.Canvas; $spc.IsHitTestVisible = $false; [System.Windows.Controls.Panel]::SetZIndex($spc, 50); [void]$spc.Children.Add($sp); [void]$grid.Children.Add($spc)
     $hostTag.Spec = $sp
 }
 function Set-StFloatHot($h, [bool]$on) {
@@ -16394,7 +16394,7 @@ function New-StCover($n, [double]$w = 46, [double]$h = 62) {
 }
 function New-StTileGames([long]$bytes, $list, [string]$sub) {
     $hex = $script:StKindHex.game; $t = $script:T
-    $card = New-StGlassCard; $g = $card.Child; $card.MinHeight = 150
+    $card = New-StGlassCard; $g = $card.Child; $card.MinHeight = 120
     $sp = New-Object System.Windows.Controls.StackPanel; $sp.Margin = New-Object System.Windows.Thickness(18, 16, 18, 16)
     $k = New-Object System.Windows.Controls.TextBlock; $k.Text = [string]$t.stGames; $k.FontSize = 11.5; $k.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2'); [void]$sp.Children.Add($k)
     $num = New-StBigNumber $bytes $hex 34; [void]$sp.Children.Add($num); $script:StCount += , @($num, $bytes)
@@ -16402,7 +16402,7 @@ function New-StTileGames([long]$bytes, $list, [string]$sub) {
     [void]$g.Children.Add($sp)
     $ic = New-StLitIcon 'game' $hex; $ic.HorizontalAlignment = 'Right'; $ic.VerticalAlignment = 'Top'; $ic.Margin = New-Object System.Windows.Thickness(0, 16, 16, 0); [void]$g.Children.Add($ic)
     # the open fan: four covers spread in the bottom corner, wider on hover
-    $fan = New-Object System.Windows.Controls.Canvas; $fan.Width = 150; $fan.Height = 100; $fan.HorizontalAlignment = 'Right'; $fan.VerticalAlignment = 'Bottom'; $fan.Margin = New-Object System.Windows.Thickness(0, 0, 14, -8); $fan.IsHitTestVisible = $false
+    $fan = New-Object System.Windows.Controls.Canvas; $fan.Width = 150; $fan.Height = 86; $fan.HorizontalAlignment = 'Right'; $fan.VerticalAlignment = 'Bottom'; $fan.Margin = New-Object System.Windows.Thickness(0, 0, 14, -8); $fan.IsHitTestVisible = $false
     $covers = @(); $angles = @(-24, -8, 8, 24)
     $top = @($list | Select-Object -First 4); [array]::Reverse($top)
     $i = 0
@@ -16430,7 +16430,7 @@ function New-StTileGames([long]$bytes, $list, [string]$sub) {
 }
 function New-StTileApps([long]$bytes, $list, [string]$sub) {
     $hex = $script:StKindHex.app; $t = $script:T
-    $card = New-StGlassCard; $g = $card.Child; $card.MinHeight = 150
+    $card = New-StGlassCard; $g = $card.Child; $card.MinHeight = 120
     $sp = New-Object System.Windows.Controls.StackPanel; $sp.Margin = New-Object System.Windows.Thickness(18, 16, 18, 16)
     $k = New-Object System.Windows.Controls.TextBlock; $k.Text = [string]$t.stApps; $k.FontSize = 11.5; $k.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2'); [void]$sp.Children.Add($k)
     $num = New-StBigNumber $bytes $hex 34; [void]$sp.Children.Add($num); $script:StCount += , @($num, $bytes)
@@ -16438,7 +16438,7 @@ function New-StTileApps([long]$bytes, $list, [string]$sub) {
     [void]$g.Children.Add($sp)
     $ic = New-StLitIcon 'app' $hex; $ic.HorizontalAlignment = 'Right'; $ic.VerticalAlignment = 'Top'; $ic.Margin = New-Object System.Windows.Thickness(0, 16, 16, 0); [void]$g.Children.Add($ic)
     # the orbit: the biggest apps turn slowly around a lit core; faster on hover
-    $box = New-Object System.Windows.Controls.Grid; $box.Width = 96; $box.Height = 96; $box.HorizontalAlignment = 'Right'; $box.VerticalAlignment = 'Bottom'; $box.Margin = New-Object System.Windows.Thickness(0, 0, 22, 10); $box.IsHitTestVisible = $false
+    $box = New-Object System.Windows.Controls.Grid; $box.Width = 96; $box.Height = 96; $box.RenderTransformOrigin = New-Object System.Windows.Point(1, 1); $box.RenderTransform = New-Object System.Windows.Media.ScaleTransform(0.82, 0.82); $box.HorizontalAlignment = 'Right'; $box.VerticalAlignment = 'Bottom'; $box.Margin = New-Object System.Windows.Thickness(0, 0, 22, 10); $box.IsHitTestVisible = $false
     $core = New-Object System.Windows.Controls.Border; $core.Width = 30; $core.Height = 30; $core.CornerRadius = New-Object System.Windows.CornerRadius(10); $core.Background = New-StBrush $hex; $core.Effect = (New-StGlow $hex 22 0.9)
     [void]$box.Children.Add($core)
     $ring = New-Object System.Windows.Shapes.Ellipse; $ring.Width = 84; $ring.Height = 84; $ring.Stroke = New-StBrush '#FFFFFFFF' 0.13; $ring.StrokeThickness = 1; $ring.StrokeDashArray = [System.Windows.Media.DoubleCollection]::Parse('3 3'); [void]$box.Children.Add($ring)
@@ -16465,7 +16465,7 @@ function New-StTileApps([long]$bytes, $list, [string]$sub) {
 }
 function New-StTileFiles([long]$bytes, $folders, [string]$sub) {
     $hex = $script:StKindHex.file; $t = $script:T
-    $card = New-StGlassCard; $g = $card.Child; $card.MinHeight = 128
+    $card = New-StGlassCard; $g = $card.Child; $card.MinHeight = 100
     $two = New-Object System.Windows.Controls.Grid; $two.Margin = New-Object System.Windows.Thickness(18, 16, 62, 16)
     $c1 = New-Object System.Windows.Controls.ColumnDefinition; $c1.Width = (New-Object System.Windows.GridLengthConverter).ConvertFromString('Auto'); $two.ColumnDefinitions.Add($c1); $two.ColumnDefinitions.Add((New-Object System.Windows.Controls.ColumnDefinition))
     $sp = New-Object System.Windows.Controls.StackPanel; $sp.VerticalAlignment = 'Center'; $sp.MinWidth = 150
@@ -16474,14 +16474,14 @@ function New-StTileFiles([long]$bytes, $folders, [string]$sub) {
     $s = New-Object System.Windows.Controls.TextBlock; $s.Text = $sub; $s.FontSize = 11; $s.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted'); [void]$sp.Children.Add($s)
     [void]$two.Children.Add($sp)
     # a small map of the folders: each block as big as the folder
-    $map = New-Object System.Windows.Controls.Grid; $map.Height = 92; $map.Margin = New-Object System.Windows.Thickness(22, 0, 0, 0); [System.Windows.Controls.Grid]::SetColumn($map, 1)
+    $map = New-Object System.Windows.Controls.Grid; $map.Height = 72; $map.Margin = New-Object System.Windows.Thickness(22, 0, 0, 0); [System.Windows.Controls.Grid]::SetColumn($map, 1)
     $fs = @($folders | Select-Object -First 4)
     $tot = [Math]::Max(1.0, [double](($fs | Measure-Object Size -Sum).Sum))
     $cells = @()
     if ($fs.Count -ge 1) {
         $map.ColumnDefinitions.Add((New-Object System.Windows.Controls.ColumnDefinition -Property @{ Width = New-Object System.Windows.GridLength([Math]::Max(0.5, $fs[0].Size / $tot * 6), 'Star') }))
         if ($fs.Count -ge 2) { $w2 = 0.0; foreach ($x in @($fs | Select-Object -Skip 1 -First 2)) { $w2 += $x.Size }; $map.ColumnDefinitions.Add((New-Object System.Windows.Controls.ColumnDefinition -Property @{ Width = New-Object System.Windows.GridLength([Math]::Max(0.5, $w2 / $tot * 6), 'Star') })) }
-        if ($fs.Count -ge 4) { $map.ColumnDefinitions.Add((New-Object System.Windows.Controls.ColumnDefinition -Property @{ Width = New-Object System.Windows.GridLength([Math]::Max(0.45, $fs[3].Size / $tot * 6), 'Star') })) }
+        if ($fs.Count -ge 4) { $map.ColumnDefinitions.Add((New-Object System.Windows.Controls.ColumnDefinition -Property @{ Width = New-Object System.Windows.GridLength([Math]::Max(0.9, $fs[3].Size / $tot * 6), 'Star') })) }
         $map.RowDefinitions.Add((New-Object System.Windows.Controls.RowDefinition)); $map.RowDefinitions.Add((New-Object System.Windows.Controls.RowDefinition))
         $cells = @(@(0, 0, 2), @(1, 0, 1), @(1, 1, 1), @(2, 0, 2))
         if ($fs.Count -eq 2) { $cells = @(@(0, 0, 2), @(1, 0, 2)) }
