@@ -3011,6 +3011,8 @@ $Strings = @{
         stPctDisk     = '{0}% of the disk'
         stPctHere     = '{0}% here'
         stColName     = 'Name'
+        stCopyPath    = 'Copy path'
+        stCopied      = 'Copied'
         stColPct      = '%'
         stColSize     = 'Size'
         stOther       = 'Other'
@@ -3594,6 +3596,8 @@ $Strings = @{
         stPctDisk     = '{0}% من القرص'
         stPctHere     = '{0}% من هنا'
         stColName     = 'الاسم'
+        stCopyPath    = 'نسخ المسار'
+        stCopied      = 'تم النسخ'
         stColPct      = '%'
         stColSize     = 'الحجم'
         stOther       = 'أخرى'
@@ -16789,8 +16793,7 @@ function Show-StDetail($node) {
     $path = [string]$node.Path; $b1 = $null; $b2 = $null
     if ($node.IsFile) { $b1 = New-StButton ([string]$t.stShow) @{ A = 'show'; N = $node } $false ([string][char]0xE838) }
     elseif ($path -and [IO.Directory]::Exists($path)) { $b1 = New-StButton ([string]$t.stOpenFolder) @{ A = 'open'; N = $node } $false ([string][char]0xE838) }
-    if ($node.App -and ($node.App.Source -ne 'vendor')) { $b2 = New-StButton ([string]$t.stUninstall) @{ A = 'uninstall'; N = $node } $true ([string][char]0xE74D) }
-    elseif (Test-StRecyclable $node) { $b2 = New-StButton ([string]$t.stRecycle) @{ A = 'recycle'; N = $node } $true ([string][char]0xE74D) }
+    if ($path) { $b2 = New-StButton ([string]$t.stCopyPath) @{ A = 'copy'; N = $node } $false ([string][char]0xE8C8); $b2.Tag.B = $b2 }
     if ($b1) { if (-not $b2) { [System.Windows.Controls.Grid]::SetColumnSpan($b1, 2) }; [void]$acts.Children.Add($b1) }
     if ($b2) { $b2.Margin = New-Object System.Windows.Thickness(0, 0, 0, 8); if ($b1) { [System.Windows.Controls.Grid]::SetColumn($b2, 1) } else { [System.Windows.Controls.Grid]::SetColumnSpan($b2, 2) }; [void]$acts.Children.Add($b2) }
     if ($script:StPick.Count -gt 0) { $b3 = New-StButton ([string]$t.stPickClear) @{ A = 'clear' } $false '' $true; $b3.Margin = New-Object System.Windows.Thickness(0); [System.Windows.Controls.Grid]::SetRow($b3, 1); [System.Windows.Controls.Grid]::SetColumnSpan($b3, 2); [void]$acts.Children.Add($b3) }
@@ -16853,6 +16856,12 @@ function Invoke-StAction($tag) {
             'uninstall' { Remove-StPrograms @($n) }
             'uninstallMany' { Remove-StPrograms @($tag.L) }
             'clear' { Clear-StPick; Show-StPicked }
+            'copy' {
+                [System.Windows.Clipboard]::SetText([string]$n.Path)
+                $u0 = $tag.B.Resources['StBtn']; $old = $u0.Text.Text; $u0.Text.Text = [string]$t.stCopied
+                $tm = New-Object System.Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromMilliseconds(1500)
+                $tm.Add_Tick({ $this.Stop(); try { $u0.Text.Text = $old } catch { } }.GetNewClosure()); $tm.Start()
+            }
         }
     } catch { Write-DebugLog ('Storage action: ' + $_.Exception.Message) }
 }
@@ -17194,9 +17203,26 @@ function New-StDiskCard([long]$total, [long]$free, [long]$used, $parts) {
     $dg = New-Object System.Windows.Controls.TextBlock; $dg.Text = [string][char]0xEDA2; $dg.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe Fluent Icons, Segoe MDL2 Assets'); $dg.FontSize = 14; $dg.HorizontalAlignment = 'Center'; $dg.VerticalAlignment = 'Center'; $dg.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2'); $di.Child = $dg
     [void]$hd.Children.Add($di)
     $nm = New-Object System.Windows.Controls.StackPanel; $nm.Margin = New-Object System.Windows.Thickness(9, 0, 0, 0); $nm.VerticalAlignment = 'Center'
-    $n1 = New-Object System.Windows.Controls.TextBlock; $n1.Text = ([string]$t.stDrive -f ($env:SystemDrive.TrimEnd(':'))); $n1.FontSize = 13.5; $n1.FontWeight = 'SemiBold'; $n1.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary')
+    $dl0 = [string]$script:StDrive; if (-not $dl0) { $dl0 = $env:SystemDrive }
+    $n1 = New-Object System.Windows.Controls.TextBlock; $n1.Text = ([string]$t.stDrive -f ($dl0.TrimEnd('\').TrimEnd(':'))); $n1.FontSize = 13.5; $n1.FontWeight = 'SemiBold'; $n1.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary')
     $n2 = New-Object System.Windows.Controls.TextBlock; $n2.Text = (Format-Size $total); $n2.FontSize = 10.5; $n2.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextMuted')
     [void]$nm.Children.Add($n1); [void]$nm.Children.Add($n2); [void]$hd.Children.Add($nm); [void]$sp.Children.Add($hd)
+    if (@($script:StDrives).Count -gt 1) {
+        $dw = New-Object System.Windows.Controls.WrapPanel; $dw.Margin = New-Object System.Windows.Thickness(0, 10, 0, 0)
+        foreach ($dr in @($script:StDrives)) {
+            $c = New-Object System.Windows.Controls.Border; $c.CornerRadius = New-Object System.Windows.CornerRadius(10); $c.Padding = New-Object System.Windows.Thickness(10, 3, 10, 3); $c.Margin = New-Object System.Windows.Thickness(0, 0, 6, 4); $c.BorderThickness = New-Object System.Windows.Thickness(1); $c.Cursor = 'Hand'; $c.Tag = $dr
+            $ct0 = New-Object System.Windows.Controls.TextBlock; $ct0.Text = ([string]$dr).TrimEnd('\'); $ct0.FontSize = 11.5; $c.Child = $ct0
+            if ($dr -eq $script:StDrive) { $c.Background = New-StBrush '#FFFFFFFF' 0.08; $c.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'Accent'); $ct0.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary') }
+            else {
+                $c.Background = [System.Windows.Media.Brushes]::Transparent; $c.BorderBrush = New-StBrush '#FFFFFFFF' 0.1; $ct0.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2')
+                $c.Add_MouseEnter({ param($s0, $e0) $s0.BorderBrush = New-StBrush '#FFFFFFFF' 0.3; $s0.Child.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextPrimary') })
+                $c.Add_MouseLeave({ param($s0, $e0) $s0.BorderBrush = New-StBrush '#FFFFFFFF' 0.1; $s0.Child.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextSec2') })
+                $c.Add_MouseLeftButtonUp({ param($s0, $e0) try { $script:StDrive = [string]$s0.Tag; Clear-StPick; Build-Storage $true; Show-StPicked } catch { Write-DebugLog ('Storage drive: ' + $_.Exception.Message) } })
+            }
+            [void]$dw.Children.Add($c)
+        }
+        [void]$sp.Children.Add($dw)
+    }
     # the ring
     $rg = New-Object System.Windows.Controls.Grid; $rg.Width = 200; $rg.Height = 200; $rg.Margin = New-Object System.Windows.Thickness(0, 6, 0, 6)
     $trk = New-Object System.Windows.Shapes.Ellipse; $trk.Width = 166; $trk.Height = 166; $trk.StrokeThickness = 22; $trk.Stroke = New-StBrush '#FFFFFFFF' 0.045; $trk.Width = 166; [void]$rg.Children.Add($trk)
@@ -17345,6 +17371,26 @@ function Set-StRingFocus([string]$kind) {
         if ($script:stFreeLbl -and $script:StRingLbl) { $script:stFreeLbl.Text = $script:StRingLbl }
     }
 }
+function Get-StNodeRoot($n) {
+    $p = [string]$n.Path; if (-not $p) { return $script:StSysRoot }
+    try { $r = [IO.Path]::GetPathRoot($p); if ($r) { return $r.ToUpperInvariant() } } catch { }
+    return $script:StSysRoot
+}
+function Set-StDriveView {
+    # one drive at a time: the ring measures a drive, so the list shows what is on that same drive (C:, D:, ...)
+    $script:StSysRoot = ([IO.Path]::GetPathRoot($env:SystemDrive + '\')).ToUpperInvariant()
+    $all = @($script:StRoot.Kids)
+    $roots = @{ }
+    foreach ($k in $all) { if ($k) { $r = Get-StNodeRoot $k; if (-not $roots.ContainsKey($r)) { $roots[$r] = 0L }; $roots[$r] += [long]$k.Size } }
+    if (-not $roots.ContainsKey($script:StSysRoot)) { $roots[$script:StSysRoot] = 0L }
+    $script:StDrives = @($roots.Keys | Where-Object { try { (New-Object System.IO.DriveInfo($_)).IsReady } catch { $false } } | Sort-Object)
+    if ((-not $script:StDrive) -or (-not ($script:StDrives -contains $script:StDrive))) { $script:StDrive = $script:StSysRoot }
+    $d = $script:StDrive
+    $script:StProgs = @($script:StProgs | Where-Object { (Get-StNodeRoot $_) -eq $d })
+    $script:StFolders = @($script:StFolders | Where-Object { (Get-StNodeRoot $_) -eq $d })
+    $kids = @($all | Where-Object { $_ -and ((Get-StNodeRoot $_) -eq $d) })
+    $script:StRoot.Kids = $kids; $script:StRoot.Size = [long](($kids | Measure-Object Size -Sum).Sum)
+}
 function Build-Storage([bool]$Animate = $true) {
     if ($script:svStorage.Visibility -ne 'Visible') { $script:StDirty = $true; return }
     $swB = [Diagnostics.Stopwatch]::StartNew()
@@ -17352,10 +17398,12 @@ function Build-Storage([bool]$Animate = $true) {
     $script:stGauge.Effect = $null      # glow colour taken again (the theme may have changed)
     $t = $script:T
     try { Build-StModel } catch { Write-DebugLog ('Storage model: ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber); return }
+    try { Set-StDriveView } catch { Write-DebugLog ('Storage drive: ' + $_.Exception.Message) }
     try {
     # the disk
     $total = 0L; $free = 0L
-    try { $dv = New-Object System.IO.DriveInfo($env:SystemDrive); $total = $dv.TotalSize; $free = $dv.AvailableFreeSpace } catch { }
+    $dl = [string]$script:StDrive; if (-not $dl) { $dl = $env:SystemDrive + '\' }
+    try { $dv = New-Object System.IO.DriveInfo($dl); $total = $dv.TotalSize; $free = $dv.AvailableFreeSpace } catch { }
     $games = [long](($script:StProgs | Where-Object { $_.Kind -eq 'game' } | Measure-Object Size -Sum).Sum)
     $apps = [long](($script:StProgs | Where-Object { $_.Kind -eq 'app' } | Measure-Object Size -Sum).Sum)
     $mine = [long](($script:StFolders | Measure-Object Size -Sum).Sum)
@@ -17365,7 +17413,7 @@ function Build-Storage([bool]$Animate = $true) {
     if ($total -gt 0) { foreach ($x in @(@($games, $script:StKindHex.game, 'game'), @($apps, $script:StKindHex.app, 'app'), @($mine, $script:StKindHex.file, 'file'), @($cache, $script:StKindHex.cache, 'cache'), @($other, $script:StKindHex.other, 'other'))) { $script:StSegs += , @(([double]$x[0] / $total), [string]$x[1], [string]$x[2]) } }
     $script:stFree.Text = Format-Size $free; $script:stFreeSub.Text = ([string]$t.stFreeOf -f (Format-Size $total))
     $script:StRingKind = ''
-    $script:stDrive.Text = ([string]$t.stDrive -f ($env:SystemDrive.TrimEnd(':')))
+    $script:stDrive.Text = ([string]$t.stDrive -f ($dl.TrimEnd('\').TrimEnd(':')))
     } catch { Write-DebugLog ('Storage (disk): ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber) }
     try {
     # the four totals
