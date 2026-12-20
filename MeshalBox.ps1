@@ -293,6 +293,8 @@ public class MeshalApp : INotifyPropertyChanged
     public string WgVersion { get; set; }    // WinGet card: version shown in the card text
     private string _categoryName;
     public string CategoryName { get { return _categoryName; } set { _categoryName = value; Raise("CategoryName"); } }
+    private object _catGeo;
+    public object CatGeo { get { return _catGeo; } set { _catGeo = value; Raise("CatGeo"); } }   // the sidebar's icon of its category (card footer)
     public string Domain { get; set; }
     public string Source { get; set; }
     public string Url { get; set; }          // 'direct' apps: official installer link
@@ -5510,6 +5512,7 @@ Add-BootMark 'settings + paths'
               <Border x:Name="glass" Margin="-16,-14,-14,-12" CornerRadius="13" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
               <Border x:Name="glassH" Margin="-16,-14,-14,-12" CornerRadius="13" Background="{DynamicResource CardGlassHover}" Opacity="0" IsHitTestVisible="False"/>
               <Border x:Name="shine" Margin="-16,-14,-14,-12" CornerRadius="13" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <Border Margin="-16,-14,-14,-12" CornerRadius="13" IsHitTestVisible="False"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#0FFFFFFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset="0.3"/></LinearGradientBrush></Border.Background></Border>
               <!-- "Device not listed?": on hover a soft glow and an edge in the theme colour (no shadows, nothing scaled, so the text stays sharp) -->
               <Grid Margin="-17,-15,-15,-13" IsHitTestVisible="False" Opacity="0">
                 <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
@@ -5592,6 +5595,10 @@ Add-BootMark 'settings + paths'
                              HorizontalAlignment="Center" VerticalAlignment="Center"
                              RenderOptions.BitmapScalingMode="HighQuality"/>
                     </Border>
+                  <Border CornerRadius="12" BorderThickness="1" BorderBrush="#1FFFFFFF" IsHitTestVisible="False">
+                      <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1"><GradientStop Color="#33FFFFFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset="0.45"/></LinearGradientBrush></Border.Background>
+                      <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                    </Border>
                   <Border x:Name="selRingGlow" Margin="-5" CornerRadius="16" BorderThickness="3" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"><Border.Effect><BlurEffect Radius="8"/></Border.Effect></Border><Border x:Name="selLogoRing" Margin="-5" CornerRadius="16" BorderThickness="2" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform x:Name="ringS" ScaleX="1.3" ScaleY="1.3"/></Border.RenderTransform></Border><Grid x:Name="selBadge" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-9,-9" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="badgeS" ScaleX="0" ScaleY="0"/><RotateTransform x:Name="badgeR" Angle="-120"/></TransformGroup></Grid.RenderTransform><Ellipse x:Name="badgeFill" StrokeThickness="3"/><Viewbox Width="12" Height="12"><Canvas Width="24" Height="24"><Path Data="M5 12.5l4.5 4.5l9.5 -10" x:Name="badgeTick" StrokeThickness="3.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid></Grid>
                   <!-- size on disk (Installed) -->
                   
@@ -5633,7 +5640,10 @@ Add-BootMark 'settings + paths'
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
-                  <Border Grid.ColumnSpan="3" Height="1" VerticalAlignment="Top" Margin="0,-9,0,0" Background="{DynamicResource Edge}" IsHitTestVisible="False"/>
+                  <Grid Grid.ColumnSpan="3" Height="1" VerticalAlignment="Top" Margin="0,-9,0,0" IsHitTestVisible="False">
+                    <Border><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#2EFFFFFF" Offset="0"/><GradientStop Color="#1AFFFFFF" Offset="0.5"/><GradientStop Color="#00FFFFFF" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+                    <Border Opacity="0.9"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="{Binding Glow, FallbackValue=#00000000, TargetNullValue=#00000000}" Offset="0"/><GradientStop Color="#00000000" Offset="0.45"/></LinearGradientBrush></Border.Background></Border>
+                  </Grid>
                   <!-- "Details": the app's version, size, publisher... in a glass window. Shown only while the mouse is over the card
                        (in the empty space of the bottom line), so it never looks like a warning; fetched only when clicked -->
                   <Button Grid.Column="1" Tag="mbinfo" Margin="8,0,0,0" Cursor="Hand" VerticalAlignment="Center" FocusVisualStyle="{x:Null}">
@@ -5675,9 +5685,13 @@ Add-BootMark 'settings + paths'
                       </ControlTemplate>
                     </Button.Template>
                   </Button>
-                  <Border Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="8" Padding="8,1,8,2" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource BadgeBg2}">
-                    <TextBlock Text="{Binding CategoryName}" Foreground="{DynamicResource TextSec2}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
-                  </Border>
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="22" Height="22" CornerRadius="7" Margin="0,0,7,0" VerticalAlignment="Center" Background="{DynamicResource CatEngrave}" BorderBrush="{DynamicResource CatEngraveEdge}" BorderThickness="1.2">
+                      <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding CatGeo}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                      <Viewbox Width="12" Height="12"><Canvas Width="24" Height="24"><Path Data="{Binding CatGeo}" Stroke="{DynamicResource CatIcon}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox>
+                    </Border>
+                    <TextBlock Text="{Binding CategoryName}" Foreground="{DynamicResource TextSec2}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
                   <StackPanel Grid.Column="2">
                     <Border Tag="mbpick" CornerRadius="9" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                     <Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform>
@@ -5693,8 +5707,8 @@ Add-BootMark 'settings + paths'
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_removed"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard Name="rmFadeC"><Storyboard><DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity"><LinearDoubleKeyFrame Value="0.15" KeyTime="0:0:0"/><LinearDoubleKeyFrame Value="1" KeyTime="0:0:0.35"/><LinearDoubleKeyFrame Value="1" KeyTime="0:0:3.5"/><SplineDoubleKeyFrame Value="0" KeyTime="0:0:4" KeySpline="0.4,0,0.2,1"/></DoubleAnimationUsingKeyFrames></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="rmFadeC"/></DataTrigger.ExitActions></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_manual"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_done"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_already"><Setter Property="Background" Value="#1A5FD08A"/><Setter Property="BorderBrush" Value="#4D5FD08A"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="8,1,9,2"/></DataTrigger>
-                          <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Background" Value="#1A5FD08A"/><Setter Property="BorderBrush" Value="#4D5FD08A"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="8,1,9,2"/></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_already"><Setter Property="Background" Value="Transparent"/></DataTrigger>
+                          <DataTrigger Binding="{Binding StatusKey}" Value="st_installed"><Setter Property="Background" Value="Transparent"/></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_failed"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
                           <DataTrigger Binding="{Binding StatusKey}" Value="st_cancelled"><Setter Property="Background" Value="Transparent"/><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions></DataTrigger>
                           <!-- "Choose your model" / "Find your device": a small button in the theme colour, in place of the status -->
@@ -10808,6 +10822,16 @@ function Apply-Language {
             if ($a.StatusKey) { $a.Status = $t[$a.StatusKey] }
         }
     }
+    # each card's footer shows its category with the sidebar's icon (one frozen geometry per category, shared)
+    try {
+        if (-not $script:CatGeoCache) { $script:CatGeoCache = @{} }
+        foreach ($a in $script:Apps) {
+            if ($a.CatGeo) { continue }
+            $ck = [string]$a.Category; if (-not $ck) { continue }
+            if (-not $script:CatGeoCache.ContainsKey($ck)) { $g0 = $null; try { if ($CategoryIconPath[$ck]) { $g0 = [System.Windows.Media.Geometry]::Parse([string]$CategoryIconPath[$ck]); $g0.Freeze() } } catch { }; $script:CatGeoCache[$ck] = $g0 }
+            if ($script:CatGeoCache[$ck]) { $a.CatGeo = $script:CatGeoCache[$ck] }
+        }
+    } catch { }
     # cards of detected devices carry an extra line in their tip (only after a device scan - not at start-up)
     if ($script:DetectedIds.Count -gt 0) { foreach ($a in $script:Apps) { if ($script:DetectedIds.ContainsKey($a.Id)) { Set-AppTip $a } } }
     foreach ($key in $CategoryOrder) { $script:CatMap[$key].Name = $t["cat_$key"] }
