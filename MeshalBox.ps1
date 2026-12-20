@@ -5628,12 +5628,12 @@ Add-BootMark 'settings + paths'
                 </TextBlock>
                 <Grid Grid.Row="4" Margin="0,14,0,0">
                   <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Grid.Style>
-                  <Border Grid.ColumnSpan="3" Height="1" VerticalAlignment="Top" Margin="0,-9,0,0" Background="{DynamicResource Edge}" IsHitTestVisible="False"/>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
+                  <Border Grid.ColumnSpan="3" Height="1" VerticalAlignment="Top" Margin="0,-9,0,0" Background="{DynamicResource Edge}" IsHitTestVisible="False"/>
                   <!-- "Details": the app's version, size, publisher... in a glass window. Shown only while the mouse is over the card
                        (in the empty space of the bottom line), so it never looks like a warning; fetched only when clicked -->
                   <Button Grid.Column="1" Tag="mbinfo" Margin="8,0,0,0" Cursor="Hand" VerticalAlignment="Center" FocusVisualStyle="{x:Null}">
