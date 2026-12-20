@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     MeshalBox - a bilingual (English / العربية) bulk software installer built on winget.
 
@@ -4525,7 +4525,7 @@ Add-BootMark 'settings + paths'
         WindowStartupLocation="CenterScreen" Background="{DynamicResource BgWindow}"
         FontFamily="Segoe UI Variable Text, Segoe UI" TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True">
   <WindowChrome.WindowChrome>
-    <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    <WindowChrome CaptionHeight="32" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False"/>
   </WindowChrome.WindowChrome>
   <Window.Resources>
     <Style x:Key="CapBtn" TargetType="Button">
@@ -4534,20 +4534,21 @@ Add-BootMark 'settings + paths'
       <Setter Property="Focusable" Value="False"/>
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
       <Setter Property="FontSize" Value="10"/>
-      <Setter Property="Foreground" Value="{DynamicResource TextSec2}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="cbBg" Background="Transparent">
+            <Grid x:Name="cbBg" Background="Transparent">
+              <Border x:Name="cbHi" Background="{DynamicResource TextPrimary}" Opacity="0"/>
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="cbBg" Property="Background" Value="#14FFFFFF"/>
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                <Setter TargetName="cbHi" Property="Opacity" Value="0.09"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="cbBg" Property="Background" Value="#0AFFFFFF"/>
+                <Setter TargetName="cbHi" Property="Opacity" Value="0.05"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -6086,7 +6087,30 @@ Add-BootMark 'settings + paths'
   <!-- zoomHost: never scaled. zoomRoot (everything in the window) takes the interface size; the theme-change picture
        sits outside it, so the growing circle always matches the window at any size -->
   <Grid x:Name="zoomHost">
-  <Grid x:Name="zoomRoot">
+  <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="*"/>
+  </Grid.RowDefinitions>
+  <!-- the title bar, like Windows' own: the app icon and name on the left, minimize / maximize / close on the right, in the
+       window colour of the theme. Drawn by MeshalBox only so that Windows' Snap Layouts menu does not open on the maximize button;
+       moving, double-click to maximize, right-click menu and dragging to the screen edges stay Windows' own -->
+  <Grid x:Name="capStrip" Grid.Row="0" Height="32" Background="{DynamicResource BgWindow}" FlowDirection="LeftToRight">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <Image x:Name="capIcon" Grid.Column="0" Width="16" Height="16" Margin="12,0,10,0" VerticalAlignment="Center" Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}"
+           RenderOptions.BitmapScalingMode="HighQuality" WindowChrome.IsHitTestVisibleInChrome="True"/>
+    <TextBlock x:Name="capTitle" Grid.Column="1" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" FontFamily="Segoe UI" FontSize="12"
+               VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+    <StackPanel x:Name="capBtns" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+      <Button x:Name="capMin" Style="{StaticResource CapBtn}" Content="&#xE921;"/>
+      <Button x:Name="capMax" Style="{StaticResource CapBtn}" Content="&#xE922;"/>
+      <Button x:Name="capClose" Style="{StaticResource CapBtnClose}" Content="&#xE8BB;"/>
+    </StackPanel>
+  </Grid>
+  <Grid x:Name="zoomRoot" Grid.Row="1">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
@@ -6095,7 +6119,7 @@ Add-BootMark 'settings + paths'
 
     <!-- Header -->
     <Grid Grid.Row="0">
-      <Border x:Name="hdrBar" Padding="24,16,162,16" Background="{DynamicResource HeaderBg}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+      <Border x:Name="hdrBar" Padding="24,16,24,16" Background="{DynamicResource HeaderBg}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
@@ -7148,13 +7172,7 @@ Add-BootMark 'settings + paths'
       <TextBlock x:Name="txtZoomToast" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" FlowDirection="LeftToRight"/>
     </Border>
   </Grid>
-    <Image x:Name="imgThemeFade" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" Panel.ZIndex="999"/>
-    <!-- the window's own minimize / maximize / close buttons (drawn by MeshalBox, so Windows' Snap Layouts menu does not open) -->
-    <StackPanel x:Name="capBtns" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" FlowDirection="LeftToRight" Panel.ZIndex="1000">
-      <Button x:Name="capMin" Style="{StaticResource CapBtn}" Content="&#xE921;"/>
-      <Button x:Name="capMax" Style="{StaticResource CapBtn}" Content="&#xE922;"/>
-      <Button x:Name="capClose" Style="{StaticResource CapBtnClose}" Content="&#xE8BB;"/>
-    </StackPanel>
+    <Image x:Name="imgThemeFade" Grid.RowSpan="2" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" Panel.ZIndex="999"/>
   </Grid>
 </Window>
 '@
@@ -24803,11 +24821,7 @@ $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
 $script:hdrBar = $window.FindName('hdrBar'); $script:capBtns = $window.FindName('capBtns')
 $script:capMin = $window.FindName('capMin'); $script:capMax = $window.FindName('capMax'); $script:capClose = $window.FindName('capClose')
 function Update-CaptionSide {
-    # the buttons stay on the right in Arabic too (like the Windows title bar before); the header keeps room for them
-    try {
-        if ($window.FlowDirection -eq 'RightToLeft') { $script:capBtns.HorizontalAlignment = 'Left'; $script:hdrBar.Padding = New-Object System.Windows.Thickness(162, 16, 24, 16) }
-        else { $script:capBtns.HorizontalAlignment = 'Right'; $script:hdrBar.Padding = New-Object System.Windows.Thickness(24, 16, 162, 16) }
-    } catch { }
+    # the title bar stays as Windows draws it in every language: icon and name on the left, buttons on the right (nothing to move)
 }
 function Update-CaptionState {
     # maximized: the window's frame lies outside the screen, so the content is moved in by that much
@@ -24819,8 +24833,12 @@ function Update-CaptionState {
             $o = [MeshalWinFrame]::Overhang($h); $m = 1.0
             try { $m = [System.Windows.PresentationSource]::FromVisual($window).CompositionTarget.TransformFromDevice.M11 } catch { }
             $zh.Margin = New-Object System.Windows.Thickness(($o[0] * $m), ($o[1] * $m), ($o[2] * $m), ($o[3] * $m))
+            try { [System.Windows.Shell.WindowChrome]::GetWindowChrome($window).CaptionHeight = 32 + ($o[1] * $m) } catch { }   # the dragging area starts at the screen edge
         }
-        else { $script:capMax.Content = [string][char]0xE922; $zh.Margin = New-Object System.Windows.Thickness(0) }
+        else {
+            $script:capMax.Content = [string][char]0xE922; $zh.Margin = New-Object System.Windows.Thickness(0)
+            try { [System.Windows.Shell.WindowChrome]::GetWindowChrome($window).CaptionHeight = 32 } catch { }
+        }
     } catch { Write-DebugLog ('Title buttons: ' + $_.Exception.Message) }
 }
 $script:capMin.Add_Click({ $window.WindowState = 'Minimized' })
@@ -24828,23 +24846,21 @@ $script:capMax.Add_Click({ if ($window.WindowState -eq 'Maximized') { $window.Wi
 $script:capClose.Add_Click({ $window.Close() })
 $window.Add_StateChanged({ [void]$window.Dispatcher.BeginInvoke([Action]{ Update-CaptionState }, [System.Windows.Threading.DispatcherPriority]::Loaded) })
 $window.Add_Loaded({ Update-CaptionSide; Update-CaptionState })
-# the header moves the window (double-click: maximize / restore), except on anything clickable in it
-$script:hdrBar.Add_MouseLeftButtonDown({
+# the icon: a click opens the window menu, a double-click closes the window (as in Windows' own title bar)
+$script:capIcon = $window.FindName('capIcon'); $script:capTitle = $window.FindName('capTitle')
+$script:capIcon.Add_MouseLeftButtonDown({
         param($s0, $e0)
         try {
-            $o = $e0.OriginalSource
-            while ($o -and ($o -ne $s0)) {
-                if (($o -is [System.Windows.Controls.Primitives.ButtonBase]) -or ($o -is [System.Windows.Controls.TextBox]) -or ($o -is [System.Windows.Controls.ComboBox])) { return }
-                if (($o -is [System.Windows.FrameworkElement]) -and ($o.Cursor -eq [System.Windows.Input.Cursors]::Hand)) { return }
-                if ($o -is [System.Windows.Media.Visual]) { $o = [System.Windows.Media.VisualTreeHelper]::GetParent($o) } else { $o = [System.Windows.LogicalTreeHelper]::GetParent($o) }
-            }
-            if ($e0.ClickCount -eq 2) {
-                if ($window.WindowState -eq 'Maximized') { $window.WindowState = 'Normal' } else { $window.WindowState = 'Maximized' }
-                $e0.Handled = $true; return
-            }
-            $window.DragMove()
-        } catch { }
+            $e0.Handled = $true
+            if ($e0.ClickCount -ge 2) { $window.Close(); return }
+            $p = $script:capIcon.PointToScreen((New-Object System.Windows.Point(0, $script:capIcon.ActualHeight)))
+            try { $p = [System.Windows.PresentationSource]::FromVisual($window).CompositionTarget.TransformFromDevice.Transform($p) } catch { }
+            [System.Windows.SystemCommands]::ShowSystemMenu($window, $p)
+        } catch { Write-DebugLog ('Window menu: ' + $_.Exception.Message) }
     })
+# the window is not the active one: its title and buttons are dimmed, as Windows does
+$window.Add_Activated({ try { $script:capTitle.Opacity = 1.0; $script:capBtns.Opacity = 1.0 } catch { } })
+$window.Add_Deactivated({ try { $script:capTitle.Opacity = 0.5; $script:capBtns.Opacity = 0.55 } catch { } })
 $discBanner.Add_IsVisibleChanged({ try { if ($script:discBanner.IsVisible) { [void]$script:discBanner.Dispatcher.BeginInvoke([Action]{ try { Start-DiscSweep } catch { Write-DebugLog ('Disc sweep: ' + $_.Exception.Message) } }, [System.Windows.Threading.DispatcherPriority]::Loaded) } else { Stop-DiscSweep } } catch { } })
 $discBanner.Add_SizeChanged({ try { $script:discBanner.Clip = New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, $script:discBanner.ActualWidth, $script:discBanner.ActualHeight)), 18, 18); if ($script:discBanner.IsVisible) { Start-DiscSweep } } catch { Write-DebugLog ('Disc sweep: ' + $_.Exception.Message) } })
 $wgLens.Add_MouseLeftButtonUp({ Invoke-WgMore })
