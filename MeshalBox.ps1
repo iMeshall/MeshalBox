@@ -20438,6 +20438,7 @@ function Set-RepairMode([bool]$On) {
             Set-RepairLoop $false
             $rp.Visibility = 'Collapsed'; if (-not $script:StOn) { $script:svApps.Visibility = 'Visible' }
             if ($tools) { $tools.Visibility = 'Visible' }
+            try { Update-StorageSwitch } catch { }     # leaving App Repair for Installed: Programs | Storage shows again (it was checked while this page was still open)
         }
     } catch { Write-DebugLog ('Set-RepairMode: ' + $_.Exception.Message) }
 }
