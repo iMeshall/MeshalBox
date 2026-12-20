@@ -5493,6 +5493,18 @@ Add-BootMark 'settings + paths'
               <Border x:Name="glass" Margin="-16,-14,-14,-12" CornerRadius="13" Background="{DynamicResource CardGlass}" IsHitTestVisible="False"/>
               <Border x:Name="glassH" Margin="-16,-14,-14,-12" CornerRadius="13" Background="{DynamicResource CardGlassHover}" Opacity="0" IsHitTestVisible="False"/>
               <Border x:Name="shine" Margin="-16,-14,-14,-12" CornerRadius="13" BorderBrush="{DynamicResource CardShine}" BorderThickness="0,1,0,0" IsHitTestVisible="False"/>
+              <!-- "Device not listed?": on hover a soft glow and an edge in the theme colour (no shadows, nothing scaled, so the text stays sharp) -->
+              <Grid Margin="-17,-15,-15,-13" IsHitTestVisible="False" Opacity="0">
+                <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+                  <DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                  <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Source}" Value="findany"/><Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True"/></MultiDataTrigger.Conditions>
+                    <MultiDataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.22"/></Storyboard></BeginStoryboard></MultiDataTrigger.EnterActions>
+                    <MultiDataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25"/></Storyboard></BeginStoryboard></MultiDataTrigger.ExitActions>
+                  </MultiDataTrigger>
+                </Style.Triggers></Style></Grid.Style>
+                <Border CornerRadius="14" BorderBrush="{DynamicResource Accent}" BorderThickness="2" Opacity="0.35"><Border.Effect><BlurEffect Radius="10"/></Border.Effect></Border>
+                <Border CornerRadius="14" BorderBrush="{DynamicResource Accent}" BorderThickness="1" Opacity="0.75"/>
+              </Grid>
               <Grid>
                 <Grid.RowDefinitions>
                   <RowDefinition Height="Auto"/>
@@ -5508,13 +5520,31 @@ Add-BootMark 'settings + paths'
                     <Canvas Width="0" Height="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                       <Ellipse Canvas.Left="-37" Canvas.Top="-37" Width="74" Height="74" Stroke="{DynamicResource Accent}" StrokeThickness="1" Opacity="0.16"/>
                       <Ellipse Canvas.Left="-22" Canvas.Top="-22" Width="44" Height="44" Stroke="{DynamicResource Accent}" StrokeThickness="1" Opacity="0.24"/>
-                      <Path Data="M0,0 L37,0 A37,37 0 0 1 12.65,34.77 Z" Fill="{DynamicResource Accent}" Opacity="0.42">
+                      <Ellipse x:Name="findPing" Canvas.Left="-37" Canvas.Top="-37" Width="74" Height="74" Stroke="{DynamicResource Accent}" StrokeThickness="1.5" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                        <Ellipse.RenderTransform><ScaleTransform/></Ellipse.RenderTransform>
+                        <Ellipse.Style><Style TargetType="Ellipse"><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True">
+                          <DataTrigger.EnterActions><BeginStoryboard x:Name="findPingSb"><Storyboard RepeatBehavior="Forever">
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.55" To="0" Duration="0:0:1.4"/>
+                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.6" To="1.15" Duration="0:0:1.4"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.6" To="1.15" Duration="0:0:1.4"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                          </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+                          <DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="findPingSb"/></DataTrigger.ExitActions>
+                        </DataTrigger></Style.Triggers></Style></Ellipse.Style>
+                      </Ellipse>
+                      <Path Data="M0,0 L37,0 A37,37 0 0 1 12.65,34.77 Z" Fill="{DynamicResource Accent}">
+                        <Path.Style><Style TargetType="Path"><Setter Property="Opacity" Value="0.42"/><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True">
+                          <DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.75" Duration="0:0:0.25"/></Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+                          <DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.42" Duration="0:0:0.3"/></Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+                        </DataTrigger></Style.Triggers></Style></Path.Style>
                         <Path.OpacityMask><LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="1"/></LinearGradientBrush></Path.OpacityMask>
                         <Path.RenderTransform><RotateTransform Angle="0"/></Path.RenderTransform>
                         <Path.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:6" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></EventTrigger></Path.Triggers>
                       </Path>
-                      <Border Canvas.Left="-17" Canvas.Top="-17" Width="34" Height="34" CornerRadius="11" Background="{DynamicResource FindTileBg}" BorderBrush="{DynamicResource FindTileEdge}" BorderThickness="1">
-                        <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <Border Canvas.Left="-17" Canvas.Top="-17" Width="34" Height="34" CornerRadius="11" BorderThickness="1">
+                        <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{DynamicResource FindTileBg}"/><Setter Property="BorderBrush" Value="{DynamicResource FindTileEdge}"/><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                        <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Accent}"/><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True"><Setter Property="Foreground" Value="{DynamicResource OnAccent}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                        </TextBlock>
                       </Border>
                     </Canvas>
                   </Grid>
@@ -5552,12 +5582,33 @@ Add-BootMark 'settings + paths'
                     <Grid><Border CornerRadius="7" BorderThickness="0,1.6,0,0" BorderBrush="#8C000000" IsHitTestVisible="False"/><Viewbox x:Name="mark" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"><Viewbox.RenderTransform><ScaleTransform x:Name="markS"/></Viewbox.RenderTransform><Canvas Width="24" Height="24"><Path Data="M5 12l5 5l9 -10" Stroke="{DynamicResource CatIcon}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
                   </Border>
                 </Grid>
-                <TextBlock Grid.Row="1" Text="{Binding DisplayName}" Foreground="{DynamicResource TextPrimary}" FontSize="14.5" FontWeight="SemiBold"
-                           Margin="0,12,0,0" TextTrimming="CharacterEllipsis"/>
+                <DockPanel Grid.Row="1" Margin="0,12,0,0" LastChildFill="True">
+                  <DockPanel.Style><Style TargetType="DockPanel"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="HorizontalAlignment" Value="Center"/></DataTrigger></Style.Triggers></Style></DockPanel.Style>
+                  <TextBlock DockPanel.Dock="Right" Text="&#xE72A;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Margin="7,1,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Accent}" Opacity="0">
+                    <TextBlock.RenderTransform><TranslateTransform X="-6"/></TextBlock.RenderTransform>
+                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+                      <DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                      <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Source}" Value="findany"/><Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=CheckBox}}" Value="True"/></MultiDataTrigger.Conditions>
+                        <MultiDataTrigger.EnterActions><BeginStoryboard><Storyboard>
+                          <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.22"/>
+                          <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="0" Duration="0:0:0.3"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                        </Storyboard></BeginStoryboard></MultiDataTrigger.EnterActions>
+                        <MultiDataTrigger.ExitActions><BeginStoryboard><Storyboard>
+                          <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
+                          <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="-6" Duration="0:0:0.2"/>
+                        </Storyboard></BeginStoryboard></MultiDataTrigger.ExitActions>
+                      </MultiDataTrigger>
+                    </Style.Triggers></Style></TextBlock.Style>
+                  </TextBlock>
+                  <TextBlock Text="{Binding DisplayName}" Foreground="{DynamicResource TextPrimary}" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
                 <!-- Description lives inside the card (no hover tooltip) -->
                 <TextBlock Grid.Row="2" Text="{Binding Tip}" Foreground="{DynamicResource TextSec2}" FontSize="12.5" LineHeight="17"
-                           LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                           LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" Margin="0,4,0,0">
+                  <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="TextAlignment" Value="Center"/><Setter Property="Margin" Value="8,5,8,0"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                </TextBlock>
                 <Grid Grid.Row="4" Margin="0,6,0,0">
+                  <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="findany"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Grid.Style>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -5692,6 +5743,9 @@ Add-BootMark 'settings + paths'
                 
                 <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.35" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glass" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="glassH" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
+              <DataTrigger Binding="{Binding Source}" Value="findany">
+                <Setter TargetName="liftShadow" Property="Visibility" Value="Collapsed"/><Setter TargetName="logoShadow" Property="Visibility" Value="Collapsed"/><Setter TargetName="logoHalo" Property="Visibility" Value="Collapsed"/>
+              </DataTrigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="card" Property="Background" Value="{DynamicResource CardBg}"/>
                 <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/>
@@ -21151,7 +21205,7 @@ function Set-PickCardText {
     $t = $script:T; $a.CategoryName = [string]$script:T['cat_MyPeripherals']
     if ($a.Source -eq 'findany') {
         $a.DisplayName = [string]$t.pkAnyName; $a.Tip = [string]$t.pkAnyDesc; $a.DescEn = $a.Tip; $a.DescAr = $a.Tip
-        Set-Status $a 'st_findany'; return
+        Set-Status $a ''; return          # the whole card opens the search: no "Find your device" line
     }
     $p = $a.VendorRef
     $kw = Get-PickKindWord ([string]$p.Kind)
@@ -24810,6 +24864,7 @@ $icApps.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
                 }
             } catch { }
             if ([System.Windows.Input.Mouse]::LeftButton -ne 'Pressed' -and ([System.Windows.Input.Keyboard]::IsKeyDown('Space') -or [System.Windows.Input.Keyboard]::IsKeyDown('Return'))) { $onBtn = $true }
+            if ($dc.Source -eq 'findany') { $onBtn = $true }      # "Device not listed?": the whole card is the button
             if (-not $onBtn) { return }
             try { Invoke-ModelPick $dc } catch { Write-DebugLog ('Model pick: ' + $_.Exception.Message) }
             return
