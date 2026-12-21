@@ -2918,6 +2918,7 @@ public static class MeshalPerf
     {
         if (root == null) return "";
         int n = 0, blur = 0, shadow = 0, cache = 0, hidden = 0;
+        var fx = new System.Collections.Generic.List<string>();
         var st = new System.Collections.Generic.Stack<System.Windows.DependencyObject>(); st.Push(root);
         while (st.Count > 0)
         {
@@ -2926,8 +2927,8 @@ public static class MeshalPerf
             if (ue != null)
             {
                 if (ue.Visibility != System.Windows.Visibility.Visible) { hidden++; continue; }
-                if (ue.Effect is System.Windows.Media.Effects.BlurEffect) blur++;
-                else if (ue.Effect is System.Windows.Media.Effects.DropShadowEffect) shadow++;
+                if (ue.Effect is System.Windows.Media.Effects.BlurEffect) { blur++; FxNote(fx, ue, "blur", ((System.Windows.Media.Effects.BlurEffect)ue.Effect).Radius); }
+                else if (ue.Effect is System.Windows.Media.Effects.DropShadowEffect) { shadow++; FxNote(fx, ue, "shadow", ((System.Windows.Media.Effects.DropShadowEffect)ue.Effect).BlurRadius); }
                 if (ue.CacheMode != null) cache++;
             }
             if (d is System.Windows.Media.Visual)
@@ -2936,7 +2937,29 @@ public static class MeshalPerf
                 for (int i = 0; i < c; i++) st.Push(System.Windows.Media.VisualTreeHelper.GetChild(d, i));
             }
         }
-        return string.Format("{0} elements on screen, {1} blur effects, {2} shadow effects, {3} cached, {4} hidden parts skipped", n, blur, shadow, cache, hidden);
+        string list = fx.Count > 0 ? " | effects (name, size, radius): " + string.Join("; ", fx.ToArray()) : "";
+        return string.Format("{0} elements on screen, {1} blur effects, {2} shadow effects, {3} cached, {4} hidden parts skipped{5}", n, blur, shadow, cache, hidden, list);
+    }
+    // which element carries each blur or shadow (its own name, or the nearest named parent) and how big it is,
+    // so the log shows which effect covers a large part of the window
+    static void FxNote(System.Collections.Generic.List<string> fx, System.Windows.UIElement ue, string kind, double r)
+    {
+        try
+        {
+            if (fx.Count >= 40) return;
+            string name = "";
+            System.Windows.DependencyObject d = ue;
+            for (int k = 0; k < 12 && d != null && name.Length == 0; k++)
+            {
+                var fe = d as System.Windows.FrameworkElement;
+                if (fe != null && !string.IsNullOrEmpty(fe.Name)) name = (k == 0 ? "" : "in ") + fe.Name;
+                d = System.Windows.Media.VisualTreeHelper.GetParent(d);
+            }
+            if (name.Length == 0) name = ue.GetType().Name;
+            var sz = ue.RenderSize;
+            fx.Add(string.Format("{0} {1} {2:0}x{3:0} r{4:0}", kind, name, sz.Width, sz.Height, r));
+        }
+        catch { }
     }
 }
 '@
@@ -8357,7 +8380,21 @@ function New-MotionAnim([double]$From, [double]$To, [int]$Ms) {
 function Resume-GridStream {
     if (($script:GridPos -lt $script:CurrentList.Count) -and (-not $script:GridTimer.IsEnabled)) { $script:GridTimer.Start() }
 }
+# while a section fades in, the list is drawn once as a picture on the graphics card and that picture fades and slides;
+# without it every card (glass, glows) is drawn again on every frame of the fade (about 120 ms a frame in the log).
+# The picture is made at the interface size, and taken away as soon as the motion ends.
+function Set-SvMotionCache([bool]$On) {
+    try {
+        if ($On) {
+            $bc = New-Object System.Windows.Media.BitmapCache
+            $f = 1.0; try { if ($script:ZoomPct) { $f = [double]$script:ZoomPct / 100.0 } } catch { }
+            $bc.RenderAtScale = $f
+            $script:svApps.CacheMode = $bc
+        } elseif ($script:svApps.CacheMode) { $script:svApps.CacheMode = $null }
+    } catch { }
+}
 function Stop-ContentMotion {
+    Set-SvMotionCache $false
     $script:svApps.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
     if ($script:SvAppsT) { $script:SvAppsT.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $null) }
 }
@@ -8378,11 +8415,13 @@ function Invoke-ContentTransition {
     $fa = New-MotionAnim 0.0 1.0 170
     $ta = New-MotionAnim 10.0 0.0 200
     $ta.Add_Completed({
+            Set-SvMotionCache $false
             Resume-GridStream
             $ms = [int]$script:MotionWatch.ElapsedMilliseconds
             # the first few, and any that ran late, go to the log so a slow machine shows up there
             if (($script:MotionLogged -lt 3) -or ($ms -gt 320)) { $script:MotionLogged++; Write-DebugLog ('Motion: section transition {0} ms (planned 200)' -f $ms) }
         })
+    Set-SvMotionCache $true
     $script:svApps.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fa)
     $script:SvAppsT.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $ta)
 }
