@@ -4,13 +4,38 @@
 #
 #   irm https://raw.githubusercontent.com/iMeshall/MeshalBox/main/Scripts/install.ps1 | iex
 #
-# What it does: there is no loading window. The launcher reads on every start which build is the newest (one tiny file,
-# version.txt, from the "app" release that GitHub builds on every change; GitHub's API if that release cannot be reached).
+# What it does: there is no loading window. The launcher asks on every start which commit is the newest (one tiny request to
+# the repository itself, the same one "git" makes: it has no hourly limit; the "app" release and GitHub's API are the fallbacks).
 # Only when it changed, the ready-made MeshalBox.zip from that release (or the repository ZIP as a fallback) is downloaded
 # into %LOCALAPPDATA%\MeshalBox\app, then MeshalBox.ps1 is started
 # with Administrator rights and does not wait for it: the MeshalBox window opens by itself as soon as it is ready, and
 # its logos and the installed-apps scan finish in the background. Nothing else is installed.
 # To download the whole repository again even when nothing changed, set $env:MESHALBOX_FORCE_UPDATE = '1' before running this script.
+
+function Get-MeshalGitSha {
+    param([string]$repo, [string]$branch, [string]$knownSha)   # a param block (not inline) so the function can be copied into the background runspace
+    # The newest commit id of the branch, read from the repository's own list of branches - what "git" itself reads first.
+    # Unlike api.github.com (60 requests per hour for one internet address, which many homes behind the same provider share)
+    # it has no such limit. When that limit was reached, the old launcher said "offline" and kept starting the old copy.
+    # Returns @{ Sha; Status } - Status: 'changed' / 'same' / 'failed'
+    $res = @{ Sha = $null; Status = 'failed' }
+    $resp = $null
+    try {
+        $req = [Net.HttpWebRequest]::Create("https://github.com/$repo.git/info/refs?service=git-upload-pack")
+        $req.UserAgent = 'git/2.40 MeshalBox-launcher'
+        $req.Timeout = 8000; $req.ReadWriteTimeout = 8000
+        $resp = $req.GetResponse()
+        $sr = New-Object IO.StreamReader($resp.GetResponseStream())
+        try { $c = $sr.ReadToEnd() } finally { $sr.Close() }
+        $m = [regex]::Match($c, '([0-9a-f]{40}) refs/heads/' + [regex]::Escape($branch) + '\s')
+        if ($m.Success) {
+            $res.Sha = $m.Groups[1].Value
+            if ($res.Sha -eq $knownSha) { $res.Status = 'same' } else { $res.Status = 'changed' }
+        }
+    } catch { }
+    finally { if ($resp) { try { $resp.Close() } catch { } } }
+    return $res
+}
 
 function Get-MeshalReleaseSha {
     param([string]$repo, [string]$knownSha)   # a param block (not inline) so the function can be copied into the background runspace
@@ -300,7 +325,7 @@ function Invoke-MeshalBoxLauncher {
     $work   = Join-Path $local ('MeshalBox\tmp_' + [guid]::NewGuid().ToString('N'))
     $verFile = Join-Path $appDir 'version.txt'
 
-    # GitHub is asked on EVERY start which commit is the newest (one tiny request, see Get-MeshalLatestSha).
+    # GitHub is asked on EVERY start which commit is the newest (one tiny request, see Get-MeshalGitSha).
     # It used to be asked only once every 6 hours (lastcheck.txt), so a change pushed to GitHub reached the PC up to 6 hours late.
     # The copy on the PC is replaced only when GitHub reports a different commit than the one in version.txt.
     $checkFile = Join-Path $appDir 'lastcheck.txt'
@@ -315,13 +340,23 @@ function Invoke-MeshalBoxLauncher {
     } catch { $knownSha = '' }
 
     Set-MbStep 'check' 'run'; Set-MbPct 2; Show-MbFrame
-    # the ready-made download first (fast, no request limit); GitHub's API only if that release cannot be reached
+    # the repository itself says which commit is the newest; the "app" release, then GitHub's API, only if it cannot be asked
     $fromRelease = $false
     $chk = $null
     $relCode = "function Get-MeshalReleaseSha {`n" + ${function:Get-MeshalReleaseSha}.ToString() + "`n}`nGet-MeshalReleaseSha @args"
-    try { $chk = Invoke-MbBusy $relCode @($repo, $knownSha) 9 | Select-Object -First 1 } catch { }
-    if (($chk -is [hashtable]) -and ($chk.Status -ne 'failed')) { $fromRelease = $true }
+    $gitCode = "function Get-MeshalGitSha {`n" + ${function:Get-MeshalGitSha}.ToString() + "`n}`nGet-MeshalGitSha @args"
+    try { $chk = Invoke-MbBusy $gitCode @($repo, $branch, $knownSha) 6 | Select-Object -First 1 } catch { }
+    if (($chk -is [hashtable]) -and ($chk.Status -ne 'failed')) {
+        # something new: the ready-made ZIP of the "app" release is faster, but only when it was built from this very commit
+        if (($chk.Status -ne 'same') -or $env:MESHALBOX_FORCE_UPDATE) {
+            try { $rel = Invoke-MbBusy $relCode @($repo, $knownSha) 9 | Select-Object -First 1; if (($rel -is [hashtable]) -and $rel.Sha -and ($rel.Sha -eq $chk.Sha)) { $fromRelease = $true } } catch { }
+        }
+    }
     else {
+        try { $chk = Invoke-MbBusy $relCode @($repo, $knownSha) 9 | Select-Object -First 1 } catch { }
+        if (($chk -is [hashtable]) -and ($chk.Status -ne 'failed')) { $fromRelease = $true }
+    }
+    if ((-not ($chk -is [hashtable])) -or ($chk.Status -eq 'failed')) {
         $chkCode = "function Get-MeshalLatestSha {`n" + ${function:Get-MeshalLatestSha}.ToString() + "`n}`nGet-MeshalLatestSha @args"
         try { $chk = Invoke-MbBusy $chkCode @($repo, $branch, $etagFile, $knownSha) 9 | Select-Object -First 1 } catch { }
     }
@@ -447,8 +482,10 @@ throw ('Could not unpack the download. ' + ($why -join ' | '))
         $logosOld = Join-Path $appDir 'logos'
         $logosDir = Get-ChildItem -LiteralPath $work -Recurse -Directory -Filter 'logos' | Select-Object -First 1
         if ($logosDir) {
-            if (Test-Path -LiteralPath $logosOld) { Remove-Item -LiteralPath $logosOld -Recurse -Force }
-            Copy-Item -LiteralPath $logosDir.FullName -Destination $logosOld -Recurse -Force
+            # a logo that is in use (MeshalBox still open) must not stop the update: the rest is copied over it
+            try { if (Test-Path -LiteralPath $logosOld) { Remove-Item -LiteralPath $logosOld -Recurse -Force } } catch { }
+            New-Item -ItemType Directory -Path $logosOld -Force | Out-Null
+            Get-ChildItem -LiteralPath $logosDir.FullName -File | Copy-Item -Destination $logosOld -Force -ErrorAction SilentlyContinue
         }
         Get-ChildItem -LiteralPath $appDir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
         # remember which version is installed (a missing id simply means "download again next time")
