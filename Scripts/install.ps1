@@ -302,6 +302,8 @@ function Show-MeshalLoadingBar($proc, [string]$statusFile) {
 }
 
 function Invoke-MeshalBoxLauncher {
+    # how long each part takes: MeshalBox writes it to its own log (only times)
+    $t0 = [DateTime]::UtcNow; $msCheck = 0.0; $msDown = 0.0; $swL = [Diagnostics.Stopwatch]::StartNew()
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
 
@@ -372,6 +374,7 @@ function Invoke-MeshalBoxLauncher {
         $upToDate = $true
     }
     else { Set-MbStep 'check' 'ok' 'new version' }
+    $msCheck = $swL.Elapsed.TotalMilliseconds
     Set-MbPct 10
     if ($upToDate) { Set-MbStep 'download' 'skip' 'not needed'; Set-MbPct 40 }
     Show-MbFrame
@@ -511,6 +514,8 @@ throw ('Could not unpack the download. ' + ($why -join ' | '))
     }
     }
 
+    $msDown = $swL.Elapsed.TotalMilliseconds - $msCheck
+    try { [IO.File]::WriteAllText((Join-Path $appDir 'launch.times'), ('{0}|{1}|{2}' -f $t0.Ticks, [long]$msCheck, [long]$msDown)) } catch { }
     # start it with Windows PowerShell 5.1 (STA, no console window), as Administrator. The window style is Hidden only so that
     # no empty console window stays behind MeshalBox's own window. RemoteSigned (not Bypass): the downloaded files were
     # unblocked above, so they run as local files.
