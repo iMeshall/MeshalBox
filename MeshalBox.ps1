@@ -1673,21 +1673,62 @@ public static class MeshalSplash
             double dpi = 96;
             try { uint d = GetDpiForWindow(owner); if (d > 0) dpi = d; } catch { }
             bool round = Environment.OSVersion.Version.Build >= 22000 && !IsZoomed(owner);
-            var t = new System.Threading.Thread(() =>
-            {
-                try
-                {
-                    Build(r, dpi / 96.0, round, bg, text, muted, accent, tagline ?? "", rtl);
-                    System.Windows.Threading.Dispatcher.Run();
-                }
-                catch (Exception ex) { Error = ex.Message; Shown = false; Finished = true; }
-            });
-            t.SetApartmentState(System.Threading.ApartmentState.STA);
-            t.IsBackground = true;
-            t.Start();
-            return true;
+            return Run(r, dpi / 96.0, round, bg, text, muted, accent, tagline, rtl);
         }
         catch (Exception ex) { Error = ex.Message; return false; }
+    }
+
+    // Before the window exists: the animation takes the place where the window will open (the middle of the screen the mouse is on).
+    // AtL / AtT = that place, for the window.
+    [StructLayout(LayoutKind.Sequential)] struct SPt { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] struct SMon { public int Size; public SRect All, Work; public int Flags; }
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out SPt p);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(SPt p, uint f);
+    [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref SMon i);
+    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("gdi32.dll")] static extern int GetDeviceCaps(IntPtr dc, int i);
+    public static double AtL, AtT; public static string Moved = "";
+    public static bool StartAt(double w, double h, string bg, string text, string muted, string accent, string tagline, bool rtl)
+    {
+        try
+        {
+            SPt p; GetCursorPos(out p); var m = new SMon(); m.Size = Marshal.SizeOf(typeof(SMon));
+            if (!GetMonitorInfo(MonitorFromPoint(p, 2), ref m)) { Error = "no screen size"; return false; }
+            double k = 1; var dc = GetDC(IntPtr.Zero); if (dc != IntPtr.Zero) { int d = GetDeviceCaps(dc, 88); ReleaseDC(IntPtr.Zero, dc); if (d > 0) k = d / 96.0; }
+            int pw = (int)Math.Round(w * k), ph = (int)Math.Round(h * k); SRect r;
+            r.L = m.Work.L + (m.Work.R - m.Work.L - pw) / 2; r.T = m.Work.T + (m.Work.B - m.Work.T - ph) / 2; r.R = r.L + pw; r.B = r.T + ph;
+            AtL = r.L / k; AtT = r.T / k;
+            return Run(r, k, Environment.OSVersion.Version.Build >= 22000, bg, text, muted, accent, tagline, rtl);
+        }
+        catch (Exception ex) { Error = ex.Message; return false; }
+    }
+    // the window is there now: should its real edges be a little different, the animation takes them over
+    public static void Align(IntPtr owner)
+    {
+        var d = disp; SRect r;
+        if (d == null || (DwmGetWindowAttribute(owner, 9, out r, 16) != 0 && !GetWindowRect(owner, out r)) || r.R - r.L < 200 || r.B - r.T < 200) return;
+        d.BeginInvoke(new Action(() =>
+        {
+            try
+            {
+                if (win == null || revealAt >= 0 || (r.L == wr.L && r.T == wr.T && r.R == wr.R && r.B == wr.B)) return;
+                Moved = string.Format("{0},{1} {2}x{3} -> {4},{5} {6}x{7}", wr.L, wr.T, wr.R - wr.L, wr.B - wr.T, r.L, r.T, r.R - r.L, r.B - r.T);
+                wr = r; winW = (r.R - r.L) / dpiScale; winH = (r.B - r.T) / dpiScale;
+                win.Left = r.L / dpiScale; win.Top = r.T / dpiScale; win.Width = winW; win.Height = winH;
+            }
+            catch { }
+        }));
+    }
+    static bool Run(SRect r, double scale, bool round, string bg, string text, string muted, string accent, string tagline, bool rtl)
+    {
+        var t = new System.Threading.Thread(() =>
+        {
+            try { Build(r, scale, round, bg, text, muted, accent, tagline ?? "", rtl); System.Windows.Threading.Dispatcher.Run(); }
+            catch (Exception ex) { Error = ex.Message; Shown = false; Finished = true; }
+        });
+        t.SetApartmentState(System.Threading.ApartmentState.STA); t.IsBackground = true; t.Start();
+        return true;
     }
 
     static void Build(SRect r, double scale, bool round, string bg, string text, string muted, string accent, string tagline, bool rtl)
@@ -2525,6 +2566,31 @@ public static class MeshalDrop
 // for the moment of the picture, so only what is on screen is drawn.
 public static class MeshalSnap
 {
+    // Made ahead, while the theme menu is open and nothing moves: the window without the menu's own card. At the click only the
+    // card is drawn over it (its tiles look different by then), which takes a fraction of drawing the whole window.
+    static System.Windows.Media.Imaging.RenderTargetBitmap _ahead; static string _key = "";
+    public static bool Has(string key) { return _ahead != null && _key == key; }
+    public static void Forget() { _ahead = null; _key = ""; }
+    public static void Ahead(string key, System.Windows.UIElement card, System.Windows.FrameworkElement root, System.Windows.Controls.ItemsControl ic, System.Windows.Controls.ScrollViewer sv, int pw, int ph, double dx, double dy)
+    {
+        Forget(); object was = card.ReadLocalValue(System.Windows.UIElement.OpacityProperty);
+        try { card.Opacity = 0; _ahead = Capture(root, ic, sv, pw, ph, dx, dy); _key = key; }
+        finally { if (was == System.Windows.DependencyProperty.UnsetValue) card.ClearValue(System.Windows.UIElement.OpacityProperty); else card.SetValue(System.Windows.UIElement.OpacityProperty, was); }
+    }
+    public static System.Windows.Media.Imaging.RenderTargetBitmap Finish(System.Windows.FrameworkElement card, System.Windows.FrameworkElement root)
+    {
+        var bg = _ahead; Forget();
+        double w = root.ActualWidth, h = root.ActualHeight; const double m = 34;       // room for the card's shadow
+        var v = new System.Windows.Media.DrawingVisual(); var part = new System.Windows.Rect(-m, -m, card.ActualWidth + 2 * m, card.ActualHeight + 2 * m);
+        using (var c = v.RenderOpen())
+        {
+            c.DrawImage(bg, new System.Windows.Rect(0, 0, w, h));
+            var b = new System.Windows.Media.VisualBrush(card); b.ViewboxUnits = System.Windows.Media.BrushMappingMode.Absolute; b.Viewbox = part; b.Stretch = System.Windows.Media.Stretch.Fill;
+            c.DrawRectangle(b, null, card.TransformToAncestor(root).TransformBounds(part));
+        }
+        var r = new System.Windows.Media.Imaging.RenderTargetBitmap(bg.PixelWidth, bg.PixelHeight, bg.DpiX, bg.DpiY, System.Windows.Media.PixelFormats.Pbgra32);
+        r.Render(v); r.Freeze(); return r;
+    }
     public static System.Windows.Media.Imaging.RenderTargetBitmap Capture(System.Windows.FrameworkElement root, System.Windows.Controls.ItemsControl ic, System.Windows.Controls.ScrollViewer sv, int pw, int ph, double dpiX, double dpiY)
     {
         var hidden = new System.Collections.Generic.List<System.Tuple<System.Windows.UIElement, object>>();
@@ -2647,30 +2713,58 @@ public class MeshalVWrap : System.Windows.Controls.VirtualizingPanel
         v0 = s0 * _cols; v1 = Math.Min(count - 1, (s1 + 1) * _cols - 1);
     }
     public static bool Reuse = true; public static int Made, Reused;
-    // building a card costs several times more than showing another app in a finished one: cards that left the area are kept
-    // for the next ones that come in (if that ever fails, they are simply built anew as before)
-    void PutAside(System.Windows.Controls.Primitives.IItemContainerGenerator gen, int i)
+    // Building a card costs several times more than showing another app in a finished one, and so does taking a card out of the
+    // window and putting it back (everything in it looks up its colours and styles again). A card that left the area therefore stays
+    // in the panel, out of sight, and the next app that comes in is shown in it. A few are kept that way, the others are let go.
+    const int Keep = 20;
+    readonly System.Collections.Generic.Dictionary<System.Windows.UIElement, int> _at = new System.Collections.Generic.Dictionary<System.Windows.UIElement, int>();
+    readonly System.Collections.Generic.HashSet<System.Windows.UIElement> _parked = new System.Collections.Generic.HashSet<System.Windows.UIElement>();
+    public MeshalVWrap() { System.Windows.Input.KeyboardNavigation.SetTabNavigation(this, System.Windows.Input.KeyboardNavigationMode.Local); }
+    void LetGo(System.Windows.UIElement c) { int k = InternalChildren.IndexOf(c); if (k >= 0) RemoveInternalChildRange(k, 1); _parked.Remove(c); _at.Remove(c); }
+    // which app each card shows now (the list may have changed since the last time)
+    void Sync(System.Windows.Controls.Primitives.IItemContainerGenerator gen)
     {
-        var at = new System.Windows.Controls.Primitives.GeneratorPosition(i, 0);
+        var g = gen as System.Windows.Controls.ItemContainerGenerator; var children = InternalChildren; _at.Clear();
+        for (int i = children.Count - 1; i >= 0; i--)
+        {
+            var c = children[i]; int k = g == null ? -1 : g.IndexFromContainer(c);
+            if (k >= 0) { _at[c] = k; _parked.Remove(c); } else if (!_parked.Contains(c)) RemoveInternalChildRange(i, 1);
+        }
+    }
+    void PutAside(System.Windows.Controls.Primitives.IItemContainerGenerator gen, System.Windows.UIElement c, int index)
+    {
+        var at = gen.GeneratorPositionFromIndex(index);
         var again = gen as System.Windows.Controls.Primitives.IRecyclingItemContainerGenerator;
         bool done = false;
         if (Reuse && again != null) { try { again.Recycle(at, 1); done = true; } catch (Exception ex) { Reuse = false; LastError = "reuse: " + ex.Message; } }
         if (!done) gen.Remove(at, 1);
-        RemoveInternalChildRange(i, 1);
+        if (done && _parked.Count < Keep && !c.IsKeyboardFocusWithin) { _parked.Add(c); _at.Remove(c); } else LetGo(c);
+    }
+    void Outside(System.Windows.Controls.Primitives.IItemContainerGenerator gen, int lo, int hi)
+    {
+        foreach (var p in new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<System.Windows.UIElement, int>>(_at)) if (p.Value < lo || p.Value > hi) PutAside(gen, p.Key, p.Value);
+    }
+    // another list is about to be put in: the cards past its end are kept for it
+    public void Renew(int count)
+    {
+        try { var gen = ItemContainerGenerator; if (gen != null) { Sync(gen); Outside(gen, 0, count - 1); } } catch (Exception ex) { LastError = "renew: " + ex.Message; }
+        _fresh = true; _first = _last = -1; try { Tighten(); } catch { }
+        InvalidateMeasure(); InvalidateArrange();
     }
     long _secStart; int _inSec; bool _more;
-    void Build(System.Windows.Controls.Primitives.IItemContainerGenerator gen, System.Windows.Controls.UIElementCollection children, int ci, ref double mw, ref double mh)
+    void Build(System.Windows.Controls.Primitives.IItemContainerGenerator gen, int index, ref double mw, ref double mh)
     {
         bool isNew;
         var child = gen.GenerateNext(out isNew) as System.Windows.UIElement;
         if (child == null) return;
-        // a card used again comes back as "not new", but it is not among the children any more
-        if (isNew || ((ci >= children.Count || !object.ReferenceEquals(children[ci], child)) && !children.Contains(child)))
+        if (!_at.ContainsKey(child))
         {
-            if (ci >= children.Count) AddInternalChild(child); else InsertInternalChild(ci, child);
+            if (!_parked.Remove(child)) { AddInternalChild(child); System.Windows.Input.KeyboardNavigation.SetTabNavigation(child, System.Windows.Input.KeyboardNavigationMode.Local); }
             gen.PrepareItemContainer(child);
             if (isNew) Made++; else Reused++;
         }
+        // the Tab key follows the order of the list, not the order in which the cards were made
+        _at[child] = index; System.Windows.Input.KeyboardNavigation.SetTabIndex(child, index);
         child.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
         if (child.DesiredSize.Width > mw) mw = child.DesiredSize.Width;
         if (child.DesiredSize.Height > mh) mh = child.DesiredSize.Height;
@@ -2685,35 +2779,27 @@ public class MeshalVWrap : System.Windows.Controls.VirtualizingPanel
             if (_sv == null) { _sv = Up<System.Windows.Controls.ScrollViewer>(this); if (_sv != null) _sv.ScrollChanged += OnScroll; }
             var children = InternalChildren;          // makes sure the generator is ready
             int count = Count();
+            var gen = ItemContainerGenerator; Sync(gen);
             if (count == 0) { _first = _last = -1; return new System.Windows.Size(0, 0); }
             double width = avail.Width;
             if (double.IsInfinity(width) || double.IsNaN(width)) width = _sv != null && _sv.ViewportWidth > 0 ? _sv.ViewportWidth : 1200;
             _cols = Math.Max(1, (int)Math.Floor((width + 0.5) / _w));
             int first, last, v0, v1; Range(out first, out last, out v0, out v1);
-            var gen = ItemContainerGenerator;
             // at once: the cards on the screen, together with the ones already built next to them. The rest of the room around the
             // screen follows a few cards at a time between two frames: a whole row built in one go held up the frame it fell in.
             int lo = v0, hi = v1;
             if (_first >= 0 && _last >= _first && _first <= v1 + 1 && _last >= v0 - 1) { lo = Math.Max(first, Math.Min(v0, _first)); hi = Math.Min(last, Math.Max(v1, _last)); }
             double mw = 0, mh = 0;
-            var start = gen.GeneratorPositionFromIndex(lo);
-            int ci = start.Offset == 0 ? start.Index : start.Index + 1;
-            using (gen.StartAt(start, System.Windows.Controls.Primitives.GeneratorDirection.Forward, true))
-                for (int i = lo; i <= hi; i++, ci++) Build(gen, children, ci, ref mw, ref mh);
-            // the cards that left the area are taken away
-            for (int i = children.Count - 1; i >= 0; i--)
-            {
-                int idx = gen.IndexFromGeneratorPosition(new System.Windows.Controls.Primitives.GeneratorPosition(i, 0));
-                if (idx < lo || idx > hi) PutAside(gen, i);
-            }
+            Outside(gen, lo, hi);          // the cards that left the area come first, so the ones that come in can use them
+            using (gen.StartAt(gen.GeneratorPositionFromIndex(lo), System.Windows.Controls.Primitives.GeneratorDirection.Forward, true))
+                for (int i = lo; i <= hi; i++) Build(gen, i, ref mw, ref mh);
             var sw = System.Diagnostics.Stopwatch.StartNew();
             bool hold = HoldUntil - Environment.TickCount > 0;
             while (!hold && (hi < last || lo > first) && sw.Elapsed.TotalMilliseconds < 3)
             {
                 int i = hi < last ? ++hi : --lo;
-                var at = gen.GeneratorPositionFromIndex(i);
-                using (gen.StartAt(at, System.Windows.Controls.Primitives.GeneratorDirection.Forward, true))
-                    Build(gen, children, at.Offset == 0 ? at.Index : at.Index + 1, ref mw, ref mh);
+                using (gen.StartAt(gen.GeneratorPositionFromIndex(i), System.Windows.Controls.Primitives.GeneratorDirection.Forward, true))
+                    Build(gen, i, ref mw, ref mh);
             }
             if (!hold && (hi < last || lo > first) && !_more)
             {
@@ -2745,12 +2831,11 @@ public class MeshalVWrap : System.Windows.Controls.VirtualizingPanel
     {
         try
         {
-            var gen = ItemContainerGenerator;
             var children = InternalChildren;
             for (int i = 0; i < children.Count; i++)
             {
-                int idx = gen.IndexFromGeneratorPosition(new System.Windows.Controls.Primitives.GeneratorPosition(i, 0));
-                if (idx < 0) continue;
+                int idx;
+                if (!_at.TryGetValue(children[i], out idx)) { children[i].Arrange(new System.Windows.Rect(0, -30000, _w, _h)); continue; }      // kept for later: out of sight
                 int row = idx / _cols, col = idx % _cols;
                 children[i].Arrange(new System.Windows.Rect(col * _w, row * _h, _w, _h));
             }
@@ -2760,16 +2845,45 @@ public class MeshalVWrap : System.Windows.Controls.VirtualizingPanel
     }
     protected override void OnItemsChanged(object sender, System.Windows.Controls.Primitives.ItemsChangedEventArgs args)
     {
-        if (args.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset) { _fresh = true; _first = _last = -1; try { Tighten(); } catch { } }
-        switch (args.Action)
-        {
-            case System.Collections.Specialized.NotifyCollectionChangedAction.Remove:
-            case System.Collections.Specialized.NotifyCollectionChangedAction.Replace:
-            case System.Collections.Specialized.NotifyCollectionChangedAction.Move:
-                if (args.ItemUICount > 0) RemoveInternalChildRange(args.Position.Index, args.ItemUICount);
-                break;
-        }
+        if (args.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset) { _fresh = true; _first = _last = -1; _at.Clear(); _parked.Clear(); try { Tighten(); } catch { } }
+        InvalidateMeasure();       // a card whose app was taken off the list is let go there (Sync)
         base.OnItemsChanged(sender, args);
+    }
+}
+
+// Another section: its apps are put into the cards that are already there. Emptying the list first threw every card away, and
+// building them again was the standstill at the start of each section (120-300 ms - log).
+public static class MeshalFeed
+{
+    static MeshalVWrap Find(System.Windows.DependencyObject d)
+    {
+        var w = d as MeshalVWrap; if (w != null || d == null) return w;
+        for (int i = 0, n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(d); i < n; i++) { w = Find(System.Windows.Media.VisualTreeHelper.GetChild(d, i)); if (w != null) return w; }
+        return null;
+    }
+    // gives how many apps of the list are in now (at least the first ones asked for)
+    public static int Swap(System.Windows.Controls.ItemsControl host, System.Collections.ObjectModel.ObservableCollection<MeshalApp> now, System.Collections.Generic.List<MeshalApp> list, int first)
+    {
+        try
+        {
+            var pn = now.Count > 0 && list.Count > 0 && !MeshalVWrap.Broken && MeshalVWrap.Reuse ? Find(host) : null;
+            if (pn != null)
+            {
+                int n = Math.Min(now.Count, list.Count); bool same = now.Count <= list.Count;
+                for (int i = 0; same && i < n; i++) if (!object.ReferenceEquals(now[i], list[i])) same = false;
+                if (!same)
+                {
+                    pn.Renew(n);
+                    for (int i = now.Count - 1; i >= n; i--) now.RemoveAt(i);
+                    for (int i = 0; i < n; i++) if (!object.ReferenceEquals(now[i], list[i])) now[i] = list[i];
+                }
+                for (int i = n; i < list.Count && i < first; i++) now.Add(list[i]);
+                return now.Count;
+            }
+        }
+        catch (Exception ex) { MeshalVWrap.Reuse = false; MeshalVWrap.LastError = "swap: " + ex.Message; }
+        now.Clear(); for (int i = 0; i < list.Count && i < first; i++) now.Add(list[i]);
+        return now.Count;
     }
 }
 
@@ -5723,6 +5837,349 @@ try {
         }
     }
 } catch { }
+# Shared by the background runspaces: runs winget with a time limit and parses the table it prints.
+$script:WgCommonText = @'
+function Invoke-Wg([string]$WingetPath, [string]$WgArgs, [int]$TimeoutSec) {
+    $res = [pscustomobject]@{ Lines = @(); Exit = -1; Err = ''; TimedOut = $false }
+    $p = $null
+    try {
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $WingetPath
+        $psi.Arguments = $WgArgs
+        $psi.UseShellExecute = $false
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+        $psi.CreateNoWindow = $true
+        $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+        $p = [System.Diagnostics.Process]::Start($psi)
+        $tOut = $p.StandardOutput.ReadToEndAsync()
+        $tErr = $p.StandardError.ReadToEndAsync()
+        if (-not $p.WaitForExit($TimeoutSec * 1000)) {
+            try { & taskkill /PID $p.Id /T /F 2>&1 | Out-Null } catch { }
+            $res.TimedOut = $true
+            return $res
+        }
+        [void]$tOut.Wait(5000)
+        [void]$tErr.Wait(2000)
+        $res.Exit = $p.ExitCode
+        $res.Lines = @(([string]$tOut.Result) -split '[\r\n]+')
+        try { $res.Err = [string]$tErr.Result } catch { }
+    }
+    catch { $res.Err = $_.Exception.Message }
+    finally { if ($p) { try { $p.Dispose() } catch { } } }
+    return $res
+}
+
+# winget prints: [spinner junk] / header line / ------ / one row per package (Name  Id  Version  [Match]  [Source]).
+# The columns are cut by the header positions; a row whose columns do not line up (wide characters shift them)
+# is read from its words instead, so a few odd rows never break the whole list.
+function Parse-WgTable([string[]]$Lines) {
+    $out = [System.Collections.Generic.List[object]]::new()
+    $idRx = '^[A-Za-z0-9][A-Za-z0-9.\-_+]*$'
+    $sep = -1
+    for ($i = 1; $i -lt $Lines.Count; $i++) { if ($Lines[$i] -match '^-{8,}\s*$') { $sep = $i; break } }
+    if ($sep -lt 1) { return ,$out }
+    $cols = @([regex]::Matches($Lines[$sep - 1], '\S+(?: \S+)*') | ForEach-Object { $_.Index })
+    $idPos = -1; $vPos = -1
+    if ($cols.Count -ge 3) { $idPos = [int]$cols[1]; $vPos = [int]$cols[2] }
+    for ($i = $sep + 1; $i -lt $Lines.Count; $i++) {
+        $ln = $Lines[$i]
+        if ([string]::IsNullOrWhiteSpace($ln)) { continue }
+        $id = $null; $name = ''; $ver = ''
+        if (($idPos -gt 0) -and ($ln.Length -gt $vPos)) {
+            $cid = $ln.Substring($idPos, $vPos - $idPos).Trim()
+            if (($cid -match $idRx) -and ($ln[$idPos - 1] -eq ' ')) {
+                $id = $cid
+                $name = $ln.Substring(0, $idPos).Trim()
+                $ver = (($ln.Substring($vPos).Trim()) -split '\s+')[0]
+            }
+        }
+        if (-not $id) {
+            $t = @($ln.Trim() -split '\s+')
+            for ($j = $t.Count - 2; $j -ge 1; $j--) {
+                if (($t[$j] -match $idRx) -and $t[$j].Contains('.') -and ($t[$j] -notmatch '^[vV]?\d+(\.\d+)+')) {
+                    $id = $t[$j]; $name = ($t[0..($j - 1)] -join ' '); $ver = $t[$j + 1]
+                    break
+                }
+            }
+        }
+        if ($id -and $name) { $out.Add([pscustomobject]@{ Id = $id; Name = $name; Ver = [string]$ver }) }
+    }
+    return ,$out
+}
+
+# "winget show" output -> description + website. Works with any display language: labels are only used when they are English,
+# otherwise the description is the longest indented text block and the website is the first normal link.
+function Parse-WgShow([string[]]$Lines) {
+    $desc = ''; $site = ''
+    $bad = 'licen|privacy|support|terms|eula|release|download|issue|\.exe|\.msi|\.zip'
+    for ($i = 0; $i -lt $Lines.Count; $i++) {
+        $ln = $Lines[$i]
+        if (-not $site) {
+            if ($ln -match '^\S[^:]{0,40}:\s*(https?://\S+)\s*$') {
+                $u = $Matches[1]
+                if ($u -notmatch $bad) { $site = $u }
+            }
+        }
+    }
+    # a Homepage line (English) beats the first link
+    foreach ($ln in $Lines) { if ($ln -match '^Homepage\s*:\s*(https?://\S+)\s*$') { $site = $Matches[1]; break } }
+    $best = ''
+    for ($i = 0; $i -lt $Lines.Count; $i++) {
+        $ln = $Lines[$i]
+        if ($ln -notmatch '^(\S[^:]{0,40}):\s*(.*)$') { continue }
+        $key = $Matches[1]; $first = $Matches[2].Trim()
+        $parts = New-Object 'System.Collections.Generic.List[string]'
+        if ($first -and ($first -notmatch '^https?://\S+$')) { $parts.Add($first) }
+        $j = $i + 1; $isKv = $false
+        while ($j -lt $Lines.Count -and $Lines[$j] -match '^\s{2,}\S') {
+            if (($parts.Count -eq 0) -and ($Lines[$j] -match '^\s+\S[^:]{0,30}:\s')) { $isKv = $true; break }
+            $parts.Add($Lines[$j].Trim()); $j++
+        }
+        if ($isKv -or $parts.Count -eq 0) { continue }
+        $txt = ($parts -join ' ')
+        if ($key -match '^(Description|Short Description)$') { $best = $txt; break }
+        if (($key -notmatch '^(Tags|Installer|Agreements|Documentation|Dependencies)') -and ($txt.Length -gt $best.Length) -and ($txt.Length -gt 40)) { $best = $txt }
+    }
+    $desc = $best
+    return [pscustomobject]@{ Desc = $desc; Site = $site }
+}
+'@
+
+# What is installed on this PC (runs in the background): see Start-InstalledScan
+$scanWorker = {
+    param($apps, $result, $common)
+    $found = New-Object 'System.Collections.Generic.List[string]'
+    function Norm([string]$s) { return (($s.ToLowerInvariant() -replace '\+', 'plus') -replace '[^\p{L}\p{Nd}]', '') }
+    # "CrystalDiskInfo 9.7.2 Shizuku Edition", "7-Zip 24.08 (x64)", "Revo Uninstaller 2.5.5 - Free" -> the program's own name
+    function BaseName([string]$s) {
+        $b = $s -replace '\s*[\(\[][^\)\]]*[\)\]]', ' '
+        $b = $b -replace '\s+[vV]?\d+(\.\d+)+.*$', ''
+        $b = $b -replace '(?i)\s+(x64|x86|arm64|64-bit|32-bit|64bit|32bit)\s*$', ''
+        $b = $b -replace '(?i)\s+[-\u2013]?\s*(\w+ )?edition\s*$', ''
+        return $b.Trim()
+    }
+    try {
+        try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+        $text = ''
+        try { $text = (& winget list --accept-source-agreements --disable-interactivity 2>&1 | Out-String) } catch { }
+
+        # every package that WinGet recognises on this PC (also the ones that are not in applications.json)
+        try {
+            if ($text -and $common) {
+                . ([scriptblock]::Create($common))
+                $wgNoise = '^(Microsoft\.(VCLibs|UI\.Xaml|WindowsAppRuntime|DesktopAppInstaller|AppInstaller|EdgeWebView2Runtime|Edge|DirectX|WindowsSDK)(\.|$))'
+                $wgRows = [System.Collections.Generic.List[object]]::new()
+                foreach ($r in (Parse-WgTable @($text -split "`r?`n"))) {
+                    $rid = [string]$r.Id
+                    if ($rid.Contains('.') -and ($rid -notmatch $wgNoise)) { $wgRows.Add([pscustomobject]@{ Id = $rid; Name = [string]$r.Name; Ver = [string]$r.Ver }) }
+                }
+                $result.WgRows = $wgRows.ToArray()
+            }
+        } catch { }
+
+        # names of everything registered in "Programs and Features" (machine + current user + other signed-in users).
+        # Read key by key through .NET: one broken entry (a value of the wrong type) no longer hides the rest, and the
+        # 64-bit and 32-bit lists are both read even when PowerShell itself runs as a 32-bit program.
+        $names = New-Object 'System.Collections.Generic.HashSet[string]'
+        function AddArpKey($uk) {
+            foreach ($sn in @($uk.GetSubKeyNames())) {
+                try {
+                    $sk = $uk.OpenSubKey($sn)
+                    if (-not $sk) { continue }
+                    $dn = ''
+                    try { $dn = [string]$sk.GetValue('DisplayName') } catch { }
+                    try { $sk.Close() } catch { }
+                    if ($dn) {
+                        [void]$names.Add((Norm $dn))
+                        $bn = Norm (BaseName $dn); if ($bn.Length -ge 4) { [void]$names.Add($bn) }
+                    }
+                    if ($sn -and (-not $sn.StartsWith('{'))) { $k1 = Norm $sn; if ($k1.Length -ge 4) { [void]$names.Add($k1) } }
+                } catch { }
+            }
+        }
+        $uPath = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
+        foreach ($hv in @([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryHive]::CurrentUser)) {
+            foreach ($vw in @([Microsoft.Win32.RegistryView]::Registry64, [Microsoft.Win32.RegistryView]::Registry32)) {
+                try {
+                    $bk = [Microsoft.Win32.RegistryKey]::OpenBaseKey($hv, $vw)
+                    $uk = $bk.OpenSubKey($uPath)
+                    if ($uk) { AddArpKey $uk; $uk.Close() }
+                    $bk.Close()
+                } catch { }
+            }
+        }
+        try {
+            $hu = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::Users, [Microsoft.Win32.RegistryView]::Registry64)
+            foreach ($sid in @($hu.GetSubKeyNames())) {
+                if ($sid -notmatch '^S-1-5-21-[\d\-]+$') { continue }
+                try { $uk = $hu.OpenSubKey($sid + '\' + $uPath); if ($uk) { AddArpKey $uk; $uk.Close() } } catch { }
+            }
+            $hu.Close()
+        } catch { }
+
+        # names reported by winget itself (also covers Store apps and entries without a registry name)
+        if ($text) {
+            foreach ($ln in ($text -split "`r?`n")) {
+                if ([string]::IsNullOrWhiteSpace($ln) -or $ln -match '^\s*(Name\s|-{3,})') { continue }
+                $c0 = ($ln -split '\s{2,}')[0]
+                if ($c0) {
+                    $k0 = Norm $c0
+                    if ($k0.Length -ge 3) { [void]$names.Add($k0) }
+                    $k0b = Norm (BaseName ($c0.TrimEnd([char]0x2026).Trim())); if ($k0b.Length -ge 4) { [void]$names.Add($k0b) }
+                }
+            }
+        }
+        # portable programs (unzipped, never "installed"): Windows remembers the name of every program that was opened
+        # (MuiCache: "C:\...\DiskInfo64.exe.FriendlyAppName" = "CrystalDiskInfo"); a program whose file still exists counts
+        try {
+            $mui = Get-ItemProperty -LiteralPath 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache' -ErrorAction Stop
+            foreach ($pr in $mui.PSObject.Properties) {
+                $pn = [string]$pr.Name
+                if (-not $pn.EndsWith('.FriendlyAppName', [StringComparison]::OrdinalIgnoreCase)) { continue }
+                $exe = $pn.Substring(0, $pn.Length - 16)
+                if ($exe -notmatch '(?i)^[a-z]:\\.+\.exe$') { continue }
+                if ($exe -match '(?i)^[a-z]:\\windows\\|\\temp\\|\\\$recycle') { continue }
+                $fn = [string]$pr.Value
+                if ((-not $fn) -or (-not (Test-Path -LiteralPath $exe))) { continue }
+                # an installer that was run (still lying in Downloads) is not the program itself
+                if (($fn -match '(?i)setup|install|uninstall|updater') -or ([IO.Path]::GetFileName($exe) -match '(?i)setup|install|unins')) { continue }
+                $m1 = Norm $fn; if ($m1.Length -ge 4) { [void]$names.Add($m1) }
+                $m2 = Norm (BaseName $fn); if ($m2.Length -ge 4) { [void]$names.Add($m2) }
+            }
+        } catch { }
+        # shortcuts on the Start Menu / Desktop: also cover programs that have no uninstall entry (portable copies)
+        try {
+            $lnkDirs = @((Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'), [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))
+            foreach ($ld in $lnkDirs) {
+                if ($ld -and (Test-Path -LiteralPath $ld)) {
+                    foreach ($f in @(Get-ChildItem -LiteralPath $ld -Filter *.lnk -Recurse -ErrorAction SilentlyContinue)) {
+                        $lf = [IO.Path]::GetFileNameWithoutExtension($f.Name)
+                        $k2 = Norm $lf
+                        if ($k2.Length -ge 3) { [void]$names.Add($k2) }
+                        $k2b = Norm (BaseName $lf); if ($k2b.Length -ge 4) { [void]$names.Add($k2b) }
+                    }
+                }
+            }
+        } catch { }
+        $result.Names = @($names | Sort-Object)
+        # names sorted ordinally: the names that start with a key are found by a binary search instead of testing all of them for every app
+        $sorted = New-Object 'string[]' $names.Count
+        $names.CopyTo($sorted)
+        [Array]::Sort($sorted, [StringComparer]::Ordinal)
+        # every "word" of the winget list (runs of letters, digits, '.', '-', '_'): an id is listed exactly when it is one of these words
+        # (the same test as the old per-app regex  (?<![\w.-])ID(.x86|.x64|.arm64)?(?![\w.-]), but the text is read once, not once per app)
+        $tokens = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+        if ($text) { foreach ($tm in [regex]::Matches($text, '[\w\.\-]+')) { [void]$tokens.Add($tm.Value) } }
+
+        foreach ($a in $apps) {
+            $hit = $false
+            if ($text) {
+                $aid = [string]$a.Id
+                if ($aid -match '^[\w\.\-]+$') {
+                    if ($tokens.Contains($aid) -or $tokens.Contains($aid + '.x86') -or $tokens.Contains($aid + '.x64') -or $tokens.Contains($aid + '.arm64')) { $hit = $true }
+                }
+                else {
+                    # ids with other characters ("Notepad++.Notepad++") keep the original regex test
+                    $rx = '(?i)(?<![\w\.\-])' + [regex]::Escape($aid) + '(?:\.(?:x86|x64|arm64))?(?![\w\.\-])'
+                    if ($text -match $rx) { $hit = $true }
+                }
+            }
+            if ($a.Id -eq 'TorProject.TorBrowser') {
+                # Tor Browser registers nowhere: installed when its program file exists (MeshalBox's folder, or an older Desktop install)
+                $hit = $false
+                try {
+                    foreach ($tp in @((Join-Path $env:LOCALAPPDATA 'Programs\Tor Browser\Browser\firefox.exe'),
+                            (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Tor Browser\Browser\firefox.exe'))) {
+                        if (Test-Path -LiteralPath $tp) { $hit = $true }
+                    }
+                } catch { }
+            }
+            elseif ($a.Source -eq 'portable') {
+                # no Programs-and-Features entry: it is installed when its program file exists
+                try { if (Test-Path -LiteralPath (Join-Path (Join-Path $env:LOCALAPPDATA ([string]$a.Dir)) ([string]$a.Exe))) { $hit = $true } } catch { }
+            }
+            elseif ($a.Source -eq 'webtool') {
+                # web configurator: "installed" while its desktop shortcut exists
+                $hit = $false
+                try {
+                    $leafW = ((([string]$a.Name) -replace '[\\/:*?"<>|]', ' ').Trim()) + '.lnk'
+                    foreach ($dkW in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))) { if ($dkW -and (Test-Path -LiteralPath (Join-Path $dkW $leafW))) { $hit = $true } }
+                } catch { }
+            }
+            elseif (-not $hit) {
+                # candidate names: the catalog name and the winget Id without its publisher (Discord.Discord.PTB -> discordptb)
+                $keys = New-Object 'System.Collections.Generic.List[string]'
+                $nm = Norm ([string]$a.Name)
+                if ($nm.Length -ge 3) { $keys.Add($nm) }
+                $parts = ([string]$a.Id) -split '\.'
+                if ($parts.Count -ge 2) {
+                    $tail = Norm (($parts | Select-Object -Skip 1) -join '')
+                    if ($tail.Length -ge 4 -and (-not $keys.Contains($tail))) { $keys.Add($tail) }
+                }
+                if ($a.Source -eq 'nvapp') {
+                    # NVIDIA App is not in winget; its Programs-and-Features entry may carry a version/suffix
+                    foreach ($n in $names) { if ($n.StartsWith('nvidiaapp')) { $hit = $true; break } }
+                }
+                else {
+                    foreach ($k in $keys) {
+                        if ($names.Contains($k)) { $hit = $true; break }
+                        $ix = [Array]::BinarySearch($sorted, $k, [StringComparer]::Ordinal)
+                        if ($ix -lt 0) { $ix = -bnot $ix }
+                        while ($ix -lt $sorted.Length) {
+                            $n = $sorted[$ix]
+                            if (-not $n.StartsWith($k, [StringComparison]::Ordinal)) { break }
+                            # "AppName 1.2.3", "AppName Launcher", "AppName Desktop" ...
+                            $rest = $n.Substring($k.Length)
+                            if ($rest -match '^(\d+(x64|x86|arm64)?|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?|\d*[a-z]{0,16}edition)$') { $hit = $true; break }
+                            $ix++
+                        }
+                        if ($hit) { break }
+                    }
+                }
+            }
+            if ($a.Id -eq 'TCHelicon.GoXLRDriver') {
+                # only a Programs-and-Features entry with an uninstaller counts (a leftover shortcut does not)
+                $hit = [bool](@(Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { (([string]$_.DisplayName) -match '(?i)goxlr.*(driver|audio)|(driver|audio).*goxlr') -and $_.UninstallString }).Count)
+            }
+            if ((-not $hit) -and $a.InstNames) {
+                foreach ($nn in $a.InstNames) { $k3 = Norm ([string]$nn); if ($k3.Length -ge 3 -and $names.Contains($k3)) { $hit = $true; break } }
+            }
+            if ((-not $hit) -and $a.InstPaths) {
+                foreach ($pp in $a.InstPaths) {
+                    try {
+                        $pp2 = [Environment]::ExpandEnvironmentVariables(([string]$pp).Replace('%MYDOCUMENTS%', [Environment]::GetFolderPath('MyDocuments')))
+                        if (Test-Path -Path $pp2) { $hit = $true; break }
+                    } catch { }
+                }
+            }
+            if ($hit) { $found.Add($a.Id) }
+        }
+    }
+    catch { }
+    finally {
+        $result.Ids  = $found.ToArray()
+        $result.Done = $true
+    }
+}
+# The scan takes ~4 s (WinGet needs most of it) and the window waits for it, so it starts as soon as the catalog is known and
+# runs while the window is being built. Start-InstalledScan takes it over.
+$script:EarlyScan = $null; $script:EarlyScanAsked = $false
+function Start-EarlyScan {
+    if ($script:EarlyScanAsked -or (-not ($SignalFile -or $StatusFile))) { return }
+    $open = $false; foreach ($r0 in $script:WarmRs.ToArray()) { if ([string]$r0.RunspaceStateInfo.State -eq 'Opened') { $open = $true } }
+    if (-not $open) { return }                 # none is ready yet: asked again a little later, nothing waits here
+    $script:EarlyScanAsked = $true
+    try {
+        $e = @{ Result = [hashtable]::Synchronized(@{ Done = $false; Ids = @(); WgRows = @() }); Ids = @{} }
+        $l0 = @(foreach ($a0 in $script:Apps) { $e.Ids[[string]$a0.Id] = $true; [pscustomobject]@{ Id = $a0.Id; Name = $a0.NameEn; Source = $a0.Source; Dir = $a0.Dir; Exe = $a0.Exe; InstNames = $a0.InstNames; InstPaths = $a0.InstPaths } })
+        $e.Rs = Get-WarmRunspace; $e.Ps = [powershell]::Create(); $e.Ps.Runspace = $e.Rs
+        [void]$e.Ps.AddScript($scanWorker).AddArgument($l0).AddArgument($e.Result).AddArgument($script:WgCommonText)
+        $e.At = $script:BootSw.Elapsed.TotalMilliseconds; $e.Handle = $e.Ps.BeginInvoke()
+        $script:EarlyScan = $e
+    } catch { $script:EarlyScan = $null }
+}
+Start-EarlyScan
 Add-BootMark 'app catalog (read + build the list)'
 # ----------------------------------------------------------------------------
 # 4. Settings, paths, language
@@ -5864,6 +6321,165 @@ try {
 } catch { }
 
 Add-BootMark 'settings + paths'
+# ----------------------------------------------------------------------------
+# Themes and palettes (used by Set-Theme further down; the start-up animation needs its colours already now)
+# ----------------------------------------------------------------------------
+$Themes = @{
+    dark = @{
+        BgWindow = '#09090B'; BgPanel = '#0E0E11'; Line = '#1C1C21'
+        HeaderBg = @('#0E0E11', '#0E0E11'); CardBg = @('#131317', '#131317')
+        TextPrimary = '#F4F4F5'; TextSec = '#8B8B94'; TextSec2 = '#9A9AA3'; TextMuted = '#8A8A94'; TextSoft = '#C4C4CC'; LogFg = '#B8B8C0'
+        BtnBg = '#131317'; BtnBorder = '#2A2A31'; HoverBorder = '#4A4A55'
+        InputBg = '#101013'; InputBgFocus = '#131317'; InputBorderHover = '#3A3A44'; Edge = '#222227'
+        CatHover = '#151519'; CatSelected = '#25252C'; CardChecked = '#18181D'; LogoBg = '#000000'
+        TickBorder = '#80808C'; TickHover = '#9A9AA6'; BadgeBg = '#1D1D22'; BadgeBg2 = '#1A1A1F'
+        ThumbBg = '#2E2E36'; ThumbHover = '#4A4A55'; LogBg = '#060607'
+        StInfoBg = '#1E3560'; StOkBg = '#17382A'; StErrBg = '#43201F'; StWarnBg = '#3A3220'
+        StInfoFg = '#8DB8FF'; StOkFg = '#4ADE80'; StErrFg = '#F87171'; StWarnFg = '#FBBF24'
+        ThemeIcon = '#F4F4F5'; FocusRing = '#F4F4F5'; Accent = '#F4F4F5'; OnAccent = '#09090B'
+    }
+    light = @{
+        BgWindow = '#F6F6F7'; BgPanel = '#FFFFFF'; Line = '#E4E4E7'
+        HeaderBg = @('#FFFFFF', '#FFFFFF'); CardBg = @('#FFFFFF', '#FFFFFF')
+        TextPrimary = '#111114'; TextSec = '#5F5F69'; TextSec2 = '#5F5F69'; TextMuted = '#63636D'; TextSoft = '#46464F'; LogFg = '#2B2B33'
+        BtnBg = '#FFFFFF'; BtnBorder = '#D8D8DE'; HoverBorder = '#8A8A94'
+        InputBg = '#FFFFFF'; InputBgFocus = '#FFFFFF'; InputBorderHover = '#B8B8C2'; Edge = '#E1E1E6'
+        CatHover = '#F0F0F3'; CatSelected = '#E8E8EC'; CardChecked = '#F2F2F5'; LogoBg = '#000000'
+        TickBorder = '#7B7B86'; TickHover = '#46464F'; BadgeBg = '#ECECF0'; BadgeBg2 = '#ECECF0'
+        ThumbBg = '#C8C8D0'; ThumbHover = '#A4A4AE'; LogBg = '#FFFFFF'
+        StInfoBg = '#DCE8FF'; StOkBg = '#D9F5E4'; StErrBg = '#FDE0E0'; StWarnBg = '#FBEFCF'
+        StInfoFg = '#1D5FD6'; StOkFg = '#166534'; StErrFg = '#C62828'; StWarnFg = '#854D0E'
+        ThemeIcon = '#111114'; FocusRing = '#111114'; Accent = '#111114'; OnAccent = '#FFFFFF'
+    }
+}
+$GradientDir = @{ HeaderBg = @(0, 0, 1, 0); CardBg = @(0, 0, 0, 1) }
+
+# ---- Colour palettes ("atmospheres"): they sit on top of the dark / light mode --------------
+# W = window background (dark mode), Hi = tint used to build every other surface from W,
+# AccentDark / AccentLight = highlight colour in dark / light mode. 'classic' is the default.
+$script:SceneDir = Join-Path $env:LOCALAPPDATA 'MeshalBox\scenes'      # the drawn pictures of the scene themes
+$Palettes = [ordered]@{
+    classic = @{ En = 'Classic Black'; Ar = 'أسود كلاسيكي';  W = '#000000'; Hi = '#FFFFFF'; AccentDark = '#F4F4F5'; AccentLight = '#111114' }
+    steel   = @{ En = 'Steel';         Ar = 'فولاذي';        W = '#0A0D10'; Hi = '#CBD5E1'; AccentDark = '#94A3B8'; AccentLight = '#475569' }
+    frost   = @{ En = 'Dark Frost';    Ar = 'جليد داكن';     W = '#080D12'; Hi = '#7DD3FC'; AccentDark = '#38BDF8'; AccentLight = '#0284C7' }
+    navy    = @{ En = 'Midnight Navy'; Ar = 'أزرق ليلي';     W = '#070B16'; Hi = '#7C9CFF'; AccentDark = '#5B8CFF'; AccentLight = '#2563EB' }
+    violet  = @{ En = 'Cyber Violet';  Ar = 'بنفسجي سايبر';  W = '#0C0813'; Hi = '#B79CFF'; AccentDark = '#A78BFA'; AccentLight = '#7C3AED' }
+    red     = @{ En = 'Black & Red';   Ar = 'أسود وأحمر';    W = '#0B0708'; Hi = '#FF7A7A'; AccentDark = '#F43F5E'; AccentLight = '#DC2626' }
+    emerald = @{ En = 'Emerald';       Ar = 'زمردي';         W = '#06100C'; Hi = '#6EE7B7'; AccentDark = '#34D399'; AccentLight = '#059669' }
+    gold    = @{ En = 'Royal Gold';    Ar = 'ذهبي ملكي';     W = '#0C0A05'; Hi = '#E6C875'; AccentDark = '#D4AF37'; AccentLight = '#A16207' }
+    mocha   = @{ En = 'Mocha';         Ar = 'موكا';          W = '#120C08'; Hi = '#D6A878'; AccentDark = '#D4A373'; AccentLight = '#92400E'; Tint = 1.7 }
+    teal    = @{ En = 'Ocean Teal';    Ar = 'تركوازي';       W = '#05100F'; Hi = '#5EEAD4'; AccentDark = '#2DD4BF'; AccentLight = '#0D9488' }
+    # scenes: a still picture behind the window (MeshalScenes) with see-through parts over it. Mode = dark / light; Text / Mut = text
+    # colours; Pan = colour of the see-through parts, Ln = their lines; P / C = how solid the bars and the cards are (0-1);
+    # V / V2 = veil over the app area at the top (behind the title) and below, so text without a card stays readable
+    galaxy    = @{ Scene = $true; Mode = 'dark';  En = 'Galaxy';       Ar = 'مجرّة';         W = '#0E0B24'; Hi = '#C8BEFF'; AccentDark = '#B79BFF'; AccentLight = '#B79BFF'; Text = '#F7F5FF'; Mut = '#C3BFDB'; Pan = '0E0B24'; Ln = 'C8BEFF'; P = 0.52; C = 0.58; V = 0.38; V2 = 0.18 }
+    aurora    = @{ Scene = $true; Mode = 'dark';  En = 'Aurora';       Ar = 'شفق قطبي';      W = '#06161E'; Hi = '#96F0D2'; AccentDark = '#5DF2B2'; AccentLight = '#5DF2B2'; Text = '#F2FBF8'; Mut = '#B5D0CB'; Pan = '06161E'; Ln = '96F0D2'; P = 0.67; C = 0.62; V = 0.62; V2 = 0.32 }
+    neon      = @{ Scene = $true; Mode = 'dark';  En = 'Neon City';    Ar = 'مدينة نيون';    W = '#16082A'; Hi = '#FF96E1'; AccentDark = '#2FF0FF'; AccentLight = '#2FF0FF'; Text = '#FBF4FD'; Mut = '#D3BDDC'; Pan = '16082A'; Ln = 'FF96E1'; P = 0.52; C = 0.55; V = 0.20; V2 = 0.10 }
+    desert    = @{ Scene = $true; Mode = 'dark';  En = 'Desert Night'; Ar = 'ليل الصحراء';   W = '#1A102A'; Hi = '#FFCDA5'; AccentDark = '#FFB870'; AccentLight = '#FFB870'; Text = '#FFF8F3'; Mut = '#DCC6CB'; Pan = '1A102A'; Ln = 'FFCDA5'; P = 0.52; C = 0.58; V = 0.50; V2 = 0.10 }
+    forest    = @{ Scene = $true; Mode = 'dark';  En = 'Misty Forest'; Ar = 'غابة ضبابية';   W = '#0C2A28'; Hi = '#C8EBE1'; AccentDark = '#B5E3B4'; AccentLight = '#B5E3B4'; Text = '#F6FBF9'; Mut = '#CFDFDA'; Pan = '0C2A28'; Ln = 'C8EBE1'; P = 0.66; C = 0.68; V = 0.60; V2 = 0.40 }
+    sunrise   = @{ Scene = $true; Mode = 'dark';  En = 'Sunrise Peaks'; Ar = 'قمم عند الشروق'; W = '#181C3A'; Hi = '#FFD7CD'; AccentDark = '#FFB9A0'; AccentLight = '#FFB9A0'; Text = '#FBF8FC'; Mut = '#CDD0E2'; Pan = '181C3A'; Ln = 'FFD7CD'; P = 0.67; C = 0.68; V = 0.46; V2 = 0.48 }
+    snow      = @{ Scene = $true; Mode = 'dark';  En = 'Snow Cabin';   Ar = 'كوخ في الثلج';  W = '#101A3A'; Hi = '#CDDEFF'; AccentDark = '#FFD08A'; AccentLight = '#FFD08A'; Text = '#F8FAFF'; Mut = '#CDD6EA'; Pan = '101A3A'; Ln = 'CDDEFF'; P = 0.68; C = 0.72; V = 0.50; V2 = 0.44 }
+    autumn    = @{ Scene = $true; Mode = 'dark';  En = 'Autumn Lake';  Ar = 'بحيرة الخريف';  W = '#28181A'; Hi = '#FFDCB4'; AccentDark = '#FFC46B'; AccentLight = '#FFC46B'; Text = '#FFFAF5'; Mut = '#E4D5CA'; Pan = '28181A'; Ln = 'FFDCB4'; P = 0.72; C = 0.76; V = 0.62; V2 = 0.46 }
+}
+
+# colour themes are all dark; a scene brings its own mode
+function Get-PalMode([string]$Key) { if ($Palettes.Contains($Key) -and $Palettes[$Key].Mode) { return [string]$Palettes[$Key].Mode }; return 'dark' }
+function Get-Pane([string]$Rgb, [double]$Solid) { return ('#{0:X2}{1}' -f [int][Math]::Round(255 * $Solid), $Rgb) }      # a see-through colour
+
+function Get-Mix {
+    param([string]$A, [string]$B, [double]$T)
+    $a = $A.TrimStart('#'); $b = $B.TrimStart('#')
+    $out = '#'
+    foreach ($i in 0, 2, 4) {
+        $x = [Convert]::ToInt32($a.Substring($i, 2), 16); $y = [Convert]::ToInt32($b.Substring($i, 2), 16)
+        $out += ([int][Math]::Round($x + ($y - $x) * $T)).ToString('X2')
+    }
+    return $out
+}
+
+function Get-OnColor {
+    param([string]$Hex)    # readable text colour on top of an accent colour
+    $h = $Hex.TrimStart('#')
+    $l = (0.299 * [Convert]::ToInt32($h.Substring(0, 2), 16) + 0.587 * [Convert]::ToInt32($h.Substring(2, 2), 16) + 0.114 * [Convert]::ToInt32($h.Substring(4, 2), 16)) / 255.0
+    if ($l -gt 0.55) { return '#09090B' } else { return '#FFFFFF' }
+}
+
+function Get-ThemeTable {
+    param([string]$Mode, [string]$Key)
+    $t = @{}
+    foreach ($k in $Themes[$Mode].Keys) { $t[$k] = $Themes[$Mode][$k] }
+    if (-not $Palettes.Contains($Key)) { $Key = 'classic' }
+    $p = $Palettes[$Key]
+    if (($Mode -eq 'dark') -or $p.Scene) {
+        $acc = $p.AccentDark
+        if (-not $p.Keep) {
+            $W = $p.W; $H = $p.Hi
+            $tn = 1.0; if ($p.Tint) { $tn = [double]$p.Tint }      # tint strength: quiet palettes (Mocha) use more so the colour is clearly visible
+            $t.BgWindow = $W
+            $t.BgPanel = Get-Mix $W $H (0.035 * $tn);   $t.Line = Get-Mix $W $H (0.10 * $tn)
+            $c1 = Get-Mix $W $H (0.035 * $tn);         $t.HeaderBg = @($c1, $c1)
+            $c2 = Get-Mix $W $H (0.06 * $tn);          $t.CardBg = @($c2, $c2)
+            $t.BtnBg = $c2;                    $t.BtnBorder = Get-Mix $W $H (0.15 * $tn);   $t.HoverBorder = Get-Mix $W $H (0.28 * $tn)
+            $t.InputBg = Get-Mix $W $H (0.045 * $tn);  $t.InputBgFocus = $c2;               $t.InputBorderHover = Get-Mix $W $H (0.20 * $tn)
+            $t.Edge = Get-Mix $W $H (0.11 * $tn)
+            $t.CatHover = Get-Mix $W $H (0.06 * $tn);  $t.CatSelected = Get-Mix $W $H (0.13 * $tn); $t.CardChecked = Get-Mix $W $H (0.075 * $tn)
+            $t.BadgeBg = Get-Mix $W $H (0.11 * $tn);   $t.BadgeBg2 = Get-Mix $W $H (0.09 * $tn)
+            $t.ThumbBg = Get-Mix $W $H (0.16 * $tn);   $t.ThumbHover = Get-Mix $W $H (0.28 * $tn)
+            $t.LogBg = Get-Mix $W '#000000' 0.45
+            if ($p.Scene) {
+                $t.TextPrimary = $p.Text; $t.TextSec = $p.Mut; $t.TextSec2 = $p.Mut; $t.TextMuted = $p.Mut
+                $t.TextSoft = Get-Mix $p.Mut $p.Text 0.45; $t.LogFg = $t.TextSoft; $t.ThemeIcon = $p.Text
+                $t.TickBorder = Get-Mix $W $H 0.55; $t.TickHover = Get-Mix $W $H 0.75
+                if ($Mode -eq 'light') { $t.LogBg = '#FFFFFF'; $t.InputBg = '#FFFFFF'; $t.InputBgFocus = '#FFFFFF' }
+            }
+        }
+    }
+    else { $acc = $p.AccentLight }
+    $t.Accent = $acc; $t.FocusRing = $acc; $t.OnAccent = Get-OnColor $acc
+    # label of the Profiles icon (floppy disk): white, except on a near-white theme colour (Black Classic) where white would vanish
+    $ah = $acc.TrimStart('#')
+    $al = (0.299 * [Convert]::ToInt32($ah.Substring(0, 2), 16) + 0.587 * [Convert]::ToInt32($ah.Substring(2, 2), 16) + 0.114 * [Convert]::ToInt32($ah.Substring(4, 2), 16)) / 255.0
+    if ($al -gt 0.80) { $t.FloppyLabel = '#2A2A2E' } else { $t.FloppyLabel = '#FFFFFF' }
+    # header logo: its box is always black, so a near-black theme colour (Classic Black, light mode) would vanish on it -> drawn white
+    if ($al -lt 0.25) { $t.LogoAccent = '#F4F4F5' } else { $t.LogoAccent = $acc }
+    # sidebar count pills
+    if ($Mode -eq 'dark') { $t.CatCountBg = '#0AFFFFFF'; $t.CatCountEdge = '#10FFFFFF' } else { $t.CatCountBg = '#0A000000'; $t.CatCountEdge = '#14000000' }
+    # app cards on mouse over: a neutral ring (never the theme colour) and the soft shadow under the lifted card
+    if ($Mode -eq 'dark') { $t.HoverRing = '#8CFFFFFF'; $t.CardLiftShadow = '#D9000000' } else { $t.HoverRing = '#8C000000'; $t.CardLiftShadow = '#47000000' }
+    # Install button hover veil: dark on a light theme colour, light on a dark one (the button gets stronger, never dimmer)
+    if ($al -gt 0.62) { $t.PriOverlay = '#14000000' } else { $t.PriOverlay = '#24FFFFFF' }
+    # Uninstall button: rose (a darker rose on the light theme so it stays readable on white)
+    if ($Mode -eq 'dark') { $t.DangerSoftFg = '#FB7185' } else { $t.DangerSoftFg = '#E11D48' }
+    $t.DangerSoftBg = '#14F43F5E'; $t.DangerSoftBgHover = '#29F43F5E'; $t.DangerSoftEdge = '#73F43F5E'; $t.DangerSoftEdgeHover = '#B3F43F5E'
+    return $t
+}
+
+# The table for a (mode, palette) pair never changes, so it is built once and reused (also filled in ahead of time while the app is idle).
+$script:ThemeTableCache = @{}
+function Get-ThemeTableCached {
+    param([string]$Mode, [string]$Key)
+    $ck = "$Mode|$Key"
+    $t = $script:ThemeTableCache[$ck]
+    if ($null -eq $t) { $t = Get-ThemeTable $Mode $Key; $script:ThemeTableCache[$ck] = $t }
+    return $t
+}
+
+# The start-up animation runs on its own thread, so it does not have to wait for the window: it plays from here on, while the
+# window is built behind it (it used to start only when everything below was done, ~3 s of nothing - log).
+$script:UseGate = [bool]($SignalFile -or $StatusFile)   # started by a launcher: the window opens ready (see Open-Gate)
+$script:SplashOn = $false; $script:SplashEarly = $false
+function Close-EarlySplash { if ($script:SplashEarly) { $script:SplashEarly = $false; $script:SplashOn = $false; try { [MeshalSplash]::Close() } catch { } } }
+if ($script:UseGate -and ('MeshalSplash' -as [type])) {
+    try {
+        $tb1 = Get-ThemeTableCached (Get-PalMode $script:Palette) $script:Palette
+        $tag1 = 'Install many programs in one go'; if ($script:Lang -eq 'ar') { $tag1 = 'ثبّت برامجك كلها دفعة واحدة' }
+        # the background is always the one of the default theme (Classic Black); the rest follows the picked theme
+        $script:SplashEarly = [MeshalSplash]::StartAt(1240, 820, [string]$Palettes['classic'].W, [string]$tb1.TextPrimary, [string]$tb1.TextSec, [string]$tb1.Accent, $tag1, ($script:Lang -eq 'ar'))
+        $script:SplashOn = $script:SplashEarly
+    } catch { $script:SplashEarly = $false; $script:SplashOn = $false }
+}
+Start-EarlyScan
+Add-BootMark 'start-up animation (start)'
 # ----------------------------------------------------------------------------
 # 5. XAML user interface
 # ----------------------------------------------------------------------------
@@ -8837,6 +9453,7 @@ $reader = New-Object System.Xml.XmlNodeReader $xaml
 try { $window = [Windows.Markup.XamlReader]::Load($reader) } catch { Write-StartError 'window (XAML)' $_; throw }
 Set-LaunchStep 'window'
 Add-BootMark 'window (XAML)'
+Start-EarlyScan
 Start-Detail
 foreach ($n in 'imgLogo', 'txtTitle', 'txtSubtitle', 'txtSearch', 'txtPlaceholder', 'btnLang', 'lstCats', 'btnSelectVisible', 'btnProfiles', 'popProfiles', 'profList', 'profDesc', 'profDescTitle', 'profHead', 'profCount', 'profPanel', 'bdSearchCount', 'txtSearchCount',
                 'btnClear', 'txtCatTitle', 'txtCatCount', 'icApps', 'svApps', 'txtEmpty', 'txtSelected', 'pbar', 'txtProgress', 'btnCancel', 'btnInstall', 'btnUpgrade', 'btnUninstall', 'txtLog', 'btnLog', 'txtPercent', 'btnClearSearch', 'btnTheme', 'btnUpdate', 'btnRefresh',
@@ -8935,6 +9552,7 @@ function Update-AppIcon([switch]$Now) {
 # Themed title bar (dark or light, follows the theme button instead of the default Windows title bar).
 # Works on Windows 10 (dark mode) and Windows 11 (custom caption / text / border colours).
 try {
+    if ($script:SplashEarly) { $window.WindowStartupLocation = 'Manual'; $window.Left = [MeshalSplash]::AtL; $window.Top = [MeshalSplash]::AtT }      # exactly under the start-up animation
     $helper = New-Object System.Windows.Interop.WindowInteropHelper($window)
     $script:Hwnd = $helper.EnsureHandle()    # the title bar colours are applied by Set-Theme
     # App Repair: a program dropped anywhere on the window is analysed (see MeshalDrop for why it is done this way)
@@ -8968,145 +9586,7 @@ $script:scanST = $null
 # {DynamicResource Key}; Set-Theme just swaps the brushes, so the whole UI updates live.
 # A value that is an array of two colours becomes a gradient.
 # ----------------------------------------------------------------------------
-$Themes = @{
-    dark = @{
-        BgWindow = '#09090B'; BgPanel = '#0E0E11'; Line = '#1C1C21'
-        HeaderBg = @('#0E0E11', '#0E0E11'); CardBg = @('#131317', '#131317')
-        TextPrimary = '#F4F4F5'; TextSec = '#8B8B94'; TextSec2 = '#9A9AA3'; TextMuted = '#8A8A94'; TextSoft = '#C4C4CC'; LogFg = '#B8B8C0'
-        BtnBg = '#131317'; BtnBorder = '#2A2A31'; HoverBorder = '#4A4A55'
-        InputBg = '#101013'; InputBgFocus = '#131317'; InputBorderHover = '#3A3A44'; Edge = '#222227'
-        CatHover = '#151519'; CatSelected = '#25252C'; CardChecked = '#18181D'; LogoBg = '#000000'
-        TickBorder = '#80808C'; TickHover = '#9A9AA6'; BadgeBg = '#1D1D22'; BadgeBg2 = '#1A1A1F'
-        ThumbBg = '#2E2E36'; ThumbHover = '#4A4A55'; LogBg = '#060607'
-        StInfoBg = '#1E3560'; StOkBg = '#17382A'; StErrBg = '#43201F'; StWarnBg = '#3A3220'
-        StInfoFg = '#8DB8FF'; StOkFg = '#4ADE80'; StErrFg = '#F87171'; StWarnFg = '#FBBF24'
-        ThemeIcon = '#F4F4F5'; FocusRing = '#F4F4F5'; Accent = '#F4F4F5'; OnAccent = '#09090B'
-    }
-    light = @{
-        BgWindow = '#F6F6F7'; BgPanel = '#FFFFFF'; Line = '#E4E4E7'
-        HeaderBg = @('#FFFFFF', '#FFFFFF'); CardBg = @('#FFFFFF', '#FFFFFF')
-        TextPrimary = '#111114'; TextSec = '#5F5F69'; TextSec2 = '#5F5F69'; TextMuted = '#63636D'; TextSoft = '#46464F'; LogFg = '#2B2B33'
-        BtnBg = '#FFFFFF'; BtnBorder = '#D8D8DE'; HoverBorder = '#8A8A94'
-        InputBg = '#FFFFFF'; InputBgFocus = '#FFFFFF'; InputBorderHover = '#B8B8C2'; Edge = '#E1E1E6'
-        CatHover = '#F0F0F3'; CatSelected = '#E8E8EC'; CardChecked = '#F2F2F5'; LogoBg = '#000000'
-        TickBorder = '#7B7B86'; TickHover = '#46464F'; BadgeBg = '#ECECF0'; BadgeBg2 = '#ECECF0'
-        ThumbBg = '#C8C8D0'; ThumbHover = '#A4A4AE'; LogBg = '#FFFFFF'
-        StInfoBg = '#DCE8FF'; StOkBg = '#D9F5E4'; StErrBg = '#FDE0E0'; StWarnBg = '#FBEFCF'
-        StInfoFg = '#1D5FD6'; StOkFg = '#166534'; StErrFg = '#C62828'; StWarnFg = '#854D0E'
-        ThemeIcon = '#111114'; FocusRing = '#111114'; Accent = '#111114'; OnAccent = '#FFFFFF'
-    }
-}
-$GradientDir = @{ HeaderBg = @(0, 0, 1, 0); CardBg = @(0, 0, 0, 1) }
 
-# ---- Colour palettes ("atmospheres"): they sit on top of the dark / light mode --------------
-# W = window background (dark mode), Hi = tint used to build every other surface from W,
-# AccentDark / AccentLight = highlight colour in dark / light mode. 'classic' is the default.
-$script:SceneDir = Join-Path $env:LOCALAPPDATA 'MeshalBox\scenes'      # the drawn pictures of the scene themes
-$Palettes = [ordered]@{
-    classic = @{ En = 'Classic Black'; Ar = 'أسود كلاسيكي';  W = '#000000'; Hi = '#FFFFFF'; AccentDark = '#F4F4F5'; AccentLight = '#111114' }
-    steel   = @{ En = 'Steel';         Ar = 'فولاذي';        W = '#0A0D10'; Hi = '#CBD5E1'; AccentDark = '#94A3B8'; AccentLight = '#475569' }
-    frost   = @{ En = 'Dark Frost';    Ar = 'جليد داكن';     W = '#080D12'; Hi = '#7DD3FC'; AccentDark = '#38BDF8'; AccentLight = '#0284C7' }
-    navy    = @{ En = 'Midnight Navy'; Ar = 'أزرق ليلي';     W = '#070B16'; Hi = '#7C9CFF'; AccentDark = '#5B8CFF'; AccentLight = '#2563EB' }
-    violet  = @{ En = 'Cyber Violet';  Ar = 'بنفسجي سايبر';  W = '#0C0813'; Hi = '#B79CFF'; AccentDark = '#A78BFA'; AccentLight = '#7C3AED' }
-    red     = @{ En = 'Black & Red';   Ar = 'أسود وأحمر';    W = '#0B0708'; Hi = '#FF7A7A'; AccentDark = '#F43F5E'; AccentLight = '#DC2626' }
-    emerald = @{ En = 'Emerald';       Ar = 'زمردي';         W = '#06100C'; Hi = '#6EE7B7'; AccentDark = '#34D399'; AccentLight = '#059669' }
-    gold    = @{ En = 'Royal Gold';    Ar = 'ذهبي ملكي';     W = '#0C0A05'; Hi = '#E6C875'; AccentDark = '#D4AF37'; AccentLight = '#A16207' }
-    mocha   = @{ En = 'Mocha';         Ar = 'موكا';          W = '#120C08'; Hi = '#D6A878'; AccentDark = '#D4A373'; AccentLight = '#92400E'; Tint = 1.7 }
-    teal    = @{ En = 'Ocean Teal';    Ar = 'تركوازي';       W = '#05100F'; Hi = '#5EEAD4'; AccentDark = '#2DD4BF'; AccentLight = '#0D9488' }
-    # scenes: a still picture behind the window (MeshalScenes) with see-through parts over it. Mode = dark / light; Text / Mut = text
-    # colours; Pan = colour of the see-through parts, Ln = their lines; P / C = how solid the bars and the cards are (0-1);
-    # V / V2 = veil over the app area at the top (behind the title) and below, so text without a card stays readable
-    galaxy    = @{ Scene = $true; Mode = 'dark';  En = 'Galaxy';       Ar = 'مجرّة';         W = '#0E0B24'; Hi = '#C8BEFF'; AccentDark = '#B79BFF'; AccentLight = '#B79BFF'; Text = '#F7F5FF'; Mut = '#C3BFDB'; Pan = '0E0B24'; Ln = 'C8BEFF'; P = 0.52; C = 0.58; V = 0.38; V2 = 0.18 }
-    aurora    = @{ Scene = $true; Mode = 'dark';  En = 'Aurora';       Ar = 'شفق قطبي';      W = '#06161E'; Hi = '#96F0D2'; AccentDark = '#5DF2B2'; AccentLight = '#5DF2B2'; Text = '#F2FBF8'; Mut = '#B5D0CB'; Pan = '06161E'; Ln = '96F0D2'; P = 0.67; C = 0.62; V = 0.62; V2 = 0.32 }
-    neon      = @{ Scene = $true; Mode = 'dark';  En = 'Neon City';    Ar = 'مدينة نيون';    W = '#16082A'; Hi = '#FF96E1'; AccentDark = '#2FF0FF'; AccentLight = '#2FF0FF'; Text = '#FBF4FD'; Mut = '#D3BDDC'; Pan = '16082A'; Ln = 'FF96E1'; P = 0.52; C = 0.55; V = 0.20; V2 = 0.10 }
-    desert    = @{ Scene = $true; Mode = 'dark';  En = 'Desert Night'; Ar = 'ليل الصحراء';   W = '#1A102A'; Hi = '#FFCDA5'; AccentDark = '#FFB870'; AccentLight = '#FFB870'; Text = '#FFF8F3'; Mut = '#DCC6CB'; Pan = '1A102A'; Ln = 'FFCDA5'; P = 0.52; C = 0.58; V = 0.50; V2 = 0.10 }
-    forest    = @{ Scene = $true; Mode = 'dark';  En = 'Misty Forest'; Ar = 'غابة ضبابية';   W = '#0C2A28'; Hi = '#C8EBE1'; AccentDark = '#B5E3B4'; AccentLight = '#B5E3B4'; Text = '#F6FBF9'; Mut = '#CFDFDA'; Pan = '0C2A28'; Ln = 'C8EBE1'; P = 0.66; C = 0.68; V = 0.60; V2 = 0.40 }
-    sunrise   = @{ Scene = $true; Mode = 'dark';  En = 'Sunrise Peaks'; Ar = 'قمم عند الشروق'; W = '#181C3A'; Hi = '#FFD7CD'; AccentDark = '#FFB9A0'; AccentLight = '#FFB9A0'; Text = '#FBF8FC'; Mut = '#CDD0E2'; Pan = '181C3A'; Ln = 'FFD7CD'; P = 0.67; C = 0.68; V = 0.46; V2 = 0.48 }
-    snow      = @{ Scene = $true; Mode = 'dark';  En = 'Snow Cabin';   Ar = 'كوخ في الثلج';  W = '#101A3A'; Hi = '#CDDEFF'; AccentDark = '#FFD08A'; AccentLight = '#FFD08A'; Text = '#F8FAFF'; Mut = '#CDD6EA'; Pan = '101A3A'; Ln = 'CDDEFF'; P = 0.68; C = 0.72; V = 0.50; V2 = 0.44 }
-    autumn    = @{ Scene = $true; Mode = 'dark';  En = 'Autumn Lake';  Ar = 'بحيرة الخريف';  W = '#28181A'; Hi = '#FFDCB4'; AccentDark = '#FFC46B'; AccentLight = '#FFC46B'; Text = '#FFFAF5'; Mut = '#E4D5CA'; Pan = '28181A'; Ln = 'FFDCB4'; P = 0.72; C = 0.76; V = 0.62; V2 = 0.46 }
-}
-
-# colour themes are all dark; a scene brings its own mode
-function Get-PalMode([string]$Key) { if ($Palettes.Contains($Key) -and $Palettes[$Key].Mode) { return [string]$Palettes[$Key].Mode }; return 'dark' }
-function Get-Pane([string]$Rgb, [double]$Solid) { return ('#{0:X2}{1}' -f [int][Math]::Round(255 * $Solid), $Rgb) }      # a see-through colour
-
-function Get-Mix {
-    param([string]$A, [string]$B, [double]$T)
-    $a = $A.TrimStart('#'); $b = $B.TrimStart('#')
-    $out = '#'
-    foreach ($i in 0, 2, 4) {
-        $x = [Convert]::ToInt32($a.Substring($i, 2), 16); $y = [Convert]::ToInt32($b.Substring($i, 2), 16)
-        $out += ([int][Math]::Round($x + ($y - $x) * $T)).ToString('X2')
-    }
-    return $out
-}
-
-function Get-OnColor {
-    param([string]$Hex)    # readable text colour on top of an accent colour
-    $h = $Hex.TrimStart('#')
-    $l = (0.299 * [Convert]::ToInt32($h.Substring(0, 2), 16) + 0.587 * [Convert]::ToInt32($h.Substring(2, 2), 16) + 0.114 * [Convert]::ToInt32($h.Substring(4, 2), 16)) / 255.0
-    if ($l -gt 0.55) { return '#09090B' } else { return '#FFFFFF' }
-}
-
-function Get-ThemeTable {
-    param([string]$Mode, [string]$Key)
-    $t = @{}
-    foreach ($k in $Themes[$Mode].Keys) { $t[$k] = $Themes[$Mode][$k] }
-    if (-not $Palettes.Contains($Key)) { $Key = 'classic' }
-    $p = $Palettes[$Key]
-    if (($Mode -eq 'dark') -or $p.Scene) {
-        $acc = $p.AccentDark
-        if (-not $p.Keep) {
-            $W = $p.W; $H = $p.Hi
-            $tn = 1.0; if ($p.Tint) { $tn = [double]$p.Tint }      # tint strength: quiet palettes (Mocha) use more so the colour is clearly visible
-            $t.BgWindow = $W
-            $t.BgPanel = Get-Mix $W $H (0.035 * $tn);   $t.Line = Get-Mix $W $H (0.10 * $tn)
-            $c1 = Get-Mix $W $H (0.035 * $tn);         $t.HeaderBg = @($c1, $c1)
-            $c2 = Get-Mix $W $H (0.06 * $tn);          $t.CardBg = @($c2, $c2)
-            $t.BtnBg = $c2;                    $t.BtnBorder = Get-Mix $W $H (0.15 * $tn);   $t.HoverBorder = Get-Mix $W $H (0.28 * $tn)
-            $t.InputBg = Get-Mix $W $H (0.045 * $tn);  $t.InputBgFocus = $c2;               $t.InputBorderHover = Get-Mix $W $H (0.20 * $tn)
-            $t.Edge = Get-Mix $W $H (0.11 * $tn)
-            $t.CatHover = Get-Mix $W $H (0.06 * $tn);  $t.CatSelected = Get-Mix $W $H (0.13 * $tn); $t.CardChecked = Get-Mix $W $H (0.075 * $tn)
-            $t.BadgeBg = Get-Mix $W $H (0.11 * $tn);   $t.BadgeBg2 = Get-Mix $W $H (0.09 * $tn)
-            $t.ThumbBg = Get-Mix $W $H (0.16 * $tn);   $t.ThumbHover = Get-Mix $W $H (0.28 * $tn)
-            $t.LogBg = Get-Mix $W '#000000' 0.45
-            if ($p.Scene) {
-                $t.TextPrimary = $p.Text; $t.TextSec = $p.Mut; $t.TextSec2 = $p.Mut; $t.TextMuted = $p.Mut
-                $t.TextSoft = Get-Mix $p.Mut $p.Text 0.45; $t.LogFg = $t.TextSoft; $t.ThemeIcon = $p.Text
-                $t.TickBorder = Get-Mix $W $H 0.55; $t.TickHover = Get-Mix $W $H 0.75
-                if ($Mode -eq 'light') { $t.LogBg = '#FFFFFF'; $t.InputBg = '#FFFFFF'; $t.InputBgFocus = '#FFFFFF' }
-            }
-        }
-    }
-    else { $acc = $p.AccentLight }
-    $t.Accent = $acc; $t.FocusRing = $acc; $t.OnAccent = Get-OnColor $acc
-    # label of the Profiles icon (floppy disk): white, except on a near-white theme colour (Black Classic) where white would vanish
-    $ah = $acc.TrimStart('#')
-    $al = (0.299 * [Convert]::ToInt32($ah.Substring(0, 2), 16) + 0.587 * [Convert]::ToInt32($ah.Substring(2, 2), 16) + 0.114 * [Convert]::ToInt32($ah.Substring(4, 2), 16)) / 255.0
-    if ($al -gt 0.80) { $t.FloppyLabel = '#2A2A2E' } else { $t.FloppyLabel = '#FFFFFF' }
-    # header logo: its box is always black, so a near-black theme colour (Classic Black, light mode) would vanish on it -> drawn white
-    if ($al -lt 0.25) { $t.LogoAccent = '#F4F4F5' } else { $t.LogoAccent = $acc }
-    # sidebar count pills
-    if ($Mode -eq 'dark') { $t.CatCountBg = '#0AFFFFFF'; $t.CatCountEdge = '#10FFFFFF' } else { $t.CatCountBg = '#0A000000'; $t.CatCountEdge = '#14000000' }
-    # app cards on mouse over: a neutral ring (never the theme colour) and the soft shadow under the lifted card
-    if ($Mode -eq 'dark') { $t.HoverRing = '#8CFFFFFF'; $t.CardLiftShadow = '#D9000000' } else { $t.HoverRing = '#8C000000'; $t.CardLiftShadow = '#47000000' }
-    # Install button hover veil: dark on a light theme colour, light on a dark one (the button gets stronger, never dimmer)
-    if ($al -gt 0.62) { $t.PriOverlay = '#14000000' } else { $t.PriOverlay = '#24FFFFFF' }
-    # Uninstall button: rose (a darker rose on the light theme so it stays readable on white)
-    if ($Mode -eq 'dark') { $t.DangerSoftFg = '#FB7185' } else { $t.DangerSoftFg = '#E11D48' }
-    $t.DangerSoftBg = '#14F43F5E'; $t.DangerSoftBgHover = '#29F43F5E'; $t.DangerSoftEdge = '#73F43F5E'; $t.DangerSoftEdgeHover = '#B3F43F5E'
-    return $t
-}
-
-# The table for a (mode, palette) pair never changes, so it is built once and reused (also filled in ahead of time while the app is idle).
-$script:ThemeTableCache = @{}
-function Get-ThemeTableCached {
-    param([string]$Mode, [string]$Key)
-    $ck = "$Mode|$Key"
-    $t = $script:ThemeTableCache[$ck]
-    if ($null -eq $t) { $t = Get-ThemeTable $Mode $Key; $script:ThemeTableCache[$ck] = $t }
-    return $t
-}
 
 function New-ThemeBrush {
     param([string]$Key, $Value)
@@ -9535,6 +10015,21 @@ $script:ThemeAnimStyle = 'reveal'
 $script:ThemeRevealMs = 420
 $script:ThemeRevState = @{ Id = 0 }
 
+function Get-ThemeSnapKey {
+    $r = $window.Content; $b = ''; try { $b = [string]$script:txtProgress.Text } catch { }
+    return ('{0}|{1}|{2}|{3:N1}|{4}|{5}|{6}|{7}|{8}|{9}' -f $script:Palette, $script:Cat, $script:Lang, [double]$script:svApps.VerticalOffset, $r.ActualWidth, $r.ActualHeight, $script:GridItems.Count, $script:ViewMode, [bool]$script:StOn, $b)
+}
+$script:ThemeSnapTimer = New-Object System.Windows.Threading.DispatcherTimer([System.Windows.Threading.DispatcherPriority]::ApplicationIdle)
+$script:ThemeSnapTimer.Interval = [TimeSpan]::FromMilliseconds(120)
+$script:ThemeSnapTimer.Add_Tick({
+        try {
+            if ((-not $script:themeLayer) -or ($script:themeLayer.Visibility -ne 'Visible') -or ($script:ThemeAnimStyle -ne 'reveal')) { $script:ThemeSnapTimer.Stop(); [MeshalSnap]::Forget(); return }
+            if ((Test-UserActive 330) -or ($script:imgThemeFade.Visibility -eq 'Visible') -or $script:Busy) { return }
+            $k = Get-ThemeSnapKey; if ([MeshalSnap]::Has($k)) { return }
+            $r = $window.Content; $d = [System.Windows.Media.VisualTreeHelper]::GetDpi($r)
+            [MeshalSnap]::Ahead($k, $window.FindName('themeCard'), $r, $script:icApps, $script:svApps, [int][Math]::Ceiling($r.ActualWidth * $d.DpiScaleX), [int][Math]::Ceiling($r.ActualHeight * $d.DpiScaleY), $d.PixelsPerInchX, $d.PixelsPerInchY)
+        } catch { $script:ThemeSnapTimer.Stop(); [MeshalSnap]::Forget(); Write-DebugLog ('Theme picture ahead of time: ' + $_.Exception.Message) }
+    })
 function Invoke-ThemeChange {
     param([string]$Name, $Origin)
     $fade = $script:imgThemeFade
@@ -9564,7 +10059,10 @@ function Invoke-ThemeChange {
             $ph = [int][Math]::Ceiling($h * $dpi.DpiScaleY)
             $swSnap = [System.Diagnostics.Stopwatch]::StartNew()
             $rtb = $null
-            try { $rtb = [MeshalSnap]::Capture($root, $script:icApps, $script:svApps, $pw, $ph, $dpi.PixelsPerInchX, $dpi.PixelsPerInchY) } catch { $rtb = $null }
+            # ($Name / the palette are already the new ones here: the key is the one of the look on the screen)
+            $snapHow = ''
+            try { if ($script:ThemeSnapKeyNow -and [MeshalSnap]::Has($script:ThemeSnapKeyNow)) { $rtb = [MeshalSnap]::Finish($window.FindName('themeCard'), $root); $snapHow = ' (made ahead)' } } catch { $rtb = $null }
+            if ($null -eq $rtb) { try { $rtb = [MeshalSnap]::Capture($root, $script:icApps, $script:svApps, $pw, $ph, $dpi.PixelsPerInchX, $dpi.PixelsPerInchY) } catch { $rtb = $null } }
             if ($null -eq $rtb) {
                 $rtb = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($pw, $ph, $dpi.PixelsPerInchX, $dpi.PixelsPerInchY, [System.Windows.Media.PixelFormats]::Pbgra32)
                 $rtb.Render($root)
@@ -9610,7 +10108,7 @@ function Invoke-ThemeChange {
             # start once the new look has been laid out and drawn, so the first frames are not eaten by that work
             $swAll = [System.Diagnostics.Stopwatch]::StartNew()
             $logQ = $script:DebugLogQ
-            $logLine = "Theme change ($Name/$($script:Palette)): picture $snapMs ms, colours $setMs ms, "
+            $logLine = "Theme change ($Name/$($script:Palette)): picture $snapMs ms$snapHow, colours $setMs ms, "
             $start = {
                 try { [void]$logQ.Add(('[{0:yyyy-MM-dd HH:mm:ss}] {1}' -f (Get-Date), ($logLine + "circle started after $($swAll.ElapsedMilliseconds) ms"))) } catch { }
                 try {
@@ -9647,7 +10145,7 @@ function Start-SplashWatch {
                     $done = $false; try { $done = [bool][MeshalSplash]::Finished } catch { $done = $true }
                     if ($done -or $now -gt 60000) {
                         $script:SplashBeat.Stop()
-                        try { foreach ($l in ([string][MeshalSplash]::Report()) -split "`r?`n") { if ($l) { Write-DebugLog $l } } } catch { }
+                        try { foreach ($l in ([string][MeshalSplash]::Report()) -split "`r?`n") { if ($l) { Write-DebugLog $l } }; if ([MeshalSplash]::Moved) { Write-DebugLog ('Startup animation: moved onto the window ' + [MeshalSplash]::Moved) } } catch { }
                         if ($script:SplashBusy.Count -eq 0) { Write-DebugLog 'Startup animation: the window''s own thread was never busy for more than 120 ms meanwhile' }
                         foreach ($b in $script:SplashBusy) { Write-DebugLog ('Startup animation: window thread busy ' + $b) }
                     }
@@ -10490,114 +10988,6 @@ function Set-WgIconDirty { $script:WgIconDirty = $true; if ($script:WgIconTimer 
 $script:WgExpandedQ  = $null          # the search text for which the user pressed "More from WinGet"
 $script:WgIdRx       = '^[A-Za-z0-9][A-Za-z0-9.\-_+]*$'
 
-# Shared by the background runspaces: runs winget with a time limit and parses the table it prints.
-$script:WgCommonText = @'
-function Invoke-Wg([string]$WingetPath, [string]$WgArgs, [int]$TimeoutSec) {
-    $res = [pscustomobject]@{ Lines = @(); Exit = -1; Err = ''; TimedOut = $false }
-    $p = $null
-    try {
-        $psi = New-Object System.Diagnostics.ProcessStartInfo
-        $psi.FileName = $WingetPath
-        $psi.Arguments = $WgArgs
-        $psi.UseShellExecute = $false
-        $psi.RedirectStandardOutput = $true
-        $psi.RedirectStandardError = $true
-        $psi.CreateNoWindow = $true
-        $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
-        $p = [System.Diagnostics.Process]::Start($psi)
-        $tOut = $p.StandardOutput.ReadToEndAsync()
-        $tErr = $p.StandardError.ReadToEndAsync()
-        if (-not $p.WaitForExit($TimeoutSec * 1000)) {
-            try { & taskkill /PID $p.Id /T /F 2>&1 | Out-Null } catch { }
-            $res.TimedOut = $true
-            return $res
-        }
-        [void]$tOut.Wait(5000)
-        [void]$tErr.Wait(2000)
-        $res.Exit = $p.ExitCode
-        $res.Lines = @(([string]$tOut.Result) -split '[\r\n]+')
-        try { $res.Err = [string]$tErr.Result } catch { }
-    }
-    catch { $res.Err = $_.Exception.Message }
-    finally { if ($p) { try { $p.Dispose() } catch { } } }
-    return $res
-}
-
-# winget prints: [spinner junk] / header line / ------ / one row per package (Name  Id  Version  [Match]  [Source]).
-# The columns are cut by the header positions; a row whose columns do not line up (wide characters shift them)
-# is read from its words instead, so a few odd rows never break the whole list.
-function Parse-WgTable([string[]]$Lines) {
-    $out = [System.Collections.Generic.List[object]]::new()
-    $idRx = '^[A-Za-z0-9][A-Za-z0-9.\-_+]*$'
-    $sep = -1
-    for ($i = 1; $i -lt $Lines.Count; $i++) { if ($Lines[$i] -match '^-{8,}\s*$') { $sep = $i; break } }
-    if ($sep -lt 1) { return ,$out }
-    $cols = @([regex]::Matches($Lines[$sep - 1], '\S+(?: \S+)*') | ForEach-Object { $_.Index })
-    $idPos = -1; $vPos = -1
-    if ($cols.Count -ge 3) { $idPos = [int]$cols[1]; $vPos = [int]$cols[2] }
-    for ($i = $sep + 1; $i -lt $Lines.Count; $i++) {
-        $ln = $Lines[$i]
-        if ([string]::IsNullOrWhiteSpace($ln)) { continue }
-        $id = $null; $name = ''; $ver = ''
-        if (($idPos -gt 0) -and ($ln.Length -gt $vPos)) {
-            $cid = $ln.Substring($idPos, $vPos - $idPos).Trim()
-            if (($cid -match $idRx) -and ($ln[$idPos - 1] -eq ' ')) {
-                $id = $cid
-                $name = $ln.Substring(0, $idPos).Trim()
-                $ver = (($ln.Substring($vPos).Trim()) -split '\s+')[0]
-            }
-        }
-        if (-not $id) {
-            $t = @($ln.Trim() -split '\s+')
-            for ($j = $t.Count - 2; $j -ge 1; $j--) {
-                if (($t[$j] -match $idRx) -and $t[$j].Contains('.') -and ($t[$j] -notmatch '^[vV]?\d+(\.\d+)+')) {
-                    $id = $t[$j]; $name = ($t[0..($j - 1)] -join ' '); $ver = $t[$j + 1]
-                    break
-                }
-            }
-        }
-        if ($id -and $name) { $out.Add([pscustomobject]@{ Id = $id; Name = $name; Ver = [string]$ver }) }
-    }
-    return ,$out
-}
-
-# "winget show" output -> description + website. Works with any display language: labels are only used when they are English,
-# otherwise the description is the longest indented text block and the website is the first normal link.
-function Parse-WgShow([string[]]$Lines) {
-    $desc = ''; $site = ''
-    $bad = 'licen|privacy|support|terms|eula|release|download|issue|\.exe|\.msi|\.zip'
-    for ($i = 0; $i -lt $Lines.Count; $i++) {
-        $ln = $Lines[$i]
-        if (-not $site) {
-            if ($ln -match '^\S[^:]{0,40}:\s*(https?://\S+)\s*$') {
-                $u = $Matches[1]
-                if ($u -notmatch $bad) { $site = $u }
-            }
-        }
-    }
-    # a Homepage line (English) beats the first link
-    foreach ($ln in $Lines) { if ($ln -match '^Homepage\s*:\s*(https?://\S+)\s*$') { $site = $Matches[1]; break } }
-    $best = ''
-    for ($i = 0; $i -lt $Lines.Count; $i++) {
-        $ln = $Lines[$i]
-        if ($ln -notmatch '^(\S[^:]{0,40}):\s*(.*)$') { continue }
-        $key = $Matches[1]; $first = $Matches[2].Trim()
-        $parts = New-Object 'System.Collections.Generic.List[string]'
-        if ($first -and ($first -notmatch '^https?://\S+$')) { $parts.Add($first) }
-        $j = $i + 1; $isKv = $false
-        while ($j -lt $Lines.Count -and $Lines[$j] -match '^\s{2,}\S') {
-            if (($parts.Count -eq 0) -and ($Lines[$j] -match '^\s+\S[^:]{0,30}:\s')) { $isKv = $true; break }
-            $parts.Add($Lines[$j].Trim()); $j++
-        }
-        if ($isKv -or $parts.Count -eq 0) { continue }
-        $txt = ($parts -join ' ')
-        if ($key -match '^(Description|Short Description)$') { $best = $txt; break }
-        if (($key -notmatch '^(Tags|Installer|Agreements|Documentation|Dependencies)') -and ($txt.Length -gt $best.Length) -and ($txt.Length -gt 40)) { $best = $txt }
-    }
-    $desc = $best
-    return [pscustomobject]@{ Desc = $desc; Site = $site }
-}
-'@
 
 # Background job 1: build the full index (one query for everything; if winget returns too little, a-z / 0-9 queries are merged)
 $script:WgBuildScript = {
@@ -11883,9 +12273,7 @@ function Refresh-Grid {
     $script:CurrentList = $list
     $script:PendingScroll = $null
     $script:GridTimer.Stop()
-    $script:GridItems.Clear()
-    $script:GridPos = 0
-    Add-GridBatch (Get-FirstBatchCount)                # first screen appears immediately
+    $script:GridPos = [MeshalFeed]::Swap($script:icApps, $script:GridItems, $list, (Get-FirstBatchCount))      # first screen appears immediately
     # the rest streams in without freezing the UI (after the section transition, when one is playing)
     if (($script:GridPos -lt $list.Count) -and (-not $script:HoldStream)) { $script:GridTimer.Start() }
     $script:txtCatTitle.Text = [string]$script:T["cat_$($script:Cat)"]; Update-CatTitleIcon
@@ -17449,221 +17837,6 @@ function Set-PbarNow([double]$v) {
 # ---- Detect programs that are already installed on this PC ---------------------------
 $script:InstalledIds = @{}
 $script:ScanBusy = $false
-$scanWorker = {
-    param($apps, $result, $common)
-    $found = New-Object 'System.Collections.Generic.List[string]'
-    function Norm([string]$s) { return (($s.ToLowerInvariant() -replace '\+', 'plus') -replace '[^\p{L}\p{Nd}]', '') }
-    # "CrystalDiskInfo 9.7.2 Shizuku Edition", "7-Zip 24.08 (x64)", "Revo Uninstaller 2.5.5 - Free" -> the program's own name
-    function BaseName([string]$s) {
-        $b = $s -replace '\s*[\(\[][^\)\]]*[\)\]]', ' '
-        $b = $b -replace '\s+[vV]?\d+(\.\d+)+.*$', ''
-        $b = $b -replace '(?i)\s+(x64|x86|arm64|64-bit|32-bit|64bit|32bit)\s*$', ''
-        $b = $b -replace '(?i)\s+[-\u2013]?\s*(\w+ )?edition\s*$', ''
-        return $b.Trim()
-    }
-    try {
-        try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
-        $text = ''
-        try { $text = (& winget list --accept-source-agreements --disable-interactivity 2>&1 | Out-String) } catch { }
-
-        # every package that WinGet recognises on this PC (also the ones that are not in applications.json)
-        try {
-            if ($text -and $common) {
-                . ([scriptblock]::Create($common))
-                $wgNoise = '^(Microsoft\.(VCLibs|UI\.Xaml|WindowsAppRuntime|DesktopAppInstaller|AppInstaller|EdgeWebView2Runtime|Edge|DirectX|WindowsSDK)(\.|$))'
-                $wgRows = [System.Collections.Generic.List[object]]::new()
-                foreach ($r in (Parse-WgTable @($text -split "`r?`n"))) {
-                    $rid = [string]$r.Id
-                    if ($rid.Contains('.') -and ($rid -notmatch $wgNoise)) { $wgRows.Add([pscustomobject]@{ Id = $rid; Name = [string]$r.Name; Ver = [string]$r.Ver }) }
-                }
-                $result.WgRows = $wgRows.ToArray()
-            }
-        } catch { }
-
-        # names of everything registered in "Programs and Features" (machine + current user + other signed-in users).
-        # Read key by key through .NET: one broken entry (a value of the wrong type) no longer hides the rest, and the
-        # 64-bit and 32-bit lists are both read even when PowerShell itself runs as a 32-bit program.
-        $names = New-Object 'System.Collections.Generic.HashSet[string]'
-        function AddArpKey($uk) {
-            foreach ($sn in @($uk.GetSubKeyNames())) {
-                try {
-                    $sk = $uk.OpenSubKey($sn)
-                    if (-not $sk) { continue }
-                    $dn = ''
-                    try { $dn = [string]$sk.GetValue('DisplayName') } catch { }
-                    try { $sk.Close() } catch { }
-                    if ($dn) {
-                        [void]$names.Add((Norm $dn))
-                        $bn = Norm (BaseName $dn); if ($bn.Length -ge 4) { [void]$names.Add($bn) }
-                    }
-                    if ($sn -and (-not $sn.StartsWith('{'))) { $k1 = Norm $sn; if ($k1.Length -ge 4) { [void]$names.Add($k1) } }
-                } catch { }
-            }
-        }
-        $uPath = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
-        foreach ($hv in @([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryHive]::CurrentUser)) {
-            foreach ($vw in @([Microsoft.Win32.RegistryView]::Registry64, [Microsoft.Win32.RegistryView]::Registry32)) {
-                try {
-                    $bk = [Microsoft.Win32.RegistryKey]::OpenBaseKey($hv, $vw)
-                    $uk = $bk.OpenSubKey($uPath)
-                    if ($uk) { AddArpKey $uk; $uk.Close() }
-                    $bk.Close()
-                } catch { }
-            }
-        }
-        try {
-            $hu = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::Users, [Microsoft.Win32.RegistryView]::Registry64)
-            foreach ($sid in @($hu.GetSubKeyNames())) {
-                if ($sid -notmatch '^S-1-5-21-[\d\-]+$') { continue }
-                try { $uk = $hu.OpenSubKey($sid + '\' + $uPath); if ($uk) { AddArpKey $uk; $uk.Close() } } catch { }
-            }
-            $hu.Close()
-        } catch { }
-
-        # names reported by winget itself (also covers Store apps and entries without a registry name)
-        if ($text) {
-            foreach ($ln in ($text -split "`r?`n")) {
-                if ([string]::IsNullOrWhiteSpace($ln) -or $ln -match '^\s*(Name\s|-{3,})') { continue }
-                $c0 = ($ln -split '\s{2,}')[0]
-                if ($c0) {
-                    $k0 = Norm $c0
-                    if ($k0.Length -ge 3) { [void]$names.Add($k0) }
-                    $k0b = Norm (BaseName ($c0.TrimEnd([char]0x2026).Trim())); if ($k0b.Length -ge 4) { [void]$names.Add($k0b) }
-                }
-            }
-        }
-        # portable programs (unzipped, never "installed"): Windows remembers the name of every program that was opened
-        # (MuiCache: "C:\...\DiskInfo64.exe.FriendlyAppName" = "CrystalDiskInfo"); a program whose file still exists counts
-        try {
-            $mui = Get-ItemProperty -LiteralPath 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache' -ErrorAction Stop
-            foreach ($pr in $mui.PSObject.Properties) {
-                $pn = [string]$pr.Name
-                if (-not $pn.EndsWith('.FriendlyAppName', [StringComparison]::OrdinalIgnoreCase)) { continue }
-                $exe = $pn.Substring(0, $pn.Length - 16)
-                if ($exe -notmatch '(?i)^[a-z]:\\.+\.exe$') { continue }
-                if ($exe -match '(?i)^[a-z]:\\windows\\|\\temp\\|\\\$recycle') { continue }
-                $fn = [string]$pr.Value
-                if ((-not $fn) -or (-not (Test-Path -LiteralPath $exe))) { continue }
-                # an installer that was run (still lying in Downloads) is not the program itself
-                if (($fn -match '(?i)setup|install|uninstall|updater') -or ([IO.Path]::GetFileName($exe) -match '(?i)setup|install|unins')) { continue }
-                $m1 = Norm $fn; if ($m1.Length -ge 4) { [void]$names.Add($m1) }
-                $m2 = Norm (BaseName $fn); if ($m2.Length -ge 4) { [void]$names.Add($m2) }
-            }
-        } catch { }
-        # shortcuts on the Start Menu / Desktop: also cover programs that have no uninstall entry (portable copies)
-        try {
-            $lnkDirs = @((Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'), [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))
-            foreach ($ld in $lnkDirs) {
-                if ($ld -and (Test-Path -LiteralPath $ld)) {
-                    foreach ($f in @(Get-ChildItem -LiteralPath $ld -Filter *.lnk -Recurse -ErrorAction SilentlyContinue)) {
-                        $lf = [IO.Path]::GetFileNameWithoutExtension($f.Name)
-                        $k2 = Norm $lf
-                        if ($k2.Length -ge 3) { [void]$names.Add($k2) }
-                        $k2b = Norm (BaseName $lf); if ($k2b.Length -ge 4) { [void]$names.Add($k2b) }
-                    }
-                }
-            }
-        } catch { }
-        $result.Names = @($names | Sort-Object)
-        # names sorted ordinally: the names that start with a key are found by a binary search instead of testing all of them for every app
-        $sorted = New-Object 'string[]' $names.Count
-        $names.CopyTo($sorted)
-        [Array]::Sort($sorted, [StringComparer]::Ordinal)
-        # every "word" of the winget list (runs of letters, digits, '.', '-', '_'): an id is listed exactly when it is one of these words
-        # (the same test as the old per-app regex  (?<![\w.-])ID(.x86|.x64|.arm64)?(?![\w.-]), but the text is read once, not once per app)
-        $tokens = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
-        if ($text) { foreach ($tm in [regex]::Matches($text, '[\w\.\-]+')) { [void]$tokens.Add($tm.Value) } }
-
-        foreach ($a in $apps) {
-            $hit = $false
-            if ($text) {
-                $aid = [string]$a.Id
-                if ($aid -match '^[\w\.\-]+$') {
-                    if ($tokens.Contains($aid) -or $tokens.Contains($aid + '.x86') -or $tokens.Contains($aid + '.x64') -or $tokens.Contains($aid + '.arm64')) { $hit = $true }
-                }
-                else {
-                    # ids with other characters ("Notepad++.Notepad++") keep the original regex test
-                    $rx = '(?i)(?<![\w\.\-])' + [regex]::Escape($aid) + '(?:\.(?:x86|x64|arm64))?(?![\w\.\-])'
-                    if ($text -match $rx) { $hit = $true }
-                }
-            }
-            if ($a.Id -eq 'TorProject.TorBrowser') {
-                # Tor Browser registers nowhere: installed when its program file exists (MeshalBox's folder, or an older Desktop install)
-                $hit = $false
-                try {
-                    foreach ($tp in @((Join-Path $env:LOCALAPPDATA 'Programs\Tor Browser\Browser\firefox.exe'),
-                            (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Tor Browser\Browser\firefox.exe'))) {
-                        if (Test-Path -LiteralPath $tp) { $hit = $true }
-                    }
-                } catch { }
-            }
-            elseif ($a.Source -eq 'portable') {
-                # no Programs-and-Features entry: it is installed when its program file exists
-                try { if (Test-Path -LiteralPath (Join-Path (Join-Path $env:LOCALAPPDATA ([string]$a.Dir)) ([string]$a.Exe))) { $hit = $true } } catch { }
-            }
-            elseif ($a.Source -eq 'webtool') {
-                # web configurator: "installed" while its desktop shortcut exists
-                $hit = $false
-                try {
-                    $leafW = ((([string]$a.Name) -replace '[\\/:*?"<>|]', ' ').Trim()) + '.lnk'
-                    foreach ($dkW in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))) { if ($dkW -and (Test-Path -LiteralPath (Join-Path $dkW $leafW))) { $hit = $true } }
-                } catch { }
-            }
-            elseif (-not $hit) {
-                # candidate names: the catalog name and the winget Id without its publisher (Discord.Discord.PTB -> discordptb)
-                $keys = New-Object 'System.Collections.Generic.List[string]'
-                $nm = Norm ([string]$a.Name)
-                if ($nm.Length -ge 3) { $keys.Add($nm) }
-                $parts = ([string]$a.Id) -split '\.'
-                if ($parts.Count -ge 2) {
-                    $tail = Norm (($parts | Select-Object -Skip 1) -join '')
-                    if ($tail.Length -ge 4 -and (-not $keys.Contains($tail))) { $keys.Add($tail) }
-                }
-                if ($a.Source -eq 'nvapp') {
-                    # NVIDIA App is not in winget; its Programs-and-Features entry may carry a version/suffix
-                    foreach ($n in $names) { if ($n.StartsWith('nvidiaapp')) { $hit = $true; break } }
-                }
-                else {
-                    foreach ($k in $keys) {
-                        if ($names.Contains($k)) { $hit = $true; break }
-                        $ix = [Array]::BinarySearch($sorted, $k, [StringComparer]::Ordinal)
-                        if ($ix -lt 0) { $ix = -bnot $ix }
-                        while ($ix -lt $sorted.Length) {
-                            $n = $sorted[$ix]
-                            if (-not $n.StartsWith($k, [StringComparison]::Ordinal)) { break }
-                            # "AppName 1.2.3", "AppName Launcher", "AppName Desktop" ...
-                            $rest = $n.Substring($k.Length)
-                            if ($rest -match '^(\d+(x64|x86|arm64)?|(launcher|desktop|client|setup|app)\d*|(\d+bit)?(x64|x86|arm64)?|\d*[a-z]{0,16}edition)$') { $hit = $true; break }
-                            $ix++
-                        }
-                        if ($hit) { break }
-                    }
-                }
-            }
-            if ($a.Id -eq 'TCHelicon.GoXLRDriver') {
-                # only a Programs-and-Features entry with an uninstaller counts (a leftover shortcut does not)
-                $hit = [bool](@(Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { (([string]$_.DisplayName) -match '(?i)goxlr.*(driver|audio)|(driver|audio).*goxlr') -and $_.UninstallString }).Count)
-            }
-            if ((-not $hit) -and $a.InstNames) {
-                foreach ($nn in $a.InstNames) { $k3 = Norm ([string]$nn); if ($k3.Length -ge 3 -and $names.Contains($k3)) { $hit = $true; break } }
-            }
-            if ((-not $hit) -and $a.InstPaths) {
-                foreach ($pp in $a.InstPaths) {
-                    try {
-                        $pp2 = [Environment]::ExpandEnvironmentVariables(([string]$pp).Replace('%MYDOCUMENTS%', [Environment]::GetFolderPath('MyDocuments')))
-                        if (Test-Path -Path $pp2) { $hit = $true; break }
-                    } catch { }
-                }
-            }
-            if ($hit) { $found.Add($a.Id) }
-        }
-    }
-    catch { }
-    finally {
-        $result.Ids  = $found.ToArray()
-        $result.Done = $true
-    }
-}
 
 function Mark-Installed {
     foreach ($a in $script:Apps) {
@@ -17679,15 +17852,24 @@ function Start-InstalledScan {
     Write-Log $script:T.scanStart
     if (-not $script:Busy) { $script:txtProgress.Text = $script:T.scanStart }
     Update-InstalledList
-    $script:ScanResult = [hashtable]::Synchronized(@{ Done = $false; Ids = @(); WgRows = @() })
-    $list = @($script:Apps | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Dir = $_.Dir; Exe = $_.Exe; InstNames = $_.InstNames; InstPaths = $_.InstPaths } })
-    $rs = Get-WarmRunspace
-    $ps = [powershell]::Create()
-    $ps.Runspace = $rs
-    [void]$ps.AddScript($scanWorker).AddArgument($list).AddArgument($script:ScanResult).AddArgument($script:WgCommonText)
-    $script:ScanHandle = $ps.BeginInvoke()
-    $script:ScanPs = $ps
-    $script:ScanRs = $rs
+    # the scan that was started before the window was built, when it knows every program of the list
+    $e = $script:EarlyScan; $script:EarlyScan = $null; $script:EarlyScanAsked = $true
+    if ($e) { foreach ($a in $script:Apps) { if ((-not $a.IsDevice) -and (-not $a.IsWinget) -and (-not $a.IsVendor) -and (-not $e.Ids.ContainsKey([string]$a.Id))) { Write-DebugLog ('Installed scan: started again, the early one did not know ' + $a.Id); $e = $null; break } } }
+    if ($e) {
+        $script:ScanResult = $e.Result; $script:ScanHandle = $e.Handle; $script:ScanPs = $e.Ps; $script:ScanRs = $e.Rs
+        Write-DebugLog ('Installed scan: running for {0:N0} ms already{1}' -f ($script:BootSw.Elapsed.TotalMilliseconds - $e.At), $(if ($e.Result.Done) { ', finished' } else { '' }))
+    }
+    else {
+        $script:ScanResult = [hashtable]::Synchronized(@{ Done = $false; Ids = @(); WgRows = @() })
+        $list = @($script:Apps | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.NameEn; Source = $_.Source; Dir = $_.Dir; Exe = $_.Exe; InstNames = $_.InstNames; InstPaths = $_.InstPaths } })
+        $rs = Get-WarmRunspace
+        $ps = [powershell]::Create()
+        $ps.Runspace = $rs
+        [void]$ps.AddScript($scanWorker).AddArgument($list).AddArgument($script:ScanResult).AddArgument($script:WgCommonText)
+        $script:ScanHandle = $ps.BeginInvoke()
+        $script:ScanPs = $ps
+        $script:ScanRs = $rs
+    }
     $script:ScanTimer.Start()
     # The device scan is not needed at start-up: nothing shows its result until "My peripherals" is opened, and the first
     # opening always starts its own scan in front of the person. After that first opening, a re-scan refreshes it as before.
@@ -20558,7 +20740,8 @@ $script:StPrepTimer.Add_Tick({
             if (($script:StOn -or $script:StoreRes) -and $script:StDrvSig -and (-not $script:StoreJob) -and ($script:StDrvSig -ne (Get-StDrvSig))) { Start-StoreScan -Force }      # a flash drive came or went
             $go = (-not $script:StOn) -and (-not (Test-StReady)) -and $script:StoreRes -and (-not $script:StoreJob) -and (-not $script:SizeJob) -and (-not $script:ScanBusy) -and (-not $script:Busy)
             if ($go -and $script:UseGate) { $go = $script:GateOpen -and ((([DateTime]::UtcNow) - $script:GateOpenedAt).TotalMilliseconds -gt 3000) }
-            if ((-not $go) -or (Test-UserActive 900)) { $script:StPrepTimer.Interval = [TimeSpan]::FromMilliseconds(1500); if ($script:StDirty -or $script:StOn) { $script:StPrepStage = 1 }; return }
+            $rest = 2500; if ($script:Cat -eq 'Installed') { $rest = 900 }      # close to Storage: ready sooner; anywhere else only in a real pause
+            if ((-not $go) -or (Test-UserActive $rest)) { $script:StPrepTimer.Interval = [TimeSpan]::FromMilliseconds(1500); if ($script:StDirty -or $script:StOn) { $script:StPrepStage = 1 }; return }
             if ($script:svStorage.Visibility -eq 'Collapsed') { $script:svStorage.Visibility = 'Hidden' }      # laid out, not shown
             if (($script:StPrepStage -gt 1) -and $script:StDirty) { $script:StPrepStage = 1 }                  # something changed meanwhile
             Build-Storage $false $script:StPrepStage -Prep
@@ -27005,7 +27188,7 @@ $script:ResetTimer.Add_Tick({
     })
 
 $script:ScanTimer = New-Object System.Windows.Threading.DispatcherTimer
-$script:ScanTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+$script:ScanTimer.Interval = [TimeSpan]::FromMilliseconds(100)
 $script:ScanTimer.Add_Tick({ if ($script:ScanResult.Done) { Finish-InstalledScan } })
 $script:DevTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:DevTimer.Interval = [TimeSpan]::FromMilliseconds(200)
@@ -27241,6 +27424,7 @@ $script:PalClick = {
     param($s, $e)
     $newPal = [string]$s.DataContext
     if ($newPal -ne $script:Palette) {
+        $script:ThemeSnapKeyNow = ''; try { $script:ThemeSnapKeyNow = Get-ThemeSnapKey } catch { }
         $script:Palette = $newPal
         try { [MeshalPerf]::Note = 'theme ' + $newPal } catch { }
         Invoke-ThemeChange (Get-PalMode $newPal) $s
@@ -27307,7 +27491,7 @@ $btnTheme.Add_Click({
         else {
             $script:menuLayer.Visibility = 'Collapsed'; Update-ThemePanel
             Set-ThemeTab ([bool]($Palettes.Contains([string]$script:Palette) -and $Palettes[[string]$script:Palette].Scene))      # opens on the tab of the active theme
-            $script:themeLayer.Visibility = 'Visible'; Watch-Menu ($window.FindName('themeCard')) $script:btnTheme $script:themeLayer $null; Start-PopIn ($window.FindName('themeCard'))
+            $script:themeLayer.Visibility = 'Visible'; $script:LastInputAt = [DateTime]::UtcNow; $script:ThemeSnapTimer.Start(); Watch-Menu ($window.FindName('themeCard')) $script:btnTheme $script:themeLayer $null; Start-PopIn ($window.FindName('themeCard'))
             foreach ($c in @($script:scnGrid.Children) + @($script:palGrid.Children)) { if ($c.Tag -eq 'sel') { [void]$c.Focus() } }
         }
     })
@@ -28581,7 +28765,6 @@ $window.Add_Closing({
 # ----------------------------------------------------------------------------
 # 10. Start
 # ----------------------------------------------------------------------------
-$script:UseGate = [bool]($SignalFile -or $StatusFile)   # started by a launcher: the window opens ready (see Open-Gate)
 try {
     Import-LogoPack; Add-BootMark 'logo pack'
     [void](Apply-BundledLogos); Add-BootMark 'bundled logos on the cards'
@@ -28644,8 +28827,11 @@ try {
             $script:Started = $true
             Add-BootMark 'first layout + draw'
             # launcher: the start-up animation plays over the (still invisible) window while the rest loads (own thread)
-            $script:SplashOn = $false
-            if ($script:UseGate -and $script:GateClear -and ('MeshalSplash' -as [type])) {
+            if ($script:SplashEarly) {
+                try { [MeshalSplash]::Align($script:Hwnd) } catch { }
+                Write-DebugLog ('Startup animation: running since {0:N2} s, before the window was built' -f [double][MeshalSplash]::Elapsed); Start-SplashWatch
+            }
+            elseif ($script:UseGate -and $script:GateClear -and ('MeshalSplash' -as [type])) {
                 try {
                     $resCol = { param($k, $def) try { $b = $window.Resources[$k]; if ($b -is [System.Windows.Media.SolidColorBrush]) { return $b.Color.ToString() } } catch { }; return $def }
                     $tagLine = 'Install many programs in one go'; $tagRtl = $false
@@ -28674,6 +28860,9 @@ try {
             if ($script:CatalogSkipped -gt 0) { Write-Log ($script:T.catSkipped -f $script:CatalogSkipped) }
             if (-not $NoUpdateCheck) { try { Start-UpdateCheck } catch { } }
             Add-BootMark 'update check (start)'
+            # vendors.json (~0.6 s on this thread) is read now, while the scan is still running in the background and nobody can use the
+            # window yet; it used to be read when the scan ended, which made the window wait for it
+            if ($script:UseGate) { [void]$window.Dispatcher.BeginInvoke([Action]{ try { Ensure-DeferredData } catch { } }, [System.Windows.Threading.DispatcherPriority]::Background) }
             if (-not $script:UseGate) { Request-BootSummary; Start-CatEntrance }   # opened directly: the window is already on screen
         })
 
@@ -28699,6 +28888,7 @@ try {
         if (-not $script:GateClear) { try { [MeshalDwm]::KeepLayered = $false } catch { } }
         if (-not $script:GateClear) { try { Write-DebugLog ('Startup: window could not load see-through, shown the old way (' + [MeshalDwm]::LastAlphaError + [string]$script:GateClearErr + ')') } catch { } }
         if (-not $script:GateClear) {
+            Close-EarlySplash        # the window comes the old way (from off-screen): nothing for the animation to uncover
             $window.WindowStartupLocation = 'Manual'
             $window.Left = -20000; $window.Top = -20000
         }
@@ -28867,7 +29057,7 @@ try {
             $nw++
         }
         Write-DebugLog '==================== NEW RUN ===================='
-        Write-DebugLog ('MeshalBox build: 2026-12-31 #23 (elastic flow, glass cards, player in Storage, Steam links, recordings, fixed intro background, measured log)')
+        Write-DebugLog ('MeshalBox build: 2026-12-31 #24 (elastic flow, glass cards, player in Storage, Steam links, recordings, fixed intro background, measured log)')
         try { Write-DebugLog ([MeshalPerfLog]::Machine()) } catch { Write-DebugLog ('PC: ' + $_.Exception.Message) }
         try { Write-DebugLog ('Window: {0:N0} x {1:N0}, theme {2}, view {3}, language {4}, animations {5}' -f $window.Width, $window.Height, $script:Palette, $script:SavedView, $script:Lang, [bool]$script:AnimOn) } catch { }
         Write-DebugLog ('PERF log on: {0} functions measured' -f $nw)
